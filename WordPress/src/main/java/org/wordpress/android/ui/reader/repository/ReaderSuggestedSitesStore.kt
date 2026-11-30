@@ -68,17 +68,21 @@ class ReaderSuggestedSitesStore @Inject constructor(
     }
 
     /*
-     * picks up follows made outside the suggestions, which the device's followed sites already reflect; a follow
-     * still in flight from here is left alone
+     * Picks up follows made outside the suggestions, which the device's followed sites already reflect. It only
+     * ever marks sites followed: a site followed from here usually has no local row until the followed-sites sync
+     * comes back (and the server can lag behind a new follow), so "not followed" locally doesn't mean unfollowed.
+     * A follow still in flight from here is left alone.
      */
     private fun syncFollowing() {
-        val items = _sites.value
+        val items = _sites.value.filter { !it.isFollowing }
         if (items.isEmpty()) return
         applicationScope.launch {
-            val following = items.associate { it.key to blogTable.isSiteFollowed(it.site.blogId, it.site.feedId) }
+            val followedKeys = items.filter { blogTable.isSiteFollowed(it.site.blogId, it.site.feedId) }
+                .mapTo(HashSet()) { it.key }
+            if (followedKeys.isEmpty()) return@launch
             _sites.update { current ->
                 current.map { item ->
-                    following[item.key]?.takeIf { item.isFollowEnabled }?.let { item.copy(isFollowing = it) } ?: item
+                    if (item.key in followedKeys && item.isFollowEnabled) item.copy(isFollowing = true) else item
                 }
             }
         }
