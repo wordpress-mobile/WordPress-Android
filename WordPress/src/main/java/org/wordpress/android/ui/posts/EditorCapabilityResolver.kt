@@ -63,7 +63,7 @@ class EditorCapabilityResolver @Inject constructor(
     }
 
     companion object {
-        private const val DEFAULT_USE_THIRD_PARTY_BLOCKS = false
+        private const val DEFAULT_USE_THIRD_PARTY_BLOCKS = true
         private const val DEFAULT_USE_THEME_STYLES = true
     }
 }

@@ -24,6 +24,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Comment push notification → Reply button
   - **Notes:** Applies to any site the app holds an application password for. Besides self-hosted sites signed in with one, that includes Jetpack-connected and WordPress.com Atomic sites, whose application passwords are minted automatically — their Reply also moves to the new REST path, though it was already REST via a different client, so no behaviour change is expected there. WordPress.com Simple sites are unaffected unless `android_wp_rs_wpcom` is on. The notification's Like button still goes through the old path; liking is a WordPress.com-only endpoint, so it was never XML-RPC. Approve is not covered: that button is not currently offered on comment notifications.
 
+- **Third-party blocks on by default in the experimental block editor**
+  The experimental block editor now loads blocks from the site's plugins (e.g., VideoPress, Jetpack blocks) by default. Sites that had the setting off, including any that turned it off by hand, are switched on once on upgrade.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Flag: gutenberg_kit_plugins
+  - **Where:** My Site → Site Settings → Editor → Use Third-Party Blocks (Beta)
+  - **Notes:** Only applies to sites that support loading editor assets; elsewhere the toggle stays disabled. Users can still turn it off per site.
+
 - **Filtering Reader Subscriptions to a site shows its posts again**
   Picking a WordPress.com or Jetpack site in the Subscriptions filter shows that site's posts again, instead of "This blog is empty".
   - **Apps:** Both

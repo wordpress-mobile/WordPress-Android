@@ -115,8 +115,28 @@ class EditorCapabilityResolverTest {
     }
 
     @Test
-    fun `third-party blocks default off when user preference absent`() {
+    fun `third-party blocks default on when user preference absent`() {
         whenever(siteSettingsProvider.getSettings(any())).thenReturn(null)
+
+        val result = resolver.resolveThirdPartyBlocks(site)
+
+        assertThat(result).isEqualTo(EditorCapabilityState.Available(userEnabled = true))
+    }
+
+    @Test
+    fun `third-party blocks default on for new site settings`() {
+        whenever(siteSettingsProvider.getSettings(any())).thenReturn(SiteSettingsModel())
+
+        val result = resolver.resolveThirdPartyBlocks(site)
+
+        assertThat(result).isEqualTo(EditorCapabilityState.Available(userEnabled = true))
+    }
+
+    @Test
+    fun `third-party blocks respect explicit opt-out`() {
+        whenever(siteSettingsProvider.getSettings(any())).thenReturn(
+            SiteSettingsModel().apply { useThirdPartyBlocks = false }
+        )
 
         val result = resolver.resolveThirdPartyBlocks(site)
 
