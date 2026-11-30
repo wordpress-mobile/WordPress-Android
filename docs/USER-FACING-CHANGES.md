@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Drafts and Scheduled shortcuts open the new Posts and Pages screens**
+  On sites that already get the new Posts and Pages screens, the My Site "Drafts" and "Scheduled" shortcuts now open those screens on the matching tab instead of the older ones. This applies to the shortcuts for both posts and pages. Previously only the main Posts and Pages entries opened the new screens, so the shortcuts landed on a different-looking list for the same site.
+  - **Apps:** Jetpack
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site → "Work on a draft post" card; My Site → "Upcoming scheduled posts" card; My Site → Pages card → a draft or scheduled page
+  - **Notes:** These shortcuts are My Site dashboard cards, which only the Jetpack app shows, and only for sites it reaches over the WordPress.com REST API — so the sites that can see this change are WordPress.com, Jetpack-connected and Atomic ones, not sites added through the self-hosted login. Which sites get the new screens is unchanged by this: a site with an application password always does, and the rest do only when the android_wp_rs_wpcom flag is on. The app provisions an application password for every site except simple WordPress.com ones, so in practice the sites that see this change today are Jetpack-connected and Atomic ones; simple WordPress.com sites keep the old screens until that flag is on. Upload notifications, blogging reminders, the Stats "schedule a post" prompt and pages deep links that name a site you have added still open the old screens for every site.
+
 - **Reader feeds as a gallery**
   Reader feeds show posts as a staggered image grid by default: the newest post with an image as a large tile, the rest as tiles at their images' own shapes, and posts without an image as colored quote cards. Each tile's ⋯ button (or a long press) offers Save, Like and Share. A toggle in the Reader's top bar switches between the gallery and the list, and a one-time tip points it out. Tag previews use the gallery too, and site previews get a full-width cover of the site's latest images under the status bar. List cards also show featured images at their own shape on an accent color.
   - **Apps:** Both
