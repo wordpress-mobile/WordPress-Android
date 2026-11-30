@@ -310,6 +310,12 @@ android {
     }
 
     packaging {
+        // fbjni and react-android can ship different builds of these libraries, which fails the merge.
+        // The matching `pickFirsts` under `resources` below do not apply to native libraries.
+        jniLibs {
+            pickFirsts += '**/libc++_shared.so'
+            pickFirsts += '**/libfbjni.so'
+        }
         resources {
             excludes += 'META-INF/proguard/androidx-annotations.pro'
             excludes += '**/libjscexecutor.so'
