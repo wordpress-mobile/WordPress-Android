@@ -20,10 +20,12 @@ class ReaderLayoutPreference @Inject constructor(@ApplicationContext context: Co
     private val _isGallery = MutableStateFlow(prefs.getBoolean(KEY_GALLERY_LAYOUT, true))
     val isGallery: StateFlow<Boolean> = _isGallery.asStateFlow()
 
-    fun toggle() {
+    /** Switches layout and returns the new one: true for the gallery */
+    fun toggle(): Boolean {
         val isGallery = !_isGallery.value
         prefs.edit { putBoolean(KEY_GALLERY_LAYOUT, isGallery) }
         _isGallery.value = isGallery
+        return isGallery
     }
 
     companion object {

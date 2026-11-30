@@ -34,6 +34,8 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import org.wordpress.android.models.ReaderTag
+import org.wordpress.android.ui.reader.tracker.ReaderTab
+import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.main.WPMainActivity.OnScrollToTopListener
 import org.wordpress.android.ui.main.WPMainNavigationView.PageType.READER
@@ -75,6 +77,9 @@ import javax.inject.Inject
 class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProvider {
     @Inject
     lateinit var layoutPreference: ReaderLayoutPreference
+
+    @Inject
+    lateinit var readerTracker: ReaderTracker
 
     @Inject
     lateinit var viewModelFactory: ViewModelProvider.Factory
@@ -254,6 +259,12 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         }
     }
 
+    // the toggle only shows on a feed, so there's always a tag to attribute the switch to
+    private fun onLayoutToggleClicked(selectedTag: ReaderTag) {
+        val isGallery = layoutPreference.toggle()
+        readerTracker.trackLayoutChanged(isGallery, ReaderTab.transformTagToTab(selectedTag).source)
+    }
+
     @Composable
     private fun ReaderContent() {
         val topBarState by viewModel.topBarUiState.observeAsState()
@@ -280,7 +291,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
                                 isSearchVisible = state.isSearchActionVisible,
                                 onSearchClick = viewModel::onSearchActionClicked,
                                 isGalleryLayout = isGalleryLayout.takeIf { selectedTag?.hasGalleryLayout() == true },
-                                onLayoutToggleClick = layoutPreference::toggle,
+                                onLayoutToggleClick = { selectedTag?.let(::onLayoutToggleClicked) },
                             )
                         }
                     }
