@@ -28,7 +28,7 @@ import uniffi.wp_api.WpNetworkHeaderMap
  */
 class RsSiteRestClientTest {
     private val wpApiClientProvider: WpApiClientProvider = mock()
-    private val restClient = RsSiteRestClient(mock(), wpApiClientProvider)
+    private val restClient = RsSiteRestClient(mock(), wpApiClientProvider, mock())
 
     private val siteA = SiteModel().apply { id = 1 }
     private val siteB = SiteModel().apply { id = 2 }
