@@ -631,10 +631,14 @@ public class NotificationsProcessingService extends Service {
 
             // The same routing decision as the comment screens, so a notification can't take an
             // application-password site down the XML-RPC path its own screens never use (CMM-2933).
-            // wp/v2 comment-create needs a post id, so a note without one keeps the old route. That
-            // note already failed there — XML-RPC newComment is passed the same missing post id —
-            // so this preserves the existing behaviour rather than fixing it.
-            if (mRsCommentQuickActions.canHandle(site) && comment.getRemotePostId() > 0) {
+            // wp/v2 comment-create needs both ids: the post it belongs to, and the comment it
+            // answers, which it sends as the parent. A note missing either keeps the old route, the
+            // same way NotificationsDetailActivity keeps a note without a comment id on the legacy
+            // detail screen. Those notes already failed there — XML-RPC newComment is passed the
+            // same missing ids — so this preserves the existing behaviour rather than fixing it.
+            if (mRsCommentQuickActions.canHandle(site)
+                && comment.getRemotePostId() > 0
+                && comment.getRemoteCommentId() > 0) {
                 mRsCommentQuickActions.reply(
                         site,
                         comment.getRemotePostId(),
