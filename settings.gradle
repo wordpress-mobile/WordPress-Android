@@ -70,6 +70,20 @@ static def loadPropertiesFromFile(File inputFile) {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // Spike: `-PgutenbergMobile16kbRepo=<dir>` points at a local Maven directory holding React Native,
+        // Hermes and Reanimated rebuilt with 16 KB page alignment. See docs/gutenberg-mobile-16kb-spike.
+        def gutenbergMobile16kbRepo = providers.gradleProperty("gutenbergMobile16kbRepo").orNull
+        if (gutenbergMobile16kbRepo != null) {
+            maven {
+                url uri(gutenbergMobile16kbRepo)
+                content {
+                    includeVersion "com.facebook.react", "react-android", "0.73.3-16kb-spike"
+                    includeVersion "com.facebook.react", "hermes-android", "0.73.3-16kb-spike"
+                    includeVersion "org.wordpress.react-native-libraries.v6", "react-native-reanimated",
+                            "3.6.2-16kb-spike"
+                }
+            }
+        }
         google()
         mavenCentral()
         maven {

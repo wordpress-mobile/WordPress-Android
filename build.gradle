@@ -52,6 +52,24 @@ measureBuilds {
 }
 
 allprojects {
+    // Spike: with `-PgutenbergMobile16kbRepo` set, swap in the 16 KB-aligned React Native stack.
+    // The suffixed versions sort below the published ones, so they have to be forced.
+    if (providers.gradleProperty("gutenbergMobile16kbRepo").isPresent()) {
+        configurations.configureEach {
+            resolutionStrategy.eachDependency { details ->
+                def module = "${details.requested.group}:${details.requested.name}".toString()
+                if (module in ['com.facebook.react:react-android', 'com.facebook.react:hermes-android']) {
+                    details.useVersion('0.73.3-16kb-spike')
+                } else if (module == 'org.wordpress.react-native-libraries.v6:react-native-reanimated') {
+                    details.useVersion('3.6.2-16kb-spike')
+                } else if (details.requested.group == 'com.facebook.fresco') {
+                    // Fresco 3.4.0 is its first 16 KB-aligned release; Gutenberg Mobile pins older ones.
+                    details.useVersion('3.4.0')
+                }
+            }
+        }
+    }
+
     apply plugin: libs.plugins.checkstyle.get().pluginId
     apply plugin: libs.plugins.detekt.get().pluginId
 
