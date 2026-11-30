@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Third-party blocks on by default in the experimental block editor**
+  The experimental block editor now loads blocks from the site's plugins (e.g., VideoPress, Jetpack blocks) by default. Sites that had the setting off, including any that turned it off by hand, are switched on once on upgrade.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Flag: gutenberg_kit_plugins
+  - **Where:** My Site → Site Settings → Editor → Use Third-Party Blocks (Beta)
+  - **Notes:** Only applies to sites that support loading editor assets; elsewhere the toggle stays disabled. Users can still turn it off per site.
+
 - **Filtering Reader Subscriptions to a site shows its posts again**
   Picking a WordPress.com or Jetpack site in the Subscriptions filter shows that site's posts again, instead of "This blog is empty".
   - **Apps:** Both
