@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.main.BaseAppCompatActivity
@@ -105,21 +106,22 @@ class ReaderSubsActivity : BaseAppCompatActivity() {
                         )
                         is ReaderSubsUiEvent.ShowUnfollowUndo -> launch {
                             snackbarHostState.currentSnackbarData?.dismiss()
-                            var isUndone = false
-                            try {
-                                val result = snackbarHostState.showSnackbar(
+                            val result = try {
+                                snackbarHostState.showSnackbar(
                                     message = event.message,
                                     actionLabel = getString(R.string.undo),
                                     duration = SnackbarDuration.Long
                                 )
-                                isUndone = result == SnackbarResult.ActionPerformed
-                            } finally {
-                                // also when the screen stops with the snackbar still up
-                                if (isUndone) {
-                                    viewModel.onUnfollowUndone(event.site)
-                                } else {
-                                    viewModel.onUnfollowConfirmed(event.site)
-                                }
+                            } catch (e: CancellationException) {
+                                // the screen stopped with the snackbar up (a rotation, another app): the undo is
+                                // offered again when it's back, and the view model unfollows if it never is
+                                viewModel.onUnfollowUndoInterrupted(event.site)
+                                throw e
+                            }
+                            if (result == SnackbarResult.ActionPerformed) {
+                                viewModel.onUnfollowUndone(event.site)
+                            } else {
+                                viewModel.onUnfollowConfirmed(event.site)
                             }
                         }
                         ReaderSubsUiEvent.HideKeyboard -> WindowCompat.getInsetsController(window, window.decorView)

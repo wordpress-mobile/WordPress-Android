@@ -175,6 +175,10 @@ object ReaderArticleBlocks {
     private fun parse(body: Element): List<ReaderArticleBlock> {
         // emoji WordPress drew as images go back to the characters in their alt text, since text can't hold images
         body.select("img.wp-smiley, img.emoji").forEach { it.replaceWith(TextNode(it.attr("alt"))) }
+        // links stay in the text's HTML as written, so relative ones are resolved against the post here
+        body.select("a[href]:not([href^=#])").forEach { link ->
+            link.absUrl("href").takeIf { it.isNotEmpty() }?.let { link.attr("href", it) }
+        }
         linkFootnotes(body)
         return mutableListOf<ReaderArticleBlock>().also { walk(body, it, depth = 0) }
     }

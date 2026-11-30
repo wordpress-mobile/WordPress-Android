@@ -539,7 +539,9 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         })
     }
 
-    private fun supportsGallery() = hasGalleryLayout || postListViewModel.listType == ReaderPostListType.BLOG_PREVIEW
+    // a site preview of its own, but not a top-level feed filtered to a site, which uses its feed's layout
+    private fun supportsGallery() = hasGalleryLayout ||
+        (!isTopLevel && postListViewModel.listType == ReaderPostListType.BLOG_PREVIEW)
 
     override fun onDestroyView() {
         super.onDestroyView()

@@ -203,13 +203,24 @@ class ReaderSubsViewModel @Inject constructor(
         if (!checkConnection()) return false
         pendingUnfollows[site.key] = site
         applySiteSearch()
+        offerUnfollowUndo(site)
+        return true
+    }
+
+    /*
+     * the screen stopped while offering the undo; the event waits in the channel until the screen collects again
+     */
+    fun onUnfollowUndoInterrupted(site: ReaderSubsSite) {
+        if (site.key in pendingUnfollows) offerUnfollowUndo(site)
+    }
+
+    private fun offerUnfollowUndo(site: ReaderSubsSite) {
         _events.trySend(
             ReaderSubsUiEvent.ShowUnfollowUndo(
                 site = site,
                 message = resourceProvider.getString(R.string.reader_label_blog_unsubscribed, site.title)
             )
         )
-        return true
     }
 
     fun onUnfollowUndone(site: ReaderSubsSite) {

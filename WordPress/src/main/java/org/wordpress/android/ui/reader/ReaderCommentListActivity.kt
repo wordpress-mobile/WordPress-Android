@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -129,9 +128,6 @@ class ReaderCommentListActivity : BaseAppCompatActivity() {
                 ModalBottomSheet(
                     onDismissRequest = ::finish,
                     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                    // back steps out of a comment's detail first, through the screen's BackHandler, rather than
-                    // dismissing the sheet
-                    properties = ModalBottomSheetProperties(shouldDismissOnBackPress = uiState.detail == null),
                     // the screen insets its own composer
                     contentWindowInsets = { WindowInsets(0) },
                 ) {
