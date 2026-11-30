@@ -6,6 +6,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -43,7 +44,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         // Given
         val serverPosts = ReaderPostList()
         val requestedTag = null
-        whenever(readerPostTableWrapper.comparePosts(serverPosts)).thenReturn(UpdateResult.UNCHANGED)
+        whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.UNCHANGED)
 
         // it doesn't matter which update action was used, so let's test all of them
         UpdateAction.values().forEach { updateAction ->
@@ -53,7 +54,8 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
             val result = localSource.saveUpdatedPosts(serverPosts, updateAction, requestedTag)
 
             // Then
-            verify(readerPostTableWrapper, only()).comparePosts(serverPosts) // only comparePosts should be
+            // only comparePosts should be
+            verify(readerPostTableWrapper, only()).comparePosts(eq(serverPosts), anyOrNull())
 
             assertThat(result).isEqualTo(UpdateResult.UNCHANGED)
         }
@@ -65,7 +67,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         val serverPosts = ReaderPostList()
         val requestedTag = ReaderTag("tag", "tag", "tag", "endpoint", ReaderTagType.FOLLOWED)
 
-        whenever(readerPostTableWrapper.comparePosts(serverPosts)).thenReturn(UpdateResult.UNCHANGED)
+        whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.UNCHANGED)
 
         // if the action is any but REQUEST_OLDER_THAN_GAP we should not do anything
         UpdateAction.values()
@@ -77,7 +79,8 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
                 val result = localSource.saveUpdatedPosts(serverPosts, updateAction, requestedTag)
 
                 // Then
-                verify(readerPostTableWrapper, only()).comparePosts(serverPosts) // only comparePosts should be
+                // only comparePosts should be
+                verify(readerPostTableWrapper, only()).comparePosts(eq(serverPosts), anyOrNull())
 
                 assertThat(result).isEqualTo(UpdateResult.UNCHANGED)
             }
@@ -89,7 +92,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         val serverPosts = ReaderPostList()
         val requestedTag = ReaderTag("tag", "tag", "tag", "endpoint", ReaderTagType.FOLLOWED)
 
-        whenever(readerPostTableWrapper.comparePosts(serverPosts)).thenReturn(UpdateResult.UNCHANGED)
+        whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.UNCHANGED)
 
         // When
         val result = localSource.saveUpdatedPosts(
@@ -109,7 +112,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         // Given
         val serverPosts = ReaderPostList()
         val requestedTag = null
-        whenever(readerPostTableWrapper.comparePosts(serverPosts)).thenReturn(UpdateResult.HAS_NEW)
+        whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.HAS_NEW)
 
         // it doesn't matter which update action was used, so let's test all of them
         UpdateAction.values().forEach { updateAction ->
@@ -132,7 +135,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         val requestedTag = ReaderTag("tag", "tag", "tag", "endpoint", ReaderTagType.FOLLOWED)
 
         listOf(UpdateResult.CHANGED, UpdateResult.HAS_NEW).forEach { updateResult ->
-            whenever(readerPostTableWrapper.comparePosts(serverPosts)).thenReturn(updateResult)
+            whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(updateResult)
             clearInvocations(readerPostTableWrapper)
 
             // When
@@ -158,7 +161,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         val requestedTag = ReaderTag("tag", "tag", "tag", "endpoint", ReaderTagType.FOLLOWED)
 
         listOf(UpdateResult.CHANGED, UpdateResult.HAS_NEW).forEach { updateResult ->
-            whenever(readerPostTableWrapper.comparePosts(serverPosts)).thenReturn(updateResult)
+            whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(updateResult)
             clearInvocations(readerPostTableWrapper)
 
             // When
@@ -183,7 +186,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         val requestedTag = ReaderTag("tag", "tag", "tag", "endpoint", ReaderTagType.FOLLOWED)
 
         listOf(UpdateResult.CHANGED, UpdateResult.HAS_NEW).forEach { updateResult ->
-            whenever(readerPostTableWrapper.comparePosts(serverPosts)).thenReturn(updateResult)
+            whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(updateResult)
             clearInvocations(readerPostTableWrapper)
 
 
@@ -213,7 +216,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         whenever(readerPostTableWrapper.hasOverlap(serverPosts, requestedTag)).thenReturn(true)
 
         listOf(UpdateResult.CHANGED, UpdateResult.HAS_NEW).forEach { updateResult ->
-            whenever(readerPostTableWrapper.comparePosts(serverPosts)).thenReturn(updateResult)
+            whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(updateResult)
             clearInvocations(readerPostTableWrapper)
 
             // When
@@ -242,7 +245,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         whenever(readerPostTableWrapper.hasOverlap(serverPosts, requestedTag)).thenReturn(false)
 
         listOf(UpdateResult.CHANGED, UpdateResult.HAS_NEW).forEach { updateResult ->
-            whenever(readerPostTableWrapper.comparePosts(serverPosts)).thenReturn(updateResult)
+            whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(updateResult)
             clearInvocations(readerPostTableWrapper)
 
             // When
@@ -275,7 +278,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         whenever(readerPostTableWrapper.getGapMarkerIdsForTag(requestedTag)).thenReturn(ReaderBlogIdPostId(0, 0))
 
         listOf(UpdateResult.CHANGED, UpdateResult.HAS_NEW).forEach { updateResult ->
-            whenever(readerPostTableWrapper.comparePosts(serverPosts)).thenReturn(updateResult)
+            whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(updateResult)
             clearInvocations(readerPostTableWrapper)
 
             // When
@@ -302,7 +305,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         val requestedTag = ReaderTag("tag", "tag", "tag", "endpoint", ReaderTagType.FOLLOWED)
 
         listOf(UpdateResult.CHANGED, UpdateResult.HAS_NEW).forEach { updateResult ->
-            whenever(readerPostTableWrapper.comparePosts(serverPosts)).thenReturn(updateResult)
+            whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(updateResult)
             whenever(appPrefsWrapper.shouldUpdateBookmarkPostsPseudoIds(requestedTag)).thenReturn(true)
 
             // it doesn't matter which update action was used, so let's test all of them
