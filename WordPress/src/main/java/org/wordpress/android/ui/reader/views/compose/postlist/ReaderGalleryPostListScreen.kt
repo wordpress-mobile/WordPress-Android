@@ -305,7 +305,7 @@ private fun HeroTile(uiState: ReaderPostUiState) {
                     .align(Alignment.BottomStart)
                     .padding(20.dp)
             ) {
-                SiteRow(uiState, color = Color.White.copy(alpha = 0.85f), onMoreClick = modifier.onMoreClick)
+                SiteRow(uiState, color = Color.White.copy(alpha = 0.85f), menu = modifier)
                 uiState.title?.let {
                     Text(
                         text = uiStringText(it),
@@ -369,7 +369,7 @@ private fun ImageTile(uiState: ReaderPostUiState) {
             SiteRow(
                 uiState,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                onMoreClick = modifier.onMoreClick,
+                menu = modifier,
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
@@ -421,7 +421,7 @@ private fun QuoteTile(uiState: ReaderPostUiState) {
             SiteRow(
                 uiState,
                 color = Color.White.copy(alpha = 0.75f),
-                onMoreClick = modifier.onMoreClick,
+                menu = modifier,
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
@@ -432,7 +432,7 @@ private fun QuoteTile(uiState: ReaderPostUiState) {
  * The site and date, which open the site as the card's blog section does, and the tile's "⋯" menu button
  */
 @Composable
-private fun SiteRow(uiState: ReaderPostUiState, color: Color, onMoreClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SiteRow(uiState: ReaderPostUiState, color: Color, menu: TileScope, modifier: Modifier = Modifier) {
     val blogSection = uiState.blogSection
     val onSiteClick = blogSection.onClicked
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -452,20 +452,24 @@ private fun SiteRow(uiState: ReaderPostUiState, color: Color, onMoreClick: () ->
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Icon(
-            painter = painterResource(R.drawable.ic_more_ellipsis_horizontal_squares),
-            contentDescription = stringResource(R.string.show_more_desc),
-            tint = color,
-            modifier = Modifier
-                .padding(start = 4.dp)
-                .size(20.dp)
-                .clickable(
-                    interactionSource = null,
-                    indication = ripple(bounded = false),
-                    role = Role.Button,
-                    onClick = onMoreClick,
-                ),
-        )
+        // the menu sits in the button's box, so it drops down from the button rather than the tile's corner
+        Box {
+            Icon(
+                painter = painterResource(R.drawable.ic_more_ellipsis_horizontal_squares),
+                contentDescription = stringResource(R.string.show_more_desc),
+                tint = color,
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .size(20.dp)
+                    .clickable(
+                        interactionSource = null,
+                        indication = ripple(bounded = false),
+                        role = Role.Button,
+                        onClick = menu.onMoreClick,
+                    ),
+            )
+            menu.dropdown()
+        }
     }
 }
 
@@ -479,8 +483,15 @@ private fun TileImage(url: String?, modifier: Modifier) {
     )
 }
 
-/** What a tile's content needs from its [TileMenuBox]: the clickable modifier, and how to open the menu */
-private class TileScope(val modifier: Modifier, val onMoreClick: () -> Unit)
+/**
+ * What a tile's content needs from its [TileMenuBox]: the clickable modifier, how to open the menu, and the menu
+ * itself, which the content places next to its "⋯" button so it opens there
+ */
+private class TileScope(
+    val modifier: Modifier,
+    val onMoreClick: () -> Unit,
+    val dropdown: @Composable () -> Unit,
+)
 
 /**
  * Taps open the post. The tile's "⋯" button, or a long press, opens a short menu: save, like (with its count) and
@@ -522,20 +533,22 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
                         }
                     },
                 onMoreClick = openMenu,
+                dropdown = {
+                    DropdownMenu(expanded = isMenuOpen, onDismissRequest = closeMenu) {
+                        TileMenuActions(uiState, primaryActions, onActionClick = closeMenu)
+                        // only Share from the card's more menu, which the view model fills in when the menu opens
+                        uiState.moreMenuItems
+                            ?.filter { it is SecondaryAction && it.type == ReaderPostCardActionType.SHARE }
+                            ?.forEach { menuItem ->
+                                ReaderPostMoreMenuItem(menuItem) {
+                                    isMenuOpen = false
+                                    it.onClicked(uiState.postId, uiState.blogId, it.type)
+                                }
+                            }
+                    }
+                },
             )
         )
-        DropdownMenu(expanded = isMenuOpen, onDismissRequest = closeMenu) {
-            TileMenuActions(uiState, primaryActions, onActionClick = closeMenu)
-            // only Share from the card's more menu, which the view model fills in when the menu opens
-            uiState.moreMenuItems
-                ?.filter { it is SecondaryAction && it.type == ReaderPostCardActionType.SHARE }
-                ?.forEach { menuItem ->
-                    ReaderPostMoreMenuItem(menuItem) {
-                        isMenuOpen = false
-                        it.onClicked(uiState.postId, uiState.blogId, it.type)
-                    }
-                }
-        }
     }
 }
 
