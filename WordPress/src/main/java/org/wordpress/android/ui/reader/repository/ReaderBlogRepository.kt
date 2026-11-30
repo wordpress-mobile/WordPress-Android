@@ -111,16 +111,16 @@ class ReaderBlogRepository @Inject constructor(
     }
 
     /**
-     * Follows the passed feed URL, using the [lookupFeedUrl] result if there is one, and returns whether it
-     * succeeded. This follows even if the lookup failed, since the lookup doesn't do feed discovery but the
-     * follow does.
+     * Follows (or with [follow] false, unfollows) the passed feed URL, using the [lookupFeedUrl] result if there is
+     * one, and returns whether it succeeded. This follows even if the lookup failed, since the lookup doesn't do feed
+     * discovery but the follow does.
      */
-    suspend fun followFeedUrl(feedUrl: String, blogInfo: ReaderBlog?, source: String): Boolean =
+    suspend fun followFeedUrl(feedUrl: String, blogInfo: ReaderBlog?, source: String, follow: Boolean = true): Boolean =
         feedUrl.isNotEmpty() && followFeed(
             blogId = blogInfo?.blogId ?: 0,
             feedId = blogInfo?.feedId ?: 0,
             feedUrl = blogInfo?.takeIf { it.hasFeedUrl() }?.feedUrl ?: feedUrl,
-            follow = true,
+            follow = follow,
             source = source
         )
 

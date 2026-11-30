@@ -81,7 +81,8 @@ class ReaderSearchViewModel @Inject constructor(
         // after process death the post list restores its own results, but the sites have to be fetched again
         _uiState.value.submittedQuery?.let {
             searchSites(it, offset = 0)
-            lookUpUrl(it)
+            // the restored tab stays as the user left it
+            lookUpUrl(it, canSelectSitesTab = false)
         }
     }
 
@@ -179,8 +180,8 @@ class ReaderSearchViewModel @Inject constructor(
         updateSite(site.key) { it.copy(isFollowing = isAskingToFollow, isFollowEnabled = false) }
         launch {
             val followUrl = site.followUrl
-            val succeeded = if (followUrl != null && isAskingToFollow) {
-                followByUrl(site, followUrl)
+            val succeeded = if (followUrl != null) {
+                followByUrl(site, followUrl, isAskingToFollow)
             } else {
                 blogRepository.followFeed(site.feedId, isAskingToFollow, ReaderTracker.SOURCE_SEARCH)
             }
@@ -248,32 +249,43 @@ class ReaderSearchViewModel @Inject constructor(
 
     /*
      * A query that looks like a site or feed address gets a row of its own above the search results, so readers can
-     * subscribe to any site or RSS/Atom feed by pasting its URL, which a keyword search rarely finds
+     * subscribe to any site or RSS/Atom feed by pasting its URL, which a keyword search rarely finds. Only an
+     * unmistakable address (a scheme or "www.") switches to the Sites tab and keeps its row when nothing is found
+     * there, so keywords like "node.js" stay a post search.
      */
-    private fun lookUpUrl(query: String) {
+    private fun lookUpUrl(query: String, canSelectSitesTab: Boolean = true) {
         urlLookupJob?.cancel()
         urlBlog = null
         val url = searchUrl(query) ?: return
-        setState { it.copy(selectedTab = ReaderSearchTab.SITES, isLookingUpUrl = true) }
+        val isExplicit = query.contains("://") || query.startsWith("www.", ignoreCase = true)
+        setState {
+            it.copy(
+                selectedTab = if (isExplicit && canSelectSitesTab) ReaderSearchTab.SITES else it.selectedTab,
+                isLookingUpUrl = true
+            )
+        }
         urlLookupJob = launch {
             val blog = blogRepository.lookupFeedUrl(url)
             if (_uiState.value.submittedQuery != query) return@launch
             urlBlog = blog
-            setState { it.copy(urlSite = blog.toUrlSite(url), isLookingUpUrl = false) }
+            val urlSite = if (blog != null || isExplicit) blog.toUrlSite(url) else null
+            setState { it.copy(urlSite = urlSite, isLookingUpUrl = false) }
         }
     }
 
     /*
-     * follows by URL, which discovers the feed if the lookup didn't, then picks up the ids the follow saved so the
-     * row can be unfollowed and previewed
+     * follows (or unfollows) by URL, so it works whether or not the lookup found the feed. Following discovers the
+     * feed if the lookup didn't, then picks up the ids it saved so the row can be previewed.
      */
-    private suspend fun followByUrl(site: ReaderSearchSite, url: String): Boolean {
-        if (!blogRepository.followFeedUrl(url, urlBlog, ReaderTracker.SOURCE_SEARCH)) return false
-        blogRepository.lookupFeedUrl(url)?.let { followed ->
-            urlBlog = followed
-            updateSite(site.key) { followed.toUrlSite(url).copy(isFollowEnabled = it.isFollowEnabled) }
+    private suspend fun followByUrl(site: ReaderSearchSite, url: String, follow: Boolean): Boolean {
+        val succeeded = blogRepository.followFeedUrl(url, urlBlog, ReaderTracker.SOURCE_SEARCH, follow)
+        if (succeeded && follow) {
+            blogRepository.lookupFeedUrl(url)?.let { followed ->
+                urlBlog = followed
+                updateSite(site.key) { followed.toUrlSite(url).copy(isFollowEnabled = it.isFollowEnabled) }
+            }
         }
-        return true
+        return succeeded
     }
 
     private fun ReaderBlog?.toUrlSite(url: String) = ReaderSearchSite(

@@ -15,7 +15,8 @@ class ReaderSubsActions(
     val onTagFollowClicked: (ReaderSubsTag) -> Unit,
     val onSiteClicked: (ReaderSubsSite) -> Unit,
     val onSiteFollowClicked: (ReaderSubsSite) -> Unit,
-    val onSiteSwipedAway: (ReaderSubsSite) -> Unit,
+    // false when the site can't be unfollowed now, so the swipe springs back
+    val onSiteSwipedAway: (ReaderSubsSite) -> Boolean,
     val onSuggestedSiteFollowClicked: (ReaderSubsSite) -> Unit,
     val onEntryChanged: (String) -> Unit,
     val onAddClicked: () -> Unit,

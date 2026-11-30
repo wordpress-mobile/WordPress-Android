@@ -24,6 +24,8 @@ import org.wordpress.android.ui.reader.ReaderConstants
 import org.wordpress.android.ui.reader.repository.LatestPostDates
 import org.wordpress.android.ui.reader.repository.ReaderSubsEvent
 import org.wordpress.android.ui.reader.repository.ReaderSubsRepository
+import org.wordpress.android.ui.reader.repository.ReaderSuggestedSiteItem
+import org.wordpress.android.ui.reader.repository.ReaderSuggestedSitesStore
 import org.wordpress.android.ui.reader.repository.UpdateTask
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.util.NetworkUtilsWrapper
@@ -43,6 +45,7 @@ import javax.inject.Named
 class ReaderSubsViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val repository: ReaderSubsRepository,
+    private val suggestedSitesStore: ReaderSuggestedSitesStore,
     private val networkUtilsWrapper: NetworkUtilsWrapper,
     private val readerTracker: ReaderTracker,
     private val resourceProvider: ResourceProvider,
@@ -87,7 +90,7 @@ class ReaderSubsViewModel @Inject constructor(
         readerTracker.track(Stat.READER_MANAGE_VIEW_DISPLAYED)
         requestInitialUpdate()
         loadTags()
-        loadSuggestedSites()
+        observeSuggestedSites()
         launch {
             repository.events.collect { event ->
                 when (event) {
@@ -174,29 +177,30 @@ class ReaderSubsViewModel @Inject constructor(
         }
     }
 
+    /*
+     * follows through the shared suggestions, so the site shows as followed wherever else it's suggested; once
+     * followed it leaves the suggestions here and joins the subscribed sites
+     */
     fun onSuggestedSiteFollowClicked(site: ReaderSubsSite) {
         if (!checkConnection()) return
-        updateSuggestedSite(site.key) { it.copy(isFollowing = true, isFollowEnabled = false) }
+        val item = suggestedSitesStore.sites.value.firstOrNull { it.subsKey == site.key } ?: return
+        val follow = suggestedSitesStore.toggleFollow(item, ReaderTracker.SOURCE_SETTINGS)
         launch {
-            if (repository.followSite(site.blogId, site.feedId, true)) {
-                _uiState.update { state ->
-                    state.copy(suggestedSites = state.suggestedSites?.filter { it.key != site.key })
-                }
+            if (follow.await()) {
                 showMessage(R.string.reader_label_blog_subscribed)
                 loadSites()
-                requestUpdate(EnumSet.of(UpdateTask.TAGS, UpdateTask.FOLLOWED_BLOGS))
             } else {
-                updateSuggestedSite(site.key) { it.copy(isFollowing = false, isFollowEnabled = true) }
                 showMessage(R.string.reader_toast_err_unable_to_follow_blog)
             }
         }
     }
 
     /*
-     * hides a site swiped away and offers to undo, unfollowing it once the snackbar goes
+     * hides a site swiped away and offers to undo, unfollowing it once the snackbar goes. Returns false, leaving the
+     * site where it was, when it can't be unfollowed now.
      */
-    fun onSiteSwipedAway(site: ReaderSubsSite) {
-        if (!checkConnection()) return
+    fun onSiteSwipedAway(site: ReaderSubsSite): Boolean {
+        if (!checkConnection()) return false
         pendingUnfollows[site.key] = site
         applySiteSearch()
         _events.trySend(
@@ -205,6 +209,7 @@ class ReaderSubsViewModel @Inject constructor(
                 message = resourceProvider.getString(R.string.reader_label_blog_unsubscribed, site.title)
             )
         )
+        return true
     }
 
     fun onUnfollowUndone(site: ReaderSubsSite) {
@@ -212,7 +217,11 @@ class ReaderSubsViewModel @Inject constructor(
     }
 
     fun onUnfollowConfirmed(site: ReaderSubsSite) {
-        if (pendingUnfollows.remove(site.key) != null) unfollow(site)
+        if (pendingUnfollows.remove(site.key) == null) return
+        // gone from the list now rather than when the unfollow returns, so nothing in between shows it again; a
+        // failed unfollow reloads it
+        followedSites = followedSites.filter { it.key != site.key }
+        unfollow(site)
     }
 
     /*
@@ -371,28 +380,32 @@ class ReaderSubsViewModel @Inject constructor(
         }
     }
 
-    private fun loadSuggestedSites() {
-        if (!networkUtilsWrapper.isNetworkAvailable()) return
+    /*
+     * the shared suggestions, less any already followed, which show among the subscribed sites instead
+     */
+    private fun observeSuggestedSites() {
+        suggestedSitesStore.onShown()
         launch {
-            val suggestions = repository.fetchSuggestedSites().map { suggestion ->
-                val host = repository.getHost(suggestion.url)
-                ReaderSubsSite(
-                    blogId = suggestion.blogId,
-                    feedId = suggestion.feedId,
-                    title = suggestion.name ?: host,
-                    subtitle = host,
-                    iconUrl = suggestion.iconUrl.orEmpty(),
-                    isFollowing = false
-                )
+            suggestedSitesStore.sites.collect { items ->
+                val suggestions = items.filterNot { it.isFollowing && it.isFollowEnabled }.map { item ->
+                    val suggestion = item.site
+                    val host = repository.getHost(suggestion.url)
+                    ReaderSubsSite(
+                        blogId = suggestion.blogId,
+                        feedId = suggestion.feedId,
+                        title = suggestion.name ?: host,
+                        subtitle = host,
+                        iconUrl = suggestion.iconUrl.orEmpty(),
+                        isFollowing = item.isFollowing,
+                        isFollowEnabled = item.isFollowEnabled
+                    )
+                }
+                _uiState.update { it.copy(suggestedSites = suggestions) }
             }
-            _uiState.update { it.copy(suggestedSites = suggestions) }
         }
     }
 
-    private fun updateSuggestedSite(key: String, transform: (ReaderSubsSite) -> ReaderSubsSite) =
-        _uiState.update { state ->
-            state.copy(suggestedSites = state.suggestedSites?.map { if (it.key == key) transform(it) else it })
-        }
+    private val ReaderSuggestedSiteItem.subsKey get() = "${site.blogId}:${site.feedId}"
 
     private fun setSiteSearchQuery(query: String?) {
         savedStateHandle[KEY_SITE_SEARCH_QUERY] = query

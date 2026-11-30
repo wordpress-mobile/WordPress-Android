@@ -171,9 +171,7 @@ internal fun ReaderSiteHeader(
                     }
                 }
             }
-            // "subscribed, now what?": only after subscribing here, not for sites already followed
-            val wasFollowed = remember { info.isFollowed }
-            if (!wasFollowed && info.isFollowed) {
+            if (info.showSuggestedSites) {
                 ReaderSuggestedSitesRow(
                     source = ReaderTracker.SOURCE_SUGGESTED_SITES,
                     modifier = Modifier.padding(bottom = Margin.ExtraLarge.value),

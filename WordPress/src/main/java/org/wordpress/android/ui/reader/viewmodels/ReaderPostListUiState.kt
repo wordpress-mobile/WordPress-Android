@@ -86,7 +86,9 @@ data class ReaderSiteHeaderUiState(
     val subscriberCount: Int?,
     val isFollowed: Boolean,
     val isFollowInProgress: Boolean,
-    val showSettings: Boolean
+    val showSettings: Boolean,
+    // "subscribed, now what?": only once the reader subscribed from this header, not for a site already followed
+    val showSuggestedSites: Boolean = false
 )
 
 sealed class ReaderPostListEmptyState {

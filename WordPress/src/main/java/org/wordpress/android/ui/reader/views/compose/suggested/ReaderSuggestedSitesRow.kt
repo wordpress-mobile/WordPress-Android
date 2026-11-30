@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -31,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -75,7 +75,11 @@ fun ReaderSuggestedSitesRow(
         EntryPointAccessors.fromApplication(context.applicationContext, ReaderSuggestedSitesEntryPoint::class.java)
     }
     val store = entryPoint.suggestedSitesStore()
-    LaunchedEffect(store) { store.refreshIfStale() }
+    // on every resume too, so a site followed from a preview opened here shows as followed on return
+    LifecycleResumeEffect(store) {
+        store.onShown()
+        onPauseOrDispose { }
+    }
     val sites by store.sites.collectAsState()
     if (sites.isEmpty()) return
 

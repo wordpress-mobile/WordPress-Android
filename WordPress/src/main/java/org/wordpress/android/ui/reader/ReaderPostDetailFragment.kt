@@ -50,6 +50,7 @@ import androidx.lifecycle.ViewModelProvider.Factory
 import androidx.lifecycle.distinctUntilChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.map
+import androidx.lifecycle.withStarted
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -1174,12 +1175,15 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
      */
     private fun isScrolledIntoView(isGlobal: Boolean): Boolean {
         val coordinates = relatedPostsCoordinates[isGlobal]?.takeIf { it.isAttached }
-        if (coordinates == null || view == null || !scrollView.isShown) return false
+        val root = view
+        // the native screen scrolls the footer itself, outside the WebView screen's scroll view
+        val container = if (articlePost != null) root else scrollView
+        if (coordinates == null || root == null || container?.isShown != true) return false
         val bounds = coordinates.boundsInWindow()
         val location = IntArray(2)
-        scrollView.getLocationInWindow(location)
+        container.getLocationInWindow(location)
         val visibleTop = location[1]
-        val visibleBottom = visibleTop + scrollView.height
+        val visibleBottom = visibleTop + container.height
         return bounds.height > 0 && bounds.bottom > visibleTop && bounds.top < visibleBottom
     }
 
@@ -1445,20 +1449,26 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         // parsed off the main thread, and only once: the blocks are drawn, unless they'd leave something out
         nativeParseJob?.cancel()
         nativeParseJob = viewLifecycleOwner.lifecycleScope.launch {
+            // the excerpt rather than the body when the site asks for it, as the web view's renderer does
+            val html = if (post.shouldShowExcerpt()) post.excerpt else post.text
             val blocks = withContext(Dispatchers.Default) {
-                ReaderArticleBlocks.parseIfComplete(post.text.orEmpty(), post.url.orEmpty())
+                ReaderArticleBlocks.parseIfComplete(html.orEmpty(), post.url.orEmpty())
             }
-            if (blocks == null) {
-                // a post the native renderer would show incompletely gets the web view, just this once
-                articlePost = null
-                renderInWebView(post)
-            } else {
-                // the WebView stays out of the screen and never loads the post
-                afterPrivateAtomicCookie(post) {
-                    articlePost = post.toArticlePost(blocks)
-                    isArticleRefreshing = false
-                    chrome.hasWebViewContent = true
-                    readerProgressBar.visibility = View.GONE
+            // the render can show the cookie dialog, which mustn't happen once the state is saved
+            viewLifecycleOwner.withStarted {
+                if (blocks == null) {
+                    // a post the native renderer would show incompletely gets the web view, just this once
+                    articlePost = null
+                    renderInWebView(post)
+                } else {
+                    // the WebView stays out of the screen and never loads the post
+                    afterPrivateAtomicCookie(post) {
+                        articlePost = post.toArticlePost(blocks)
+                        isArticleRefreshing = false
+                        chrome.hasWebViewContent = true
+                        readerProgressBar.visibility = View.GONE
+                        onPostRendered()
+                    }
                 }
             }
         }
@@ -1582,23 +1592,28 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             isAwaitingRenderedPageFinish = false
             // brief delay before showing related posts to give page time to render
             view.postDelayed(Runnable {
-                if (!isAdded) {
-                    return@Runnable
-                }
-                if (!hasAlreadyUpdatedPost) {
-                    hasAlreadyUpdatedPost = true
-                    viewModel.onRefreshPost()
-                }
-                viewModel.post?.let {
-                    if (likesEnhancementsFeatureConfig.isEnabled()) {
-                        viewModel.onRefreshLikersData(it)
-                    }
-                    if (commentsSnippetFeatureConfig.isEnabled()) {
-                        viewModel.onRefreshCommentsData(it.blogId, it.postId)
-                    }
-                    viewModel.onRelatedPostsRequested(it)
-                }
+                if (isAdded) onPostRendered()
             }, ON_PAGE_FINISHED_DELAY_MILLIS)
+        }
+    }
+
+    /*
+     * Once the post's body is showing, by either renderer: refresh the post the first time, and load what the
+     * footer shows below it
+     */
+    private fun onPostRendered() {
+        if (!hasAlreadyUpdatedPost) {
+            hasAlreadyUpdatedPost = true
+            viewModel.onRefreshPost()
+        }
+        viewModel.post?.let {
+            if (likesEnhancementsFeatureConfig.isEnabled()) {
+                viewModel.onRefreshLikersData(it)
+            }
+            if (commentsSnippetFeatureConfig.isEnabled()) {
+                viewModel.onRefreshCommentsData(it.blogId, it.postId)
+            }
+            viewModel.onRelatedPostsRequested(it)
         }
     }
 

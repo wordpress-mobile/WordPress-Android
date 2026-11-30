@@ -61,7 +61,6 @@ class ReaderSubsRepository @Inject constructor(
         LatestPostDates(byBlog, byFeed)
     }
 
-    suspend fun fetchSuggestedSites(): List<ReaderSuggestedSite> = blogRepository.fetchSuggestedSites()
 
     fun isValidTagName(name: String) = ReaderTag.isValidTagName(name)
 

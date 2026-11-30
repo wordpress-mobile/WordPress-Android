@@ -398,11 +398,14 @@ private fun SwipeToUnfollow(site: ReaderSubsSite, actions: ReaderSubsActions, co
             positionalThreshold = { it * SWIPE_THRESHOLD_FRACTION },
         )
     }
+    val scope = rememberCoroutineScope()
     SwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = false,
         onDismiss = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) actions.onSiteSwipedAway(site)
+            if (value == SwipeToDismissBoxValue.EndToStart && !actions.onSiteSwipedAway(site)) {
+                scope.launch { dismissState.reset() }
+            }
         },
         backgroundContent = {
             Box(
@@ -421,10 +424,7 @@ private fun SwipeToUnfollow(site: ReaderSubsSite, actions: ReaderSubsActions, co
         },
         modifier = Modifier.semantics {
             customActions = listOf(
-                CustomAccessibilityAction(unfollowLabel) {
-                    actions.onSiteSwipedAway(site)
-                    true
-                }
+                CustomAccessibilityAction(unfollowLabel) { actions.onSiteSwipedAway(site) }
             )
         }
     ) {

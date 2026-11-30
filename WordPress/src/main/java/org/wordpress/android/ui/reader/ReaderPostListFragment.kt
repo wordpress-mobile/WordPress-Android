@@ -124,6 +124,8 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
     override val feedListState: ScrollableState? get() = if (isGalleryShown) gridState else listState
     private var savedFirstVisibleIndex = 0
     private var savedFirstVisibleOffset = 0
+    private var savedGridFirstVisibleIndex = 0
+    private var savedGridFirstVisibleOffset = 0
 
     private var isTopLevel = false
     private var wasPaused = false
@@ -510,7 +512,8 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
     ): View {
         val actions = buildActions()
         val listState = LazyListState(savedFirstVisibleIndex, savedFirstVisibleOffset).also { listState = it }
-        val gridState = LazyStaggeredGridState().also { gridState = it }
+        val gridState = LazyStaggeredGridState(savedGridFirstVisibleIndex, savedGridFirstVisibleOffset)
+            .also { gridState = it }
         return MeasureOnLayoutComposeView(requireContext(), {
             AppThemeM3 {
                 val uiState by postListViewModel.uiState.collectAsStateWithLifecycle()
@@ -543,6 +546,10 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         listState?.let {
             savedFirstVisibleIndex = it.firstVisibleItemIndex
             savedFirstVisibleOffset = it.firstVisibleItemScrollOffset
+        }
+        gridState?.let {
+            savedGridFirstVisibleIndex = it.firstVisibleItemIndex
+            savedGridFirstVisibleOffset = it.firstVisibleItemScrollOffset
         }
         listState = null
         gridState = null

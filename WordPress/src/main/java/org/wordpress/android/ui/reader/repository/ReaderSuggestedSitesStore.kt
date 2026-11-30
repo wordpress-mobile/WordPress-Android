@@ -1,12 +1,15 @@
 package org.wordpress.android.ui.reader.repository
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.wordpress.android.datasets.ReaderBlogTableWrapper
 import org.wordpress.android.fluxc.store.AccountStore
 import org.wordpress.android.modules.APPLICATION_SCOPE
 import javax.inject.Inject
@@ -24,12 +27,14 @@ data class ReaderSuggestedSiteItem(
 
 /**
  * The sites WordPress.com suggests to this reader, shared by everywhere the Reader offers them (the empty
- * Subscriptions feed, the end of a post, a site preview after subscribing). Fetched once and kept for a while, so
- * each place shows the same sites without asking again, and a site followed in one place shows as followed in all.
+ * Subscriptions feed, the end of a post, a site preview after subscribing, Manage subscriptions). Fetched once and
+ * kept for a while, so each place shows the same sites without asking again, and a site followed in one place shows
+ * as followed in all, including when it's followed elsewhere (its preview's header, say).
  */
 @Singleton
 class ReaderSuggestedSitesStore @Inject constructor(
     private val blogRepository: ReaderBlogRepository,
+    private val blogTable: ReaderBlogTableWrapper,
     private val tagsAndSitesUpdater: ReaderTagsAndSitesUpdater,
     private val accountStore: AccountStore,
     @Named(APPLICATION_SCOPE) private val applicationScope: CoroutineScope,
@@ -40,11 +45,17 @@ class ReaderSuggestedSitesStore @Inject constructor(
     private var fetchedAt = 0L
     private var fetchJob: Job? = null
 
+    /** Called whenever suggestions come into view: refreshes them if stale, and their follow state from the device */
+    fun onShown() {
+        refreshIfStale()
+        syncFollowing()
+    }
+
     /**
      * Fetches the suggestions unless they're fresh or being fetched; only WordPress.com accounts get any. An empty
      * result (a failure, or nothing left to suggest) is retried sooner, but not every time a row appears.
      */
-    fun refreshIfStale() {
+    private fun refreshIfStale() {
         if (!accountStore.hasAccessToken() || fetchJob?.isActive == true) return
         val maxAge = if (_sites.value.isEmpty()) RETRY_EMPTY_AFTER_MS else STALE_AFTER_MS
         if (System.currentTimeMillis() - fetchedAt < maxAge) return
@@ -56,16 +67,37 @@ class ReaderSuggestedSitesStore @Inject constructor(
         }
     }
 
-    /** Runs in the app scope, so leaving the screen doesn't lose the follow */
-    fun toggleFollow(item: ReaderSuggestedSiteItem, source: String) {
+    /*
+     * picks up follows made outside the suggestions, which the device's followed sites already reflect; a follow
+     * still in flight from here is left alone
+     */
+    private fun syncFollowing() {
+        val items = _sites.value
+        if (items.isEmpty()) return
+        applicationScope.launch {
+            val following = items.associate { it.key to blogTable.isSiteFollowed(it.site.blogId, it.site.feedId) }
+            _sites.update { current ->
+                current.map { item ->
+                    following[item.key]?.takeIf { item.isFollowEnabled }?.let { item.copy(isFollowing = it) } ?: item
+                }
+            }
+        }
+    }
+
+    /**
+     * Follows or unfollows the site and returns whether that succeeded. Runs in the app scope, so leaving the
+     * screen doesn't lose the follow.
+     */
+    fun toggleFollow(item: ReaderSuggestedSiteItem, source: String): Deferred<Boolean> {
         val follow = !item.isFollowing
         updateItem(item.key) { it.copy(isFollowing = follow, isFollowEnabled = false) }
-        applicationScope.launch {
+        return applicationScope.async {
             val site = item.site
             val succeeded = blogRepository.followSite(site.blogId, site.feedId, follow, source)
             updateItem(item.key) { it.copy(isFollowing = if (succeeded) follow else !follow, isFollowEnabled = true) }
             // the Subscriptions feed and its filters list the followed sites
             if (succeeded) tagsAndSitesUpdater.update(setOf(UpdateTask.TAGS, UpdateTask.FOLLOWED_BLOGS))
+            succeeded
         }
     }
 

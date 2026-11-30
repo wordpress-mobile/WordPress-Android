@@ -151,6 +151,8 @@ class ReaderPostListViewModel @Inject constructor(
     private val renderedIds = HashSet<String>()
     private var siteHeaderBlog: ReaderBlog? = null
     private var isSiteHeaderFollowInProgress = false
+    // whether the reader's last tap on the header's button was to subscribe, which offers more sites once it has
+    private var hasSubscribedFromHeader = false
     private var siteHeaderJob: Job? = null
 
     private var isFirstItemVisible = true
@@ -824,6 +826,7 @@ class ReaderPostListViewModel @Inject constructor(
         siteHeaderJob?.cancel()
         siteHeaderBlog = null
         isSiteHeaderFollowInProgress = false
+        hasSubscribedFromHeader = false
         autoUpdateSkipped = false
         clearPosts()
         reload()
@@ -951,7 +954,8 @@ class ReaderPostListViewModel @Inject constructor(
             subscriberCount = blog.numSubscribers.takeIf { it > 0 },
             isFollowed = blog.isFollowing,
             isFollowInProgress = isSiteHeaderFollowInProgress,
-            showSettings = blog.isFollowing && !isFeed && accountStore.hasAccessToken()
+            showSettings = blog.isFollowing && !isFeed && accountStore.hasAccessToken(),
+            showSuggestedSites = hasSubscribedFromHeader && blog.isFollowing
         )
     }
 
@@ -962,6 +966,7 @@ class ReaderPostListViewModel @Inject constructor(
         val (headerBlogId, headerFeedId) = ids
         // set right away, so a second tap can't start another follow before the first reports back
         isSiteHeaderFollowInProgress = true
+        hasSubscribedFromHeader = !blog.isFollowing
         updateUiState()
         launch(bgDispatcher) {
             readerPostCardActionsHandler.handleFollowSiteClicked(headerBlogId, headerFeedId, blog.name, source)

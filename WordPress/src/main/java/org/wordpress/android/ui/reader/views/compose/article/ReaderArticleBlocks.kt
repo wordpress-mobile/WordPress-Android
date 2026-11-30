@@ -147,12 +147,14 @@ object ReaderArticleBlocks {
 
     /**
      * Whether [body] has content these blocks can't show yet, so the post should open in the web view instead:
-     * audio, embeds that aren't videos (which would only be links), social posts, links in headings, and tables
-     * with merged cells. Each gap closed here sends fewer posts to the web view.
+     * audio, embeds that aren't videos (which would only be links), social posts, links in headings, tables with
+     * merged cells, plugin objects (a File block's PDF preview), and drawings other than a link's or button's icon,
+     * all of which [SKIP] drops. Each gap closed here sends fewer posts to the web view.
      */
     private fun hasUnsupportedContent(body: Element): Boolean =
         body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed } ||
-            body.selectFirst("$SOCIAL_EMBEDS, $HEADING_LINKS") != null ||
+            body.selectFirst("$SOCIAL_EMBEDS, $HEADING_LINKS, object, embed") != null ||
+            body.select("svg").any { svg -> svg.parents().none { it.tagName() == "a" || it.tagName() == "button" } } ||
             body.select(CELLS.joinToString()).any { cell ->
                 listOf("colspan", "rowspan").any { (cell.attr(it).trim().toIntOrNull() ?: 1) > 1 }
             }
@@ -167,7 +169,12 @@ object ReaderArticleBlocks {
         if (html.isBlank()) return emptyList()
         val body = Jsoup.parseBodyFragment(html, baseUrl).body()
         // checked before parsing, which rewrites the tree
-        if (hasUnsupportedContent(body)) return null
+        return if (hasUnsupportedContent(body)) null else parse(body)
+    }
+
+    private fun parse(body: Element): List<ReaderArticleBlock> {
+        // emoji WordPress drew as images go back to the characters in their alt text, since text can't hold images
+        body.select("img.wp-smiley, img.emoji").forEach { it.replaceWith(TextNode(it.attr("alt"))) }
         linkFootnotes(body)
         return mutableListOf<ReaderArticleBlock>().also { walk(body, it, depth = 0) }
     }
@@ -236,9 +243,9 @@ object ReaderArticleBlocks {
                 if (inner.isNotEmpty()) out += ReaderArticleBlock.Details(title, inner)
             }
             "p" -> {
-                val images = el.select("img").mapNotNull { image(it, caption = null) }
+                val images = el.select(CONTENT_IMAGE).mapNotNull { image(it, caption = null) }
                 val media = el.select(MEDIA).mapNotNull(::media)
-                el.select("img, $MEDIA").remove()
+                el.select("$CONTENT_IMAGE, $MEDIA").remove()
                 if (el.text().isNotBlank()) out += ReaderArticleBlock.Paragraph(el.html().trim())
                 out += images
                 out += media
