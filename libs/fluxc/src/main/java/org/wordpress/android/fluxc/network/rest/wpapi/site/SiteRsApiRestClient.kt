@@ -1,5 +1,6 @@
 package org.wordpress.android.fluxc.network.rest.wpapi.site
 
+import kotlinx.coroutines.CancellationException
 import org.wordpress.android.fluxc.model.PostFormatModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
@@ -62,12 +63,28 @@ class SiteRsApiRestClient @Inject constructor(
      * Core has no endpoint that reports the formats' display names, so only slugs come back; a
      * caller that needs something to show has to label them itself.
      */
+    // The catch is deliberately broad: wordpress-rs signals a client it can't build by throwing,
+    // and does so as an NPE, a ParseUrlException or a uniffi InternalException depending on cause.
+    @Suppress("TooGenericExceptionCaught")
     suspend fun fetchPostFormatSlugs(site: SiteModel): PostFormatSlugsResult {
-        val client = wpApiClientProvider.getWpApiClient(site)
-        val response = client.request { requestBuilder ->
-            requestBuilder.themes().filterListWithViewContext(
-                ThemeListParams(status = ThemeStatus.Active),
-                listOf(SparseThemeFieldWithViewContext.THEME_SUPPORTS)
+        val response = try {
+            val client = wpApiClientProvider.getWpApiClient(site)
+            client.request { requestBuilder ->
+                requestBuilder.themes().filterListWithViewContext(
+                    ThemeListParams(status = ThemeStatus.Active),
+                    listOf(SparseThemeFieldWithViewContext.THEME_SUPPORTS)
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Building the client throws rather than answering with a failed result: a site whose
+            // stored application-password credentials couldn't be decrypted has them left null,
+            // and wordpress-rs rejects a null username outright. Unhandled, that reaches the
+            // store's unsupervised coroutine scope and takes the app down.
+            appLogWrapper.e(AppLog.T.API, "fetchPostFormatSlugs threw for ${site.url}: ${e.message}")
+            return PostFormatSlugsResult.Failure(
+                PostFormatsError(PostFormatsErrorType.GENERIC_ERROR, e.message.orEmpty())
             )
         }
         return when (response) {

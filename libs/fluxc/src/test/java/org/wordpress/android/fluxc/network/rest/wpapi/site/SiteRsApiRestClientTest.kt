@@ -133,6 +133,23 @@ class SiteRsApiRestClientTest {
         assertThat(payload.postFormats).isEmpty()
     }
 
+    /**
+     * Building the client throws rather than answering with a failed result when the site's stored
+     * application-password credentials couldn't be decrypted -- and `SiteStore` dispatches this
+     * from a coroutine scope with no exception handler, so a throw here would take the app down.
+     */
+    @Test
+    fun `a client that cannot be built reports a failure rather than throwing`() = runTest {
+        whenever(wpApiClientProvider.getWpApiClient(site))
+            .thenThrow(NullPointerException("Parameter specified as non-null is null: username"))
+
+        val payload = client.fetchPostFormats(site)
+
+        assertThat(payload.isError).isTrue
+        assertThat(payload.error.type).isEqualTo(PostFormatsErrorType.GENERIC_ERROR)
+        assertThat(payload.postFormats).isEmpty()
+    }
+
     @Test
     fun `a failed request reports a failure to the slug caller too`() = runTest {
         whenever(wpApiClient.request<ThemesRequestFilterListWithViewContextResponse>(any())).thenReturn(
