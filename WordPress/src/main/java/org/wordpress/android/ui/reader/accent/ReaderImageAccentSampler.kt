@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import androidx.core.graphics.ColorUtils
 import androidx.palette.graphics.Palette
+import coil.decode.BitmapFactoryDecoder
 import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
@@ -93,6 +94,8 @@ class ReaderImageAccentSampler @Inject constructor(
             .data(url)
             .size(SAMPLE_SIZE_PX)
             .allowHardware(false)
+            // a still of animated images (GIF, WebP), which the app's loader would otherwise decode as animations
+            .decoderFactory(BitmapFactoryDecoder.Factory())
             // never shown, so kept out of the caches the cards use
             .memoryCachePolicy(CachePolicy.DISABLED)
             .diskCachePolicy(CachePolicy.DISABLED)

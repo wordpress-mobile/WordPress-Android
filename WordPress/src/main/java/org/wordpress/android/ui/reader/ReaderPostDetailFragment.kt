@@ -1142,6 +1142,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         // hides what's below the body until the new post's state arrives and its body is laid out
         chrome.replacedState = viewModel.uiState.value
         chrome.hasWebViewContent = false
+        // and the native renderer's article, which would otherwise show under the new post until it's parsed
+        nativeParseJob?.cancel()
+        pendingRender = null
+        articlePost = null
         removeWebViewLayoutListener()
 
         // clear the webView - otherwise it will remain scrolled to where the user scrolled to

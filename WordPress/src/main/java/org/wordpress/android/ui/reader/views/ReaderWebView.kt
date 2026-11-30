@@ -121,12 +121,13 @@ class ReaderWebView @JvmOverloads constructor(
 
         override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
             if (item.itemId != SHARE_QUOTE_ITEM_ID) return wrapped.onActionItemClicked(mode, item)
+            // the action mode ends once the selection is read, since ending it clears the selection
             evaluateJavascript("window.getSelection().toString()") { result ->
                 // the result is a JSON string literal
                 val text = runCatching { JSONArray("[$result]").optString(0) }.getOrNull()
+                mode.finish()
                 if (!text.isNullOrBlank()) listener(text.trim())
             }
-            mode.finish()
             return true
         }
 

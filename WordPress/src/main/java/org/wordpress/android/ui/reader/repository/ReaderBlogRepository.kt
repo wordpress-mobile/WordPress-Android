@@ -368,10 +368,11 @@ class ReaderBlogRepository @Inject constructor(
                 if (site.optBoolean("is_following")) return@mapNotNull null
                 val blogId = site.optLong("blog_id")
                 val feedId = site.optLong("feed_id")
-                // the response can lag behind a follow made a moment ago
-                if (ReaderBlogTable.isFollowedBlog(blogId) || ReaderBlogTable.isFollowedFeed(feedId)) {
-                    return@mapNotNull null
-                }
+                // the response can lag behind a follow made a moment ago; a 0 id isn't checked, since followed feeds
+                // are stored with a 0 blog id (and sites can have a 0 feed id)
+                val isFollowedLocally = (blogId != 0L && ReaderBlogTable.isFollowedBlog(blogId)) ||
+                    (feedId != 0L && ReaderBlogTable.isFollowedFeed(feedId))
+                if (isFollowedLocally) return@mapNotNull null
                 ReaderSuggestedSite(
                     blogId = blogId,
                     feedId = feedId,

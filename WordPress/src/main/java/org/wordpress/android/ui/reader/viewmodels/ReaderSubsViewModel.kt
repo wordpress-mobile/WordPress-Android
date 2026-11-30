@@ -380,11 +380,11 @@ class ReaderSubsViewModel @Inject constructor(
                     val site = blog.toSubsSite()
                     val pending = pendingSiteFollows[site.key]
                     val shown = pending?.let { site.copy(isFollowing = it, isFollowEnabled = false) } ?: site
-                    shown to dates.of(site.blogId, site.feedId).orEmpty()
+                    shown to (dates.of(site.blogId, site.feedId) ?: 0L)
                 }
                 // the sites that posted most recently first, then the rest by name
                 .sortedWith(
-                    compareByDescending<Pair<ReaderSubsSite, String>> { it.second }
+                    compareByDescending<Pair<ReaderSubsSite, Long>> { it.second }
                         .thenBy(String.CASE_INSENSITIVE_ORDER) { it.first.title }
                 )
                 .map { it.first }

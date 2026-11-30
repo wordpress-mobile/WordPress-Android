@@ -14,6 +14,7 @@ import org.wordpress.android.models.ReaderTagType
 import org.wordpress.android.modules.IO_THREAD
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.utils.ReaderUtils
+import org.wordpress.android.util.DateTimeUtils
 import org.wordpress.android.util.UrlUtils
 import java.net.URI
 import java.util.Locale
@@ -45,17 +46,21 @@ class ReaderSubsRepository @Inject constructor(
     }
 
     /** When each site last posted, as far as the posts saved on this device know */
+    /*
+     * The dates are parsed rather than compared as text, since each site writes them in its own UTC offset
+     */
     suspend fun getLatestPostDates(): LatestPostDates = withContext(ioDispatcher) {
-        val byBlog = mutableMapOf<Long, String>()
-        val byFeed = mutableMapOf<Long, String>()
+        val byBlog = mutableMapOf<Long, Long>()
+        val byFeed = mutableMapOf<Long, Long>()
         ReaderDatabase.getReadableDb().rawQuery(
-            "SELECT blog_id, feed_id, MAX(date_published) FROM tbl_posts GROUP BY blog_id, feed_id",
+            "SELECT DISTINCT blog_id, feed_id, date_published FROM tbl_posts WHERE date_published IS NOT NULL",
             null
         ).use { cursor ->
             while (cursor.moveToNext()) {
-                val date = cursor.getString(2) ?: continue
-                byBlog.merge(cursor.getLong(0), date) { a, b -> maxOf(a, b) }
-                byFeed.merge(cursor.getLong(1), date) { a, b -> maxOf(a, b) }
+                val published = DateTimeUtils.timestampFromIso8601Millis(cursor.getString(2))
+                if (published <= 0L) continue
+                byBlog.merge(cursor.getLong(0), published, ::maxOf)
+                byFeed.merge(cursor.getLong(1), published, ::maxOf)
             }
         }
         LatestPostDates(byBlog, byFeed)
@@ -146,7 +151,8 @@ sealed class ReaderSubsEvent {
 }
 
 /** The ISO 8601 date of each site's latest saved post, by blog ID and by feed ID */
-class LatestPostDates(private val byBlog: Map<Long, String>, private val byFeed: Map<Long, String>) {
-    fun of(blogId: Long, feedId: Long): String? =
+/** When each site last posted, in milliseconds, from the posts saved on the device */
+class LatestPostDates(private val byBlog: Map<Long, Long>, private val byFeed: Map<Long, Long>) {
+    fun of(blogId: Long, feedId: Long): Long? =
         blogId.takeIf { it != 0L }?.let(byBlog::get) ?: feedId.takeIf { it != 0L }?.let(byFeed::get)
 }

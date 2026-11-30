@@ -243,7 +243,8 @@ class ReaderPostListActivity : BaseAppCompatActivity(), OnBlogInfoFailedListener
         val density = LocalDensity.current
         val statusBarPx = WindowInsets.statusBars.getTop(density)
         val coverPx = with(density) { ReaderGalleryCoverHeight.roundToPx() } + statusBarPx
-        val isOverCover by remember {
+        // keyed on the cover's height, which includes the status bar's, as that can change after the first frame
+        val isOverCover by remember(coverPx) {
             derivedStateOf {
                 val grid = listFragment?.feedListState as? LazyStaggeredGridState
                 grid == null || (grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset < coverPx)
