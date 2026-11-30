@@ -5,6 +5,7 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.TextNode
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.util.Locale
 
 /**
  * A piece of a post's body that the native post detail lays out on its own. Ported from WPFolio's ArticleBlocks.
@@ -175,9 +176,13 @@ object ReaderArticleBlocks {
     private fun parse(body: Element): List<ReaderArticleBlock> {
         // emoji WordPress drew as images go back to the characters in their alt text, since text can't hold images
         body.select("img.wp-smiley, img.emoji").forEach { it.replaceWith(TextNode(it.attr("alt"))) }
-        // links stay in the text's HTML as written, so relative ones are resolved against the post here
+        // links stay in the text's HTML as written, so they're resolved against the post here: links into the post
+        // itself become in-page links, which the footnotes below handle, and relative ones become absolute
+        val postUrl = samePageKey(body.baseUri())
         body.select("a[href]:not([href^=#])").forEach { link ->
-            link.absUrl("href").takeIf { it.isNotEmpty() }?.let { link.attr("href", it) }
+            val url = link.absUrl("href").ifEmpty { return@forEach }
+            val fragment = url.substringAfter('#', "")
+            link.attr("href", if (fragment.isNotEmpty() && samePageKey(url) == postUrl) "#$fragment" else url)
         }
         linkFootnotes(body)
         return mutableListOf<ReaderArticleBlock>().also { walk(body, it, depth = 0) }
@@ -189,6 +194,10 @@ object ReaderArticleBlocks {
      * post) instead carry their note, so tapping one can show it in place; the notes' links back to their markers
      * are dropped, and any other in-page link becomes text.
      */
+    /** The URL without its fragment, scheme or trailing slash, so links to the same page compare equal */
+    private fun samePageKey(url: String) =
+        url.substringBefore('#').substringAfter("://").trimEnd('/').lowercase(Locale.ROOT)
+
     private fun linkFootnotes(body: Element) {
         val items = body.select("li[id]").associateBy { it.id() }
         val links = body.select("a[href^=#]")

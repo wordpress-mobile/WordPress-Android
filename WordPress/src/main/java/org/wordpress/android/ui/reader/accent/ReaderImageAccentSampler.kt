@@ -1,7 +1,6 @@
 package org.wordpress.android.ui.reader.accent
 
 import android.content.Context
-import android.database.sqlite.SQLiteException
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import androidx.core.graphics.ColorUtils
@@ -83,10 +82,6 @@ class ReaderImageAccentSampler @Inject constructor(
                     }.awaitAll()
                 }
                 store.putAll(results.toMap())
-            } catch (e: SQLiteException) {
-                // a full or locked database loses this batch, which is sampled again when its cards next show,
-                // but mustn't stop the draining
-                AppLog.w(T.READER, "Couldn't save image samples: $e")
             } finally {
                 synchronized(queue) { inFlight.removeAll(batch.map { it.first }.toSet()) }
             }
