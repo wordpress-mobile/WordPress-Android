@@ -4,6 +4,9 @@ package org.wordpress.android.ui.compose.components
 
 import android.content.res.Configuration
 import androidx.compose.foundation.MutatorMutex
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,10 +34,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -48,6 +54,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.delay
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.theme.AppThemeM3
@@ -63,7 +72,8 @@ private fun FeatureTipPosition.toTooltipAnchorPosition() = when (this) {
 
 /**
  * Wraps [anchor] and, while [isVisible], shows a speech bubble pointing at it to explain a new feature.
- * Only its close button dismisses the bubble; taps elsewhere pass through to the UI underneath.
+ * Tapping the bubble or its close button calls [onDismiss], and so does pressing [anchor] while the bubble is
+ * showing, since using the feature acknowledges the tip. Taps elsewhere pass through to the UI underneath.
  * [text] can carry formatting, e.g. `AnnotatedString.fromHtml(stringResource(...))` or `buildAnnotatedString`;
  * there's a plain [String] overload for unformatted text.
  */
@@ -83,7 +93,10 @@ fun FeatureTip(
     // off screen), or shrunk by an ancestor's transform such as ViewPager2's page transformer mid-swipe
     var anchorBounds by remember { mutableStateOf<Rect?>(null) }
     val windowSize = LocalWindowInfo.current.containerSize
-    val show = isVisible && anchorBounds != null
+    // Also only shown while the screen is resumed, which the bounds can't tell: mid-swipe, ViewPager2's incoming
+    // page can be fully in the window at full size while it's still STARTED
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val show = isVisible && anchorBounds != null && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
     // A persistent tooltip's show() suspends until cancelled and dismisses on the way out, so restarting this
     // effect hides the bubble. Keying it on the bounds too hides the bubble while its anchor moves (a scroll,
     // a page swipe, a bar sliding away) and brings it back once the anchor has been still for the show delay.
@@ -93,26 +106,42 @@ fun FeatureTip(
             state.show()
         }
     }
-    val maxWidth = anchorBounds?.let { sideMaxWidth(anchorPosition, it) } ?: TooltipDefaults.richTooltipMaxWidth
+    val sideWidth = anchorBounds?.let { sideMaxWidth(anchorPosition, it) }
+    // Below if there isn't room for a readable bubble on the requested side; M3 keeps Below on screen
+    val position = if (sideWidth != null && sideWidth < MinSideBubbleWidth) {
+        FeatureTipPosition.Below
+    } else {
+        anchorPosition
+    }
+    val maxWidth = sideWidth?.takeIf { position == anchorPosition } ?: TooltipDefaults.richTooltipMaxWidth
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
     // The caller's modifier goes on this Box rather than TooltipBox, which puts it on an inner node where
     // parent data such as Modifier.weight would be lost
     Box(
-        modifier = modifier.onGloballyPositioned { coordinates ->
-            // boundsInWindow() only clips to the anchor's own ComposeView, so check against the window too
-            val bounds = coordinates.boundsInWindow()
-            val isInWindow = bounds.left >= 0f && bounds.top >= 0f &&
-                bounds.right <= windowSize.width && bounds.bottom <= windowSize.height
-            val isFullSize = bounds.width >= coordinates.size.width - 1 &&
-                bounds.height >= coordinates.size.height - 1
-            anchorBounds = bounds.takeIf { isInWindow && isFullSize }
-        }
+        modifier = modifier
+            // Watches presses on the anchor without consuming them, so the anchor still gets its click
+            .pointerInput(state) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    if (state.isVisible) currentOnDismiss()
+                }
+            }
+            .onGloballyPositioned { coordinates ->
+                // boundsInWindow() only clips to the anchor's own ComposeView, so check against the window too
+                val bounds = coordinates.boundsInWindow()
+                val isInWindow = bounds.left >= 0f && bounds.top >= 0f &&
+                    bounds.right <= windowSize.width && bounds.bottom <= windowSize.height
+                val isFullSize = bounds.width >= coordinates.size.width - 1 &&
+                    bounds.height >= coordinates.size.height - 1
+                anchorBounds = bounds.takeIf { isInWindow && isFullSize }
+            }
     ) {
         TooltipBox(
             positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                anchorPosition.toTooltipAnchorPosition()
+                position.toTooltipAnchorPosition()
             ),
             tooltip = {
-                FeatureTipBubble(text = text, maxWidth = maxWidth, onDismiss = onDismiss)
+                FeatureTipBubble(text = text, maxWidth = maxWidth, onDismiss = currentOnDismiss)
             },
             state = state,
             onDismissRequest = {},
@@ -126,16 +155,17 @@ fun FeatureTip(
 
 /**
  * For [FeatureTipPosition.Start] and [FeatureTipPosition.End], the widest the bubble can be and still fit beside
- * [anchorBounds]. M3 flips a bubble that doesn't fit to the anchor's other side without keeping it on screen, and
- * a custom position provider would lose M3's caret placement, so the bubble is narrowed instead.
+ * [anchorBounds], or null for the other positions. M3 flips a bubble that doesn't fit to the anchor's other side
+ * without keeping it on screen, and a custom position provider would lose M3's caret placement, so the bubble is
+ * narrowed instead.
  */
 @Composable
-private fun sideMaxWidth(position: FeatureTipPosition, anchorBounds: Rect): Dp {
+private fun sideMaxWidth(position: FeatureTipPosition, anchorBounds: Rect): Dp? {
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val isOnRight = when (position) {
         FeatureTipPosition.End -> isLtr
         FeatureTipPosition.Start -> !isLtr
-        else -> return TooltipDefaults.richTooltipMaxWidth
+        else -> return null
     }
     val windowWidth = LocalWindowInfo.current.containerSize.width
     val space = if (isOnRight) windowWidth - anchorBounds.right else anchorBounds.left
@@ -144,6 +174,9 @@ private fun sideMaxWidth(position: FeatureTipPosition, anchorBounds: Rect): Dp {
 }
 
 private const val SHOW_DELAY_MS = 500L
+
+// Below this a Start/End bubble is too narrow to read once its padding and close button are taken out
+private val MinSideBubbleWidth = 160.dp
 
 /** Plain-text version of the stateless [FeatureTip]. */
 @Composable
@@ -169,6 +202,13 @@ private fun TooltipScope.FeatureTipBubble(
 ) {
     val colors = MaterialTheme.colorScheme
     RichTooltip(
+        // A tap anywhere on the bubble dismisses it, so it never leaves a dead zone over the UI underneath
+        modifier = Modifier.clickable(
+            interactionSource = null,
+            indication = null,
+            onClickLabel = stringResource(R.string.dismiss),
+            onClick = onDismiss,
+        ),
         caretShape = FeatureTipCaretShape,
         maxWidth = maxWidth,
         colors = TooltipDefaults.richTooltipColors(
