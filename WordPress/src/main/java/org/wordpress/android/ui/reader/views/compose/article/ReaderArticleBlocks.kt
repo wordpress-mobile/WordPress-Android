@@ -138,6 +138,30 @@ object ReaderArticleBlocks {
     /** Footnote markers link here, followed by the note's HTML, URL-encoded */
     private const val FOOTNOTE_SCHEME = "footnote:"
 
+    /** Social posts embedded as quotes, which only look like the post once the host's script styles them */
+    private const val SOCIAL_EMBEDS =
+        "blockquote.twitter-tweet, blockquote.instagram-media, blockquote.bluesky-embed, blockquote.tiktok-embed"
+
+    /** Links in headings, which a heading block drops; in-page links are dropped anyway */
+    private const val HEADING_LINKS = "h1 a[href]:not([href^=#]), h2 a[href]:not([href^=#]), " +
+        "h3 a[href]:not([href^=#]), h4 a[href]:not([href^=#]), h5 a[href]:not([href^=#]), " +
+        "h6 a[href]:not([href^=#])"
+
+    /**
+     * Whether [html] has content these blocks can't show yet, so the post should open in the web view instead:
+     * audio, embeds that aren't videos (which would only be links), social posts, links in headings, and tables
+     * with merged cells. Each gap closed here sends fewer posts to the web view.
+     */
+    fun needsWebView(html: String, baseUrl: String): Boolean {
+        if (html.isBlank()) return false
+        val body = Jsoup.parseBodyFragment(html, baseUrl).body()
+        return body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed } ||
+            body.selectFirst("$SOCIAL_EMBEDS, $HEADING_LINKS") != null ||
+            body.select("td, th").any { cell -> listOf("colspan", "rowspan").any { cell.span(it) > 1 } }
+    }
+
+    private fun Element.span(attr: String) = attr(attr).trim().toIntOrNull() ?: 1
+
 
     /** The note's HTML if [url] is a footnote marker's link, else null */
     fun footnote(url: String): String? =
