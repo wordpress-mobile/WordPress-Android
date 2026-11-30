@@ -2518,6 +2518,7 @@
     <string name="reader_your_subscriptions">Your subscriptions</string>
     <string name="reader_unsubscribe_action">Unsubscribe</string>
     <string name="reader_show_as_gallery">Show as a gallery</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;New!&lt;/b&gt; Toggle between Gallery mode and Reading mode.</string>
     <string name="reader_show_as_list">Show as a list</string>
     <string name="reader_share_quote">Share quote</string>
     <string name="reader_share_quote_text">“%1$s”\n%2$s</string>

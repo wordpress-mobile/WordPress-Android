@@ -32,12 +32,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.wordpress.android.R
+import org.wordpress.android.ui.prefs.AppPrefs
+import org.wordpress.android.ui.compose.components.FeatureTip
 import org.wordpress.android.ui.reader.views.compose.dropdown.JetpackDropdownMenu
 import org.wordpress.android.ui.reader.views.compose.dropdown.JetpackMenuElementData
 import org.wordpress.android.ui.compose.theme.AppThemeM3
@@ -133,21 +137,25 @@ fun ReaderTopAppBar(
         }
         Spacer(Modifier.width(Margin.ExtraSmall.value))
         if (isGalleryLayout != null) {
-            IconButton(
+            val tipHtml = stringResource(R.string.reader_layout_toggle_tip)
+            FeatureTip(
+                prefKey = AppPrefs.UndeletablePrefKey.READER_LAYOUT_TOGGLE_TIP_SHOWN,
+                text = remember(tipHtml) { AnnotatedString.fromHtml(tipHtml) },
                 modifier = Modifier.align(Alignment.CenterVertically),
-                onClick = onLayoutToggleClick
             ) {
-                Icon(
-                    imageVector = if (isGalleryLayout) {
-                        Icons.AutoMirrored.Filled.ViewList
-                    } else {
-                        Icons.Filled.GridView
-                    },
-                    contentDescription = stringResource(
-                        if (isGalleryLayout) R.string.reader_show_as_list else R.string.reader_show_as_gallery
-                    ),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
+                IconButton(onClick = onLayoutToggleClick) {
+                    Icon(
+                        imageVector = if (isGalleryLayout) {
+                            Icons.AutoMirrored.Filled.ViewList
+                        } else {
+                            Icons.Filled.GridView
+                        },
+                        contentDescription = stringResource(
+                            if (isGalleryLayout) R.string.reader_show_as_list else R.string.reader_show_as_gallery
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         }
         if (isSearchVisible) {
