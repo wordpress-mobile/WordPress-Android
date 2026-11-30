@@ -536,10 +536,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         })
     }
 
-    // previews are always galleries when the reader picked that layout, so a tag reads like a magazine too
-    private fun supportsGallery() = hasGalleryLayout ||
-        postListViewModel.listType == ReaderPostListType.BLOG_PREVIEW ||
-        postListViewModel.listType == ReaderPostListType.TAG_PREVIEW
+    private fun supportsGallery() = hasGalleryLayout || postListViewModel.listType == ReaderPostListType.BLOG_PREVIEW
 
     override fun onDestroyView() {
         super.onDestroyView()

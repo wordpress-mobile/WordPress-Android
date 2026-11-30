@@ -40,11 +40,14 @@ class ReaderSuggestedSitesStore @Inject constructor(
     private var fetchedAt = 0L
     private var fetchJob: Job? = null
 
-    /** Fetches the suggestions unless they're fresh or being fetched; only WordPress.com accounts get any */
+    /**
+     * Fetches the suggestions unless they're fresh or being fetched; only WordPress.com accounts get any. An empty
+     * result (a failure, or nothing left to suggest) is retried sooner, but not every time a row appears.
+     */
     fun refreshIfStale() {
         if (!accountStore.hasAccessToken() || fetchJob?.isActive == true) return
-        val isFresh = System.currentTimeMillis() - fetchedAt < STALE_AFTER_MS
-        if (isFresh && _sites.value.isNotEmpty()) return
+        val maxAge = if (_sites.value.isEmpty()) RETRY_EMPTY_AFTER_MS else STALE_AFTER_MS
+        if (System.currentTimeMillis() - fetchedAt < maxAge) return
         fetchJob = applicationScope.launch {
             val fetched = blogRepository.fetchSuggestedSites()
             fetchedAt = System.currentTimeMillis()
@@ -71,5 +74,6 @@ class ReaderSuggestedSitesStore @Inject constructor(
 
     companion object {
         private const val STALE_AFTER_MS = 30L * 60 * 1000
+        private const val RETRY_EMPTY_AFTER_MS = 2L * 60 * 1000
     }
 }

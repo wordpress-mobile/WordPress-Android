@@ -78,6 +78,8 @@ data class ReaderPostDetailTopBarState(
     val showBrowse: Boolean = false,
     val showShare: Boolean = false,
     val showMore: Boolean = true,
+    // More's "Show natively", which only makes sense when the reader chose the web view
+    val showUseNativeRenderer: Boolean = true,
 ) {
     companion object {
         /**
@@ -90,6 +92,7 @@ data class ReaderPostDetailTopBarState(
             postHasUrl: Boolean,
             hasInterceptedUri: Boolean,
             isReadingPreferencesEnabled: Boolean,
+            canUseNativeRenderer: Boolean = true,
         ): ReaderPostDetailTopBarState = when (uiState) {
             is ErrorUiState -> ReaderPostDetailTopBarState(showMore = false)
             is ReaderPostDetailsUiState -> ReaderPostDetailTopBarState(
@@ -97,8 +100,9 @@ data class ReaderPostDetailTopBarState(
                 showBrowse = postHasUrl || hasInterceptedUri,
                 showShare = postHasUrl,
                 showMore = !isPostBlocked,
+                showUseNativeRenderer = canUseNativeRenderer,
             )
-            else -> ReaderPostDetailTopBarState(showMore = !isPostBlocked)
+            else -> ReaderPostDetailTopBarState(showMore = !isPostBlocked, showUseNativeRenderer = canUseNativeRenderer)
         }
     }
 }
@@ -297,7 +301,7 @@ private fun TopBar(
                         moreMenuItems?.forEach { item ->
                             ReaderPostMoreMenuItem(item) { actions.onMoreItemClick(it.type) }
                         }
-                        actions.onUseNativeRenderer?.let { onUseNative ->
+                        actions.onUseNativeRenderer?.takeIf { state.showUseNativeRenderer }?.let { onUseNative ->
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.reader_article_use_native_renderer)) },
                                 onClick = {

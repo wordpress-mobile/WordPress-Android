@@ -113,6 +113,7 @@ import org.wordpress.android.ui.reader.views.ReaderWebView
 import org.wordpress.android.ui.reader.views.ReaderWebView.ReaderCustomViewListener
 import org.wordpress.android.ui.reader.views.ReaderWebView.ReaderWebViewPageFinishedListener
 import org.wordpress.android.ui.reader.views.ReaderWebView.ReaderWebViewUrlClickListener
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleBlock
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleBlocks
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleImages
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticlePost
@@ -203,9 +204,9 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     // WPFolio's native rendering: the post it shows, and whether a pull to refresh is running
     private var isNativeRendering = false
     private var articlePost by mutableStateOf<ReaderArticlePost?>(null)
-    private var nativeCheckJob: Job? = null
-    // the post waiting on its private Atomic cookie before it's drawn natively
-    private var pendingNativePost: ReaderPost? = null
+    private var nativeParseJob: Job? = null
+    // the render waiting on the private Atomic cookie
+    private var pendingRender: (() -> Unit)? = null
     private var isArticleRefreshing by mutableStateOf(false)
 
     @Inject
@@ -397,6 +398,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                         postHasUrl = viewModel.post?.hasUrl() == true,
                         hasInterceptedUri = viewModel.interceptedUri != null,
                         isReadingPreferencesEnabled = viewModel.isReadingPreferencesEnabled(),
+                        // in native mode the web view shows only posts the native renderer can't draw
+                        canUseNativeRenderer = !isNativeRendering,
                     ),
                     isRelatedPost = isRelatedPost,
                     actions = screenActions,
@@ -476,7 +479,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         showPhotoViewer(imageUrl, sourceView = null, startX = 0, startY = 0)
     }
 
-    private fun ReaderPost.toArticlePost(): ReaderArticlePost {
+    private fun ReaderPost.toArticlePost(blocks: List<ReaderArticleBlock>): ReaderArticlePost {
         val featuredImage = featuredImage?.takeIf { hasFeaturedImage() }
         val heroWidth = resources.displayMetrics.widthPixels
         return ReaderArticlePost(
@@ -484,7 +487,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             postId = postId,
             title = title.orEmpty(),
             url = url.orEmpty(),
-            html = text.orEmpty(),
+            blocks = blocks,
             heroSourceUrl = featuredImage,
             heroUrl = featuredImage?.let {
                 // uncropped, so the hero crops it to its own shape
@@ -559,45 +562,40 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         }
     }
 
-    // lazy, since it reads the injected renderer preference
-    private val screenActions by lazy {
-        ReaderPostDetailScreenActions(
-            onNavigationClick = {
-                // the X on a related post closes it, while back can step through its post history
-                if (isRelatedPost) {
-                    requireActivity().finish()
-                } else {
-                    requireActivity().onBackPressedDispatcher.onBackPressed()
-                }
-            },
-            onReadingPreferencesClick = {
-                ReaderReadingPreferencesDialogFragment.show(
-                    childFragmentManager,
-                    ReaderReadingPreferencesTracker.Source.POST_DETAIL_TOOLBAR,
-                )
-            },
-            onBrowseClick = ::onBrowseClicked,
-            onShareClick = ::onShareClicked,
-            onMoreClick = {
-                readerTracker.track(AnalyticsTracker.Stat.READER_ARTICLE_DETAIL_MORE_TAPPED)
-                viewModel.onMoreButtonClicked()
-            },
-            // lambdas rather than bound references, which would read the view model before the fragment is attached
-            onMoreDismiss = { viewModel.onMoreMenuDismissed() },
-            onMoreItemClick = { type -> viewModel.onMoreMenuItemClicked(type) },
-            onSignInClick = ::signIn,
-            // only offered when the web view is the reader's choice; in native mode it shows only for a post the
-            // native renderer can't draw, where switching would change nothing
-            onUseNativeRenderer = { switchRenderer(isNative = true) }.takeIf { !articleRenderingPreference.isNative },
-            onOpenInBrowserClick = {
-                viewModel.interceptedUri?.let { uri ->
-                    readerTracker.trackUri(AnalyticsTracker.Stat.DEEP_LINKED_FALLBACK, uri)
-                    ReaderActivityLauncher.openUrl(requireActivity(), uri, OpenUrlType.EXTERNAL)
-                    requireActivity().finish()
-                }
-            },
-        )
-    }
+    private val screenActions = ReaderPostDetailScreenActions(
+        onNavigationClick = {
+            // the X on a related post closes it, while back can step through its post history
+            if (isRelatedPost) {
+                requireActivity().finish()
+            } else {
+                requireActivity().onBackPressedDispatcher.onBackPressed()
+            }
+        },
+        onReadingPreferencesClick = {
+            ReaderReadingPreferencesDialogFragment.show(
+                childFragmentManager,
+                ReaderReadingPreferencesTracker.Source.POST_DETAIL_TOOLBAR,
+            )
+        },
+        onBrowseClick = ::onBrowseClicked,
+        onShareClick = ::onShareClicked,
+        onMoreClick = {
+            readerTracker.track(AnalyticsTracker.Stat.READER_ARTICLE_DETAIL_MORE_TAPPED)
+            viewModel.onMoreButtonClicked()
+        },
+        // lambdas rather than bound references, which would read the view model before the fragment is attached
+        onMoreDismiss = { viewModel.onMoreMenuDismissed() },
+        onMoreItemClick = { type -> viewModel.onMoreMenuItemClicked(type) },
+        onSignInClick = ::signIn,
+        onUseNativeRenderer = { switchRenderer(isNative = true) },
+        onOpenInBrowserClick = {
+            viewModel.interceptedUri?.let { uri ->
+                readerTracker.trackUri(AnalyticsTracker.Stat.DEEP_LINKED_FALLBACK, uri)
+                ReaderActivityLauncher.openUrl(requireActivity(), uri, OpenUrlType.EXTERNAL)
+                requireActivity().finish()
+            }
+        },
+    )
 
     private val footerActions = ReaderPostDetailFooterActions(
         onExcerptFooterClick = { link -> viewModel.onVisitPostExcerptFooterClicked(postLink = link) },
@@ -1440,51 +1438,54 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     }
 
     private fun showPostInWebView(post: ReaderPost) {
-        if (isNativeRendering) {
-            // checked off the main thread, since it parses the whole post
-            nativeCheckJob?.cancel()
-            nativeCheckJob = viewLifecycleOwner.lifecycleScope.launch {
-                val needsWebView = withContext(Dispatchers.Default) {
-                    ReaderArticleBlocks.needsWebView(post.text.orEmpty(), post.url.orEmpty())
-                }
-                if (needsWebView) {
-                    // a post the native renderer would show incompletely gets the web view, just this once
-                    articlePost = null
-                    renderInWebView(post)
-                } else {
-                    showPostNatively(post)
+        if (!isNativeRendering) {
+            renderInWebView(post)
+            return
+        }
+        // parsed off the main thread, and only once: the blocks are drawn, unless they'd leave something out
+        nativeParseJob?.cancel()
+        nativeParseJob = viewLifecycleOwner.lifecycleScope.launch {
+            val blocks = withContext(Dispatchers.Default) {
+                ReaderArticleBlocks.parseIfComplete(post.text.orEmpty(), post.url.orEmpty())
+            }
+            if (blocks == null) {
+                // a post the native renderer would show incompletely gets the web view, just this once
+                articlePost = null
+                renderInWebView(post)
+            } else {
+                // the WebView stays out of the screen and never loads the post
+                afterPrivateAtomicCookie(post) {
+                    articlePost = post.toArticlePost(blocks)
+                    isArticleRefreshing = false
+                    chrome.hasWebViewContent = true
+                    readerProgressBar.visibility = View.GONE
                 }
             }
-            return
         }
-        renderInWebView(post)
     }
 
     /*
-     * The WebView stays out of the screen and never loads the post. A private Atomic post's images need the site's
-     * access cookie, which the image loader sends once it's fetched, so the post waits for it as the web view does.
+     * A private Atomic post's media needs the site's access cookie - the web view reads it from the CookieManager, and
+     * the native renderer's image loader sends it - so either render waits for the cookie when it needs fetching
      */
-    private fun showPostNatively(post: ReaderPost) {
+    private fun afterPrivateAtomicCookie(post: ReaderPost, render: () -> Unit) {
         if (post.isPrivateAtomic && privateAtomicCookie.isCookieRefreshRequired()) {
-            pendingNativePost = post
+            pendingRender = render
             PrivateAtCookieRefreshProgressDialog.showIfNecessary(childFragmentManager)
             requestPrivateAtomicCookie()
-            return
+        } else {
+            render()
         }
-        articlePost = post.toArticlePost()
-        isArticleRefreshing = false
-        chrome.hasWebViewContent = true
-        readerProgressBar.visibility = View.GONE
     }
 
     /*
-     * Shows the post waiting on the private Atomic cookie, if there is one, else starts the web view's render that
-     * was waiting on it. The cookie may have failed, but the post still shows, without its private images.
+     * Runs the render that waited on the private Atomic cookie. The cookie may have failed, but the post still shows,
+     * without its private media.
      */
     private fun onPrivateAtomicCookieWaitOver() {
-        val post = pendingNativePost
-        pendingNativePost = null
-        if (post != null) showPostNatively(post) else beginRenderWithWatchdog()
+        val render = pendingRender ?: ::beginRenderWithWatchdog
+        pendingRender = null
+        render()
     }
 
     private fun renderInWebView(post: ReaderPost) {
@@ -1520,17 +1521,13 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             })
         }
 
-        // if the post is from private atomic site postpone render until we have a special access cookie
-        if (post.isPrivateAtomic && privateAtomicCookie.isCookieRefreshRequired()) {
-            PrivateAtCookieRefreshProgressDialog.showIfNecessary(childFragmentManager)
-            requestPrivateAtomicCookie()
-        } else if (post.isPrivateAtomic && privateAtomicCookie.exists()) {
-            // make sure we add cookie to the cookie manager if it exists before starting render
-            CookieManager.getInstance().setCookie(
-                privateAtomicCookie.getDomain(), privateAtomicCookie.getCookieContent()
-            )
-            beginRenderWithWatchdog()
-        } else {
+        afterPrivateAtomicCookie(post) {
+            if (post.isPrivateAtomic && privateAtomicCookie.exists()) {
+                // make sure the cookie manager has the cookie before starting the render
+                CookieManager.getInstance().setCookie(
+                    privateAtomicCookie.getDomain(), privateAtomicCookie.getCookieContent()
+                )
+            }
             beginRenderWithWatchdog()
         }
     }

@@ -172,7 +172,8 @@ class ReaderPostListActivity : BaseAppCompatActivity(), OnBlogInfoFailedListener
         }
         ReaderPostListType.TAG_PREVIEW -> intent.extras
             ?.let { BundleCompat.getSerializable(it, ReaderConstants.ARG_TAG, ReaderTag::class.java) }
-            ?.let { ReaderPostListFragment.argumentsForTag(it, postListType) }
+            // a gallery too, when the reader picked that layout, so a tag reads like a magazine
+            ?.let { ReaderPostListFragment.argumentsForTag(it, postListType, hasGalleryLayout = true) }
         else -> null
     }
 

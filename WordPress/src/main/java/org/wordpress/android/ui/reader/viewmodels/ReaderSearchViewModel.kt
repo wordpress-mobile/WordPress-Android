@@ -71,6 +71,8 @@ class ReaderSearchViewModel @Inject constructor(
 
     private var suggestionsJob: Job? = null
     private var urlLookupJob: Job? = null
+    // what the URL lookup found, which the follow reuses rather than looking it up again
+    private var urlBlog: ReaderBlog? = null
     private var lastTappedSiteKey: String? = null
 
     init {
@@ -149,7 +151,7 @@ class ReaderSearchViewModel @Inject constructor(
 
     fun onSiteClicked(site: ReaderSearchSite) {
         // a URL the server couldn't find has nothing to preview, though following it may still discover a feed
-        if (site.siteId == 0L && site.feedId == 0L) return
+        if (!site.hasIds) return
         lastTappedSiteKey = site.key
         _events.trySend(ReaderSearchEvent.ShowSitePreview(site))
     }
@@ -250,11 +252,13 @@ class ReaderSearchViewModel @Inject constructor(
      */
     private fun lookUpUrl(query: String) {
         urlLookupJob?.cancel()
+        urlBlog = null
         val url = searchUrl(query) ?: return
         setState { it.copy(selectedTab = ReaderSearchTab.SITES, isLookingUpUrl = true) }
         urlLookupJob = launch {
             val blog = blogRepository.lookupFeedUrl(url)
             if (_uiState.value.submittedQuery != query) return@launch
+            urlBlog = blog
             setState { it.copy(urlSite = blog.toUrlSite(url), isLookingUpUrl = false) }
         }
     }
@@ -264,11 +268,10 @@ class ReaderSearchViewModel @Inject constructor(
      * row can be unfollowed and previewed
      */
     private suspend fun followByUrl(site: ReaderSearchSite, url: String): Boolean {
-        val blog = if (site.siteId != 0L || site.feedId != 0L) blogRepository.lookupFeedUrl(url) else null
-        if (!blogRepository.followFeedUrl(url, blog, ReaderTracker.SOURCE_SEARCH)) return false
-        // the ids can change the row's key, so this update also finishes the follow
+        if (!blogRepository.followFeedUrl(url, urlBlog, ReaderTracker.SOURCE_SEARCH)) return false
         blogRepository.lookupFeedUrl(url)?.let { followed ->
-            updateSite(site.key) { followed.toUrlSite(url).copy(isFollowing = true) }
+            urlBlog = followed
+            updateSite(site.key) { followed.toUrlSite(url).copy(isFollowEnabled = it.isFollowEnabled) }
         }
         return true
     }
@@ -368,8 +371,10 @@ data class ReaderSearchUiState(
     val urlSite: ReaderSearchSite? = null,
     val isLookingUpUrl: Boolean = false,
 ) {
-    val displayedSites: List<ReaderSearchSite>
-        get() = urlSite?.let { url -> listOf(url) + sites.filterNot { it.key == url.key } } ?: sites
+    // the URL's row first, without the same site again among the results
+    val displayedSites: List<ReaderSearchSite> = urlSite?.let { url ->
+        listOf(url) + sites.filterNot { url.hasIds && it.idKey == url.idKey }
+    } ?: sites
 
     /** Waiting on everything the Sites tab could show */
     val isLoadingDisplayedSites: Boolean
@@ -411,9 +416,16 @@ data class ReaderSearchSite(
     // set for the row found from a URL query, which follows by URL so the server can discover the feed
     val followUrl: String? = null,
 ) {
-    // feed and site ids are separate id spaces, so prefix them to keep LazyColumn keys unique
-    val key: String
+    val hasIds: Boolean
+        get() = siteId != 0L || feedId != 0L
+
+    // feed and site ids are separate id spaces, so prefix them to keep them unique
+    val idKey: String
         get() = if (feedId != 0L) "feed:$feedId" else "site:$siteId"
+
+    // the URL's row keeps its key while following fills in its ids
+    val key: String
+        get() = followUrl?.let { "url:$it" } ?: idKey
 }
 
 sealed class ReaderSearchEvent {

@@ -47,7 +47,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -75,8 +74,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.utils.uiStringText
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
@@ -98,13 +95,13 @@ private const val DARK_HERO_TOP_SCRIM_ALPHA = 0.35f
 private const val OVERLAY_BUTTON_ALPHA = 0.35f
 private const val PROGRESS_TRACK_ALPHA = 0.08f
 
-/** The post the native detail shows: its body's HTML is parsed into blocks off the main thread */
+/** The post the native detail shows, its body already parsed into blocks off the main thread */
 data class ReaderArticlePost(
     val blogId: Long,
     val postId: Long,
     val title: String,
     val url: String,
-    val html: String,
+    val blocks: List<ReaderArticleBlock>,
     // the featured image's own URL, which its sampled accent is saved under and the photo viewer opens
     val heroSourceUrl: String?,
     // the featured image sized for the hero
@@ -150,13 +147,7 @@ fun ReaderArticleScreen(
         colors.isDark -> DARK_HERO_HEIGHT
         else -> LIGHT_HERO_HEIGHT
     }
-    val blocks by produceState<List<ReaderArticleBlock>?>(null, post?.html) {
-        value = post?.let {
-            withContext(Dispatchers.Default) {
-                ReaderArticleBlocks.parse(it.html, it.url).withoutHero(it.heroSourceUrl)
-            }
-        }
-    }
+    val blocks = remember(post) { post?.let { it.blocks.withoutHero(it.heroSourceUrl) } }
     var footnote by rememberSaveable { mutableStateOf<String?>(null) }
     // links open as the WebView's do; footnote markers open their note instead
     val uriHandler = remember(actions) {
@@ -175,7 +166,7 @@ fun ReaderArticleScreen(
             .background(colors.background)
             .nestedScroll(pill.connection)
     ) {
-        val htmlCache = remember(post?.html, colors.text) { HashMap<String, AnnotatedString>() }
+        val htmlCache = remember(post?.blocks, colors.text) { HashMap<String, AnnotatedString>() }
         CompositionLocalProvider(
             LocalUriHandler provides uriHandler,
             LocalReaderArticleImages provides images,

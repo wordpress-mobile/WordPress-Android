@@ -143,33 +143,31 @@ object ReaderArticleBlocks {
         "blockquote.twitter-tweet, blockquote.instagram-media, blockquote.bluesky-embed, blockquote.tiktok-embed"
 
     /** Links in headings, which a heading block drops; in-page links are dropped anyway */
-    private const val HEADING_LINKS = "h1 a[href]:not([href^=#]), h2 a[href]:not([href^=#]), " +
-        "h3 a[href]:not([href^=#]), h4 a[href]:not([href^=#]), h5 a[href]:not([href^=#]), " +
-        "h6 a[href]:not([href^=#])"
+    private const val HEADING_LINKS = ":is(h1, h2, h3, h4, h5, h6) a[href]:not([href^=#])"
 
     /**
-     * Whether [html] has content these blocks can't show yet, so the post should open in the web view instead:
+     * Whether [body] has content these blocks can't show yet, so the post should open in the web view instead:
      * audio, embeds that aren't videos (which would only be links), social posts, links in headings, and tables
      * with merged cells. Each gap closed here sends fewer posts to the web view.
      */
-    fun needsWebView(html: String, baseUrl: String): Boolean {
-        if (html.isBlank()) return false
-        val body = Jsoup.parseBodyFragment(html, baseUrl).body()
-        return body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed } ||
+    private fun hasUnsupportedContent(body: Element): Boolean =
+        body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed } ||
             body.selectFirst("$SOCIAL_EMBEDS, $HEADING_LINKS") != null ||
-            body.select("td, th").any { cell -> listOf("colspan", "rowspan").any { cell.span(it) > 1 } }
-    }
-
-    private fun Element.span(attr: String) = attr(attr).trim().toIntOrNull() ?: 1
+            body.select(CELLS.joinToString()).any { cell ->
+                listOf("colspan", "rowspan").any { (cell.attr(it).trim().toIntOrNull() ?: 1) > 1 }
+            }
 
 
     /** The note's HTML if [url] is a footnote marker's link, else null */
     fun footnote(url: String): String? =
         if (url.startsWith(FOOTNOTE_SCHEME)) URLDecoder.decode(url.removePrefix(FOOTNOTE_SCHEME), "UTF-8") else null
 
-    fun parse(html: String, baseUrl: String): List<ReaderArticleBlock> {
+    /** The post's blocks, or null if it has content they can't show yet and it should use the web view */
+    fun parseIfComplete(html: String, baseUrl: String): List<ReaderArticleBlock>? {
         if (html.isBlank()) return emptyList()
         val body = Jsoup.parseBodyFragment(html, baseUrl).body()
+        // checked before parsing, which rewrites the tree
+        if (hasUnsupportedContent(body)) return null
         linkFootnotes(body)
         return mutableListOf<ReaderArticleBlock>().also { walk(body, it, depth = 0) }
     }
