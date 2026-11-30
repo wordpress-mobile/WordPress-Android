@@ -17,8 +17,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.main.BaseAppCompatActivity
@@ -28,7 +29,6 @@ import org.wordpress.android.ui.reader.viewmodels.ReaderSubsViewModel
 import org.wordpress.android.ui.reader.views.compose.subs.ReaderSubsActions
 import org.wordpress.android.ui.reader.views.compose.subs.ReaderSubsScreen
 import org.wordpress.android.util.extensions.setContent
-import javax.inject.Inject
 
 /**
  * Manage subscriptions: the user's followed tags and sites

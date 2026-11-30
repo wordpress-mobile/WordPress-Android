@@ -257,7 +257,7 @@ class ReaderSearchViewModel @Inject constructor(
         urlLookupJob?.cancel()
         urlBlog = null
         val url = searchUrl(query) ?: return
-        val isExplicit = query.contains("://") || query.startsWith("www.", ignoreCase = true)
+        val isExplicit = isExplicitUrl(query)
         setState {
             it.copy(
                 selectedTab = if (isExplicit && canSelectSitesTab) ReaderSearchTab.SITES else it.selectedTab,
@@ -353,6 +353,9 @@ class ReaderSearchViewModel @Inject constructor(
         private const val KEY_SELECTED_TAB = "selected_tab"
         private const val MAX_SUGGESTIONS = 5
         private const val MAX_SUGGESTIONS_WHEN_EMPTY = 10
+
+        /** Whether the query is unmistakably an address, rather than a keyword that happens to look like one */
+        internal fun isExplicitUrl(query: String) = query.contains("://") || query.startsWith("www.", ignoreCase = true)
 
         /** The query as a site or feed address, or null if it doesn't look like one */
         internal fun searchUrl(query: String): String? {

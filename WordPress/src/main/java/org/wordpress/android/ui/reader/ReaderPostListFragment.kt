@@ -539,9 +539,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         })
     }
 
-    // a site preview of its own, but not a top-level feed filtered to a site, which uses its feed's layout
-    private fun supportsGallery() = hasGalleryLayout ||
-        (!isTopLevel && postListViewModel.listType == ReaderPostListType.BLOG_PREVIEW)
+    private fun supportsGallery() = hasGalleryLayout
 
     override fun onDestroyView() {
         super.onDestroyView()
@@ -967,9 +965,12 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         /*
          * arguments for a blog's preview, which ReaderPostListActivity hosts with AndroidFragment
          */
+        // a site preview of its own is a gallery when the reader picked that layout; a feed filtered to a site
+        // keeps its feed's layout
         fun argumentsForBlog(blogId: Long) = Bundle().apply {
             putLong(ReaderConstants.ARG_BLOG_ID, blogId)
             putSerializable(ReaderConstants.ARG_POST_LIST_TYPE, ReaderPostListType.BLOG_PREVIEW)
+            putBoolean(ARG_HAS_GALLERY_LAYOUT, true)
         }
 
         fun argumentsForFeed(feedId: Long) = argumentsForBlog(feedId).apply {

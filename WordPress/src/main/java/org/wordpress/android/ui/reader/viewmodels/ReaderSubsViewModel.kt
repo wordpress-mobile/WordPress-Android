@@ -24,7 +24,6 @@ import org.wordpress.android.ui.reader.ReaderConstants
 import org.wordpress.android.ui.reader.repository.LatestPostDates
 import org.wordpress.android.ui.reader.repository.ReaderSubsEvent
 import org.wordpress.android.ui.reader.repository.ReaderSubsRepository
-import org.wordpress.android.ui.reader.repository.ReaderSuggestedSiteItem
 import org.wordpress.android.ui.reader.repository.ReaderSuggestedSitesStore
 import org.wordpress.android.ui.reader.repository.UpdateTask
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
@@ -183,7 +182,9 @@ class ReaderSubsViewModel @Inject constructor(
      */
     fun onSuggestedSiteFollowClicked(site: ReaderSubsSite) {
         if (!checkConnection()) return
-        val item = suggestedSitesStore.sites.value.firstOrNull { it.subsKey == site.key } ?: return
+        val item = suggestedSitesStore.sites.value.firstOrNull {
+            it.site.blogId == site.blogId && it.site.feedId == site.feedId
+        } ?: return
         val follow = suggestedSitesStore.toggleFollow(item, ReaderTracker.SOURCE_SETTINGS)
         launch {
             if (follow.await()) {
@@ -416,8 +417,6 @@ class ReaderSubsViewModel @Inject constructor(
         }
     }
 
-    private val ReaderSuggestedSiteItem.subsKey get() = "${site.blogId}:${site.feedId}"
-
     private fun setSiteSearchQuery(query: String?) {
         savedStateHandle[KEY_SITE_SEARCH_QUERY] = query
         _uiState.update { it.copy(siteSearchQuery = query) }
@@ -521,7 +520,7 @@ data class ReaderSubsUiState(
     val tags: List<ReaderSubsTag>? = null,
     val sites: List<ReaderSubsSite>? = null,
     // sites WordPress.com recommends following, null until they've loaded
-    val suggestedSites: List<ReaderSubsSite>? = null,
+    val suggestedSites: List<ReaderSubsSite> = emptyList(),
     val siteSearchQuery: String? = null,
     val entry: String = "",
     val isAdding: Boolean = false

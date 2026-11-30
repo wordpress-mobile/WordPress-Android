@@ -151,7 +151,7 @@ class ReaderPostListViewModel @Inject constructor(
     private val renderedIds = HashSet<String>()
     private var siteHeaderBlog: ReaderBlog? = null
     private var isSiteHeaderFollowInProgress = false
-    // whether the reader's last tap on the header's button was to subscribe, which offers more sites once it has
+    // whether the reader's last tap on the header's button was to subscribe
     private var hasSubscribedFromHeader = false
     private var siteHeaderJob: Job? = null
 

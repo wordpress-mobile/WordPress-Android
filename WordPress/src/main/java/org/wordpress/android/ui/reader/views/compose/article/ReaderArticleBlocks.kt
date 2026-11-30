@@ -116,8 +116,6 @@ object ReaderArticleBlocks {
     private const val MEDIA = "iframe, video, audio"
     private val CELLS = setOf("td", "th")
 
-    /** Images that are content, not emoji drawn inline in text */
-    private const val CONTENT_IMAGE = "img:not(.wp-smiley):not(.emoji)"
 
     /** Block-editor, classic shortcode and Jetpack tiled galleries */
     private val GALLERIES = setOf("wp-block-gallery", "gallery", "tiled-gallery", "wp-block-jetpack-tiled-gallery")
@@ -155,7 +153,7 @@ object ReaderArticleBlocks {
     private fun hasUnsupportedContent(body: Element): Boolean =
         body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed } ||
             body.selectFirst("$SOCIAL_EMBEDS, $HEADING_LINKS, object, embed") != null ||
-            body.select("svg").any { svg -> svg.parents().none { it.tagName() == "a" || it.tagName() == "button" } } ||
+            body.select("svg").any { it.closest("a, button") == null } ||
             body.select(CELLS.joinToString()).any { cell ->
                 listOf("colspan", "rowspan").any { (cell.attr(it).trim().toIntOrNull() ?: 1) > 1 }
             }
@@ -188,16 +186,16 @@ object ReaderArticleBlocks {
         return mutableListOf<ReaderArticleBlock>().also { walk(body, it, depth = 0) }
     }
 
+    /** The URL without its fragment, scheme or trailing slash, so links to the same page compare equal */
+    private fun samePageKey(url: String) =
+        url.substringBefore('#').substringAfter("://").trimEnd('/').lowercase(Locale.ROOT)
+
 
     /*
      * In-page links have nowhere to go in a native view. Footnote markers (links to a list item elsewhere in the
      * post) instead carry their note, so tapping one can show it in place; the notes' links back to their markers
      * are dropped, and any other in-page link becomes text.
      */
-    /** The URL without its fragment, scheme or trailing slash, so links to the same page compare equal */
-    private fun samePageKey(url: String) =
-        url.substringBefore('#').substringAfter("://").trimEnd('/').lowercase(Locale.ROOT)
-
     private fun linkFootnotes(body: Element) {
         val items = body.select("li[id]").associateBy { it.id() }
         val links = body.select("a[href^=#]")
@@ -232,7 +230,7 @@ object ReaderArticleBlocks {
                 node.tagName() in SKIP -> Unit
                 // inline wrappers can hold a video (WordPress's <span class="embed-youtube">) or an image
                 // (Blogger's <a href="full.jpg"><img></a>), which need blocks of their own
-                node.tagName() in INLINE && node.selectFirst("$MEDIA, $CONTENT_IMAGE") == null ->
+                node.tagName() in INLINE && node.selectFirst("$MEDIA, img") == null ->
                     inline.append(node.outerHtml())
                 else -> {
                     flush()
@@ -256,9 +254,9 @@ object ReaderArticleBlocks {
                 if (inner.isNotEmpty()) out += ReaderArticleBlock.Details(title, inner)
             }
             "p" -> {
-                val images = el.select(CONTENT_IMAGE).mapNotNull { image(it, caption = null) }
+                val images = el.select("img").mapNotNull { image(it, caption = null) }
                 val media = el.select(MEDIA).mapNotNull(::media)
-                el.select("$CONTENT_IMAGE, $MEDIA").remove()
+                el.select("img, $MEDIA").remove()
                 if (el.text().isNotBlank()) out += ReaderArticleBlock.Paragraph(el.html().trim())
                 out += images
                 out += media

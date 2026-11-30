@@ -300,12 +300,12 @@ private fun TagRow(tag: ReaderSubsTag, onFollowClick: () -> Unit) {
 @Composable
 private fun SitesPage(
     sites: List<ReaderSubsSite>?,
-    suggestedSites: List<ReaderSubsSite>?,
+    suggestedSites: List<ReaderSubsSite>,
     searchQuery: String?,
     actions: ReaderSubsActions
 ) {
     // suggestions only show while the search is closed or empty
-    val suggestions = if (searchQuery.isNullOrEmpty()) suggestedSites.orEmpty() else emptyList()
+    val suggestions = if (searchQuery.isNullOrEmpty()) suggestedSites else emptyList()
     // keyed by the query so each search starts at the top, rather than where the previous list was scrolled to.
     // An open but empty search shows the same list as no search, so the two share a key.
     val listState = rememberSaveable(searchQuery?.takeIf { it.isNotEmpty() }, saver = LazyListState.Saver) {

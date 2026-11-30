@@ -44,25 +44,17 @@ class ReaderSuggestedSitesStore @Inject constructor(
 
     private var fetchedAt = 0L
     private var fetchJob: Job? = null
-    // the WordPress.com user the suggestions are for, 0 when signed out
-    private var userId = 0L
+    private var syncJob: Job? = null
 
     /** Called whenever suggestions come into view: refreshes them if stale, and their follow state from the device */
     fun onShown() {
-        clearIfAccountChanged()
         refreshIfStale()
         syncFollowing()
     }
 
-    /*
-     * suggestions are per account, so another account (or none) starts over rather than seeing the last one's
-     */
-    private fun clearIfAccountChanged() {
-        val currentUserId = if (accountStore.hasAccessToken()) accountStore.account.userId else 0L
-        if (currentUserId == userId) return
-        userId = currentUserId
+    /** Called on sign-out: suggestions are per account, so the next one mustn't see this one's */
+    fun clear() {
         fetchJob?.cancel()
-        fetchJob = null
         fetchedAt = 0L
         _sites.value = emptyList()
     }
@@ -91,8 +83,8 @@ class ReaderSuggestedSitesStore @Inject constructor(
      */
     private fun syncFollowing() {
         val items = _sites.value.filter { !it.isFollowing }
-        if (items.isEmpty()) return
-        applicationScope.launch {
+        if (items.isEmpty() || syncJob?.isActive == true) return
+        syncJob = applicationScope.launch {
             val followedKeys = items.filter { blogTable.isSiteFollowed(it.site.blogId, it.site.feedId) }
                 .mapTo(HashSet()) { it.key }
             if (followedKeys.isEmpty()) return@launch

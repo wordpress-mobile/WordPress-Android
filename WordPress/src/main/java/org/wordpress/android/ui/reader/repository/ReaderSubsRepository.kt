@@ -61,7 +61,6 @@ class ReaderSubsRepository @Inject constructor(
         LatestPostDates(byBlog, byFeed)
     }
 
-
     fun isValidTagName(name: String) = ReaderTag.isValidTagName(name)
 
     fun isFollowedTagName(name: String): Boolean = ReaderTagTable.isFollowedTagName(name)
