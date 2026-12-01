@@ -46,6 +46,9 @@ class UserProfileViewModel @Inject constructor(
     private val _snackbarEvents = MutableLiveData<Event<SnackbarMessageHolder>>()
     val snackbarEvents: LiveData<Event<SnackbarMessageHolder>> = _snackbarEvents
 
+    /** Whether a profile is on screen, so a failure is only reported to the card that asked for it. */
+    private var isProfileVisible = false
+
     fun onBottomSheetOpen(
         userProfile: UserProfile,
         onClick: ((siteId: Long, siteUrl: String, source: String) -> Unit)?,
@@ -73,14 +76,16 @@ class UserProfileViewModel @Inject constructor(
                         LIKE_STATS_LIST -> ReaderTracker.SOURCE_STATS_LIKE_LIST_USER_PROFILE
                     }
                 } ?: ReaderTracker.SOURCE_USER_PROFILE_UNKNOWN,
-                subscription = subscriptionUiState(siteId)
+                subscription = subscriptionUiState(siteId, siteUrl)
             )
         }
         analyticsUtilsWrapper.trackUserProfileShown(EngagementNavigationSource.getSourceDescription(source))
+        isProfileVisible = true
         _onBottomSheetAction.value = Event(ShowBottomSheet)
     }
 
     fun onBottomSheetCancelled() {
+        isProfileVisible = false
         _onBottomSheetAction.value = Event(HideBottomSheet)
     }
 
@@ -89,19 +94,28 @@ class UserProfileViewModel @Inject constructor(
      * WordPress.com user, or whose account carries no preferred blog -- has nothing to subscribe to and gets no
      * button rather than a dead one.
      *
+     * The two conditions below are the same ones the site section is drawn on, so the button is hidden exactly
+     * when that section is: a blank url hides the section, and a liker whose preferred blog has a url but no
+     * WordPress.com id cannot be subscribed to by id, so neither gets a button.
+     *
      * The subscription state is the Reader's own: it is read from the followed-sites table the Reader keeps, which
      * is the same source its Subscribe buttons use.
      */
-    private fun subscriptionUiState(blogId: Long): SubscriptionUiState? = if (blogId == NO_BLOG_ID) {
-        null
-    } else {
-        SubscriptionUiState(isSubscribed = readerBlogTableWrapper.isSiteFollowed(blogId, NO_FEED_ID))
-    }
+    private fun subscriptionUiState(blogId: Long, siteUrl: String): SubscriptionUiState? =
+        if (blogId == NO_BLOG_ID || siteUrl.isBlank()) {
+            null
+        } else {
+            SubscriptionUiState(isSubscribed = readerBlogTableWrapper.isSiteFollowed(blogId, NO_FEED_ID))
+        }
 
     /**
      * Toggles the subscription to the open profile's blog. The use case reports the change before the request
      * goes out and again once it has settled, reverting itself if it failed, so the button follows the tap
      * immediately and goes back on its own if the server disagrees.
+     *
+     * The button is disabled for the whole toggle rather than only until the use case's last report, because the
+     * Reader does not hold the subscription until the site has been cached, which happens after that report. A
+     * tap in between would be read off the table and go the wrong way.
      */
     fun onSubscribeClick() {
         val state = _bottomSheetUiState.value as? UserProfileUiState ?: return
@@ -115,12 +129,9 @@ class UserProfileViewModel @Inject constructor(
         viewModelScope.launch {
             readerSiteFollowUseCase.toggleFollow(param, state.blogPreviewSource).collect { followState ->
                 when (followState) {
-                    is FollowStatusChanged -> updateSubscription(
-                        blogId = followState.blogId,
-                        isSubscribed = followState.following,
-                        // The first report arrives before the request does, so the button waits for its answer.
-                        isEnabled = followState.isChangeFinal
-                    )
+                    is FollowStatusChanged -> updateSubscription(followState.blogId) {
+                        it.copy(isSubscribed = followState.following, isEnabled = false)
+                    }
                     is Success -> cacheBlogIfUnknown(state.siteId, state.siteUrl)
                     is NoNetwork -> showSnackbar(R.string.error_network_connection)
                     is RequestFailed -> showSnackbar(R.string.reader_error_request_failed_title)
@@ -128,6 +139,7 @@ class UserProfileViewModel @Inject constructor(
                     is AlreadyRunning -> Unit
                 }
             }
+            updateSubscription(param.blogId) { it.copy(isEnabled = true) }
         }
     }
 
@@ -151,16 +163,20 @@ class UserProfileViewModel @Inject constructor(
      * the one on screen -- otherwise closing the sheet mid-request and opening another liker would move the
      * first one's state onto the second.
      */
-    private fun updateSubscription(blogId: Long, isSubscribed: Boolean, isEnabled: Boolean) {
+    private fun updateSubscription(blogId: Long, change: (SubscriptionUiState) -> SubscriptionUiState) {
         val state = _bottomSheetUiState.value as? UserProfileUiState ?: return
         val subscription = state.subscription ?: return
         if (state.siteId != blogId) return
-        _bottomSheetUiState.value = state.copy(
-            subscription = subscription.copy(isSubscribed = isSubscribed, isEnabled = isEnabled)
-        )
+        _bottomSheetUiState.value = state.copy(subscription = change(subscription))
     }
 
+    /**
+     * A failure is only worth reporting while the profile it belongs to is open: the request outlives the sheet,
+     * so an error raised after it closed would otherwise be held until the next liker is opened and shown on
+     * their card instead.
+     */
     private fun showSnackbar(@StringRes messageResId: Int) {
+        if (!isProfileVisible) return
         _snackbarEvents.value = Event(SnackbarMessageHolder(UiStringRes(messageResId)))
     }
 

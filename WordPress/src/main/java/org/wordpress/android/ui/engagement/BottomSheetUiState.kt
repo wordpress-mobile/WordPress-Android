@@ -13,8 +13,9 @@ sealed class BottomSheetUiState {
         val onSiteClickListener: ((siteId: Long, siteUrl: String, source: String) -> Unit)? = null,
         val blogPreviewSource: String,
         /**
-         * The Subscribe button in the site section, or null when there is no site to subscribe to -- which is
-         * also when that whole section is hidden, so the button is never left standing on its own.
+         * The Subscribe button in the site section, or null when there is nothing to subscribe to: no site at
+         * all, or one with no WordPress.com id behind it. The first case also hides the whole section, so the
+         * button is never left standing on its own.
          */
         val subscription: SubscriptionUiState? = null
     ) : BottomSheetUiState() {

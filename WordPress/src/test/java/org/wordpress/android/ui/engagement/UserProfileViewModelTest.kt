@@ -1,6 +1,9 @@
 package org.wordpress.android.ui.engagement
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
@@ -164,7 +167,7 @@ class UserProfileViewModelTest : BaseUnitTest() {
 
     @Test
     fun `button is disabled while the subscribe request is in flight`() = test {
-        openProfileWith(followStatusChanged(following = true, isChangeFinal = false))
+        openProfileWithPending(followStatusChanged(following = true, isChangeFinal = false))
 
         viewModel.onSubscribeClick()
 
@@ -247,9 +250,23 @@ class UserProfileViewModelTest : BaseUnitTest() {
         verify(readerBlogRepository, never()).fetchSiteInfo(any(), any(), anyOrNull())
     }
 
-    private suspend fun openProfileWith(vararg states: FollowSiteState) {
+    private suspend fun openProfileWith(vararg states: FollowSiteState) =
+        openProfileWithFollowFlow(flowOf(*states))
+
+    /**
+     * The same, but the request never settles: the flow reports the states and then stays open, as the real one
+     * does while it waits on the network. The button is only re-enabled once the flow closes, so a stub that
+     * closes straight away cannot show it disabled.
+     */
+    private suspend fun openProfileWithPending(vararg states: FollowSiteState) =
+        openProfileWithFollowFlow(flow {
+            states.forEach { emit(it) }
+            awaitCancellation()
+        })
+
+    private suspend fun openProfileWithFollowFlow(followFlow: Flow<FollowSiteState>) {
         whenever(readerBlogTableWrapper.isSiteFollowed(BLOG_ID, NO_FEED_ID)).thenReturn(false)
-        whenever(readerSiteFollowUseCase.toggleFollow(any(), any())).thenReturn(flowOf(*states))
+        whenever(readerSiteFollowUseCase.toggleFollow(any(), any())).thenReturn(followFlow)
         viewModel.onBottomSheetOpen(getDefaultUserProfile(), mock(), LIKE_NOTIFICATION_LIST)
     }
 

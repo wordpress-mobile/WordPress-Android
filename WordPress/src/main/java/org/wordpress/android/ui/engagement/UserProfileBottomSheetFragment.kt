@@ -21,7 +21,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.snackbar.Snackbar
 import org.wordpress.android.R
 import org.wordpress.android.WordPress
-import org.wordpress.android.ui.compose.theme.AppThemeM3
+import org.wordpress.android.ui.compose.theme.AppThemeM3WithoutBackground
 import org.wordpress.android.ui.engagement.BottomSheetUiState.UserProfileUiState
 import org.wordpress.android.ui.reader.views.compose.ReaderFollowToggleButton
 import org.wordpress.android.ui.utils.UiHelpers
@@ -105,15 +105,15 @@ class UserProfileBottomSheetFragment : BottomSheetDialogFragment() {
     }
 
     /**
-     * The Subscribe button reads the state itself rather than being handed it by the observer below, so a tap
-     * on it redraws the button alone and not the rest of the card. An empty composition takes up no room, which
-     * is how a liker with no blog to subscribe to ends up with no button rather than a hidden one.
+     * An empty composition takes up no room, which is how a liker with no blog to subscribe to ends up with no
+     * button rather than a hidden one. The theme is the one without a background: this is an island inside the
+     * sheet's own surface, and an opaque one would paint a square of a different colour around the button.
      */
     private fun initSubscribeButton(view: View) {
         view.findViewById<ComposeView>(R.id.user_site_subscribe_button).setContent {
             val state by viewModel.bottomSheetUiState.observeAsState()
             (state as? UserProfileUiState)?.subscription?.let { subscription ->
-                AppThemeM3 {
+                AppThemeM3WithoutBackground {
                     ReaderFollowToggleButton(
                         isFollowing = subscription.isSubscribed,
                         enabled = subscription.isEnabled,
