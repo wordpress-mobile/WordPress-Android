@@ -53,6 +53,7 @@ import javax.inject.Provider
 import kotlin.test.assertEquals
 
 @RunWith(MockitoJUnitRunner::class)
+@Suppress("LargeClass")
 class SiteStoreTest {
     @Mock lateinit var dispatcher: Dispatcher
     @Mock lateinit var postSqlUtils: PostSqlUtils
