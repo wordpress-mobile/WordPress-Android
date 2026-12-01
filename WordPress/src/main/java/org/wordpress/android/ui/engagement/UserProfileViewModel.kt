@@ -119,8 +119,7 @@ class UserProfileViewModel @Inject constructor(
      */
     fun onSubscribeClick() {
         val state = _bottomSheetUiState.value as? UserProfileUiState ?: return
-        val subscription = state.subscription ?: return
-        if (!subscription.isEnabled) return
+        if (state.subscription?.isEnabled != true) return
         val param = ReaderSiteFollowUseCase.Param(
             blogId = state.siteId,
             feedId = NO_FEED_ID,
@@ -165,8 +164,7 @@ class UserProfileViewModel @Inject constructor(
      */
     private fun updateSubscription(blogId: Long, change: (SubscriptionUiState) -> SubscriptionUiState) {
         val state = _bottomSheetUiState.value as? UserProfileUiState ?: return
-        val subscription = state.subscription ?: return
-        if (state.siteId != blogId) return
+        val subscription = state.subscription.takeIf { state.siteId == blogId } ?: return
         _bottomSheetUiState.value = state.copy(subscription = change(subscription))
     }
 
