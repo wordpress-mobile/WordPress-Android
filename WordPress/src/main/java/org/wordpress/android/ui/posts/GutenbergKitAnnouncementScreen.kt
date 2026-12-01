@@ -38,8 +38,8 @@ private val BUTTON_GAP = 8.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GutenbergKitAnnouncementScreen(
-    onActivate: () -> Unit,
-    onMaybeLater: () -> Unit,
+    onDismiss: () -> Unit,
+    onSwitchBack: () -> Unit,
     onLearnMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -52,7 +52,7 @@ fun GutenbergKitAnnouncementScreen(
         BottomSheetDefaults.DragHandle(modifier = Modifier.align(Alignment.CenterHorizontally))
 
         Text(
-            text = stringResource(R.string.gutenberg_kit_announcement_title),
+            text = stringResource(R.string.gutenberg_kit_default_notice_title),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Start,
@@ -60,7 +60,7 @@ fun GutenbergKitAnnouncementScreen(
 
         Spacer(modifier = Modifier.height(PARAGRAPH_SPACE))
         Text(
-            text = stringResource(R.string.gutenberg_kit_announcement_body_intro),
+            text = stringResource(R.string.gutenberg_kit_default_notice_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Start,
@@ -68,7 +68,7 @@ fun GutenbergKitAnnouncementScreen(
 
         Spacer(modifier = Modifier.height(PARAGRAPH_SPACE))
         Text(
-            text = buildDeadlineWithLearnMore(onLearnMore),
+            text = buildSwitchBackWithLearnMore(onLearnMore),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Start,
@@ -81,25 +81,25 @@ fun GutenbergKitAnnouncementScreen(
             horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP),
         ) {
             TextButton(
-                onClick = onMaybeLater,
+                onClick = onSwitchBack,
                 modifier = Modifier.weight(1f),
             ) {
-                Text(stringResource(R.string.gutenberg_kit_announcement_maybe_later))
+                Text(stringResource(R.string.gutenberg_kit_default_notice_switch_back))
             }
             Button(
-                onClick = onActivate,
+                onClick = onDismiss,
                 modifier = Modifier.weight(1f),
             ) {
-                Text(stringResource(R.string.gutenberg_kit_announcement_activate))
+                Text(stringResource(R.string.gutenberg_kit_default_notice_dismiss))
             }
         }
     }
 }
 
 @Composable
-private fun buildDeadlineWithLearnMore(onLearnMore: () -> Unit) = buildAnnotatedString {
+private fun buildSwitchBackWithLearnMore(onLearnMore: () -> Unit) = buildAnnotatedString {
     val learnMoreText = stringResource(R.string.gutenberg_kit_announcement_learn_more)
-    val body = stringResource(R.string.gutenberg_kit_announcement_body_deadline_v2, learnMoreText)
+    val body = stringResource(R.string.gutenberg_kit_default_notice_body_switch_back, learnMoreText)
     val linkStart = body.indexOf(learnMoreText)
     val link = LinkAnnotation.Clickable(
         tag = "learn_more",
@@ -120,8 +120,8 @@ private fun buildDeadlineWithLearnMore(onLearnMore: () -> Unit) = buildAnnotated
 private fun GutenbergKitAnnouncementScreenPreview() {
     AppThemeM3 {
         GutenbergKitAnnouncementScreen(
-            onActivate = {},
-            onMaybeLater = {},
+            onDismiss = {},
+            onSwitchBack = {},
             onLearnMore = {},
         )
     }

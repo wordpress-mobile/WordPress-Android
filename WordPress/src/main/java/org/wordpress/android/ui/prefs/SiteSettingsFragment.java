@@ -860,7 +860,7 @@ public class SiteSettingsFragment extends PreferenceFragment
         } else if (preference == mUseThirdPartyBlocksPref) {
             mSiteSettings.setUseThirdPartyBlocks((Boolean) newValue);
         } else if (preference == mGutenbergKitPref) {
-            mGutenbergKitAnnouncementController.setOverride(mSite, (Boolean) newValue);
+            mGutenbergKitAnnouncementController.setUseGutenbergKit(mSite, (Boolean) newValue);
         } else if (preference == mBloggingPromptsPref) {
             final boolean isEnabled = (boolean) newValue;
             mPromptsSettingsHelper.updatePromptsCardEnabledBlocking(mSite.getId(), isEnabled);
@@ -1128,7 +1128,7 @@ public class SiteSettingsFragment extends PreferenceFragment
                             R.string.site_settings_use_third_party_blocks_unsupported));
         }
 
-        // hide the GutenbergKit opt-in switch unless the remote feature flag is on
+        // hide the GutenbergKit switch unless the remote rollout flag is on
         if (!mGutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()) {
             WPPrefUtils.removePreference(this, R.string.pref_key_site_editor,
                     R.string.pref_key_gutenberg_kit_enabled);
@@ -1197,12 +1197,12 @@ public class SiteSettingsFragment extends PreferenceFragment
         if (mGutenbergKitPref == null || mSite == null) return;
         if (mSiteSettingsProvider.isBlockEditorDefault(mSite)) {
             mGutenbergKitPref.setEnabled(true);
-            mGutenbergKitPref.setSummary(R.string.site_settings_gutenberg_kit_enabled_summary);
+            mGutenbergKitPref.setSummary(R.string.site_settings_gutenberg_kit_use_new_editor_summary);
         } else {
             mGutenbergKitPref.setEnabled(false);
             mGutenbergKitPref.setSummary(
-                    getString(R.string.site_settings_gutenberg_kit_enabled_summary) + "\n\n"
-                            + getString(R.string.site_settings_gutenberg_kit_enabled_unsupported));
+                    getString(R.string.site_settings_gutenberg_kit_use_new_editor_summary) + "\n\n"
+                            + getString(R.string.site_settings_gutenberg_kit_use_new_editor_unsupported));
         }
     }
 
