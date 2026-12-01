@@ -1,6 +1,5 @@
 package org.wordpress.android.ui.mysite.cards.dashboard
 
-import androidx.core.content.edit
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import kotlinx.coroutines.CoroutineDispatcher
@@ -13,9 +12,7 @@ import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.model.dashboard.CardModel
 import org.wordpress.android.fluxc.model.dashboard.CardModel.Type
 import org.wordpress.android.fluxc.network.rest.wpcom.dashboard.CardsRestClient
-import org.wordpress.android.fluxc.store.NotificationStore
 import org.wordpress.android.fluxc.store.dashboard.CardsStore
-import org.wordpress.android.fluxc.utils.PreferenceUtils
 import org.wordpress.android.modules.BG_THREAD
 import org.wordpress.android.ui.mysite.MySiteCardAndItem
 import org.wordpress.android.ui.mysite.SiteNavigationAction
@@ -30,11 +27,11 @@ import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.ui.utils.ListItemInteraction
 import org.wordpress.android.ui.utils.UiString
 import org.wordpress.android.util.BuildConfigWrapper
+import org.wordpress.android.util.config.DeviceIdProvider
 import org.wordpress.android.util.config.DynamicDashboardCardsFeatureConfig
 import org.wordpress.android.util.config.FEATURE_FLAG_PLATFORM_PARAMETER
 import org.wordpress.android.util.merge
 import org.wordpress.android.viewmodel.Event
-import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -50,7 +47,7 @@ class CardViewModelSlice @Inject constructor(
     private val todaysStatsViewModelSlice: TodaysStatsViewModelSlice,
     private val postsCardViewModelSlice: PostsCardViewModelSlice,
     private val activityLogCardViewModelSlice: ActivityLogCardViewModelSlice,
-    private val preferences: PreferenceUtils.PreferenceUtilsWrapper,
+    private val deviceIdProvider: DeviceIdProvider,
     private val buildConfigWrapper: BuildConfigWrapper,
     private val cardsTracker: CardsTracker
 ) {
@@ -149,8 +146,7 @@ class CardViewModelSlice @Inject constructor(
                 selectedSite,
                 getCardTypes(selectedSite),
                 buildNumber = buildConfigWrapper.getAppVersionCode().toString(),
-                deviceId = preferences.getFluxCPreferences().getString(NotificationStore.WPCOM_PUSH_DEVICE_UUID, null)
-                    ?: generateAndStoreUUID(),
+                deviceId = deviceIdProvider.getDeviceId(),
                 identifier = buildConfigWrapper.getApplicationId(),
                 marketingVersion = buildConfigWrapper.getAppVersionName(),
                 platform = FEATURE_FLAG_PLATFORM_PARAMETER,
@@ -162,12 +158,6 @@ class CardViewModelSlice @Inject constructor(
                 error != null -> postErrorState()
                 else -> _isRefreshing.postValue(false)
             }
-        }
-    }
-
-    private fun generateAndStoreUUID(): String {
-        return UUID.randomUUID().toString().also {
-            preferences.getFluxCPreferences().edit { putString(NotificationStore.WPCOM_PUSH_DEVICE_UUID, it) }
         }
     }
 
