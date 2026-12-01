@@ -55,8 +55,10 @@ import org.wordpress.android.util.WPMediaUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -203,6 +205,8 @@ public class UploadService extends Service {
      */
     private void handleForegroundServiceTimeout() {
         if (mMediaUploadHandler != null) {
+            // The cancellations are reported after the service has stopped listening, so offer a retry now
+            showRetryNotificationForInterruptedMedia(mMediaUploadHandler.getInProgressStandaloneUploads());
             mMediaUploadHandler.cancelInProgressUploads();
         }
         if (mPostUploadHandler != null) {
@@ -216,6 +220,32 @@ public class UploadService extends Service {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
         stopSelf();
         AppLog.i(T.MAIN, "UploadService > stopped after foreground service timeout");
+    }
+
+    /**
+     * Shows the media error notification, with its Retry action, for standalone media whose upload was cut off.
+     * Media attached to a post is covered by the post's own error handling.
+     */
+    private void showRetryNotificationForInterruptedMedia(@NonNull List<MediaModel> interruptedMedia) {
+        if (mPostUploadNotifier == null) {
+            return;
+        }
+        Map<Integer, ArrayList<MediaModel>> mediaBySiteId = new HashMap<>();
+        for (MediaModel media : interruptedMedia) {
+            ArrayList<MediaModel> siteMedia = mediaBySiteId.get(media.getLocalSiteId());
+            if (siteMedia == null) {
+                siteMedia = new ArrayList<>();
+                mediaBySiteId.put(media.getLocalSiteId(), siteMedia);
+            }
+            siteMedia.add(media);
+        }
+        for (Map.Entry<Integer, ArrayList<MediaModel>> entry : mediaBySiteId.entrySet()) {
+            SiteModel site = mSiteStore.getSiteByLocalId(entry.getKey());
+            if (site != null) {
+                mPostUploadNotifier.updateNotificationErrorForMedia(entry.getValue(), site,
+                        getString(R.string.error_media_upload));
+            }
+        }
     }
 
     private void unpackMediaIntent(@NonNull Intent intent) {

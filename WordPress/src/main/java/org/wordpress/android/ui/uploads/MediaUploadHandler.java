@@ -12,6 +12,7 @@ import org.wordpress.android.fluxc.generated.MediaActionBuilder;
 import org.wordpress.android.fluxc.model.MediaModel;
 import org.wordpress.android.fluxc.model.PostImmutableModel;
 import org.wordpress.android.fluxc.model.SiteModel;
+import org.wordpress.android.fluxc.store.MediaStore;
 import org.wordpress.android.fluxc.store.MediaStore.CancelMediaPayload;
 import org.wordpress.android.fluxc.store.MediaStore.OnMediaUploaded;
 import org.wordpress.android.fluxc.store.MediaStore.UploadMediaPayload;
@@ -19,6 +20,7 @@ import org.wordpress.android.fluxc.store.SiteStore;
 import org.wordpress.android.ui.prefs.AppPrefs;
 import org.wordpress.android.util.AppLog;
 import org.wordpress.android.util.AppLog.T;
+import org.wordpress.android.util.NetworkUtilsWrapper;
 import org.wordpress.android.util.StringUtils;
 import org.wordpress.android.util.WPMediaUtils;
 import org.wordpress.android.util.analytics.AnalyticsUtils;
@@ -36,9 +38,12 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
     private static List<MediaModel> sPendingUploads = new ArrayList<>();
     private static List<MediaModel> sInProgressUploads = new ArrayList<>();
     private static ConcurrentHashMap<Integer, Float> sOptimizationProgressByMediaId = new ConcurrentHashMap<>();
+    private static ConcurrentHashMap<Integer, Long> sUploadStartTimeByMediaId = new ConcurrentHashMap<>();
 
     @Inject Dispatcher mDispatcher;
     @Inject SiteStore mSiteStore;
+    @Inject MediaStore mMediaStore;
+    @Inject NetworkUtilsWrapper mNetworkUtilsWrapper;
 
     MediaUploadHandler() {
         ((WordPress) WordPress.getContext().getApplicationContext()).component().inject(this);
@@ -56,6 +61,22 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
     @Override
     public boolean hasInProgressUploads() {
         return !sInProgressUploads.isEmpty() || !sPendingUploads.isEmpty();
+    }
+
+    /**
+     * Returns the in-progress uploads that don't belong to a post, i.e. media added straight to the library.
+     */
+    @NonNull
+    List<MediaModel> getInProgressStandaloneUploads() {
+        List<MediaModel> mediaList = new ArrayList<>();
+        synchronized (sInProgressUploads) {
+            for (MediaModel media : sInProgressUploads) {
+                if (media.getLocalPostId() == 0) {
+                    mediaList.add(media);
+                }
+            }
+        }
+        return mediaList;
     }
 
     @Override
@@ -179,8 +200,10 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
             } else if (event.completed) {
                 AppLog.i(T.MEDIA, "MediaUploadHandler > Upload completed - localId=" + event.media.getId() + " title="
                                   + event.media.getTitle());
+                Map<String, Object> properties = new HashMap<>();
+                properties.put("attempt", event.attempt);
                 trackUploadMediaEvents(AnalyticsTracker.Stat.MEDIA_UPLOAD_SUCCESS,
-                        getMediaFromInProgressQueueById(event.media.getId()), null);
+                        getMediaFromInProgressQueueById(event.media.getId()), properties);
                 completeUploadWithId(event.media.getId());
                 uploadNextInQueue();
             } else {
@@ -202,6 +225,7 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
             properties.put("error_message", event.error.message);
             properties.put("error_log", event.error.logMessage);
             properties.put("error_status_code", event.error.statusCode);
+            properties.put("attempt", event.attempt);
             trackUploadMediaEvents(AnalyticsTracker.Stat.MEDIA_UPLOAD_ERROR, media, properties);
 
             completeUploadWithId(event.media.getId());
@@ -225,8 +249,8 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
         MediaModel media = getMediaFromInProgressQueueById(id);
         if (media != null) {
             sInProgressUploads.remove(media);
-            trackUploadMediaEvents(AnalyticsTracker.Stat.MEDIA_UPLOAD_STARTED, media, null);
         }
+        sUploadStartTimeByMediaId.remove(id);
     }
 
     private MediaModel getMediaFromInProgressQueueById(int id) {
@@ -305,6 +329,8 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
         AppLog.i(T.MEDIA, "MediaUploadHandler > Dispatching upload action for media with local id: "
                           + media.getId() + " and path: " + media.getFilePath());
         addUniqueMediaToInProgressUploads(media);
+        sUploadStartTimeByMediaId.put(media.getId(), System.currentTimeMillis());
+        trackUploadMediaEvents(AnalyticsTracker.Stat.MEDIA_UPLOAD_STARTED, media, null);
 
         mDispatcher.dispatch(MediaActionBuilder.newUpdateMediaAction(media));
         UploadMediaPayload payload = new UploadMediaPayload(site, media, AppPrefs.isStripImageLocation());
@@ -388,7 +414,16 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
         if (properties != null) {
             mediaProperties.putAll(properties);
         }
+        mediaProperties.put("network_type", mNetworkUtilsWrapper.getNetworkType());
+        mediaProperties.put("is_metered", mNetworkUtilsWrapper.isActiveNetworkMetered());
+        Long startTime = sUploadStartTimeByMediaId.get(media.getId());
+        if (stat != AnalyticsTracker.Stat.MEDIA_UPLOAD_STARTED && startTime != null) {
+            mediaProperties.put("duration_ms", System.currentTimeMillis() - startTime);
+        }
         SiteModel site = mSiteStore.getSiteByLocalId(media.getLocalSiteId());
+        if (site != null) {
+            mediaProperties.put("upload_client", mMediaStore.getMediaRestClientType(site).name());
+        }
         AnalyticsUtils.trackWithSiteDetails(stat, site, mediaProperties);
     }
 

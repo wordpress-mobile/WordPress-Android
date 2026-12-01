@@ -27,11 +27,13 @@ import org.wordpress.android.fluxc.store.MediaStore.MediaError;
 import org.wordpress.android.fluxc.store.MediaStore.MediaErrorType;
 import org.wordpress.android.fluxc.store.MediaStore.MediaPayload;
 import org.wordpress.android.fluxc.store.MediaStore.ProgressPayload;
+import org.wordpress.android.fluxc.store.MediaStore.UploadMediaPayload;
 import org.wordpress.android.fluxc.store.PostStore.PostError;
 import org.wordpress.android.fluxc.store.PostStore.PostErrorType;
 import org.wordpress.android.fluxc.store.PostStore.RemoteAutoSavePostPayload;
 import org.wordpress.android.fluxc.store.PostStore.RemotePostPayload;
 import org.wordpress.android.fluxc.store.media.MediaErrorSubType.MalformedMediaArgSubType;
+import org.wordpress.android.fluxc.store.media.MediaUploadRetrier;
 import org.wordpress.android.fluxc.store.media.MediaErrorSubType.MalformedMediaArgSubType.Type;
 import org.wordpress.android.fluxc.utils.MediaUtils;
 import org.wordpress.android.util.AppLog;
@@ -82,8 +84,11 @@ public class UploadStore extends Store {
         }
     }
 
-    @Inject public UploadStore(Dispatcher dispatcher) {
+    private final MediaUploadRetrier mMediaUploadRetrier;
+
+    @Inject public UploadStore(Dispatcher dispatcher, MediaUploadRetrier mediaUploadRetrier) {
         super(dispatcher);
+        mMediaUploadRetrier = mediaUploadRetrier;
     }
 
     @Override
@@ -106,6 +111,10 @@ public class UploadStore extends Store {
     private void onUploadAction(UploadAction actionType, Object payload) {
         switch (actionType) {
             case UPLOADED_MEDIA:
+                if (mMediaUploadRetrier.onUploadedMedia((ProgressPayload) payload)) {
+                    // A transient failure that will be retried, so it isn't recorded or reported
+                    break;
+                }
                 handleMediaUploaded((ProgressPayload) payload);
                 mDispatcher.dispatch(MediaActionBuilder.newUploadedMediaAction((ProgressPayload) payload));
                 break;
@@ -134,6 +143,7 @@ public class UploadStore extends Store {
     private void onMediaAction(MediaAction actionType, @NonNull Object payload) {
         switch (actionType) {
             case UPLOAD_MEDIA:
+                mMediaUploadRetrier.onUploadMedia((UploadMediaPayload) payload);
                 handleUploadMedia((MediaPayload) payload);
                 break;
             case CANCEL_MEDIA_UPLOAD:
@@ -338,6 +348,11 @@ public class UploadStore extends Store {
     }
 
     private void handleCancelMedia(@NonNull CancelMediaPayload payload) {
+        if (payload.media != null && mMediaUploadRetrier.onCancelUpload(payload.media.getId())) {
+            // No request is in flight while a retry is waiting, so the network client won't report this
+            mDispatcher.dispatch(MediaActionBuilder.newCanceledMediaUploadAction(
+                    new ProgressPayload(payload.media, 0f, false, true)));
+        }
         // If the cancel action has the delete flag, the corresponding MediaModel will be deleted once this action
         // reaches the MediaStore, along with the MediaUploadModel (because of the FOREIGN KEY association)
         // Otherwise, we should mark the MediaUploadModel as FAILED

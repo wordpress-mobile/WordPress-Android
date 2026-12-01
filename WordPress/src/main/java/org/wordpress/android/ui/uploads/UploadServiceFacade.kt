@@ -34,6 +34,12 @@ class UploadServiceFacade @Inject constructor(private val appContext: Context) {
     fun uploadMedia(mediaList: ArrayList<MediaModel>, sourceForLogging: String = "") =
         UploadService.uploadMedia(appContext, mediaList, sourceForLogging)
 
+    /** Like [uploadMedia], but tracked and handled as a retry of media that failed to upload */
+    fun retryUploadMedia(mediaList: ArrayList<MediaModel>, sourceForLogging: String = "") {
+        val intent = UploadService.getUploadMediaServiceIntent(appContext, mediaList, true, sourceForLogging)
+        appContext.startService(intent)
+    }
+
     fun getPendingOrInProgressFeaturedImageUploadForPost(post: PostImmutableModel): MediaModel? =
         UploadService.getPendingOrInProgressFeaturedImageUploadForPost(post)
 
