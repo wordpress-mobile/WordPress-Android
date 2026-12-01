@@ -12,13 +12,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
@@ -263,9 +264,13 @@ class ReaderPostListActivity : BaseAppCompatActivity(), OnBlogInfoFailedListener
         ) {
             listArguments?.let {
                 AndroidFragment<ReaderPostListFragment>(
+                    // the cover runs up under the status bar; the sides and bottom keep clear of the navigation
+                    // bars and any display cutout, which in landscape sit beside the grid
                     modifier = Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.navigationBars),
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                        ),
                     arguments = it
                 ) { fragment ->
                     listFragment = fragment
@@ -295,7 +300,10 @@ class ReaderPostListActivity : BaseAppCompatActivity(), OnBlogInfoFailedListener
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
+                    // clear of a cutout or side navigation bar too, so the buttons are never under system UI
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    )
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {

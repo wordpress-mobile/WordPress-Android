@@ -83,8 +83,19 @@ class ReaderBlogRepository @Inject constructor(
                 AppLog.w(T.READER, "blog ${actionName(follow)} failed - ${result.json} - $path")
             }
             if (!succeeded && !result.isCancelled) setBlogFollowedLocal(blogId, !follow)
+            if (succeeded && follow) saveFollowedBlogIfMissing(blogId)
             succeeded
         }
+    }
+
+    /*
+     * Marking a site followed only updates a row it already has, and one followed without being previewed (a
+     * suggestion, say) has none, so it would be missing from the followed sites until they next sync. Saving its
+     * info adds it, marked followed in case the server's info lags behind the follow.
+     */
+    private suspend fun saveFollowedBlogIfMissing(blogId: Long) {
+        if (ReaderBlogTable.getBlogInfo(blogId) != null) return
+        if (fetchBlogInfo(blogId, null) != null) setBlogFollowedLocal(blogId, true)
     }
 
     /**
