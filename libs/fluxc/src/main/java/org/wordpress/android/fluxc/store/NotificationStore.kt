@@ -30,10 +30,6 @@ class NotificationStore @Inject constructor(
     private val notificationSqlUtils: NotificationSqlUtils,
     private val coroutineEngine: CoroutineEngine
 ) : Store(dispatcher) {
-    companion object {
-        const val WPCOM_PUSH_DEVICE_UUID = "NOTIFICATIONS_UUID_PREF_KEY"
-    }
-
     class FetchNotificationsPayload : Payload<BaseNetworkError>()
 
     @Suppress("unused")

@@ -12,7 +12,6 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import org.wordpress.android.fluxc.store.NotificationStore.Companion.WPCOM_PUSH_DEVICE_UUID
 import org.wordpress.android.fluxc.utils.PreferenceUtils.PreferenceUtilsWrapper
 
 @RunWith(MockitoJUnitRunner::class)
@@ -52,12 +51,12 @@ class DeviceIdProviderTest {
 
         assertThat(first).isNotBlank()
         assertThat(second).isEqualTo(first)
-        assertThat(storedPreferences[WPCOM_PUSH_DEVICE_UUID]).isEqualTo(first)
+        assertThat(storedPreferences[STORED_KEY]).isEqualTo(first)
     }
 
     @Test
     fun `returns the saved ID without replacing it`() {
-        storedPreferences[WPCOM_PUSH_DEVICE_UUID] = SAVED_DEVICE_ID
+        storedPreferences[STORED_KEY] = SAVED_DEVICE_ID
 
         assertThat(deviceIdProvider.getDeviceId()).isEqualTo(SAVED_DEVICE_ID)
         verify(preferences, never()).edit()
@@ -65,5 +64,8 @@ class DeviceIdProviderTest {
 
     companion object {
         private const val SAVED_DEVICE_ID = "saved-device-id"
+
+        // Literal on purpose: changing the stored key would give every install a new ID and rollout bucket.
+        private const val STORED_KEY = "NOTIFICATIONS_UUID_PREF_KEY"
     }
 }
