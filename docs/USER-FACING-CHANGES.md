@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **New block editor becomes the default for sites in the rollout**
+  When the rollout reaches a user, sites that use the block editor open posts and pages in the new block editor (GutenbergKit) instead of the previous one. The first time this happens for a site, My Site shows a sheet titled "You're on the new editor", with "Got it" and "Switch back". Site Settings has a "Use the new editor" switch to change it per site. The earlier "A better block editor is coming" sheet with "Activate" and "Maybe later" is gone, and the Site Settings switch, previously "Try the new editor", is renamed.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** My Site (one-time sheet); My Site → Site Settings → Editor → Use the new editor
+  - **Notes:** Choices made with the old "Try the new editor" switch or the old sheet are not kept: a site someone opted out of before moves to the new editor once the flag reaches them, and the new sheet appears even if they saw the old one. Sites that use the classic editor are unaffected. When the flag is off, every site uses the previous block editor whatever was chosen, and neither the sheet nor the switch appears; turning the flag back on restores each site's latest choice. The sheet shows once per site, and dismissing it any way, including swiping it away, counts.
+
 - **Self-hosted sites with an application password refresh over the REST API**
   When the app refreshes a self-hosted site it holds an application password for — on launch, when you switch to the site, when you save a site setting, and when the media library reloads — it now asks the site's REST API instead of XML-RPC. The site's timezone also comes from the REST API now, which reports a named zone such as "Europe/Madrid" rather than a fixed offset, so Stats day boundaries follow daylight saving.
   - **Apps:** Both
