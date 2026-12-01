@@ -135,11 +135,11 @@ fun ReaderArticleScreen(
     isRefreshing: Boolean,
     images: ReaderArticleImages,
     actions: ReaderArticleScreenActions,
+    // a related post replacing this one in place starts at its top
+    listState: LazyListState = remember(post?.blogId, post?.postId) { LazyListState() },
     footer: @Composable () -> Unit,
 ) {
     val colors = articleColors
-    // a related post replacing this one in place starts at its top
-    val listState = remember(post?.blogId, post?.postId) { LazyListState() }
     val density = LocalDensity.current
     val topInset = with(density) { topInsetPx.toDp() }
     val heroHeight = when {

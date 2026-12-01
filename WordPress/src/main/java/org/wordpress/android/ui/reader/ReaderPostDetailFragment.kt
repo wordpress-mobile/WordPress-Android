@@ -22,6 +22,7 @@ import android.widget.ProgressBar
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -205,6 +206,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     // WPFolio's native rendering: the post it shows, and whether a pull to refresh is running
     private var isNativeRendering = false
     private var articlePost by mutableStateOf<ReaderArticlePost?>(null)
+    // the native article's scroll, kept here so the pager can save the reading position across a recreate
+    private var articleListState: LazyListState? = null
     private var nativeParseJob: Job? = null
     // the render waiting on the private Atomic cookie
     private var pendingRender: (() -> Unit)? = null
@@ -438,6 +441,12 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 onClick = ::showNativePhoto,
             )
         }
+        val listState = remember(article.blogId, article.postId) {
+            val (index, offset) = consumeReadingPosition(article.blogId, article.postId)
+                ?.let { it.getInt(KEY_POSITION_INDEX) to it.getInt(KEY_POSITION_OFFSET) } ?: (0 to 0)
+            LazyListState(index, offset)
+        }
+        articleListState = listState
         ReaderArticleScreen(
             post = article,
             detailsState = detailsState,
@@ -448,8 +457,46 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             isRefreshing = isArticleRefreshing,
             images = images,
             actions = articleActions,
+            listState = listState,
             footer = { Footer(readingPreferences, isLikesEnabled, isSnippetEnabled) },
         )
+    }
+
+    /**
+     * Where the reader is in the post on screen, for [ReaderPostPagerActivity] to hand back after a recreate: the
+     * pager rebuilds its pages then rather than restoring them, so their own saved state is lost
+     */
+    fun readingPosition(): Bundle? {
+        val post = viewModel.post ?: return null
+        val position = Bundle().apply {
+            putLong(KEY_POSITION_BLOG_ID, post.blogId)
+            putLong(KEY_POSITION_POST_ID, post.postId)
+        }
+        return when {
+            // drawn natively; the article's list may not have been laid out yet
+            articlePost != null -> articleListState?.let { listState ->
+                position.apply {
+                    putInt(KEY_POSITION_INDEX, listState.firstVisibleItemIndex)
+                    putInt(KEY_POSITION_OFFSET, listState.firstVisibleItemScrollOffset)
+                }
+            }
+            chrome.hasWebViewContent && view != null -> position.apply {
+                putInt(KEY_POSITION_SCROLL_Y, scrollView.scrollY)
+            }
+            else -> null
+        }
+    }
+
+    /*
+     * The reading position the pager handed this page, once, and only for the post it was saved for: a related
+     * post may have replaced the page's own in place
+     */
+    private fun consumeReadingPosition(blogId: Long, postId: Long): Bundle? {
+        val position = arguments?.getBundle(ARG_READING_POSITION)
+        arguments?.remove(ARG_READING_POSITION)
+        return position?.takeIf {
+            it.getLong(KEY_POSITION_BLOG_ID) == blogId && it.getLong(KEY_POSITION_POST_ID) == postId
+        }
     }
 
     private val articleActions by lazy {
@@ -750,6 +797,12 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         removeWebViewLayoutListener()
         cancelRenderWatchdog()
         readerProgressBar.visibility = View.GONE
+        // back where the reader was before a recreate, now there's a body to scroll
+        viewModel.post?.let { post ->
+            consumeReadingPosition(post.blogId, post.postId)?.getInt(KEY_POSITION_SCROLL_Y)?.let { scrollY ->
+                scrollView.post { scrollView.scrollTo(0, scrollY) }
+            }
+        }
     }
 
     private fun removeWebViewLayoutListener() {
@@ -1911,6 +1964,14 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         private const val ARG_SLUG_FAILURE_STATUS = "slug_failure_status"
         private const val CUSTOM_VIEW_BACKGROUND = 0x80000000.toInt()
         private const val NOTIFICATIONS_BOTTOM_SHEET_TAG = "NOTIFICATIONS_BOTTOM_SHEET_TAG"
+
+        /** The reading position [ReaderPostPagerActivity] hands a rebuilt page, from [readingPosition] */
+        const val ARG_READING_POSITION = "reading_position"
+        private const val KEY_POSITION_BLOG_ID = "blog_id"
+        private const val KEY_POSITION_POST_ID = "post_id"
+        private const val KEY_POSITION_INDEX = "index"
+        private const val KEY_POSITION_OFFSET = "offset"
+        private const val KEY_POSITION_SCROLL_Y = "scroll_y"
 
         fun newInstance(blogId: Long, postId: Long): ReaderPostDetailFragment {
             return newInstance(false, blogId, postId, null, 0, false, null, null, null)
