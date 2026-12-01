@@ -4,6 +4,7 @@ import com.android.volley.RequestQueue
 import com.google.gson.reflect.TypeToken
 import okhttp3.Credentials
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import org.apache.commons.text.StringEscapeUtils
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.UserAgent
@@ -50,6 +51,7 @@ class SiteWPAPIRestClient @Inject constructor(
         private const val JETPACK_PLUGIN_ID = "jetpack/jetpack"
         private const val PLUGIN_STATUS_ACTIVE = "active"
         private const val PLUGIN_STATUS_NETWORK_ACTIVE = "network-active"
+        private const val AUTHORIZATION_HEADER = "Authorization"
     }
 
     /**
@@ -75,7 +77,7 @@ class SiteWPAPIRestClient @Inject constructor(
             DiscoveryUtils.stripKnownPaths(urlWithScheme)
         }
 
-        val (discoveredWpApiUrl, result) = requestRoot(cleanedUrl, previousSite)
+        val (discoveredWpApiUrl, result) = requestRoot(cleanedUrl, previousSite, payload)
         val urlScheme = discoveredWpApiUrl.toHttpUrl().scheme
 
         return when (result) {
@@ -136,32 +138,53 @@ class SiteWPAPIRestClient @Inject constructor(
      * site URL: that endpoint was verified when the site was added, and rediscovery costs a request and
      * resolves to nothing useful on a host whose home URL doesn't serve WordPress, or that strips the
      * `api.w.org` link header. Discovery still runs for a row that has no stored endpoint, and as a
-     * retry when the stored one no longer answers -- otherwise a site that moved its REST root would be
-     * pinned to the stale one, since a failed fetch writes nothing back. That retry can re-request the
-     * same endpoint when discovery lands back on it, which only costs a request on a site that is
-     * already failing.
+     * retry when the stored one no longer answers, so a site that moved its REST root can still be
+     * refreshed. That retry can re-request the same endpoint when discovery lands back on it, which only
+     * costs a request on a site that is already failing.
      *
-     * @return the endpoint the returned response came from, which is the one to persist.
+     * Note that the retry is not a heal: the endpoint it finds refreshes *this* fetch only. `WP_API_REST_URL`
+     * is excluded from the full-row write (see [org.wordpress.android.fluxc.persistence.SiteSqlUtils]) and
+     * nothing on the refresh path calls its dedicated writer, so a row that moved its REST root pays the dead
+     * stored URL plus discovery on every refresh, and anything reading the column -- [SiteOptionsRsFetcher]
+     * through `WpApiClientProvider` -- keeps using the stale value. Persisting it is the follow-up.
+     *
+     * The request carries the row's application password when it has one. The index is served anonymously by
+     * default, but a site that restricts the REST API to authenticated users would otherwise refuse the only
+     * refresh these rows have, and we are holding credentials it accepts.
+     *
+     * @return the endpoint the returned response came from.
      */
     private suspend fun requestRoot(
         cleanedUrl: String,
-        previousSite: SiteModel?
+        previousSite: SiteModel?,
+        payload: FetchWPAPISitePayload
     ): Pair<String, WPAPIResponse<RootWPAPIRestResponse>> {
+        val headers = payload.basicAuthHeaders()
         val storedUrl = previousSite?.wpApiRestUrl?.takeIf { it.isNotEmpty() }
-        val storedResult = storedUrl?.let { requestRootFrom(it) }
+        val storedResult = storedUrl?.let { requestRootFrom(it, headers) }
         if (storedUrl != null && storedResult is Success) {
             return storedUrl to storedResult
         }
         val discoveredUrl = discoverApiEndpoint(cleanedUrl)
-        return discoveredUrl to requestRootFrom(discoveredUrl)
+        return discoveredUrl to requestRootFrom(discoveredUrl, headers)
     }
 
-    private suspend fun requestRootFrom(url: String) = wpapiGsonRequestBuilder.syncGetRequest(
-        restClient = this,
-        url = url,
-        clazz = RootWPAPIRestResponse::class.java,
-        params = mapOf("_fields" to FETCH_API_CALL_FIELDS)
-    )
+    private suspend fun requestRootFrom(url: String, headers: Map<String, String>) =
+        wpapiGsonRequestBuilder.syncGetRequest(
+            restClient = this,
+            url = url,
+            clazz = RootWPAPIRestResponse::class.java,
+            params = mapOf("_fields" to FETCH_API_CALL_FIELDS),
+            headers = headers
+        )
+
+    /** Empty when there's no application password to send, which leaves the request anonymous as before. */
+    private fun FetchWPAPISitePayload.basicAuthHeaders(): Map<String, String> =
+        if (isApplicationPassword && !username.isNullOrEmpty() && !password.isNullOrEmpty()) {
+            mapOf(AUTHORIZATION_HEADER to Credentials.basic(username.orEmpty(), password.orEmpty()))
+        } else {
+            emptyMap()
+        }
 
     /**
      * Applies the REST root's fields and the separately-read [siteOptions] to the stored row. Every
@@ -173,8 +196,12 @@ class SiteWPAPIRestClient @Inject constructor(
         siteOptions: SiteOptions?,
         previousSite: SiteModel?
     ) {
-        response?.name?.takeIf { it.isNotEmpty() }?.let { name = it }
-        response?.description?.let { description = it }
+        // WordPress stores blogname/blogdescription HTML-escaped (sanitize_option runs esc_html on both)
+        // and the REST index hands back the raw option, so an apostrophe arrives as &#039;. Both the
+        // XML-RPC and the WP.com path decode here too -- SiteXMLRPCClient and SiteRestClient -- and the
+        // app renders the title as plain text, so skipping this shows the entity to the user.
+        response?.name?.takeIf { it.isNotEmpty() }?.let { name = StringEscapeUtils.unescapeHtml4(it) }
+        response?.description?.let { description = StringEscapeUtils.unescapeHtml4(it) }
         // The index reports the Olson name unauthenticated, so prefer it over the numeric gmt_offset --
         // which can't express DST, and is what caused CMM-1095 -- and don't depend on the settings
         // endpoint, which only an administrator can read.
@@ -249,7 +276,7 @@ class SiteWPAPIRestClient @Inject constructor(
             url = apiRootUrl.trimEnd('/') + "/" + PLUGINS_PATH,
             params = mapOf("search" to JETPACK_PLUGIN_SEARCH, "_fields" to PLUGINS_FIELDS),
             type = object : TypeToken<List<PluginResponseModel>>() {}.type,
-            headers = mapOf("Authorization" to Credentials.basic(username, password))
+            headers = mapOf(AUTHORIZATION_HEADER to Credentials.basic(username, password))
         )
 
         return when (result) {

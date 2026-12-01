@@ -109,10 +109,20 @@ import org.wordpress.android.fluxc.tools.CoroutineEngine
 import org.wordpress.android.fluxc.utils.SiteErrorUtils
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
+import org.wordpress.android.util.VersionUtils
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
+
+/**
+ * The highest WordPress version any `VersionUtils.checkMinimalVersion` gate in the app asks for: My Site ->
+ * Plugins needs 5.5, the editor's `/wp-block-editor/v1/settings` fetch 5.8, and gallery-block v2 5.9. A row
+ * recorded at or above this can learn nothing more from reading its version again, which is what bounds the
+ * XML-RPC probe in `SiteStore.fetchSelfHostedRestSite`. Raise it if a higher gate is ever added.
+ */
+private const val HIGHEST_WP_VERSION_GATE = "5.9"
 
 /**
  * SQLite based only. There is no in memory copy of mapped data, everything is queried from the DB.
@@ -137,6 +147,12 @@ open class SiteStore @Inject constructor(
 ) : Store(dispatcher) {
     @Inject internal lateinit var applicationPasswordsManagerProvider: Provider<ApplicationPasswordsManager>
     @Inject internal lateinit var applicationPasswordsConfigurationProvider: Provider<ApplicationPasswordsConfiguration>
+
+    /**
+     * Local ids whose WordPress version this process has already tried to read over XML-RPC. See
+     * [fetchSelfHostedRestSite]. Concurrent because several sites can refresh at once on app open.
+     */
+    private val versionProbedSiteIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
 
     // Payloads
     data class CompleteQuickStartPayload(
@@ -1168,25 +1184,41 @@ open class SiteStore @Inject constructor(
     }
 
     /**
-     * Refreshes a self-hosted site over its REST API -- except for the one fetch that has to learn the
-     * site's WordPress version. `software_version` has no REST equivalent (core deliberately doesn't
-     * publish its own version anywhere in the REST API), and an empty one fails every
+     * Refreshes a self-hosted site over its REST API -- except for the fetch that has to learn the site's
+     * WordPress version. `software_version` has no REST equivalent (core deliberately doesn't publish its
+     * own version anywhere in the REST API), and a version the app can't read fails every
      * `VersionUtils.checkMinimalVersion` gate: Plugins (WP >= 5.5), the editor's
-     * `/wp-block-editor/v1/settings` fetch, and gallery-block support detection. A row that has never
-     * recorded a version takes a single `wp.getOptions` refresh to learn it -- which also seeds the
+     * `/wp-block-editor/v1/settings` fetch, and gallery-block support detection. A row that hasn't recorded
+     * a version clearing all of them takes a `wp.getOptions` refresh to learn it -- which also seeds the
      * options `/wp/v2/settings` only serves to administrators -- and every later refresh goes over REST.
+     *
+     * Bounded two ways, because the probe is keyed on what the row records rather than on having been
+     * tried:
+     *  - at most once per site per app session, so a host that answers `xmlrpc.php` with an error (a 429
+     *    edge throttle, say) can't re-probe on every launch, site switch and settings save and put back
+     *    the requests this routing removes. The next session tries again, in case the host recovered;
+     *  - never for a row already at [HIGHEST_WP_VERSION_GATE], which has nothing left to tell us. Below it
+     *    the probe does repeat across sessions, deliberately: REST can't refresh the recorded version, so
+     *    a site that has since upgraded core would otherwise keep failing the gates until it's signed in
+     *    to again.
      *
      * Skipped for a row with no verified XML-RPC endpoint, and falls through to REST when the XML-RPC
      * fetch fails, so neither case can pin a site to a transport that doesn't work for it. The failed
      * fetch leaves the row untouched: [SiteXMLRPCClient.fetchSite] only mutates it on success.
      */
     private suspend fun fetchSelfHostedRestSite(site: SiteModel): SiteModel {
-        if (site.softwareVersion.isNullOrEmpty() && !site.xmlRpcUrl.isNullOrEmpty()) {
+        if (site.needsVersionProbe() &&
+            !site.xmlRpcUrl.isNullOrEmpty() &&
+            versionProbedSiteIds.add(site.id)
+        ) {
             val xmlRpcSite = siteXMLRPCClient.fetchSite(site)
             if (!xmlRpcSite.isError) return xmlRpcSite
         }
         return siteWPAPIRestClient.fetchWPAPISite(site)
     }
+
+    private fun SiteModel.needsVersionProbe() = softwareVersion.isNullOrEmpty() ||
+            !VersionUtils.checkMinimalVersion(softwareVersion, HIGHEST_WP_VERSION_GATE)
 
     suspend fun fetchSites(payload: FetchSitesPayload): OnSiteChanged {
         return coroutineEngine.withDefaultContext(T.API, this, "Fetch sites") {

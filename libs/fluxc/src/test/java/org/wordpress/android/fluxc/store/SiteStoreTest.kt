@@ -12,6 +12,7 @@ import org.mockito.kotlin.argWhere
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -285,6 +286,40 @@ class SiteStoreTest {
         assertSiteFetched(updatedSite, site)
 
         verifyNoInteractions(siteXMLRPCClient)
+    }
+
+    @Test
+    fun `fetchSite probes the software version once per session even when it stays unknown`() = test {
+        // The probe is keyed on what the row records rather than on having been tried, so a host that
+        // errors xmlrpc.php -- a 429 edge throttle, say -- would otherwise re-probe on every refresh and
+        // put back the requests this routing removes.
+        val site = applicationPasswordSite().apply { xmlRpcUrl = XMLRPC_URL }
+        val erroredSite = SiteModel().apply { error = BaseNetworkError(PARSE_ERROR) }
+        val updatedSite = SiteModel()
+        whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(erroredSite)
+        whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(updatedSite)
+
+        siteStore.fetchSite(site)
+        siteStore.fetchSite(site)
+
+        verify(siteXMLRPCClient, times(1)).fetchSite(site)
+        verify(siteWPAPIClient, times(2)).fetchWPAPISite(site)
+    }
+
+    @Test
+    fun `fetchSite probes the software version again when the recorded one predates a version gate`() = test {
+        // REST can't refresh the recorded version, so a row still below the newest version the app gates
+        // on is worth re-reading: it may have upgraded core since.
+        val site = applicationPasswordSite().apply {
+            xmlRpcUrl = XMLRPC_URL
+            softwareVersion = "5.4"
+        }
+        val updatedSite = SiteModel()
+        whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(updatedSite)
+
+        assertSiteFetched(updatedSite, site)
+
+        verifyNoInteractions(siteWPAPIClient)
     }
 
     private fun applicationPasswordSite() = SiteModel().apply {

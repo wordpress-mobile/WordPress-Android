@@ -1,6 +1,7 @@
 package org.wordpress.android.fluxc.network.rest.wpapi.site
 
 import com.android.volley.RequestQueue
+import okhttp3.Credentials
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -225,6 +226,63 @@ class SiteWPAPIRestClientTest {
 
         assertThat(result.wpApiRestUrl).isEqualTo(WP_API_URL)
         verify(discoveryWPAPIRestClient, never()).discoverWPAPIBaseURL(any())
+    }
+
+    @Test
+    fun `the title and description are decoded before they are stored`() = test {
+        // WordPress stores blogname and blogdescription HTML-escaped and the REST index serves the raw
+        // option, so without decoding the app would render the entity itself.
+        givenRootResponse(
+            RootWPAPIRestResponse(
+                name = "Nick&#039;s Blog",
+                description = "Tools &amp; Toys"
+            )
+        )
+        givenSiteOptions(SiteOptions())
+
+        val result = restClient.fetchWPAPISite(storedSite())
+
+        assertThat(result.name).isEqualTo("Nick's Blog")
+        assertThat(result.description).isEqualTo("Tools & Toys")
+    }
+
+    @Test
+    fun `the root request carries the application password`() = test {
+        // The index is anonymous by default, but a site that restricts REST to authenticated users
+        // would otherwise refuse the only refresh these rows have.
+        givenRootResponse(RootWPAPIRestResponse())
+        givenSiteOptions(SiteOptions())
+
+        restClient.fetchWPAPISite(storedSite())
+
+        verifyRootRequestHeaders(
+            mapOf("Authorization" to Credentials.basic("user", "app password"))
+        )
+    }
+
+    @Test
+    fun `the root request of a site without an application password stays anonymous`() = test {
+        givenRootResponse(RootWPAPIRestResponse())
+
+        restClient.fetchWPAPISite(
+            FetchWPAPISitePayload(url = SITE_URL, username = "user", password = "password")
+        )
+
+        verifyRootRequestHeaders(emptyMap())
+    }
+
+    private suspend fun verifyRootRequestHeaders(headers: Map<String, String>) {
+        verify(wpapiGsonRequestBuilder).syncGetRequest(
+            eq(restClient),
+            any(),
+            any(),
+            any(),
+            eq(RootWPAPIRestResponse::class.java),
+            any(),
+            any(),
+            anyOrNull(),
+            eq(headers)
+        )
     }
 
     private suspend fun givenRootResponse(response: RootWPAPIRestResponse) {
