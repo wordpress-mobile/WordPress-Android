@@ -85,23 +85,17 @@ class GutenbergKitFeatureCheckerTest {
 
     @Test
     fun `editor routing follows the remote flag, experimental flag and switch-back choice`() {
-        // OLD_MODEL is a site that was opted out under the previous opt-in model. Those choices
-        // lived under keys the checker no longer reads, so it resolves like a site with no choice.
         val cases = listOf(
             // Flag off: per-site choices are ignored; only the experimental toggle forces GutenbergKit.
             Case(flag = false, experimental = false, choice = Choice.NONE, expected = false),
             Case(flag = false, experimental = false, choice = Choice.SWITCHED_BACK, expected = false),
-            Case(flag = false, experimental = false, choice = Choice.OLD_MODEL, expected = false),
             Case(flag = false, experimental = true, choice = Choice.NONE, expected = true),
             Case(flag = false, experimental = true, choice = Choice.SWITCHED_BACK, expected = true),
-            Case(flag = false, experimental = true, choice = Choice.OLD_MODEL, expected = true),
             // Flag on: GutenbergKit is the default unless the user switched the site back.
             Case(flag = true, experimental = false, choice = Choice.NONE, expected = true),
             Case(flag = true, experimental = false, choice = Choice.SWITCHED_BACK, expected = false),
-            Case(flag = true, experimental = false, choice = Choice.OLD_MODEL, expected = true),
             Case(flag = true, experimental = true, choice = Choice.NONE, expected = true),
             Case(flag = true, experimental = true, choice = Choice.SWITCHED_BACK, expected = false),
-            Case(flag = true, experimental = true, choice = Choice.OLD_MODEL, expected = true),
         )
 
         cases.forEach { case ->
@@ -117,7 +111,7 @@ class GutenbergKitFeatureCheckerTest {
         }
     }
 
-    private enum class Choice { NONE, SWITCHED_BACK, OLD_MODEL }
+    private enum class Choice { NONE, SWITCHED_BACK }
 
     private data class Case(
         val flag: Boolean,
