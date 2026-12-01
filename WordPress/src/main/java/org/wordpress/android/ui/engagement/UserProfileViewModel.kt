@@ -1,9 +1,13 @@
 package org.wordpress.android.ui.engagement
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import org.wordpress.android.R
+import org.wordpress.android.datasets.ReaderBlogTableWrapper
 import org.wordpress.android.ui.engagement.BottomSheetAction.HideBottomSheet
 import org.wordpress.android.ui.engagement.BottomSheetAction.ShowBottomSheet
 import org.wordpress.android.ui.engagement.BottomSheetUiState.UserProfileUiState
@@ -11,7 +15,16 @@ import org.wordpress.android.ui.engagement.EngagedListNavigationEvent.OpenUserPr
 import org.wordpress.android.ui.engagement.EngagementNavigationSource.LIKE_NOTIFICATION_LIST
 import org.wordpress.android.ui.engagement.EngagementNavigationSource.LIKE_READER_LIST
 import org.wordpress.android.ui.engagement.EngagementNavigationSource.LIKE_STATS_LIST
+import org.wordpress.android.ui.pages.SnackbarMessageHolder
+import org.wordpress.android.ui.reader.repository.ReaderBlogRepository
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
+import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase
+import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.AlreadyRunning
+import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.Failed.NoNetwork
+import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.Failed.RequestFailed
+import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.FollowStatusChanged
+import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.Success
+import org.wordpress.android.ui.utils.UiString.UiStringRes
 import org.wordpress.android.util.analytics.AnalyticsUtilsWrapper
 import org.wordpress.android.viewmodel.Event
 import org.wordpress.android.viewmodel.ResourceProvider
@@ -19,13 +32,19 @@ import javax.inject.Inject
 
 class UserProfileViewModel @Inject constructor(
     private val resourceProvider: ResourceProvider,
-    private val analyticsUtilsWrapper: AnalyticsUtilsWrapper
+    private val analyticsUtilsWrapper: AnalyticsUtilsWrapper,
+    private val readerBlogTableWrapper: ReaderBlogTableWrapper,
+    private val readerBlogRepository: ReaderBlogRepository,
+    private val readerSiteFollowUseCase: ReaderSiteFollowUseCase
 ) : ViewModel() {
     private val _onBottomSheetAction = MutableLiveData<Event<BottomSheetAction>>()
     val onBottomSheetAction: LiveData<Event<BottomSheetAction>> = _onBottomSheetAction
 
     private val _bottomSheetUiState = MutableLiveData<BottomSheetUiState>()
     val bottomSheetUiState: LiveData<BottomSheetUiState> = _bottomSheetUiState
+
+    private val _snackbarEvents = MutableLiveData<Event<SnackbarMessageHolder>>()
+    val snackbarEvents: LiveData<Event<SnackbarMessageHolder>> = _snackbarEvents
 
     fun onBottomSheetOpen(
         userProfile: UserProfile,
@@ -53,7 +72,8 @@ class UserProfileViewModel @Inject constructor(
                         LIKE_READER_LIST -> ReaderTracker.SOURCE_READER_LIKE_LIST_USER_PROFILE
                         LIKE_STATS_LIST -> ReaderTracker.SOURCE_STATS_LIKE_LIST_USER_PROFILE
                     }
-                } ?: ReaderTracker.SOURCE_USER_PROFILE_UNKNOWN
+                } ?: ReaderTracker.SOURCE_USER_PROFILE_UNKNOWN,
+                subscription = subscriptionUiState(siteId)
             )
         }
         analyticsUtilsWrapper.trackUserProfileShown(EngagementNavigationSource.getSourceDescription(source))
@@ -64,7 +84,93 @@ class UserProfileViewModel @Inject constructor(
         _onBottomSheetAction.value = Event(HideBottomSheet)
     }
 
+    /**
+     * Subscribing means subscribing to the liker's blog, so a liker who has none -- someone who is not a
+     * WordPress.com user, or whose account carries no preferred blog -- has nothing to subscribe to and gets no
+     * button rather than a dead one.
+     *
+     * The subscription state is the Reader's own: it is read from the followed-sites table the Reader keeps, which
+     * is the same source its Subscribe buttons use.
+     */
+    private fun subscriptionUiState(blogId: Long): SubscriptionUiState? = if (blogId == NO_BLOG_ID) {
+        null
+    } else {
+        SubscriptionUiState(isSubscribed = readerBlogTableWrapper.isSiteFollowed(blogId, NO_FEED_ID))
+    }
+
+    /**
+     * Toggles the subscription to the open profile's blog. The use case reports the change before the request
+     * goes out and again once it has settled, reverting itself if it failed, so the button follows the tap
+     * immediately and goes back on its own if the server disagrees.
+     */
+    fun onSubscribeClick() {
+        val state = _bottomSheetUiState.value as? UserProfileUiState ?: return
+        val subscription = state.subscription ?: return
+        if (!subscription.isEnabled) return
+        val param = ReaderSiteFollowUseCase.Param(
+            blogId = state.siteId,
+            feedId = NO_FEED_ID,
+            blogName = state.siteTitle
+        )
+        viewModelScope.launch {
+            readerSiteFollowUseCase.toggleFollow(param, state.blogPreviewSource).collect { followState ->
+                when (followState) {
+                    is FollowStatusChanged -> updateSubscription(
+                        blogId = followState.blogId,
+                        isSubscribed = followState.following,
+                        // The first report arrives before the request does, so the button waits for its answer.
+                        isEnabled = followState.isChangeFinal
+                    )
+                    is Success -> cacheBlogIfUnknown(state.siteId, state.siteUrl)
+                    is NoNetwork -> showSnackbar(R.string.error_network_connection)
+                    is RequestFailed -> showSnackbar(R.string.reader_error_request_failed_title)
+                    // AlreadyRunning leaves the in-flight request to report for itself.
+                    is AlreadyRunning -> Unit
+                }
+            }
+        }
+    }
+
+    /**
+     * The Reader records a subscription as a flag on a site it already holds, and it only holds the sites it has
+     * fetched or that the user already subscribes to. A liker's blog is usually neither, so the flag has nowhere
+     * to be written and the subscription is forgotten the moment the card closes -- until the Reader next syncs
+     * its subscriptions. Fetching the site gives the Reader a row for it, carrying the subscription the server
+     * has just recorded.
+     *
+     * Nothing is fetched for a site the Reader already holds, which is every site an unsubscribe can apply to:
+     * the button only offers one for a subscription it read out of that same table.
+     */
+    private suspend fun cacheBlogIfUnknown(blogId: Long, blogUrl: String) {
+        if (readerBlogTableWrapper.getBlogInfo(blogId) != null) return
+        readerBlogRepository.fetchSiteInfo(blogId, NO_FEED_ID, blogUrl)
+    }
+
+    /**
+     * The sheet is reused for every liker, so a report is only applied while the profile it belongs to is still
+     * the one on screen -- otherwise closing the sheet mid-request and opening another liker would move the
+     * first one's state onto the second.
+     */
+    private fun updateSubscription(blogId: Long, isSubscribed: Boolean, isEnabled: Boolean) {
+        val state = _bottomSheetUiState.value as? UserProfileUiState ?: return
+        val subscription = state.subscription ?: return
+        if (state.siteId != blogId) return
+        _bottomSheetUiState.value = state.copy(
+            subscription = subscription.copy(isSubscribed = isSubscribed, isEnabled = isEnabled)
+        )
+    }
+
+    private fun showSnackbar(@StringRes messageResId: Int) {
+        _snackbarEvents.value = Event(SnackbarMessageHolder(UiStringRes(messageResId)))
+    }
+
     companion object {
         const val USER_PROFILE_VM_KEY = "USER_PROFILE_VIEW_MODEL_KEY"
+
+        /** A liker with no preferred blog: there is nothing to subscribe to. */
+        private const val NO_BLOG_ID = 0L
+
+        /** Likers are addressed by blog id; a like never comes from an external feed. */
+        private const val NO_FEED_ID = 0L
     }
 }

@@ -9,15 +9,21 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.ViewCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.snackbar.Snackbar
 import org.wordpress.android.R
 import org.wordpress.android.WordPress
+import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.engagement.BottomSheetUiState.UserProfileUiState
+import org.wordpress.android.ui.reader.views.compose.ReaderFollowToggleButton
 import org.wordpress.android.ui.utils.UiHelpers
 import org.wordpress.android.util.PhotonUtils
 import org.wordpress.android.util.PhotonUtils.Quality.HIGH
@@ -27,6 +33,8 @@ import org.wordpress.android.util.image.ImageManager
 import org.wordpress.android.util.image.ImageType.AVATAR_WITH_BACKGROUND
 import org.wordpress.android.util.image.ImageType.BLAVATAR
 import org.wordpress.android.viewmodel.ResourceProvider
+import org.wordpress.android.viewmodel.observeEvent
+import org.wordpress.android.widgets.WPSnackbar
 import javax.inject.Inject
 import com.google.android.material.R as MaterialR
 
@@ -78,6 +86,8 @@ class UserProfileBottomSheetFragment : BottomSheetDialogFragment() {
             .get(vmKey, UserProfileViewModel::class.java)
 
         initObservers(view)
+        initSubscribeButton(view)
+        observeSnackbarEvents(view)
 
         dialog?.setOnShowListener { dialogInterface ->
             val sheetDialog = dialogInterface as? BottomSheetDialog
@@ -91,6 +101,42 @@ class UserProfileBottomSheetFragment : BottomSheetDialogFragment() {
                 val metrics = resources.displayMetrics
                 behavior.peekHeight = metrics.heightPixels
             }
+        }
+    }
+
+    /**
+     * The Subscribe button reads the state itself rather than being handed it by the observer below, so a tap
+     * on it redraws the button alone and not the rest of the card. An empty composition takes up no room, which
+     * is how a liker with no blog to subscribe to ends up with no button rather than a hidden one.
+     */
+    private fun initSubscribeButton(view: View) {
+        view.findViewById<ComposeView>(R.id.user_site_subscribe_button).setContent {
+            val state by viewModel.bottomSheetUiState.observeAsState()
+            (state as? UserProfileUiState)?.subscription?.let { subscription ->
+                AppThemeM3 {
+                    ReaderFollowToggleButton(
+                        isFollowing = subscription.isSubscribed,
+                        enabled = subscription.isEnabled,
+                        onClick = { viewModel.onSubscribeClick() }
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * The sheet is shown at the full height of the screen, so a snackbar from the screen behind it would be
+     * hidden: a failed subscribe reports itself inside the sheet.
+     */
+    private fun observeSnackbarEvents(view: View) {
+        viewModel.snackbarEvents.observeEvent(viewLifecycleOwner) { messageHolder ->
+            if (!isAdded) return@observeEvent
+
+            WPSnackbar.make(
+                view,
+                uiHelpers.getTextOfUiString(view.context, messageHolder.message),
+                Snackbar.LENGTH_LONG
+            ).show()
         }
     }
 

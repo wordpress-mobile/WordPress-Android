@@ -122,7 +122,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
-                    android:paddingEnd="0dp"
+                    android:paddingEnd="@dimen/margin_medium"
                     android:paddingStart="@dimen/margin_extra_large">
 
                     <org.wordpress.android.widgets.WPTextView
@@ -149,6 +149,15 @@
                         tools:text="pamelanguyen.com" />
 
                 </LinearLayout>
+
+                <!--
+                  ~ Subscribe/Subscribed for the liker's blog. It draws nothing when there is no blog to
+                  ~ subscribe to, so it takes up no room in that case.
+                  -->
+                <androidx.compose.ui.platform.ComposeView
+                    android:id="@+id/user_site_subscribe_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
 
             </LinearLayout>
 

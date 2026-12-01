@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Subscribe to someone from their liker profile**
+  The profile card you get by tapping a person in a post's Likes list now has a Subscribe button next to their site, so you can subscribe to their blog without leaving the list and finding them in the Reader. The button reads "Subscribe" or "Subscribed" depending on whether you already follow that blog, and tapping it toggles the subscription.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Everyone
+  - **Where:** Stats → a post → the likes row → a person in the list; Reader → a post → its likes → a person in the list; Notifications → a "likes" notification → a person in the list
+  - **Notes:** The same profile card is reached from Stats, the Reader and Notifications, so the button appears in all three. It subscribes to the blog the person's WordPress.com account points at, not to the person, which is why it sits in the card's "Site" section. A liker whose account carries no blog has nothing to subscribe to: the card already hides that whole section for them, and the button is hidden with it. Whether you already follow the blog is read from the subscriptions the app has synced for the Reader, the same source the Reader's own Subscribe buttons use. A subscribe that fails shows an error inside the card and the button goes back to its previous state.
+
 - **Self-hosted sites with an application password refresh over the REST API**
   When the app refreshes a self-hosted site it holds an application password for — on launch, when you switch to the site, when you save a site setting, and when the media library reloads — it now asks the site's REST API instead of XML-RPC. The site's timezone also comes from the REST API now, which reports a named zone such as "Europe/Madrid" rather than a fixed offset, so Stats day boundaries follow daylight saving.
   - **Apps:** Both
