@@ -25,8 +25,6 @@ import org.wordpress.android.fluxc.store.NotificationStore.MarkNotificationSeenR
 import org.wordpress.android.fluxc.store.NotificationStore.MarkNotificationsReadResponsePayload
 import org.wordpress.android.fluxc.store.NotificationStore.NotificationError
 import org.wordpress.android.fluxc.store.NotificationStore.NotificationErrorType
-import org.wordpress.android.util.AppLog
-import org.wordpress.android.util.AppLog.T
 
 @Singleton
 class NotificationRestClient @Inject constructor(
