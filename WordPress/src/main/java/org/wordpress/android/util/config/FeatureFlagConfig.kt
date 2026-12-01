@@ -1,6 +1,5 @@
 package org.wordpress.android.util.config
 
-import android.content.Context
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -14,14 +13,12 @@ import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.network.rest.wpcom.mobile.FeatureFlagsRestClient
 import org.wordpress.android.fluxc.persistence.FeatureFlagConfigDao.FeatureFlag
 import org.wordpress.android.fluxc.persistence.FeatureFlagConfigDao.FeatureFlagValueSource
-import org.wordpress.android.fluxc.store.NotificationStore.Companion.WPCOM_PUSH_DEVICE_UUID
 import org.wordpress.android.fluxc.store.mobile.FeatureFlagsStore
-import org.wordpress.android.fluxc.utils.PreferenceUtils
 import org.wordpress.android.modules.APPLICATION_SCOPE
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T.UTILS
+import org.wordpress.android.util.BuildConfigWrapper
 import org.wordpress.android.util.config.AppConfig.FeatureState
-import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
@@ -36,11 +33,10 @@ const val FEATURE_FLAG_PLATFORM_PARAMETER = "android"
 class FeatureFlagConfig
 @Inject constructor(
     private val featureFlagStore: FeatureFlagsStore,
-    private val context: Context,
-    @Named(APPLICATION_SCOPE) private val appScope: CoroutineScope
+    @Named(APPLICATION_SCOPE) private val appScope: CoroutineScope,
+    private val buildConfigWrapper: BuildConfigWrapper,
+    private val deviceIdProvider: DeviceIdProvider
 ) {
-    private val preferences by lazy { PreferenceUtils.getFluxCPreferences(context) }
-
     var flags: List<FeatureFlag> = arrayListOf()
 
     private val storedFlagsLoaded = CompletableDeferred<Unit>()
@@ -109,12 +105,11 @@ class FeatureFlagConfig
         val response = featureFlagStore.fetchFeatureFlags(
             FeatureFlagsRestClient.FeatureFlagsPayload(
                 buildNumber = BuildConfig.VERSION_CODE.toString(),
-                deviceId = preferences.getString(WPCOM_PUSH_DEVICE_UUID, null)
-                    ?: generateAndStoreUUID(),
+                deviceId = deviceIdProvider.getDeviceId(),
                 identifier = BuildConfig.APPLICATION_ID,
                 marketingVersion = BuildConfig.VERSION_NAME,
                 platform = FEATURE_FLAG_PLATFORM_PARAMETER,
-                osVersion = android.os.Build.VERSION.RELEASE
+                osVersion = buildConfigWrapper.androidVersion
             )
         )
         response.featureFlags?.let { configValues ->
@@ -127,10 +122,6 @@ class FeatureFlagConfig
         if (response.isError) {
             AppLog.e(UTILS, "Feature flag values sync failed")
         }
-    }
-
-    private fun generateAndStoreUUID(): String {
-        return UUID.randomUUID().toString()
     }
 
     fun isEnabled(field: String): Boolean {

@@ -1,6 +1,5 @@
 package org.wordpress.android.ui.mysite.cards.dashboard
 
-import android.content.SharedPreferences
 import androidx.lifecycle.MutableLiveData
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -11,7 +10,6 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
@@ -34,7 +32,6 @@ import org.wordpress.android.fluxc.store.dashboard.CardsStore.CardsError
 import org.wordpress.android.fluxc.store.dashboard.CardsStore.CardsErrorType
 import org.wordpress.android.fluxc.store.dashboard.CardsStore.CardsResult
 import org.wordpress.android.fluxc.tools.FormattableContent
-import org.wordpress.android.fluxc.utils.PreferenceUtils.PreferenceUtilsWrapper
 import org.wordpress.android.ui.mysite.cards.dashboard.activity.ActivityLogCardViewModelSlice
 import org.wordpress.android.ui.mysite.cards.dashboard.activity.DashboardActivityLogCardFeatureUtils
 import org.wordpress.android.ui.mysite.cards.dashboard.pages.PagesCardViewModelSlice
@@ -43,6 +40,7 @@ import org.wordpress.android.ui.mysite.cards.dashboard.todaysstats.TodaysStatsVi
 import org.wordpress.android.ui.mysite.cards.dynamiccard.DynamicCardsViewModelSlice
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.util.BuildConfigWrapper
+import org.wordpress.android.util.config.DeviceIdProvider
 import org.wordpress.android.util.config.DynamicDashboardCardsFeatureConfig
 import org.wordpress.android.viewmodel.Event
 
@@ -240,10 +238,7 @@ class CardsViewModelSliceTest : BaseUnitTest() {
     lateinit var buildConfigWrapper: BuildConfigWrapper
 
     @Mock
-    lateinit var preferenceUtilsWrapper: PreferenceUtilsWrapper
-
-    @Mock
-    lateinit var sharedPreferences: SharedPreferences
+    lateinit var deviceIdProvider: DeviceIdProvider
 
     @Mock
     lateinit var cardTracker: CardsTracker
@@ -286,7 +281,7 @@ class CardsViewModelSliceTest : BaseUnitTest() {
             todaysStatsViewModelSlice,
             postsCardViewModelSlice,
             activityLogCardViewModelSlice,
-            preferenceUtilsWrapper,
+            deviceIdProvider,
             buildConfigWrapper,
             cardTracker
         )
@@ -333,8 +328,7 @@ class CardsViewModelSliceTest : BaseUnitTest() {
         whenever(buildConfigWrapper.getApplicationId()).thenReturn(IDENTIFIER_PARAM)
         whenever(buildConfigWrapper.getAppVersionName()).thenReturn(MARKETING_VERSION_PARAM)
         whenever(buildConfigWrapper.androidVersion).thenReturn(ANDROID_VERSION_PARAM)
-        whenever(preferenceUtilsWrapper.getFluxCPreferences()).thenReturn(sharedPreferences)
-        whenever(sharedPreferences.getString(any(), anyOrNull())).thenReturn(DEVICE_ID_PARAM)
+        whenever(deviceIdProvider.getDeviceId()).thenReturn(DEVICE_ID_PARAM)
     }
 
     /* GET DATA */
