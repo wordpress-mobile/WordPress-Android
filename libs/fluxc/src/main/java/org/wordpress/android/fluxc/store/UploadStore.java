@@ -348,10 +348,8 @@ public class UploadStore extends Store {
     }
 
     private void handleCancelMedia(@NonNull CancelMediaPayload payload) {
-        if (payload.media != null && mMediaUploadRetrier.onCancelUpload(payload.media.getId())) {
-            // No request is in flight while a retry is waiting, so the network client won't report this
-            mDispatcher.dispatch(MediaActionBuilder.newCanceledMediaUploadAction(
-                    new ProgressPayload(payload.media, 0f, false, true)));
+        if (payload.media != null) {
+            mMediaUploadRetrier.onCancelUpload(payload.media);
         }
         // If the cancel action has the delete flag, the corresponding MediaModel will be deleted once this action
         // reaches the MediaStore, along with the MediaUploadModel (because of the FOREIGN KEY association)

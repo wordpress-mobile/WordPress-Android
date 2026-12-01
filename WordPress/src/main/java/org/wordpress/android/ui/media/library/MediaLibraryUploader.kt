@@ -100,11 +100,7 @@ class MediaLibraryUploader @Inject constructor(
             return
         }
         try {
-            if (isRetry) {
-                uploadServiceFacade.retryUploadMedia(ArrayList(mediaList), UPLOAD_SOURCE_FOR_LOGGING)
-            } else {
-                uploadServiceFacade.uploadMedia(ArrayList(mediaList), UPLOAD_SOURCE_FOR_LOGGING)
-            }
+            uploadServiceFacade.uploadMedia(ArrayList(mediaList), UPLOAD_SOURCE_FOR_LOGGING, isRetry)
         } catch (e: IllegalStateException) {
             // the copy can finish after the app went to the background, where starting a service isn't allowed
             // see: https://github.com/wordpress-mobile/WordPress-Android/issues/18638

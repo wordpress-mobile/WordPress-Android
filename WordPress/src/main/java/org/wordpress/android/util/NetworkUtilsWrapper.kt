@@ -15,24 +15,23 @@ class NetworkUtilsWrapper @Inject constructor() {
     fun isNetworkAvailable() = NetworkUtils.isNetworkAvailable(WordPress.getContext())
 
     /**
-     * Returns the transport of the active network for analytics: wifi, cellular, ethernet, other or none.
+     * Describes the active network for analytics, from a single capabilities lookup.
      */
-    fun getNetworkType(): String {
-        val capabilities = connectivityManager()?.let { it.getNetworkCapabilities(it.activeNetwork) }
-        return when {
-            capabilities == null -> "none"
+    fun getActiveNetworkDetails(): ActiveNetworkDetails {
+        val connectivityManager =
+            WordPress.getContext().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val capabilities = connectivityManager?.let { it.getNetworkCapabilities(it.activeNetwork) }
+            ?: return ActiveNetworkDetails(type = "none", isMetered = false)
+        val type = when {
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
             else -> "other"
         }
+        val isMetered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        return ActiveNetworkDetails(type, isMetered)
     }
 
-    /**
-     * Returns true if the active network is metered (e.g. cellular or a metered hotspot).
-     */
-    fun isActiveNetworkMetered() = connectivityManager()?.isActiveNetworkMetered ?: false
-
-    private fun connectivityManager() =
-        WordPress.getContext().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    /** [type] is wifi, cellular, ethernet, other or none */
+    data class ActiveNetworkDetails(val type: String, val isMetered: Boolean)
 }

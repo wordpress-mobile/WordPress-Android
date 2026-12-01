@@ -4,7 +4,9 @@ import android.os.Handler
 import android.os.Looper
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.generated.MediaActionBuilder
+import org.wordpress.android.fluxc.model.MediaModel
 import org.wordpress.android.fluxc.model.MediaModel.MediaUploadState
+import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.store.MediaStore.MediaErrorType
 import org.wordpress.android.fluxc.store.MediaStore.ProgressPayload
 import org.wordpress.android.fluxc.store.MediaStore.UploadMediaPayload
@@ -22,11 +24,13 @@ import javax.inject.Singleton
  */
 @Singleton
 class MediaUploadRetrier @Inject constructor(private val dispatcher: Dispatcher) {
-    private class Upload(val payload: UploadMediaPayload) {
+    private class Upload(val site: SiteModel, val media: MediaModel) {
         var attempt = 1
         var progress = 0f
+        /** Set while a retry is waiting to be dispatched */
         var pendingRetry: Runnable? = null
-        var isRetryDispatched = false
+        /** The payload of the last retry dispatched, so its UPLOAD_MEDIA action isn't mistaken for a new upload */
+        var retryPayload: UploadMediaPayload? = null
     }
 
     private val uploads = HashMap<Int, Upload>()
@@ -39,12 +43,11 @@ class MediaUploadRetrier @Inject constructor(private val dispatcher: Dispatcher)
     fun onUploadMedia(payload: UploadMediaPayload) {
         val media = payload.media ?: return
         val existing = uploads[media.id]
-        if (existing?.isRetryDispatched == true) {
-            existing.isRetryDispatched = false
+        if (existing != null && payload === existing.retryPayload) {
             return
         }
         existing?.pendingRetry?.let { handler.removeCallbacks(it) }
-        uploads[media.id] = Upload(payload)
+        uploads[media.id] = Upload(payload.site, media)
     }
 
     /**
@@ -62,7 +65,7 @@ class MediaUploadRetrier @Inject constructor(private val dispatcher: Dispatcher)
             return false
         }
         if (error != null && shouldRetry(error.type, upload.attempt, upload.progress)) {
-            scheduleRetry(media.id, upload, error.type)
+            scheduleRetry(upload, error.type)
             return true
         }
         payload.attempt = upload.attempt
@@ -71,38 +74,37 @@ class MediaUploadRetrier @Inject constructor(private val dispatcher: Dispatcher)
     }
 
     /**
-     * Called for every CANCEL_MEDIA_UPLOAD action. Returns true if a retry was waiting to be dispatched. Nothing
-     * is in flight in that case, so the network client won't report the cancellation and the caller must.
+     * Called for every CANCEL_MEDIA_UPLOAD action. If a retry was waiting, nothing is in flight for the network
+     * client to cancel, so the cancellation is reported from here.
      */
     @Synchronized
-    fun onCancelUpload(mediaId: Int): Boolean {
-        val pendingRetry = uploads.remove(mediaId)?.pendingRetry ?: return false
+    fun onCancelUpload(media: MediaModel) {
+        val pendingRetry = uploads.remove(media.id)?.pendingRetry ?: return
         handler.removeCallbacks(pendingRetry)
-        return true
+        dispatcher.dispatch(MediaActionBuilder.newCanceledMediaUploadAction(ProgressPayload(media, 0f, false, true)))
     }
 
-    private fun scheduleRetry(mediaId: Int, upload: Upload, errorType: MediaErrorType) {
+    private fun scheduleRetry(upload: Upload, errorType: MediaErrorType) {
         val delay = RETRY_DELAYS_MS[upload.attempt - 1]
-        AppLog.i(T.MEDIA, "MediaUploadRetrier > Retrying media $mediaId in ${delay}ms after $errorType")
+        AppLog.i(T.MEDIA, "MediaUploadRetrier > Retrying media ${upload.media.id} in ${delay}ms after $errorType")
         upload.attempt++
         upload.progress = 0f
         // The network client marked the shared model FAILED before reporting the error
-        upload.payload.media?.setUploadState(MediaUploadState.UPLOADING)
-        val retry = Runnable { dispatchRetry(mediaId, upload) }
+        upload.media.setUploadState(MediaUploadState.UPLOADING)
+        val retry = Runnable { dispatchRetry(upload) }
         upload.pendingRetry = retry
         handler.postDelayed(retry, delay)
     }
 
-    private fun dispatchRetry(mediaId: Int, upload: Upload) {
-        synchronized(this) {
-            if (uploads[mediaId] !== upload || upload.pendingRetry == null) {
+    private fun dispatchRetry(upload: Upload) {
+        val payload = synchronized(this) {
+            if (uploads[upload.media.id] !== upload) {
                 return
             }
             upload.pendingRetry = null
-            upload.isRetryDispatched = true
+            // Location was already stripped from the file on the first attempt
+            UploadMediaPayload(upload.site, upload.media, false).also { upload.retryPayload = it }
         }
-        // Location was already stripped from the file on the first attempt
-        val payload = UploadMediaPayload(upload.payload.site, upload.payload.media, false)
         dispatcher.dispatch(MediaActionBuilder.newUploadMediaAction(payload))
     }
 

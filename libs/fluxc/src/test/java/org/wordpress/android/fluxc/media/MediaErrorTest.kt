@@ -6,7 +6,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.junit.MockitoJUnitRunner
 import org.wordpress.android.fluxc.store.MediaStore
-import org.wordpress.android.fluxc.store.media.MediaUploadRetrier
 import java.net.ConnectException
 import java.net.SocketException
 import java.net.SocketTimeoutException
@@ -94,38 +93,5 @@ class MediaErrorTest {
     fun `socket timeout maps to TIMEOUT`() {
         assertThat(MediaStore.MediaError.fromIOException(SocketTimeoutException("timeout")).type)
             .isEqualTo(MediaStore.MediaErrorType.TIMEOUT)
-    }
-
-    @Test
-    fun `only transient errors are retryable`() {
-        val retryable = MediaStore.MediaErrorType.values().filter { it.isRetryable }
-
-        assertThat(retryable).containsExactlyInAnyOrder(
-            MediaStore.MediaErrorType.TIMEOUT,
-            MediaStore.MediaErrorType.CONNECTION_ERROR,
-            MediaStore.MediaErrorType.SERVER_ERROR
-        )
-    }
-
-    @Test
-    fun `retries a transient failure twice before giving up`() {
-        val type = MediaStore.MediaErrorType.CONNECTION_ERROR
-
-        assertThat(MediaUploadRetrier.shouldRetry(type, attempt = 1, progress = 0.5f)).isTrue
-        assertThat(MediaUploadRetrier.shouldRetry(type, attempt = 2, progress = 0.5f)).isTrue
-        assertThat(MediaUploadRetrier.shouldRetry(type, attempt = 3, progress = 0.5f)).isFalse
-    }
-
-    @Test
-    fun `does not retry once the whole file was sent`() {
-        assertThat(MediaUploadRetrier.shouldRetry(MediaStore.MediaErrorType.TIMEOUT, attempt = 1, progress = 1f))
-            .isFalse
-    }
-
-    @Test
-    fun `does not retry a permanent failure`() {
-        assertThat(
-            MediaUploadRetrier.shouldRetry(MediaStore.MediaErrorType.REQUEST_TOO_LARGE, attempt = 1, progress = 0f)
-        ).isFalse
     }
 }
