@@ -119,6 +119,7 @@ object ReaderArticleBlocks {
 
     /** Block-editor, classic shortcode and Jetpack tiled galleries */
     private val GALLERIES = setOf("wp-block-gallery", "gallery", "tiled-gallery", "wp-block-jetpack-tiled-gallery")
+    private val GALLERY_SELECTOR = GALLERIES.joinToString { ".$it" }
     private const val GALLERY_ITEM = "figure, .gallery-item, .tiled-gallery-item"
     private val GALLERY_COLUMNS = Regex("""^(?:gallery-)?columns-(\d+)$""")
     private const val MAX_GALLERY_COLUMNS = 3
@@ -141,17 +142,26 @@ object ReaderArticleBlocks {
     private const val SOCIAL_EMBEDS =
         "blockquote.twitter-tweet, blockquote.instagram-media, blockquote.bluesky-embed, blockquote.tiktok-embed"
 
+    /**
+     * Images inside blocks that keep only their text. Emoji are left out, since they become text; gallery images
+     * are left out by the caller, since galleries (some laid out as lists) are blocks of their own.
+     */
+    private const val INLINE_BLOCK_IMAGES =
+        ":is(blockquote, li, td, th) img:not(.wp-smiley):not(.emoji)"
+
     /** Links in headings, which a heading block drops; in-page links are dropped anyway */
     private const val HEADING_LINKS = ":is(h1, h2, h3, h4, h5, h6) a[href]:not([href^=#])"
 
     /**
      * Whether [body] has content these blocks can't show yet, so the post should open in the web view instead:
      * audio, embeds that aren't videos (which would only be links), social posts, links in headings, tables with
-     * merged cells, plugin objects (a File block's PDF preview), and drawings other than a link's or button's icon,
-     * all of which [SKIP] drops. Each gap closed here sends fewer posts to the web view.
+     * merged cells, plugin objects (a File block's PDF preview), drawings other than a link's or button's icon,
+     * all of which [SKIP] drops, and images in quotes, list items and table cells, whose blocks keep only text.
+     * Each gap closed here sends fewer posts to the web view.
      */
     private fun hasUnsupportedContent(body: Element): Boolean =
         body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed } ||
+            body.select(INLINE_BLOCK_IMAGES).any { it.closest(GALLERY_SELECTOR) == null } ||
             body.selectFirst("$SOCIAL_EMBEDS, $HEADING_LINKS, object, embed") != null ||
             body.select("svg").any { it.closest("a, button") == null } ||
             body.select(CELLS.joinToString()).any { cell ->

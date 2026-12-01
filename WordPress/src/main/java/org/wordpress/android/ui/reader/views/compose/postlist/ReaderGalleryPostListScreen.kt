@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -77,6 +79,7 @@ import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiSt
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SecondaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
+import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyButton
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListItem
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListUiState
@@ -175,49 +178,49 @@ private fun GalleryGrid(
             .take(MOSAIC_IMAGE_COUNT)
     }
 
-    LazyVerticalStaggeredGrid(
-        columns = GalleryColumns,
-        state = gridState,
-        contentPadding = PaddingValues(GRID_SPACING),
-        horizontalArrangement = Arrangement.spacedBy(GRID_SPACING),
-        verticalItemSpacing = GRID_SPACING,
-        modifier = Modifier.fillMaxSize()
-    ) {
-        if (isWaitingForHeader) {
-            // keyed as the header, so the real one replaces it in place
-            item(key = ReaderPostListItem.KEY_HEADER, span = StaggeredGridItemSpan.FullLine) {
-                Column {
-                    CoverMosaic(mosaicImages)
-                    LoadingState(Modifier.height(HEADER_PLACEHOLDER_HEIGHT))
+    // a grid item has no fillParentMaxSize, so a centred empty state is given the grid's visible height
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val viewportHeight = (maxHeight - GRID_SPACING * 2).coerceAtLeast(0.dp)
+        LazyVerticalStaggeredGrid(
+            columns = GalleryColumns,
+            state = gridState,
+            contentPadding = PaddingValues(GRID_SPACING),
+            horizontalArrangement = Arrangement.spacedBy(GRID_SPACING),
+            verticalItemSpacing = GRID_SPACING,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            if (isWaitingForHeader) {
+                // keyed as the header, so the real one replaces it in place
+                item(key = ReaderPostListItem.KEY_HEADER, span = StaggeredGridItemSpan.FullLine) {
+                    Column {
+                        CoverMosaic(mosaicImages)
+                        LoadingState(Modifier.height(HEADER_PLACEHOLDER_HEIGHT))
+                    }
                 }
             }
-        }
-        items(
-            items = items,
-            key = { it.key },
-            contentType = { if (it.key == heroKey) "hero" else it::class },
-            span = { item ->
-                if (item is ReaderPostListItem.Post && item.key != heroKey) {
-                    StaggeredGridItemSpan.SingleLane
-                } else {
-                    StaggeredGridItemSpan.FullLine
+            items(
+                items = items,
+                key = { it.key },
+                contentType = { if (it.key == heroKey) "hero" else it::class },
+                span = { item ->
+                    if (item is ReaderPostListItem.Post && item.key != heroKey) {
+                        StaggeredGridItemSpan.SingleLane
+                    } else {
+                        StaggeredGridItemSpan.FullLine
+                    }
+                }
+            ) { item ->
+                GalleryRow(item, isHero = item.key == heroKey, mosaicImages, actions)
+            }
+            if (emptyState != null) {
+                val isTopAligned = emptyState.isTopAligned(hasItems = items.isNotEmpty())
+                item(key = "empty", span = StaggeredGridItemSpan.FullLine) {
+                    GalleryEmptyState(emptyState, isTopAligned, viewportHeight, actions.onEmptyStateButtonClicked)
                 }
             }
-        ) { item ->
-            GalleryRow(item, isHero = item.key == heroKey, mosaicImages, actions)
-        }
-        if (emptyState != null) {
-            item(key = "empty", span = StaggeredGridItemSpan.FullLine) {
-                ReaderPostListEmptyState(
-                    emptyState = emptyState,
-                    onButtonClick = actions.onEmptyStateButtonClicked,
-                    isTopAligned = emptyState.isTopAligned(hasItems = items.isNotEmpty()),
-                    modifier = Modifier.fillMaxWidth()
-                )
+            if (uiState.isLoadingMore) {
+                contentListLoadingMoreItem()
             }
-        }
-        if (uiState.isLoadingMore) {
-            contentListLoadingMoreItem()
         }
     }
 
@@ -235,6 +238,23 @@ private fun GalleryGrid(
     )
     PendingScroll(uiState.scrollToPosition, actions.onScrollHandled) { gridState.requestScrollToItem(it) }
     ReportFirstItemVisibility(gridState, { gridState.firstVisibleItemIndex == 0 }, actions.onFirstItemVisibilityChanged)
+}
+
+/** Centred in the grid's visible height, as the list centres it, unless it sits under the feed's own items */
+@Composable
+private fun GalleryEmptyState(
+    emptyState: ReaderPostListEmptyState,
+    isTopAligned: Boolean,
+    viewportHeight: Dp,
+    onButtonClick: (ReaderPostListEmptyButton) -> Unit,
+) {
+    val modifier = Modifier.fillMaxWidth()
+    ReaderPostListEmptyState(
+        emptyState = emptyState,
+        onButtonClick = onButtonClick,
+        isTopAligned = isTopAligned,
+        modifier = if (isTopAligned) modifier else modifier.heightIn(min = viewportHeight)
+    )
 }
 
 @Composable
