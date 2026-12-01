@@ -229,14 +229,6 @@ Language: nl
     <string name="stats_new_stats_suggestion_message">We hebben een geheel nieuwe statistiekenervaring gebouwd. Wil je deze eens proberen? Je kunt altijd terug naar de oude vanuit het statistieken menu.</string>
     <string name="stats_new_stats_suggestion_title">Een nieuwe statistiekenervaring</string>
     <string name="gutenberg_kit_announcement_learn_more">Lees verder</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Misschien later</string>
-    <string name="gutenberg_kit_announcement_activate">Activeren</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">Tegen het einde 2026 wordt het de standaard-editor voor iedereen. %1$s</string>
-    <string name="gutenberg_kit_announcement_body_intro">De volgende generatie blok-editor is klaar en brengt meer nieuwe functies.</string>
-    <string name="gutenberg_kit_announcement_title">Een betere blok-editor komt eraan</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Schakel eerst over naar de blok-editor om de nieuwe editor te proberen.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Opt-in voor de volgende generatie blok-editor voor deze site</string>
-    <string name="site_settings_gutenberg_kit_enabled">Probeer de nieuwe editor</string>
     <string name="site_connectivity_banner_text">Kan niet verbinden met je site. Sommige functionaliteit is mogelijk beperkt.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Je site ondersteunt het laden van blokken van derden in de editor niet.</string>
     <string name="site_settings_use_third_party_blocks_summary">Laad blokken van derden uit plugins geïnstalleerd op je site.</string>

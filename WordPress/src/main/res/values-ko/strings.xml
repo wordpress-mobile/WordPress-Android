@@ -206,14 +206,6 @@ Language: ko_KR
     <string name="stats_new_stats_suggestion_message">새 통계 환경을 구축했습니다. 사용해 보시겠어요? 언제든지 통계 메뉴에서 이전 환경으로 돌아갈 수 있습니다.</string>
     <string name="stats_new_stats_suggestion_title">새 통계 환경</string>
     <string name="gutenberg_kit_announcement_learn_more">더 알아보기</string>
-    <string name="gutenberg_kit_announcement_maybe_later">나중에</string>
-    <string name="gutenberg_kit_announcement_activate">활성화</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">2026년 말에는 모든 사람의 기본 편집기가 됩니다. %1$s</string>
-    <string name="gutenberg_kit_announcement_body_intro">차세대 블록 편집기가 준비되었으며, 추가 새 기능이 제공됩니다.</string>
-    <string name="gutenberg_kit_announcement_title">더 나은 블록 편집기 공개 예정</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">새 편집기를 사용해 보려면 먼저 블록 편집기로 전환하세요.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">이 사이트에 차세대 블록 편집기 사용 선택</string>
-    <string name="site_settings_gutenberg_kit_enabled">새 편집기 사용해 보기</string>
     <string name="site_connectivity_banner_text">사이트에 연결할 수 없습니다. 일부 기능이 제한될 수 있습니다.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">사이트에서 편집기의 서드파티 블록 로드하기가 지원되지 않습니다.</string>
     <string name="site_settings_use_third_party_blocks_summary">사이트에 설치된 플러그인에서 서드파티 블록을 로드하세요.</string>

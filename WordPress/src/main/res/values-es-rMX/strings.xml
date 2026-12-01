@@ -91,14 +91,6 @@ Language: es_MX
     <string name="stats_new_stats_suggestion_message">Hemos creado una experiencia de estadísticas completamente nueva. ¿Quieres probarla? Siempre puedes volver a la anterior desde el menú de Estadísticas.</string>
     <string name="stats_new_stats_suggestion_title">Una nueva experiencia de estadísticas</string>
     <string name="gutenberg_kit_announcement_learn_more">Más información</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Quizás más tarde</string>
-    <string name="gutenberg_kit_announcement_activate">Activar</string>
-    <string name="gutenberg_kit_announcement_body_intro">El editor de bloques de nueva generación está listo y trae más funciones nuevas.</string>
-    <string name="gutenberg_kit_announcement_title">Se acerca un mejor editor de bloques</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Cambia primero al editor de bloques para probar el nuevo editor.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Suscríbete al editor de bloques de nueva generación para este sitio</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">Para finales de 2026, se convertirá en el editor por defecto para todo el mundo. %1$s</string>
-    <string name="site_settings_gutenberg_kit_enabled">Probar el nuevo editor</string>
     <string name="site_connectivity_banner_text">No se puede conectar con tu sitio. Algunas funciones pueden estar limitadas.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Tu sitio no admite la carga de bloques de terceros en el editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Cargar bloques de terceros desde los plugins instalados en tu sitio.</string>

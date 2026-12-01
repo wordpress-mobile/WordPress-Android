@@ -215,14 +215,6 @@ Language: sv_SE
     <string name="stats_new_stats_suggestion_message">Vi har byggt en helt ny statistikupplevelse. Vill du prova? Du kan alltid gå tillbaka till den gamla från statistikmenyn.</string>
     <string name="stats_new_stats_suggestion_title">En ny statistikupplevelse</string>
     <string name="gutenberg_kit_announcement_learn_more">Lär dig mer</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Kanske senare</string>
-    <string name="gutenberg_kit_announcement_activate">Aktivera</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">I slutet av 2026 kommer det att bli standardredigeraren för alla. %1$s</string>
-    <string name="gutenberg_kit_announcement_body_intro">Nästa generations blockredigerare är redo och ger fler nya funktioner.</string>
-    <string name="gutenberg_kit_announcement_title">En bättre blockredigerare är på väg</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Byt till blockredigeraren först för att testa den nya redigeraren.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Tacka ja till nästa generations blockredigerare för denna webbplats</string>
-    <string name="site_settings_gutenberg_kit_enabled">Prova den nya redigeraren</string>
     <string name="site_connectivity_banner_text">Det gick inte att ansluta till din webbplats. Viss funktionalitet kan vara begränsad.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Din webbplats stöder inte inladdning av block från tredje part i redigeraren.</string>
     <string name="site_settings_use_third_party_blocks_summary">Ladda in block från tredje part från tillägg installerade på din webbplats.</string>

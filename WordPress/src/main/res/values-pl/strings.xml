@@ -91,13 +91,6 @@ Language: pl
     <string name="stats_new_stats_suggestion_message">Stworzyliśmy zupełnie nowy wygląd statystyk. Chcesz wypróbować? Zawsze możesz wrócić do starej wersji w menu statystyk.</string>
     <string name="stats_new_stats_suggestion_title">Nowy wygląd statystyk</string>
     <string name="gutenberg_kit_announcement_learn_more">Dowiedz się więcej</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Może później</string>
-    <string name="gutenberg_kit_announcement_activate">Włącz</string>
-    <string name="gutenberg_kit_announcement_body_intro">Edytor blokowy nowej generacji jest gotowy i oferuje więcej nowych funkcji.</string>
-    <string name="gutenberg_kit_announcement_title">Nadchodzi lepszy edytor blokowy</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Aby przetestować nowy edytor, najpierw przełącz się na edytor blokowy.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Włącz edytor blokowy nowej generacji w witrynie</string>
-    <string name="site_settings_gutenberg_kit_enabled">Wypróbuj nowy edytor</string>
     <string name="site_connectivity_banner_text">Nie można połączyć się z twoją witryną. Niektóre funkcje mogą być ograniczone.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Twoja witryna nie obsługuje wczytywania bloków innych dostawców w edytorze.</string>
     <string name="site_settings_use_third_party_blocks_summary">Wczytuj bloki innych dostawców z wtyczek zainstalowanych w twojej witrynie.</string>
