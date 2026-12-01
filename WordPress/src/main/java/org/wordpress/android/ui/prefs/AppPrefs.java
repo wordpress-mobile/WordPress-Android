@@ -140,10 +140,7 @@ public class AppPrefs {
         SHOULD_AUTO_ENABLE_GUTENBERG_FOR_THE_NEW_POSTS_PHASE_2,
         GUTENBERG_OPT_IN_DIALOG_SHOWN,
         GUTENBERG_FOCAL_POINT_PICKER_TOOLTIP_SHOWN,
-        GUTENBERG_KIT_OPT_IN_SITES,
-        GUTENBERG_KIT_OPT_OUT_SITES,
-        GUTENBERG_KIT_ANNOUNCEMENT_DEFERRED_UNTIL,
-        // New keys so choices made under the old opt-in model don't carry over to the flag-driven default.
+        // Fresh keys for the flag-driven model, so choices from the old opt-in model don't carry over.
         GUTENBERG_KIT_SWITCHED_BACK_SITES,
         GUTENBERG_KIT_DEFAULT_NOTICE_SHOWN_SITES,
 
@@ -871,44 +868,6 @@ public class AppPrefs {
     }
 
     /**
-     * Returns the explicit per-site override for GutenbergKit, or {@code null} if the user has
-     * not set one. When {@code null}, downstream resolution in {@code GutenbergKitFeatureChecker}
-     * falls back to the experimental and remote feature flags.
-     */
-    @Nullable
-    public static Boolean getGutenbergKitSiteOverride(String siteURL) {
-        if (TextUtils.isEmpty(siteURL)) {
-            return null;
-        }
-        if (siteSetContains(DeletablePrefKey.GUTENBERG_KIT_OPT_OUT_SITES, siteURL)) {
-            return Boolean.FALSE;
-        }
-        if (siteSetContains(DeletablePrefKey.GUTENBERG_KIT_OPT_IN_SITES, siteURL)) {
-            return Boolean.TRUE;
-        }
-        return null;
-    }
-
-    /**
-     * Sets an explicit per-site override for GutenbergKit, replacing any prior override for the
-     * site. The site is added to the opt-in or opt-out set (per {@code enabled}) and removed from
-     * the other so the two sets stay mutually exclusive.
-     */
-    public static void setGutenbergKitSiteOverride(String siteURL, boolean enabled) {
-        if (TextUtils.isEmpty(siteURL)) {
-            return;
-        }
-        DeletablePrefKey added = enabled
-                ? DeletablePrefKey.GUTENBERG_KIT_OPT_IN_SITES
-                : DeletablePrefKey.GUTENBERG_KIT_OPT_OUT_SITES;
-        DeletablePrefKey removed = enabled
-                ? DeletablePrefKey.GUTENBERG_KIT_OPT_OUT_SITES
-                : DeletablePrefKey.GUTENBERG_KIT_OPT_IN_SITES;
-        addToSiteSet(added, siteURL);
-        removeFromSiteSet(removed, siteURL);
-    }
-
-    /**
      * Whether the user switched {@code siteURL} back from GutenbergKit to the previous block editor.
      */
     public static boolean isGutenbergKitSiteSwitchedBack(String siteURL) {
@@ -991,33 +950,6 @@ public class AppPrefs {
         Set<String> newUrls = new HashSet<>(urls);
         newUrls.remove(siteURL);
         prefs().edit().putStringSet(key.name(), newUrls).apply();
-    }
-
-    /**
-     * Returns the wall-clock timestamp (millis) before which the GutenbergKit announcement should
-     * not be re-shown for {@code siteURL}. Returns {@code 0L} if no deferral is set (i.e., free
-     * to show now, subject to the other gates).
-     */
-    public static long getGutenbergKitAnnouncementDeferredUntil(String siteURL) {
-        if (TextUtils.isEmpty(siteURL)) {
-            return 0L;
-        }
-        return prefs().getLong(gutenbergKitDeferralKey(siteURL), 0L);
-    }
-
-    /**
-     * Defers the GutenbergKit announcement for {@code siteURL} until the given wall-clock
-     * timestamp (millis).
-     */
-    public static void setGutenbergKitAnnouncementDeferredUntil(String siteURL, long timestampMillis) {
-        if (TextUtils.isEmpty(siteURL)) {
-            return;
-        }
-        prefs().edit().putLong(gutenbergKitDeferralKey(siteURL), timestampMillis).apply();
-    }
-
-    private static String gutenbergKitDeferralKey(String siteURL) {
-        return DeletablePrefKey.GUTENBERG_KIT_ANNOUNCEMENT_DEFERRED_UNTIL.name() + "_" + siteURL;
     }
 
     public static void setGutenbergInfoPopupDisplayed(String siteURL, boolean isDisplayed) {
