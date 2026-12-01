@@ -702,7 +702,7 @@
     <string name="site_settings_use_third_party_blocks_unsupported">Your site doesn\'t support loading third-party blocks in the editor.</string>
     <string name="site_connectivity_banner_text">Unable to connect to your site. Some functionality might be limited.</string>
     <string name="site_settings_gutenberg_kit_use_new_editor">Use the new editor</string>
-    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Turn off to switch this site back to the previous block editor</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Use the next-generation block editor for this site</string>
     <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Switch to the block editor first to use the new editor.</string>
 
     <!-- GutenbergKit default editor notice -->
