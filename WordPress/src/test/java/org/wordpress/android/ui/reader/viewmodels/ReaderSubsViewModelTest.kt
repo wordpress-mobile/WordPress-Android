@@ -9,7 +9,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.TestScope
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Before
@@ -355,8 +354,7 @@ class ReaderSubsViewModelTest : BaseUnitTest() {
         networkUtilsWrapper,
         readerTracker,
         resourceProvider,
-        testDispatcher(),
-        TestScope(testDispatcher())
+        testDispatcher()
     )
 
     private fun string(resId: Int) = "string:$resId"

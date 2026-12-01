@@ -4,9 +4,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +16,6 @@ import org.wordpress.android.R
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.models.ReaderBlog
 import org.wordpress.android.models.ReaderTag
-import org.wordpress.android.modules.APPLICATION_SCOPE
 import org.wordpress.android.modules.UI_THREAD
 import org.wordpress.android.ui.reader.ReaderConstants
 import org.wordpress.android.ui.reader.repository.LatestPostDates
@@ -49,7 +46,6 @@ class ReaderSubsViewModel @Inject constructor(
     private val readerTracker: ReaderTracker,
     private val resourceProvider: ResourceProvider,
     @Named(UI_THREAD) mainDispatcher: CoroutineDispatcher,
-    @Named(APPLICATION_SCOPE) private val applicationScope: CoroutineScope,
 ) : ScopedViewModel(mainDispatcher) {
     private val _uiState = MutableStateFlow(
         ReaderSubsUiState(
@@ -72,9 +68,6 @@ class ReaderSubsViewModel @Inject constructor(
     // follow requests in flight, keyed by tag slug or site key, so a reload keeps their buttons disabled
     private val pendingTagFollows = mutableMapOf<String, Boolean>()
     private val pendingSiteFollows = mutableMapOf<String, Boolean>()
-
-    // sites swiped away whose unfollow waits for the undo snackbar to go, keyed by site key; hidden meanwhile
-    private val pendingUnfollows = mutableMapOf<String, ReaderSubsSite>()
 
     // read once, since following or unfollowing doesn't change when sites last posted
     private var latestPostDates: LatestPostDates? = null
@@ -194,68 +187,6 @@ class ReaderSubsViewModel @Inject constructor(
                 showMessage(R.string.reader_toast_err_unable_to_follow_blog)
             }
         }
-    }
-
-    /*
-     * hides a site swiped away and offers to undo, unfollowing it once the snackbar goes. Returns false, leaving the
-     * site where it was, when it can't be unfollowed now.
-     */
-    fun onSiteSwipedAway(site: ReaderSubsSite): Boolean {
-        if (!checkConnection()) return false
-        pendingUnfollows[site.key] = site
-        applySiteSearch()
-        offerUnfollowUndo(site)
-        return true
-    }
-
-    /*
-     * the screen stopped while offering the undo; the event waits in the channel until the screen collects again
-     */
-    fun onUnfollowUndoInterrupted(site: ReaderSubsSite) {
-        if (site.key in pendingUnfollows) offerUnfollowUndo(site)
-    }
-
-    private fun offerUnfollowUndo(site: ReaderSubsSite) {
-        _events.trySend(
-            ReaderSubsUiEvent.ShowUnfollowUndo(
-                site = site,
-                message = resourceProvider.getString(R.string.reader_label_blog_unsubscribed, site.title)
-            )
-        )
-    }
-
-    fun onUnfollowUndone(site: ReaderSubsSite) {
-        if (pendingUnfollows.remove(site.key) != null) applySiteSearch()
-    }
-
-    fun onUnfollowConfirmed(site: ReaderSubsSite) {
-        if (pendingUnfollows.remove(site.key) == null) return
-        // gone from the list now rather than when the unfollow returns, so nothing in between shows it again; a
-        // failed unfollow reloads it
-        followedSites = followedSites.filter { it.key != site.key }
-        unfollow(site)
-    }
-
-    /*
-     * runs in the app scope, so leaving the screen as the snackbar goes doesn't lose the unfollow. It captures only
-     * what it needs, so it doesn't keep a cleared view model alive.
-     */
-    private fun unfollow(site: ReaderSubsSite) {
-        val repository = repository
-        val blogId = site.blogId
-        val feedId = site.feedId
-        val unfollow = applicationScope.async { repository.followSite(blogId, feedId, false) }
-        // a no-op once the screen has gone, since the view model's scope is cancelled then
-        launch {
-            if (!unfollow.await()) showMessage(R.string.reader_toast_err_unable_to_unfollow_blog)
-            loadSites()
-        }
-    }
-
-    override fun onCleared() {
-        // the screen went before the snackbar did
-        pendingUnfollows.values.forEach(::unfollow)
-        pendingUnfollows.clear()
     }
 
     fun onEntryChanged(entry: String) = setEntry(entry.take(MAX_ENTRY_LENGTH))
@@ -425,11 +356,10 @@ class ReaderSubsViewModel @Inject constructor(
 
     private fun applySiteSearch() {
         val query = _uiState.value.siteSearchQuery?.lowercase(Locale.getDefault()).orEmpty()
-        val visibleSites = followedSites.filter { it.key !in pendingUnfollows }
         val sites = if (query.isEmpty()) {
-            visibleSites
+            followedSites
         } else {
-            visibleSites.filter {
+            followedSites.filter {
                 it.title.lowercase(Locale.getDefault()).contains(query) ||
                         it.subtitle.lowercase(Locale.ROOT).contains(query)
             }
@@ -556,5 +486,4 @@ sealed class ReaderSubsUiEvent {
     data class ShowMessage(val message: String, val isShort: Boolean = false) : ReaderSubsUiEvent()
     data class ShowSitePreview(val blogId: Long, val feedId: Long, val isFollowing: Boolean) : ReaderSubsUiEvent()
     data object HideKeyboard : ReaderSubsUiEvent()
-    data class ShowUnfollowUndo(val site: ReaderSubsSite, val message: String) : ReaderSubsUiEvent()
 }

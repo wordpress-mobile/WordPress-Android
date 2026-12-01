@@ -48,13 +48,12 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Reader → Subscriptions (empty); Reader → a post → end of the post; Reader → a site preview → Subscribe; Reader → Search → Sites
   - **Notes:** Suggestions need a WordPress.com account. Only a query with a scheme or "www." switches search to the Sites tab on its own; a bare domain such as example.com adds its row to the Sites tab without switching.
 
-- **Manage subscriptions: swipe to unsubscribe**
-  In Manage subscriptions, swiping a site to the left unsubscribes from it, with an Undo snackbar; screen readers get an Unsubscribe action. Sites are listed by their most recent post on the device, then by name, below the suggested sites.
+- **Manage subscriptions: sites sorted by latest post**
+  In Manage subscriptions, sites are listed by their most recent post on the device, then by name, below the suggested sites.
   - **Apps:** Both
   - **Type:** Changed
   - **Availability:** Everyone
   - **Where:** Reader → Manage subscriptions → Sites
-  - **Notes:** The unsubscribe happens once the snackbar goes, even if the screen is closed first. Swiping while offline shows a connection message and leaves the site in place.
 
 - **Smaller Reader changes**
   On tablets, Reader feeds, posts, comments, search and Manage subscriptions keep a readable width instead of stretching. Posts already seen in Subscriptions show dimmed titles. The end of a post has a Next card that pages to the following post.

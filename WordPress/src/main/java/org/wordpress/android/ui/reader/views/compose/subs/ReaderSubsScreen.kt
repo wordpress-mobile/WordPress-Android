@@ -39,9 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -61,9 +58,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -350,23 +344,17 @@ private fun SitesPage(
                 }
             }
             items(sites, key = { it.key }) { site ->
-                SwipeToUnfollow(site, actions) {
-                    Column(
-                        Modifier
-                            .background(MaterialTheme.colorScheme.surface)
-                            .readableWidth()
-                    ) {
-                        ReaderSiteRow(
-                            title = site.title,
-                            subtitle = site.subtitle,
-                            iconUrl = site.iconUrl,
-                            isFollowing = site.isFollowing,
-                            isFollowEnabled = site.isFollowEnabled,
-                            onClick = { actions.onSiteClicked(site) },
-                            onFollowClick = { actions.onSiteFollowClicked(site) }
-                        )
-                        HorizontalDivider()
-                    }
+                Column(Modifier.readableWidth()) {
+                    ReaderSiteRow(
+                        title = site.title,
+                        subtitle = site.subtitle,
+                        iconUrl = site.iconUrl,
+                        isFollowing = site.isFollowing,
+                        isFollowEnabled = site.isFollowEnabled,
+                        onClick = { actions.onSiteClicked(site) },
+                        onFollowClick = { actions.onSiteFollowClicked(site) }
+                    )
+                    HorizontalDivider()
                 }
             }
         }
@@ -384,52 +372,3 @@ private fun SectionHeader(text: String) {
             .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
     )
 }
-
-/**
- * Swiping a followed site towards the start unfollows it, with an undo. The swipe state isn't saved, so a row the
- * undo brings back doesn't dismiss itself again.
- */
-@Composable
-private fun SwipeToUnfollow(site: ReaderSubsSite, actions: ReaderSubsActions, content: @Composable () -> Unit) {
-    val unfollowLabel = stringResource(R.string.reader_unsubscribe_action)
-    val dismissState = remember(site.key) {
-        SwipeToDismissBoxState(
-            initialValue = SwipeToDismissBoxValue.Settled,
-            positionalThreshold = { it * SWIPE_THRESHOLD_FRACTION },
-        )
-    }
-    val scope = rememberCoroutineScope()
-    SwipeToDismissBox(
-        state = dismissState,
-        enableDismissFromStartToEnd = false,
-        onDismiss = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart && !actions.onSiteSwipedAway(site)) {
-                scope.launch { dismissState.reset() }
-            }
-        },
-        backgroundContent = {
-            Box(
-                contentAlignment = Alignment.CenterEnd,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.errorContainer)
-                    .padding(horizontal = 24.dp)
-            ) {
-                Text(
-                    text = unfollowLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-            }
-        },
-        modifier = Modifier.semantics {
-            customActions = listOf(
-                CustomAccessibilityAction(unfollowLabel) { actions.onSiteSwipedAway(site) }
-            )
-        }
-    ) {
-        content()
-    }
-}
-
-private const val SWIPE_THRESHOLD_FRACTION = 0.4f

@@ -2513,10 +2513,8 @@
     <string name="reader_label_new_posts_subtitle">Tap to show them</string>
     <string name="reader_label_added_tag">Added %s</string>
     <string name="reader_label_blog_subscribed">Blog subscribed</string>
-    <string name="reader_label_blog_unsubscribed">Unsubscribed from %s</string>
     <string name="reader_suggested_sites">Suggested sites</string>
     <string name="reader_your_subscriptions">Your subscriptions</string>
-    <string name="reader_unsubscribe_action">Unsubscribe</string>
     <string name="reader_show_as_gallery">Show as a gallery</string>
     <string name="reader_layout_toggle_tip">&lt;b&gt;New!&lt;/b&gt; Toggle between Gallery mode and Reading mode.</string>
     <string name="reader_show_as_list">Show as a list</string>
