@@ -1202,7 +1202,8 @@ public class SiteSettingsFragment extends PreferenceFragment
             mGutenbergKitPref.setEnabled(false);
             mGutenbergKitPref.setSummary(
                     getString(R.string.site_settings_gutenberg_kit_use_new_editor_summary) + "\n\n"
-                            + getString(R.string.site_settings_gutenberg_kit_use_new_editor_unsupported));
+                            + getString(R.string.site_settings_gutenberg_kit_use_new_editor_unsupported,
+                                    getString(R.string.site_settings_gutenberg_default_for_new_posts)));
         }
     }
 
