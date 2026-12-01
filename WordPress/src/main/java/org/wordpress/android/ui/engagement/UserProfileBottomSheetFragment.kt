@@ -125,8 +125,9 @@ class UserProfileBottomSheetFragment : BottomSheetDialogFragment() {
     }
 
     /**
-     * The sheet is shown at the full height of the screen, so a snackbar from the screen behind it would be
-     * hidden: a failed subscribe reports itself inside the sheet.
+     * A failed subscribe reports itself inside the sheet. [view] is the sheet's own CoordinatorLayout, which is
+     * what the snackbar attaches to: the dialog's coordinator would put it under the sheet, which is elevated
+     * above it and covers the bottom of the screen where a snackbar sits, so it would never be seen.
      */
     private fun observeSnackbarEvents(view: View) {
         viewModel.snackbarEvents.observeEvent(viewLifecycleOwner) { messageHolder ->
