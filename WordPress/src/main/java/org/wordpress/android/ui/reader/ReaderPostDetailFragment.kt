@@ -1456,7 +1456,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             // the excerpt rather than the body when the site asks for it, as the web view's renderer does
             val html = if (post.shouldShowExcerpt()) post.excerpt else post.text
             val blocks = withContext(Dispatchers.Default) {
-                ReaderArticleBlocks.parseIfComplete(html.orEmpty(), post.url.orEmpty())
+                // a parser failure on unexpected HTML takes the web view fallback rather than crashing
+                runCatching { ReaderArticleBlocks.parseIfComplete(html.orEmpty(), post.url.orEmpty()) }
+                    .onFailure { AppLog.e(T.READER, "Couldn't parse post for native rendering", it) }
+                    .getOrNull()
             }
             // the render can show the cookie dialog, which mustn't happen once the state is saved
             viewLifecycleOwner.withStarted {

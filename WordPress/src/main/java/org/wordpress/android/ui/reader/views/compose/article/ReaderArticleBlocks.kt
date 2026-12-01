@@ -159,9 +159,15 @@ object ReaderArticleBlocks {
             }
 
 
-    /** The note's HTML if [url] is a footnote marker's link, else null */
-    fun footnote(url: String): String? =
-        if (url.startsWith(FOOTNOTE_SCHEME)) URLDecoder.decode(url.removePrefix(FOOTNOTE_SCHEME), "UTF-8") else null
+    /**
+     * The note's HTML if [url] is a footnote marker's link, else null. A marker whose note can't be decoded (only
+     * possible in unsanitized HTML) gives an empty note, so it's ignored rather than opened as a link.
+     */
+    fun footnote(url: String): String? = if (url.startsWith(FOOTNOTE_SCHEME)) {
+        runCatching { URLDecoder.decode(url.removePrefix(FOOTNOTE_SCHEME), "UTF-8") }.getOrDefault("")
+    } else {
+        null
+    }
 
     /** The post's blocks, or null if it has content they can't show yet and it should use the web view */
     fun parseIfComplete(html: String, baseUrl: String): List<ReaderArticleBlock>? {

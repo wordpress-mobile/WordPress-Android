@@ -763,6 +763,8 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         get() = viewPager.adapter as? PostPagerAdapter
 
     override fun onSaveInstanceState(outState: Bundle) {
+        // read back in onCreate; without it a feed post is looked up as a blog post once recreated
+        outState.putBoolean(ReaderConstants.ARG_IS_FEED, isFeed)
         outState.putBoolean(ReaderConstants.ARG_IS_SINGLE_POST, isSinglePostView)
         outState.putBoolean(ReaderConstants.ARG_IS_RELATED_POST, isRelatedPostView)
         outState.putString(ReaderConstants.ARG_INTERCEPTED_URI, interceptedUri)

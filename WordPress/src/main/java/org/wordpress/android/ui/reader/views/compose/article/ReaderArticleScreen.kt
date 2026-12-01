@@ -154,7 +154,10 @@ fun ReaderArticleScreen(
         object : UriHandler {
             override fun openUri(uri: String) {
                 val note = ReaderArticleBlocks.footnote(uri)
-                if (note != null) footnote = note else actions.onLinkClick(uri)
+                when {
+                    note == null -> actions.onLinkClick(uri)
+                    note.isNotEmpty() -> footnote = note
+                }
             }
         }
     }
