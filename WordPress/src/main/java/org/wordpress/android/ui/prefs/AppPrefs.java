@@ -143,6 +143,9 @@ public class AppPrefs {
         GUTENBERG_KIT_OPT_IN_SITES,
         GUTENBERG_KIT_OPT_OUT_SITES,
         GUTENBERG_KIT_ANNOUNCEMENT_DEFERRED_UNTIL,
+        // New keys so choices made under the old opt-in model don't carry over to the flag-driven default.
+        GUTENBERG_KIT_SWITCHED_BACK_SITES,
+        GUTENBERG_KIT_DEFAULT_NOTICE_SHOWN_SITES,
 
         POST_LIST_AUTHOR_FILTER,
         PAGES_LIST_AUTHOR_FILTER,
@@ -903,6 +906,44 @@ public class AppPrefs {
                 : DeletablePrefKey.GUTENBERG_KIT_OPT_IN_SITES;
         addToSiteSet(added, siteURL);
         removeFromSiteSet(removed, siteURL);
+    }
+
+    /**
+     * Whether the user switched {@code siteURL} back from GutenbergKit to the previous block editor.
+     */
+    public static boolean isGutenbergKitSiteSwitchedBack(String siteURL) {
+        if (TextUtils.isEmpty(siteURL)) {
+            return false;
+        }
+        return siteSetContains(DeletablePrefKey.GUTENBERG_KIT_SWITCHED_BACK_SITES, siteURL);
+    }
+
+    public static void setGutenbergKitSiteSwitchedBack(String siteURL, boolean switchedBack) {
+        if (TextUtils.isEmpty(siteURL)) {
+            return;
+        }
+        if (switchedBack) {
+            addToSiteSet(DeletablePrefKey.GUTENBERG_KIT_SWITCHED_BACK_SITES, siteURL);
+        } else {
+            removeFromSiteSet(DeletablePrefKey.GUTENBERG_KIT_SWITCHED_BACK_SITES, siteURL);
+        }
+    }
+
+    /**
+     * Whether the "you're on the new editor" notice has been shown for {@code siteURL}.
+     */
+    public static boolean isGutenbergKitDefaultNoticeShown(String siteURL) {
+        if (TextUtils.isEmpty(siteURL)) {
+            return false;
+        }
+        return siteSetContains(DeletablePrefKey.GUTENBERG_KIT_DEFAULT_NOTICE_SHOWN_SITES, siteURL);
+    }
+
+    public static void setGutenbergKitDefaultNoticeShown(String siteURL) {
+        if (TextUtils.isEmpty(siteURL)) {
+            return;
+        }
+        addToSiteSet(DeletablePrefKey.GUTENBERG_KIT_DEFAULT_NOTICE_SHOWN_SITES, siteURL);
     }
 
     /**
