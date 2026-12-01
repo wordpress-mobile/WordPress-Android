@@ -7,22 +7,24 @@ import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.Share
@@ -42,13 +44,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.os.BundleCompat
@@ -66,6 +72,7 @@ import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.store.PostStore
 import org.wordpress.android.fluxc.store.PostStore.OnPostUploaded
 import org.wordpress.android.fluxc.store.SiteStore
+import org.wordpress.android.fluxc.utils.AppLogWrapper
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.ui.ActivityLauncher
 import org.wordpress.android.ui.RequestCodes
@@ -84,7 +91,6 @@ import org.wordpress.android.ui.reader.views.compose.postlist.ReaderGalleryCover
 import org.wordpress.android.ui.uploads.UploadActionUseCase
 import org.wordpress.android.ui.uploads.UploadUtils
 import org.wordpress.android.ui.uploads.UploadUtilsWrapper
-import org.wordpress.android.fluxc.utils.AppLogWrapper
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.ToastUtils
 import org.wordpress.android.util.extensions.onBackPressedCompat
@@ -289,17 +295,13 @@ class ReaderPostListActivity : BaseAppCompatActivity(), OnBlogInfoFailedListener
                             )
                         )
                 )
-            } else {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .windowInsetsTopHeight(WindowInsets.statusBars)
-                        .background(background)
-                )
             }
+            // over the cover the buttons float on its scrim; once it has scrolled away they sit on a plain bar,
+            // under the status bar too, that the tiles scroll beneath, so they never cover a tile's text
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .then(if (isOverCover) Modifier else Modifier.background(background))
                     // clear of a cutout or side navigation bar too, so the buttons are never under system UI
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
@@ -307,12 +309,26 @@ class ReaderPostListActivity : BaseAppCompatActivity(), OnBlogInfoFailedListener
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                ReaderOverlayButton(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    stringResource(R.string.back),
-                    onClick = ::finish
-                )
-                ReaderOverlayButton(Icons.Rounded.Share, stringResource(R.string.share_action), onClick = ::shareSite)
+                PreviewButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), isOverCover, ::finish)
+                PreviewButton(Icons.Rounded.Share, stringResource(R.string.share_action), isOverCover, ::shareSite)
+            }
+        }
+    }
+
+    /** Round and translucent over the cover, a plain icon on the bar that replaces it, at the same size */
+    @Composable
+    private fun PreviewButton(icon: ImageVector, label: String, isOverCover: Boolean, onClick: () -> Unit) {
+        if (isOverCover) {
+            ReaderOverlayButton(icon, label, onClick)
+        } else {
+            Box(
+                Modifier
+                    .size(PREVIEW_BUTTON_SIZE)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -458,4 +474,5 @@ class ReaderPostListActivity : BaseAppCompatActivity(), OnBlogInfoFailedListener
 }
 
 private val COVER_SCRIM_HEIGHT = 72.dp
+private val PREVIEW_BUTTON_SIZE = 40.dp
 private const val COVER_SCRIM_ALPHA = 0.4f
