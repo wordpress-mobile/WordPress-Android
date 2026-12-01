@@ -1,6 +1,7 @@
 package org.wordpress.android.util.config
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -131,8 +132,12 @@ class FeatureFlagConfig
         }
     }
 
+    // The server buckets percentage rollouts by this ID when no WordPress.com account is signed in, so it must
+    // persist; a new ID on every fetch would re-roll each rollout. The key is shared with the dashboard cards fetch.
     private fun generateAndStoreUUID(): String {
-        return UUID.randomUUID().toString()
+        return UUID.randomUUID().toString().also {
+            preferences.edit { putString(WPCOM_PUSH_DEVICE_UUID, it) }
+        }
     }
 
     fun isEnabled(field: String): Boolean {
