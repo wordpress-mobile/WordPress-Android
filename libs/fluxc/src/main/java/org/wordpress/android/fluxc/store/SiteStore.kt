@@ -73,6 +73,7 @@ import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.Appli
 import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.ApplicationPasswordDeletionResult
 import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.ApplicationPasswordsConfiguration
 import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.ApplicationPasswordsManager
+import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteRsApiRestClient
 import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteWPAPIRestClient
 import org.wordpress.android.fluxc.network.rest.wpcom.WPComGsonRequest.WPComGsonNetworkError
 import org.wordpress.android.fluxc.network.rest.wpcom.WPComGsonRequestBuilder.Response.Error
@@ -138,6 +139,7 @@ open class SiteStore @Inject constructor(
     private val siteRestClient: SiteRestClient,
     private val siteXMLRPCClient: SiteXMLRPCClient,
     private val siteWPAPIRestClient: SiteWPAPIRestClient,
+    private val siteRsApiRestClient: SiteRsApiRestClient,
     private val privateAtomicCookie: PrivateAtomicCookie,
     private val siteSqlUtils: SiteSqlUtils,
     private val jetpackCPConnectedSitesDao: JetpackCPConnectedSitesDao,
@@ -1679,13 +1681,7 @@ open class SiteStore @Inject constructor(
     suspend fun fetchPostFormats(site: SiteModel): OnPostFormatsChanged {
         val payload = when {
             site.isUsingWpComRestApi -> siteRestClient.fetchPostFormats(site)
-            site.origin == SiteModel.ORIGIN_WPAPI -> {
-                AppLog.w(
-                    T.API,
-                    "fetchPostFormats: skipping for WPAPI site"
-                )
-                FetchedPostFormatsPayload(site, emptyList())
-            }
+            site.origin == SiteModel.ORIGIN_WPAPI -> siteRsApiRestClient.fetchPostFormats(site)
             else -> siteXMLRPCClient.fetchPostFormats(site)
         }
         val event = OnPostFormatsChanged(payload.site)

@@ -25,6 +25,7 @@ import org.wordpress.android.fluxc.model.jetpacksocial.JetpackSocialMapper
 import org.wordpress.android.fluxc.network.BaseRequest.BaseNetworkError
 import org.wordpress.android.fluxc.network.BaseRequest.GenericErrorType.PARSE_ERROR
 import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.ApplicationPasswordsManager
+import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteRsApiRestClient
 import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteWPAPIRestClient
 import org.wordpress.android.fluxc.network.rest.wpcom.site.PrivateAtomicCookie
 import org.wordpress.android.fluxc.network.rest.wpcom.site.SiteRestClient
@@ -58,6 +59,7 @@ class SiteStoreTest {
     @Mock lateinit var siteRestClient: SiteRestClient
     @Mock lateinit var siteXMLRPCClient: SiteXMLRPCClient
     @Mock lateinit var siteWPAPIClient: SiteWPAPIRestClient
+    @Mock lateinit var siteRsApiRestClient: SiteRsApiRestClient
     @Mock lateinit var privateAtomicCookie: PrivateAtomicCookie
     @Mock lateinit var siteSqlUtils: SiteSqlUtils
     @Mock lateinit var jetpackCPConnectedSitesDao: JetpackCPConnectedSitesDao
@@ -73,6 +75,7 @@ class SiteStoreTest {
             siteRestClient,
             siteXMLRPCClient,
             siteWPAPIClient,
+            siteRsApiRestClient,
             privateAtomicCookie,
             siteSqlUtils,
             jetpackCPConnectedSitesDao,
@@ -778,26 +781,40 @@ class SiteStoreTest {
         verify(siteSqlUtils).updateWpApiRestUrl(9, "https://selfhosted.test/wp-json/")
     }
 
+    /**
+     * A WPAPI site has no WP.com REST access, and its XML-RPC endpoint may be disabled or never
+     * discovered -- `xmlRpcUrl` is intentionally left null here -- so it reads its post formats
+     * over its own REST API.
+     */
     @Test
-    fun `fetchPostFormats returns empty list for WPAPI site without crashing`() =
+    fun `fetchPostFormats reads a WPAPI site over the WP REST API and stores the result`() =
         test {
-            org.mockito.Mockito.mockStatic(
-                org.wordpress.android.util.AppLog::class.java
-            ).use {
-                // Given
-                val site = SiteModel().apply {
-                    origin = SiteModel.ORIGIN_WPAPI
-                    // xmlRpcUrl is intentionally null
-                }
+            val site = SiteModel().apply { origin = SiteModel.ORIGIN_WPAPI }
+            val postFormats = listOf(PostFormatModel().apply { slug = "aside" })
+            whenever(siteRsApiRestClient.fetchPostFormats(site))
+                .thenReturn(FetchedPostFormatsPayload(site, postFormats))
 
-                // When
-                val result = siteStore.fetchPostFormats(site)
+            val result = siteStore.fetchPostFormats(site)
 
-                // Then - no crash, empty post formats
-                assertThat(result.isError).isFalse()
-                verifyNoInteractions(siteXMLRPCClient)
-                verifyNoInteractions(siteRestClient)
-            }
+            assertThat(result.isError).isFalse()
+            verify(siteSqlUtils).insertOrReplacePostFormats(site, postFormats)
+            verifyNoInteractions(siteXMLRPCClient)
+            verifyNoInteractions(siteRestClient)
+        }
+
+    @Test
+    fun `fetchPostFormats surfaces a WPAPI error without storing anything`() =
+        test {
+            val site = SiteModel().apply { origin = SiteModel.ORIGIN_WPAPI }
+            val error = PostFormatsError(INVALID_SITE)
+            whenever(siteRsApiRestClient.fetchPostFormats(site)).thenReturn(
+                FetchedPostFormatsPayload(site, emptyList()).apply { this.error = error }
+            )
+
+            val result = siteStore.fetchPostFormats(site)
+
+            assertThat(result.error).isEqualTo(error)
+            verify(siteSqlUtils, never()).insertOrReplacePostFormats(any(), any())
         }
 
     @Test
