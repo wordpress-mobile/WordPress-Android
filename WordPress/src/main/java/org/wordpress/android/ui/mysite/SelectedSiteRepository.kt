@@ -134,7 +134,7 @@ class SelectedSiteRepository @Inject constructor(
         }
 
         // Fetch the site's editor theme and settings
-        if (gutenbergKitFeatureChecker.isGutenbergKitEnabled()) {
+        if (gutenbergKitFeatureChecker.isGutenbergKitEnabled(selectedSite)) {
             fetchEditorSettings(selectedSite)
         } else {
             fetchEditorTheme(selectedSite)

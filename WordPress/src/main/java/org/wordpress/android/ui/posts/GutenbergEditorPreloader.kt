@@ -186,7 +186,7 @@ class GutenbergEditorPreloader @Inject constructor(
 
     private fun shouldPreload(site: SiteModel): Boolean {
         val isEnabled =
-            gutenbergKitFeatureChecker.isGutenbergKitEnabled() &&
+            gutenbergKitFeatureChecker.isGutenbergKitEnabled(site) &&
                 siteSettingsProvider.isBlockEditorDefault(site)
         val isAlreadyHandled = when (val entry = state[site.id]) {
             is PreloadState.Loading -> entry.job.isActive
