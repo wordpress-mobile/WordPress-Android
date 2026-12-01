@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Self-hosted sites with an application password refresh over the REST API**
+  When the app refreshes a self-hosted site it holds an application password for — on launch, when you switch to the site, when you save a site setting, and when the media library reloads — it now asks the site's REST API instead of XML-RPC. The site's timezone also comes from the REST API now, which reports a named zone such as "Europe/Madrid" rather than a fixed offset, so Stats day boundaries follow daylight saving.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site, for any self-hosted site the app holds an application password for — whether it was signed in to with one through Login → Enter your existing site address, or signed in to with a username and password and given one later
+  - **Notes:** Nothing moves in the UI, and no site needs to be signed in to again. Two site details have no REST equivalent, because WordPress publishes neither over its REST API, and both are read over XML-RPC instead. The WordPress version is read at most once per app session, and only while the recorded one is older than 5.9 — the newest version anything in the app asks for — so it stays accurate for the things it gates: **My Site → Plugins** (WordPress 5.5 or later) and the editor's theme support. A site whose server blocks XML-RPC has no recorded version and won't show the Plugins menu, which was already the case before this change. Whether the site is private is recorded when the site is added and is no longer refreshed after that, so a site made private later keeps offering **Save** and **Share** on its media until it is signed in to again. Reading the site's default comment status needs an administrator application password; for a non-administrator the app keeps the value it last recorded, so a later change to that setting won't be picked up.
+
 - **Drafts and Scheduled shortcuts open the new Posts and Pages screens**
   On sites that already get the new Posts and Pages screens, the My Site "Drafts" and "Scheduled" shortcuts now open those screens on the matching tab instead of the older ones. This applies to the shortcuts for both posts and pages. Previously only the main Posts and Pages entries opened the new screens, so the shortcuts landed on a different-looking list for the same site.
   - **Apps:** Jetpack
