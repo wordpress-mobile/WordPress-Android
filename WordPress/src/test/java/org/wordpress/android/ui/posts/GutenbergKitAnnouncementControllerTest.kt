@@ -14,12 +14,14 @@ import org.mockito.kotlin.whenever
 import org.wordpress.android.datasets.SiteSettingsProvider
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
+import org.wordpress.android.util.SiteUtilsWrapper
 
 @RunWith(MockitoJUnitRunner.Silent::class)
 class GutenbergKitAnnouncementControllerTest {
     @Mock private lateinit var featureChecker: GutenbergKitFeatureChecker
     @Mock private lateinit var siteSettingsProvider: SiteSettingsProvider
     @Mock private lateinit var appPrefsWrapper: AppPrefsWrapper
+    @Mock private lateinit var siteUtilsWrapper: SiteUtilsWrapper
 
     private val site = SiteModel().apply { url = SITE_URL }
 
@@ -27,7 +29,9 @@ class GutenbergKitAnnouncementControllerTest {
 
     @Before
     fun setUp() {
-        controller = GutenbergKitAnnouncementController(featureChecker, siteSettingsProvider, appPrefsWrapper)
+        controller = GutenbergKitAnnouncementController(
+            featureChecker, siteSettingsProvider, appPrefsWrapper, siteUtilsWrapper
+        )
         // Defaults that let shouldShowAnnouncement reach `true` unless a test overrides them.
         whenever(featureChecker.isGutenbergKitRemoteFeatureEnabled()).thenReturn(true)
         whenever(siteSettingsProvider.isBlockEditorDefault(site)).thenReturn(true)
@@ -73,6 +77,30 @@ class GutenbergKitAnnouncementControllerTest {
     fun `shouldShowAnnouncement is false once the notice has been shown`() {
         whenever(appPrefsWrapper.isGutenbergKitDefaultNoticeShown(SITE_URL)).thenReturn(true)
         assertThat(controller.shouldShowAnnouncement(site)).isFalse()
+    }
+
+    @Test
+    fun `canChangeInSiteSettings is true for a user who can manage options`() {
+        val adminSite = SiteModel().apply { setHasCapabilityManageOptions(true) }
+        whenever(siteUtilsWrapper.isAccessedViaWPComRest(adminSite)).thenReturn(true)
+
+        assertThat(controller.canChangeInSiteSettings(adminSite)).isTrue()
+    }
+
+    @Test
+    fun `canChangeInSiteSettings is false without manage options on a WP-com REST site`() {
+        val authorSite = SiteModel().apply { setHasCapabilityManageOptions(false) }
+        whenever(siteUtilsWrapper.isAccessedViaWPComRest(authorSite)).thenReturn(true)
+
+        assertThat(controller.canChangeInSiteSettings(authorSite)).isFalse()
+    }
+
+    @Test
+    fun `canChangeInSiteSettings is true without manage options on a site not using WP-com REST`() {
+        val selfHostedSite = SiteModel().apply { setHasCapabilityManageOptions(false) }
+        whenever(siteUtilsWrapper.isAccessedViaWPComRest(selfHostedSite)).thenReturn(false)
+
+        assertThat(controller.canChangeInSiteSettings(selfHostedSite)).isTrue()
     }
 
     @Test

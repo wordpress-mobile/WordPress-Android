@@ -710,6 +710,8 @@
     <string name="gutenberg_kit_default_notice_title">You\'re on the new editor</string>
     <string name="gutenberg_kit_default_notice_body">This site now uses the next-generation block editor, which brings more new features.</string>
     <string name="gutenberg_kit_default_notice_body_switch_back">The previous editor will be retired in a future update. Until then, you can switch this site back in Site Settings. %1$s</string>
+    <!-- Shown when the user can't open Site Settings. %1$s is the "Switch back" button label, %2$s is "Learn more" -->
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">The previous editor will be retired in a future update. To keep using it until then, tap %1$s now. %2$s</string>
     <string name="gutenberg_kit_default_notice_dismiss">Got it</string>
     <string name="gutenberg_kit_default_notice_switch_back">Switch back</string>
     <string name="gutenberg_kit_announcement_learn_more">Learn more</string>

@@ -38,6 +38,7 @@ private val BUTTON_GAP = 8.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GutenbergKitAnnouncementScreen(
+    canChangeInSiteSettings: Boolean,
     onDismiss: () -> Unit,
     onSwitchBack: () -> Unit,
     onLearnMore: () -> Unit,
@@ -68,7 +69,7 @@ fun GutenbergKitAnnouncementScreen(
 
         Spacer(modifier = Modifier.height(PARAGRAPH_SPACE))
         Text(
-            text = buildSwitchBackWithLearnMore(onLearnMore),
+            text = buildSwitchBackWithLearnMore(canChangeInSiteSettings, onLearnMore),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Start,
@@ -97,9 +98,21 @@ fun GutenbergKitAnnouncementScreen(
 }
 
 @Composable
-private fun buildSwitchBackWithLearnMore(onLearnMore: () -> Unit) = buildAnnotatedString {
+private fun buildSwitchBackWithLearnMore(
+    canChangeInSiteSettings: Boolean,
+    onLearnMore: () -> Unit,
+) = buildAnnotatedString {
     val learnMoreText = stringResource(R.string.gutenberg_kit_announcement_learn_more)
-    val body = stringResource(R.string.gutenberg_kit_default_notice_body_switch_back, learnMoreText)
+    // Without Site Settings access, the notice's button is the only way to switch back.
+    val body = if (canChangeInSiteSettings) {
+        stringResource(R.string.gutenberg_kit_default_notice_body_switch_back, learnMoreText)
+    } else {
+        stringResource(
+            R.string.gutenberg_kit_default_notice_body_switch_back_now,
+            stringResource(R.string.gutenberg_kit_default_notice_switch_back),
+            learnMoreText,
+        )
+    }
     val linkStart = body.indexOf(learnMoreText)
     val link = LinkAnnotation.Clickable(
         tag = "learn_more",
@@ -120,6 +133,7 @@ private fun buildSwitchBackWithLearnMore(onLearnMore: () -> Unit) = buildAnnotat
 private fun GutenbergKitAnnouncementScreenPreview() {
     AppThemeM3 {
         GutenbergKitAnnouncementScreen(
+            canChangeInSiteSettings = true,
             onDismiss = {},
             onSwitchBack = {},
             onLearnMore = {},

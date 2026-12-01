@@ -46,6 +46,7 @@ class GutenbergKitAnnouncementBottomSheetFragment : BottomSheetDialogFragment() 
         setContent {
             AppThemeM3 {
                 GutenbergKitAnnouncementScreen(
+                    canChangeInSiteSettings = controller.canChangeInSiteSettings(site),
                     onDismiss = { dismiss() },
                     onSwitchBack = {
                         controller.onSwitchBack(site)

@@ -3,6 +3,7 @@ package org.wordpress.android.ui.posts
 import org.wordpress.android.datasets.SiteSettingsProvider
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
+import org.wordpress.android.util.SiteUtilsWrapper
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,6 +19,7 @@ class GutenbergKitAnnouncementController @Inject constructor(
     private val gutenbergKitFeatureChecker: GutenbergKitFeatureChecker,
     private val siteSettingsProvider: SiteSettingsProvider,
     private val appPrefsWrapper: AppPrefsWrapper,
+    private val siteUtilsWrapper: SiteUtilsWrapper,
 ) {
     @Suppress("ReturnCount")
     fun shouldShowAnnouncement(site: SiteModel): Boolean {
@@ -29,6 +31,13 @@ class GutenbergKitAnnouncementController @Inject constructor(
         if (appPrefsWrapper.isGutenbergKitSiteSwitchedBack(site.url)) return false
         return !appPrefsWrapper.isGutenbergKitDefaultNoticeShown(site.url)
     }
+
+    /**
+     * Whether the user can reach the Site Settings switch to change this choice later, so the notice
+     * only points there when it exists. Mirrors SiteListItemBuilder.buildSiteSettingsItemIfAvailable.
+     */
+    fun canChangeInSiteSettings(site: SiteModel): Boolean =
+        site.hasCapabilityManageOptions || !siteUtilsWrapper.isAccessedViaWPComRest(site)
 
     fun onNoticeDismissed(site: SiteModel) = appPrefsWrapper.setGutenbergKitDefaultNoticeShown(site.url)
 
