@@ -20,6 +20,7 @@ import org.wordpress.android.fluxc.utils.PreferenceUtils
 import org.wordpress.android.modules.APPLICATION_SCOPE
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T.UTILS
+import org.wordpress.android.util.BuildConfigWrapper
 import org.wordpress.android.util.config.AppConfig.FeatureState
 import java.util.UUID
 import javax.inject.Inject
@@ -37,7 +38,8 @@ class FeatureFlagConfig
 @Inject constructor(
     private val featureFlagStore: FeatureFlagsStore,
     private val context: Context,
-    @Named(APPLICATION_SCOPE) private val appScope: CoroutineScope
+    @Named(APPLICATION_SCOPE) private val appScope: CoroutineScope,
+    private val buildConfigWrapper: BuildConfigWrapper
 ) {
     private val preferences by lazy { PreferenceUtils.getFluxCPreferences(context) }
 
@@ -114,7 +116,7 @@ class FeatureFlagConfig
                 identifier = BuildConfig.APPLICATION_ID,
                 marketingVersion = BuildConfig.VERSION_NAME,
                 platform = FEATURE_FLAG_PLATFORM_PARAMETER,
-                osVersion = android.os.Build.VERSION.RELEASE
+                osVersion = buildConfigWrapper.androidVersion
             )
         )
         response.featureFlags?.let { configValues ->
