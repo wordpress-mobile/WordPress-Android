@@ -126,10 +126,10 @@ class EditorLauncher @Inject constructor(
 
     private fun logFeatureDisabledReason(featureState: GutenbergKitFeatureChecker.FeatureState) {
         val reason = when {
-            featureState.siteOverride == false ->
-                "this site has an explicit GutenbergKit opt-out"
-            featureState.siteOverride == null && !featureState.isExperimentalBlockEditorEnabled ->
-                "no per-site opt-in and the experimental block editor flag is off"
+            featureState.isGutenbergKitFeatureEnabled && featureState.isSiteSwitchedBack ->
+                "the user switched this site back to the previous editor"
+            !featureState.isGutenbergKitFeatureEnabled && !featureState.isExperimentalBlockEditorEnabled ->
+                "the gutenberg_kit remote flag and the experimental block editor flag are off"
             else -> "GutenbergKit feature checks failed"
         }
         val featureFlags = getFeatureFlagsString(featureState)
@@ -149,7 +149,7 @@ class EditorLauncher @Inject constructor(
     ): String {
         return "(experimental_block_editor: ${featureState.isExperimentalBlockEditorEnabled}, " +
                 "gutenberg_kit_remote_flag: ${featureState.isGutenbergKitFeatureEnabled}, " +
-                "site_override: ${featureState.siteOverride})"
+                "site_switched_back: ${featureState.isSiteSwitchedBack})"
     }
 
     private fun logEditorDecision(
