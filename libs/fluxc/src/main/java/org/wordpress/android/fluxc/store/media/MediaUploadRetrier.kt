@@ -56,21 +56,24 @@ class MediaUploadRetrier @Inject constructor(private val dispatcher: Dispatcher)
      */
     @Synchronized
     fun onUploadedMedia(payload: ProgressPayload): Boolean {
-        val media = payload.media ?: return false
-        val upload = uploads[media.id] ?: return false
+        val upload = payload.media?.let { uploads[it.id] }
         val error = payload.error
-        val isFinal = error != null || payload.completed || payload.canceled
-        if (!isFinal) {
-            upload.progress = maxOf(upload.progress, payload.progress)
-            return false
+        return when {
+            upload == null -> false
+            error == null && !payload.completed && !payload.canceled -> {
+                upload.progress = maxOf(upload.progress, payload.progress)
+                false
+            }
+            error != null && shouldRetry(error.type, upload.attempt, upload.progress) -> {
+                scheduleRetry(upload, error.type)
+                true
+            }
+            else -> {
+                payload.attempt = upload.attempt
+                uploads.remove(upload.media.id)
+                false
+            }
         }
-        if (error != null && shouldRetry(error.type, upload.attempt, upload.progress)) {
-            scheduleRetry(upload, error.type)
-            return true
-        }
-        payload.attempt = upload.attempt
-        uploads.remove(media.id)
-        return false
     }
 
     /**
