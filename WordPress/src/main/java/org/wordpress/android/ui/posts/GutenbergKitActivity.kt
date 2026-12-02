@@ -660,10 +660,8 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
         return true
     }
 
-    private fun shouldRequireApplicationPassword(): Boolean {
-        return !siteModel.isUsingSelfHostedRestApi &&
-                !siteModel.isWPCom // WPCOM Simple sites use bearer tokens
-    }
+    private fun shouldRequireApplicationPassword(): Boolean =
+        !GutenbergKitFeatureChecker.canAuthenticate(siteModel)
 
     private fun refreshMobileEditorFromSiteSetting() {
         // Make sure to use the latest fresh info about the site we've in the DB set only the editor setting for now

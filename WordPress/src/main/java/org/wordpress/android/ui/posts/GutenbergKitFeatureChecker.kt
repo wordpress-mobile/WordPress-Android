@@ -24,22 +24,23 @@ class GutenbergKitFeatureChecker @Inject constructor(
     data class FeatureState(
         val isExperimentalBlockEditorEnabled: Boolean,
         val isGutenbergKitFeatureEnabled: Boolean,
-        val siteOverride: Boolean? = null
+        val isSiteSwitchedBack: Boolean = false
     ) {
         /**
-         * Determines if GutenbergKit should be used for editor routing.
+         * Determines if GutenbergKit should replace Gutenberg Mobile for editor routing.
          *
-         * Resolution: a per-site override (set or cleared via the announcement sheet or Site
-         * Settings) wins. When absent, falls back to the experimental flag.
+         * Resolution:
+         * 1. Remote `gutenberg_kit` flag on: GutenbergKit is the default, unless the user switched
+         *    this site back to the previous editor (announcement sheet or Site Settings).
+         * 2. Flag off: only the local experimental toggle enables GutenbergKit, and per-site
+         *    choices are ignored.
          *
-         * The remote `gutenberg_kit` feature flag is deliberately NOT part of editor routing
-         * — it only gates the visibility of opt-in surfaces (the announcement bottom sheet and
-         * the Site Settings toggle). This lets us roll out the announcement to a percentage of
-         * users without simultaneously flipping the default editor. When we're ready to make
-         * GutenbergKit the default for everyone, the change is a one-line edit here.
+         * The remote flag decides so the rollout can move users in percentage steps, and turning
+         * it off acts as a kill switch that saved choices can't defeat. The experimental toggle
+         * keeps GutenbergKit reachable for testers while the flag is off.
          */
         val isGutenbergKitEnabled: Boolean
-            get() = siteOverride ?: isExperimentalBlockEditorEnabled
+            get() = if (isGutenbergKitFeatureEnabled) !isSiteSwitchedBack else isExperimentalBlockEditorEnabled
     }
 
     /**
@@ -50,12 +51,12 @@ class GutenbergKitFeatureChecker @Inject constructor(
         return FeatureState(
             isExperimentalBlockEditorEnabled = experimentalFeatures.isEnabled(Feature.EXPERIMENTAL_BLOCK_EDITOR),
             isGutenbergKitFeatureEnabled = gutenbergKitFeature.isEnabled(),
-            siteOverride = site?.url?.let { appPrefsWrapper.getGutenbergKitSiteOverride(it) }
+            isSiteSwitchedBack = site?.url?.let { appPrefsWrapper.isGutenbergKitSiteSwitchedBack(it) } ?: false
         )
     }
 
     /**
-     * Determines if GutenbergKit is enabled based on feature flags (and optional per-site opt-in).
+     * Determines if GutenbergKit is enabled based on feature flags and the site's switch-back choice.
      */
     @JvmOverloads
     fun isGutenbergKitEnabled(site: SiteModel? = null): Boolean {
@@ -63,7 +64,24 @@ class GutenbergKitFeatureChecker @Inject constructor(
     }
 
     /**
-     * Whether the user-facing remote feature flag is on (controls opt-in surfaces).
+     * Whether the remote rollout flag is on (also controls the notice and Site Settings toggle).
      */
     fun isGutenbergKitRemoteFeatureEnabled(): Boolean = gutenbergKitFeature.isEnabled()
+
+    /**
+     * Whether the rollout should keep [site] on the previous editor because GutenbergKit can't sign in to it
+     * yet. GutenbergKit requires an application password on non-Simple sites; until the rollout ends, those
+     * sites aren't sent to its "application password required" screen. Experimental testers still are.
+     */
+    fun shouldFallBackForMissingApplicationPassword(site: SiteModel): Boolean =
+        gutenbergKitFeature.isEnabled() && !canAuthenticate(site)
+
+    companion object {
+        /**
+         * Whether GutenbergKit can authenticate to [site]: Simple WP.com sites ([SiteModel.isWPCom]) use the
+         * account token; every other site, Atomic included, needs an application password.
+         */
+        @JvmStatic
+        fun canAuthenticate(site: SiteModel): Boolean = site.isWPCom || site.isUsingSelfHostedRestApi
+    }
 }

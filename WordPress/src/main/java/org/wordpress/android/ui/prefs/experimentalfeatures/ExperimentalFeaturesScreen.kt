@@ -69,26 +69,28 @@ fun ExperimentalFeaturesScreen(
                     )
                 }
 
-                Column(
-                    modifier = Modifier.padding(
-                        start = Margin.ExtraLarge.value,
-                        end = Margin.ExtraLarge.value,
-                        top = Margin.Large.value,
-                        bottom = Margin.Large.value
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = Margin.ExtraLarge.value)
-                    )
-                    Text(
-                        text = stringResource(R.string.experimental_block_editor_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = Margin.Small.value)
-                    )
+                if (Feature.EXPERIMENTAL_BLOCK_EDITOR in features) {
+                    Column(
+                        modifier = Modifier.padding(
+                            start = Margin.ExtraLarge.value,
+                            end = Margin.ExtraLarge.value,
+                            top = Margin.Large.value,
+                            bottom = Margin.Large.value
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = Margin.ExtraLarge.value)
+                        )
+                        Text(
+                            text = stringResource(R.string.experimental_block_editor_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = Margin.Small.value)
+                        )
+                    }
                 }
             }
         }

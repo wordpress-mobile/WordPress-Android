@@ -701,16 +701,19 @@
     <string name="site_settings_use_third_party_blocks_summary">Load third-party blocks from plugins installed on your site.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Your site doesn\'t support loading third-party blocks in the editor.</string>
     <string name="site_connectivity_banner_text">Unable to connect to your site. Some functionality might be limited.</string>
-    <string name="site_settings_gutenberg_kit_enabled">Try the new editor</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Opt in to the next-generation block editor for this site</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Switch to the block editor first to try the new editor.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">Use the new editor</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Use the next-generation block editor for this site</string>
+    <!-- %1$s is the "Use Block Editor" setting label (site_settings_gutenberg_default_for_new_posts) -->
+    <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Turn on %1$s to change this.</string>
 
-    <!-- GutenbergKit announcement -->
-    <string name="gutenberg_kit_announcement_title">A better block editor is coming</string>
-    <string name="gutenberg_kit_announcement_body_intro">The next-generation block editor is ready, and it brings more new features.</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">By the end of 2026, it will become the default editor for everyone. %1$s</string>
-    <string name="gutenberg_kit_announcement_activate">Activate</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Maybe later</string>
+    <!-- GutenbergKit default editor notice -->
+    <string name="gutenberg_kit_default_notice_title">You\'re on the new editor</string>
+    <string name="gutenberg_kit_default_notice_body">This site now uses the next-generation block editor, which brings more new features.</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">The previous editor will be retired in a future update. Until then, you can switch this site back in Site Settings. %1$s</string>
+    <!-- Shown when the user can't open Site Settings. %1$s is the "Switch back" button label, %2$s is "Learn more" -->
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">The previous editor will be retired in a future update. To keep using it until then, tap %1$s now. %2$s</string>
+    <string name="gutenberg_kit_default_notice_dismiss">Got it</string>
+    <string name="gutenberg_kit_default_notice_switch_back">Switch back</string>
     <string name="gutenberg_kit_announcement_learn_more">Learn more</string>
     <string name="gutenberg_kit_learn_more_url" translatable="false">https://wordpress.com/support/editors/</string>
     <string name="site_settings_password_updated">Password updated</string>

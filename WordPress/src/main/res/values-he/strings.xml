@@ -206,14 +206,6 @@ Language: he_IL
     <string name="stats_new_stats_suggestion_message">בנינו חוויית \'נתונים סטטיסטיים\' חדשה לגמרי. רוצה לנסות? תמיד אפשר לחזור לעמוד הקודם בתפריט \'נתונים סטטיסטיים\'.</string>
     <string name="stats_new_stats_suggestion_title">חוויית \'נתונים סטטיסטיים\' חדשה</string>
     <string name="gutenberg_kit_announcement_learn_more">למידע נוסף</string>
-    <string name="gutenberg_kit_announcement_maybe_later">אולי מאוחר יותר</string>
-    <string name="gutenberg_kit_announcement_activate">הפעלה</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">עד סוף 2026, הוא יהפוך לעורך ברירת המחדל עבור כולם. %1$s</string>
-    <string name="gutenberg_kit_announcement_body_intro">עורך הבלוקים מהדור הבא מוכן, והוא מביא איתו תכונות חדשות.</string>
-    <string name="gutenberg_kit_announcement_title">עורך בלוקים משופר בדרך</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">יש לעבור לעורך הבלוקים כדי לנסות את העורך החדש.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">הצטרפות לעורך הבלוקים מהדור הבא עבור אתר זה</string>
-    <string name="site_settings_gutenberg_kit_enabled">התנסות בעורך החדש</string>
     <string name="site_connectivity_banner_text">לא ניתן היה להתחבר לאתר שלך. ייתכן שפונקציונליות מסוימת מוגבלת.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">האתר שלך אינו תומך בטעינת בלוקים של צד שלישי בעורך.</string>
     <string name="site_settings_use_third_party_blocks_summary">תכונה זו מאפשרת טעינת בלוקים של צד שלישי מהתוספים שמותקנים באתר שלך.</string>

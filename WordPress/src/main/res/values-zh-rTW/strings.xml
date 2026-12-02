@@ -206,14 +206,6 @@ Language: zh_TW
     <string name="stats_new_stats_suggestion_message">我們打造了全新的統計資料體驗。 想試用看看嗎？ 你可以隨時透過「統計」選單復原至舊版統計資料功能。</string>
     <string name="stats_new_stats_suggestion_title">全新的統計資料體驗</string>
     <string name="gutenberg_kit_announcement_learn_more">深入了解</string>
-    <string name="gutenberg_kit_announcement_maybe_later">稍後再說</string>
-    <string name="gutenberg_kit_announcement_activate">啟用</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">2026 年底，它會成為大家的預設編輯器。 %1$s</string>
-    <string name="gutenberg_kit_announcement_body_intro">新一代區塊編輯器已準備就緒，且提供更多新功能。</string>
-    <string name="gutenberg_kit_announcement_title">更完善的區塊編輯器即將推出</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">請先切換至區塊編輯器，以嘗試使用新的編輯器。</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">為此網站選擇加入新一代區塊編輯器</string>
-    <string name="site_settings_gutenberg_kit_enabled">試用全新編輯器</string>
     <string name="site_connectivity_banner_text">無法連結至你的網站。 部分功能可能會受到限制。</string>
     <string name="site_settings_use_third_party_blocks_unsupported">你的網站不支援在編輯器中載入第三方區塊。</string>
     <string name="site_settings_use_third_party_blocks_summary">從網站上安裝的外掛程式載入第三方區塊。</string>

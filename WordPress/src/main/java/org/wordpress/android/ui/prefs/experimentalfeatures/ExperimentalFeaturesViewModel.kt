@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.update
 import org.wordpress.android.BuildConfig
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.utils.AppLogWrapper
+import org.wordpress.android.ui.posts.GutenbergKitFeatureChecker
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.ui.prefs.experimentalfeatures.ExperimentalFeatures.Feature
 import org.wordpress.android.util.AppLog.T
@@ -21,6 +22,7 @@ internal class ExperimentalFeaturesViewModel @Inject constructor(
     private val appLogWrapper: AppLogWrapper,
     private val appPrefsWrapper: AppPrefsWrapper,
     private val analyticsTrackerWrapper: AnalyticsTrackerWrapper,
+    private val gutenbergKitFeatureChecker: GutenbergKitFeatureChecker,
 ) : ViewModel() {
     private val _switchStates = MutableStateFlow<Map<Feature, Boolean>>(emptyMap())
     val switchStates: StateFlow<Map<Feature, Boolean>> = _switchStates.asStateFlow()
@@ -39,8 +41,10 @@ internal class ExperimentalFeaturesViewModel @Inject constructor(
     }
 
     private fun shouldShowFeature(feature: Feature): Boolean {
-        // This feature is only shown in debug builds
         return when (feature) {
+            // The remote flag decides the editor while it's on, so the toggle would have no effect
+            Feature.EXPERIMENTAL_BLOCK_EDITOR -> !gutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()
+            // This feature is only shown in debug builds
             Feature.EXPERIMENTAL_POST_TYPES -> BuildConfig.DEBUG
             else -> true
         }

@@ -206,14 +206,6 @@ Language: id
     <string name="stats_new_stats_suggestion_message">Kami menghadirkan pengalaman Statistik yang benar-benar baru. Ingin mencoba fitur ini? Anda dapat kembali ke versi lama dari menu Statistik.</string>
     <string name="stats_new_stats_suggestion_title">Pengalaman Statistik yang baru</string>
     <string name="gutenberg_kit_announcement_learn_more">Baca selengkapnya</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Mungkin nanti</string>
-    <string name="gutenberg_kit_announcement_activate">Aktifkan</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">Pada akhir tahun 2026, ini akan menjadi editor default untuk semua pengguna. %1$s</string>
-    <string name="gutenberg_kit_announcement_body_intro">Editor blok generasi baru telah siap dan menghadirkan lebih banyak fitur baru.</string>
-    <string name="gutenberg_kit_announcement_title">Editor blok yang lebih baik akan segera hadir</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Beralih ke editor blok terlebih dahulu untuk mencoba editor baru.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Aktifkan editor blok generasi baru untuk situs ini.</string>
-    <string name="site_settings_gutenberg_kit_enabled">Coba editor baru</string>
     <string name="site_connectivity_banner_text">Tidak dapat terhubung ke situs Anda. Beberapa fitur mungkin terbatas.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Situs Anda tidak mendukung pemuatan blok pihak ketiga di editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Muat blok pihak ketiga dari plugin yang terinstal di situs Anda.</string>

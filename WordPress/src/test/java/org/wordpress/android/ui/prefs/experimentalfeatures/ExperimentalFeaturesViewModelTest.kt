@@ -11,6 +11,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
 import org.wordpress.android.fluxc.utils.AppLogWrapper
+import org.wordpress.android.ui.posts.GutenbergKitFeatureChecker
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.ui.prefs.experimentalfeatures.ExperimentalFeatures.Feature
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
@@ -29,11 +30,15 @@ class ExperimentalFeaturesViewModelTest : BaseUnitTest() {
     @Mock
     private lateinit var analyticsTrackerWrapper: AnalyticsTrackerWrapper
 
+    @Mock
+    private lateinit var gutenbergKitFeatureChecker: GutenbergKitFeatureChecker
+
     private lateinit var viewModel: ExperimentalFeaturesViewModel
 
     @Before
     fun setUp() {
         whenever(experimentalFeatures.isEnabled(any())).thenReturn(false)
+        whenever(gutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()).thenReturn(false)
     }
 
     @Test
@@ -43,6 +48,18 @@ class ExperimentalFeaturesViewModelTest : BaseUnitTest() {
         val states = viewModel.switchStates.value
 
         assertThat(states).containsKey(Feature.EXPERIMENTAL_BLOCK_EDITOR)
+    }
+
+    @Test
+    fun `init hides experimental block editor feature while the gutenberg_kit flag is on`() = test {
+        whenever(gutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()).thenReturn(true)
+
+        createViewModel()
+
+        val states = viewModel.switchStates.value
+
+        assertThat(states).doesNotContainKey(Feature.EXPERIMENTAL_BLOCK_EDITOR)
+        assertThat(states).containsKey(Feature.MODERN_SUPPORT)
     }
 
     @Test
@@ -115,7 +132,8 @@ class ExperimentalFeaturesViewModelTest : BaseUnitTest() {
             experimentalFeatures = experimentalFeatures,
             appLogWrapper = appLogWrapper,
             appPrefsWrapper = appPrefsWrapper,
-            analyticsTrackerWrapper = analyticsTrackerWrapper
+            analyticsTrackerWrapper = analyticsTrackerWrapper,
+            gutenbergKitFeatureChecker = gutenbergKitFeatureChecker,
         )
     }
 }

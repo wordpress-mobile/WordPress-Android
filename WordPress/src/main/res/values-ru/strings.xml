@@ -206,14 +206,6 @@ Language: ru
     <string name="stats_new_stats_suggestion_message">Мы создали совершенно новый интерфейс раздела «Статистика». Хотите попробовать? Вы всегда можете вернуться к старому варианту, перейдя в меню статистики.</string>
     <string name="stats_new_stats_suggestion_title">Обновлённая статистика</string>
     <string name="gutenberg_kit_announcement_learn_more">Узнать больше</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Возможно позже</string>
-    <string name="gutenberg_kit_announcement_activate">Активировать</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">К концу 2026 года он станет редактором по умолчанию для всех. %1$s</string>
-    <string name="gutenberg_kit_announcement_body_intro">Редактор блоков нового поколения готов к работе, и вас ждёт множество новых функций.</string>
-    <string name="gutenberg_kit_announcement_title">Совсем скоро: улучшенный редактор блоков</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Переключитесь на новый блочный редактор одним из первых.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Переключитесь на редактор блоков следующего поколения на этом сайте</string>
-    <string name="site_settings_gutenberg_kit_enabled">Попробовать новый редактор</string>
     <string name="site_connectivity_banner_text">Не удалось подключиться к вашему сайту. Некоторые функции могут быть ограничены.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Ваш сайт не поддерживает загрузку сторонних блоков в редактор.</string>
     <string name="site_settings_use_third_party_blocks_summary">Загружайте сторонние блоки из плагинов, установленных на вашем сайте.</string>

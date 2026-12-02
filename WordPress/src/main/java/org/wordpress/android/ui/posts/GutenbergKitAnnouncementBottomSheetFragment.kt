@@ -19,15 +19,13 @@ import org.wordpress.android.util.extensions.getSerializableCompat
 import javax.inject.Inject
 
 /**
- * One-time announcement bottom sheet for the upcoming GutenbergKit editor. Show/defer/activate
- * logic lives in [GutenbergKitAnnouncementController]; this fragment hosts a Compose layout and
- * forwards button taps.
+ * One-time notice that GutenbergKit is now this site's editor, with a way to switch back. Show and
+ * switch-back logic lives in [GutenbergKitAnnouncementController]; this fragment hosts a Compose
+ * layout and forwards button taps.
  */
 @AndroidEntryPoint
 class GutenbergKitAnnouncementBottomSheetFragment : BottomSheetDialogFragment() {
     @Inject lateinit var controller: GutenbergKitAnnouncementController
-
-    private var decisionRecorded = false
 
     // The default `WordPress.BottomSheetDialogTheme` sets `fitsSystemWindows=true`, which adds
     // the status-bar inset as top padding to the sheet container. The `NonTranslucent` variant
@@ -48,14 +46,10 @@ class GutenbergKitAnnouncementBottomSheetFragment : BottomSheetDialogFragment() 
         setContent {
             AppThemeM3 {
                 GutenbergKitAnnouncementScreen(
-                    onActivate = {
-                        controller.onActivate(site)
-                        decisionRecorded = true
-                        dismiss()
-                    },
-                    onMaybeLater = {
-                        controller.onMaybeLater(site)
-                        decisionRecorded = true
+                    canChangeInSiteSettings = controller.canChangeInSiteSettings(site),
+                    onDismiss = { dismiss() },
+                    onSwitchBack = {
+                        controller.onSwitchBack(site)
                         dismiss()
                     },
                     onLearnMore = {
@@ -83,11 +77,10 @@ class GutenbergKitAnnouncementBottomSheetFragment : BottomSheetDialogFragment() 
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        // Swipe / back / tap-outside without a button tap is treated as an implicit "Maybe later"
-        // so the sheet doesn't re-prompt on the next My Site resume. Config changes don't count.
-        if (decisionRecorded) return
+        // Any dismissal (button, swipe, back, tap outside) counts as seen, so the notice shows once
+        // per site. Config changes recreate the sheet, so they don't count.
         if (activity?.isChangingConfigurations == true) return
-        controller.onMaybeLater(site)
+        controller.onNoticeDismissed(site)
     }
 
     companion object {

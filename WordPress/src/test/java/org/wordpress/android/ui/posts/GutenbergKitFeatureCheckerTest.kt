@@ -13,7 +13,7 @@ import org.wordpress.android.ui.prefs.experimentalfeatures.ExperimentalFeatures
 import org.wordpress.android.ui.prefs.experimentalfeatures.ExperimentalFeatures.Feature
 import org.wordpress.android.util.config.GutenbergKitFeature
 
-@RunWith(MockitoJUnitRunner::class)
+@RunWith(MockitoJUnitRunner.Silent::class)
 class GutenbergKitFeatureCheckerTest {
     @Mock
     private lateinit var experimentalFeatures: ExperimentalFeatures
@@ -26,6 +26,8 @@ class GutenbergKitFeatureCheckerTest {
 
     private lateinit var featureChecker: GutenbergKitFeatureChecker
 
+    private val site = SiteModel().apply { url = SITE_URL }
+
     @Before
     fun setUp() {
         featureChecker = GutenbergKitFeatureChecker(experimentalFeatures, gutenbergKitFeature, appPrefsWrapper)
@@ -34,149 +36,140 @@ class GutenbergKitFeatureCheckerTest {
     private fun setupFeatureFlags(
         experimentalBlockEditor: Boolean = false,
         gutenbergKitEnabled: Boolean = false,
+        siteSwitchedBack: Boolean = false,
     ) {
         whenever(experimentalFeatures.isEnabled(Feature.EXPERIMENTAL_BLOCK_EDITOR))
             .thenReturn(experimentalBlockEditor)
         whenever(gutenbergKitFeature.isEnabled()).thenReturn(gutenbergKitEnabled)
-    }
-
-    // ===== Feature State Tests =====
-
-    @Test
-    fun `getFeatureState returns correct individual flag values when all flags are false`() {
-        setupFeatureFlags(experimentalBlockEditor = false, gutenbergKitEnabled = false)
-
-        val featureState = featureChecker.getFeatureState()
-
-        assertThat(featureState.isExperimentalBlockEditorEnabled).isFalse()
-        assertThat(featureState.isGutenbergKitFeatureEnabled).isFalse()
-        assertThat(featureState.isGutenbergKitEnabled).isFalse()
+        whenever(appPrefsWrapper.isGutenbergKitSiteSwitchedBack(SITE_URL)).thenReturn(siteSwitchedBack)
     }
 
     @Test
-    fun `getFeatureState returns correct values for mixed flag states`() {
-        setupFeatureFlags(experimentalBlockEditor = true, gutenbergKitEnabled = false)
+    fun `getFeatureState reports each input`() {
+        setupFeatureFlags(experimentalBlockEditor = true, gutenbergKitEnabled = false, siteSwitchedBack = true)
 
-        val featureState = featureChecker.getFeatureState()
+        val featureState = featureChecker.getFeatureState(site)
 
         assertThat(featureState.isExperimentalBlockEditorEnabled).isTrue()
         assertThat(featureState.isGutenbergKitFeatureEnabled).isFalse()
-        assertThat(featureState.isGutenbergKitEnabled).isTrue()
+        assertThat(featureState.isSiteSwitchedBack).isTrue()
     }
 
-    // ===== Editor-routing Logic Tests =====
-
     @Test
-    fun `isGutenbergKitEnabled returns true when experimental block editor is enabled`() {
-        setupFeatureFlags(experimentalBlockEditor = true, gutenbergKitEnabled = false)
+    fun `remote flag enables GutenbergKit when no site is given`() {
+        setupFeatureFlags(gutenbergKitEnabled = true)
 
         assertThat(featureChecker.isGutenbergKitEnabled()).isTrue()
     }
 
     @Test
-    fun `remote feature flag alone does not enable GutenbergKit for editor routing`() {
-        // The remote `gutenberg_kit` flag only gates the announcement and Site Settings toggle
-        // visibility. Editor routing requires either the experimental flag or a per-site opt-in.
-        setupFeatureFlags(experimentalBlockEditor = false, gutenbergKitEnabled = true)
-
-        assertThat(featureChecker.isGutenbergKitEnabled()).isFalse()
-    }
-
-    @Test
-    fun `isGutenbergKitEnabled returns true when experimental flag is on regardless of remote flag`() {
-        setupFeatureFlags(experimentalBlockEditor = true, gutenbergKitEnabled = true)
+    fun `experimental flag enables GutenbergKit when no site is given and remote flag is off`() {
+        setupFeatureFlags(experimentalBlockEditor = true)
 
         assertThat(featureChecker.isGutenbergKitEnabled()).isTrue()
     }
 
     @Test
-    fun `isGutenbergKitEnabled returns false when all flags are disabled`() {
-        setupFeatureFlags(experimentalBlockEditor = false, gutenbergKitEnabled = false)
+    fun `site without a URL ignores switch-back storage`() {
+        setupFeatureFlags(gutenbergKitEnabled = true)
 
-        assertThat(featureChecker.isGutenbergKitEnabled()).isFalse()
-    }
-
-    // ===== Per-site Override Tests =====
-
-    @Test
-    fun `per-site opt-in enables GutenbergKit when no other flag is set`() {
-        setupFeatureFlags(experimentalBlockEditor = false, gutenbergKitEnabled = false)
-        val site = SiteModel().apply { url = "https://example.com" }
-        whenever(appPrefsWrapper.getGutenbergKitSiteOverride("https://example.com")).thenReturn(true)
-
-        assertThat(featureChecker.isGutenbergKitEnabled(site)).isTrue()
+        assertThat(featureChecker.isGutenbergKitEnabled(SiteModel())).isTrue()
     }
 
     @Test
-    fun `remote feature flag on with no override does not enable for a site`() {
-        // Editor routing only: announcement visibility is checked via
-        // `isGutenbergKitRemoteFeatureEnabled()` separately.
-        setupFeatureFlags(experimentalBlockEditor = false, gutenbergKitEnabled = true)
-        val site = SiteModel().apply { url = "https://example.com" }
-        whenever(appPrefsWrapper.getGutenbergKitSiteOverride("https://example.com")).thenReturn(null)
+    fun `isGutenbergKitRemoteFeatureEnabled mirrors the remote flag`() {
+        setupFeatureFlags(gutenbergKitEnabled = true)
 
-        assertThat(featureChecker.isGutenbergKitEnabled(site)).isFalse()
+        assertThat(featureChecker.isGutenbergKitRemoteFeatureEnabled()).isTrue()
     }
 
     @Test
-    fun `per-site opt-out wins over experimental flag`() {
+    fun `rollout falls back for a self-hosted site without an application password`() {
+        setupFeatureFlags(gutenbergKitEnabled = true)
+
+        assertThat(featureChecker.shouldFallBackForMissingApplicationPassword(site)).isTrue()
+    }
+
+    @Test
+    fun `rollout does not fall back for a self-hosted site with an application password`() {
+        setupFeatureFlags(gutenbergKitEnabled = true)
+        val siteWithPassword = SiteModel().apply {
+            url = SITE_URL
+            apiRestUsernamePlain = "user"
+            apiRestPasswordPlain = "password"
+        }
+
+        assertThat(featureChecker.shouldFallBackForMissingApplicationPassword(siteWithPassword)).isFalse()
+    }
+
+    @Test
+    fun `rollout does not fall back for a Simple WP-com site`() {
+        setupFeatureFlags(gutenbergKitEnabled = true)
+        val simpleSite = SiteModel().apply {
+            url = SITE_URL
+            setIsWPCom(true)
+        }
+
+        assertThat(featureChecker.shouldFallBackForMissingApplicationPassword(simpleSite)).isFalse()
+    }
+
+    @Test
+    fun `rollout falls back for an Atomic site without an application password`() {
+        setupFeatureFlags(gutenbergKitEnabled = true)
+        val atomicSite = SiteModel().apply {
+            url = SITE_URL
+            setIsJetpackConnected(true)
+            setIsWPComAtomic(true)
+        }
+
+        assertThat(featureChecker.shouldFallBackForMissingApplicationPassword(atomicSite)).isTrue()
+    }
+
+    @Test
+    fun `experimental testers are not kept off GutenbergKit for a missing application password`() {
         setupFeatureFlags(experimentalBlockEditor = true, gutenbergKitEnabled = false)
-        val site = SiteModel().apply { url = "https://example.com" }
-        whenever(appPrefsWrapper.getGutenbergKitSiteOverride("https://example.com")).thenReturn(false)
 
-        assertThat(featureChecker.isGutenbergKitEnabled(site)).isFalse()
+        assertThat(featureChecker.shouldFallBackForMissingApplicationPassword(site)).isFalse()
     }
 
     @Test
-    fun `per-site opt-in wins when remote and experimental flags are off`() {
-        setupFeatureFlags(experimentalBlockEditor = false, gutenbergKitEnabled = false)
-        val site = SiteModel().apply { url = "https://example.com" }
-        whenever(appPrefsWrapper.getGutenbergKitSiteOverride("https://example.com")).thenReturn(true)
-
-        assertThat(featureChecker.isGutenbergKitEnabled(site)).isTrue()
-    }
-
-    @Test
-    fun `per-site opt-in wins when remote flag is on`() {
-        setupFeatureFlags(experimentalBlockEditor = false, gutenbergKitEnabled = true)
-        val site = SiteModel().apply { url = "https://example.com" }
-        whenever(appPrefsWrapper.getGutenbergKitSiteOverride("https://example.com")).thenReturn(true)
-
-        assertThat(featureChecker.isGutenbergKitEnabled(site)).isTrue()
-    }
-
-    @Test
-    fun `editor routing is enabled only by experimental flag or per-site opt-in`() {
-        // The remote `gutenberg_kit` flag is intentionally NOT an editor-routing input — it only
-        // gates announcement visibility. Editor routing requires experimental OR per-site opt-in.
-        data class Case(
-            val experimental: Boolean,
-            val gutenbergKitRemote: Boolean,
-            val siteOverride: Boolean?,
-            val expected: Boolean,
-        )
+    fun `editor routing follows the remote flag, experimental flag and switch-back choice`() {
         val cases = listOf(
-            Case(experimental = true, gutenbergKitRemote = false, siteOverride = null, expected = true),
-            Case(experimental = true, gutenbergKitRemote = true, siteOverride = null, expected = true),
-            Case(experimental = false, gutenbergKitRemote = true, siteOverride = null, expected = false),
-            Case(experimental = false, gutenbergKitRemote = false, siteOverride = true, expected = true),
-            Case(experimental = false, gutenbergKitRemote = true, siteOverride = true, expected = true),
-            Case(experimental = true, gutenbergKitRemote = true, siteOverride = false, expected = false),
-            Case(experimental = false, gutenbergKitRemote = false, siteOverride = null, expected = false),
+            // Flag off: per-site choices are ignored; only the experimental toggle forces GutenbergKit.
+            Case(flag = false, experimental = false, choice = Choice.NONE, expected = false),
+            Case(flag = false, experimental = false, choice = Choice.SWITCHED_BACK, expected = false),
+            Case(flag = false, experimental = true, choice = Choice.NONE, expected = true),
+            Case(flag = false, experimental = true, choice = Choice.SWITCHED_BACK, expected = true),
+            // Flag on: GutenbergKit is the default unless the user switched the site back.
+            Case(flag = true, experimental = false, choice = Choice.NONE, expected = true),
+            Case(flag = true, experimental = false, choice = Choice.SWITCHED_BACK, expected = false),
+            Case(flag = true, experimental = true, choice = Choice.NONE, expected = true),
+            Case(flag = true, experimental = true, choice = Choice.SWITCHED_BACK, expected = false),
         )
 
         cases.forEach { case ->
             setupFeatureFlags(
                 experimentalBlockEditor = case.experimental,
-                gutenbergKitEnabled = case.gutenbergKitRemote,
+                gutenbergKitEnabled = case.flag,
+                siteSwitchedBack = case.choice == Choice.SWITCHED_BACK,
             )
-            val site = SiteModel().apply { url = "https://example.com" }
-            whenever(appPrefsWrapper.getGutenbergKitSiteOverride("https://example.com"))
-                .thenReturn(case.siteOverride)
 
             assertThat(featureChecker.isGutenbergKitEnabled(site))
                 .withFailMessage("Case $case")
                 .isEqualTo(case.expected)
         }
+    }
+
+    private enum class Choice { NONE, SWITCHED_BACK }
+
+    private data class Case(
+        val flag: Boolean,
+        val experimental: Boolean,
+        val choice: Choice,
+        val expected: Boolean,
+    )
+
+    companion object {
+        private const val SITE_URL = "https://example.com"
     }
 }
