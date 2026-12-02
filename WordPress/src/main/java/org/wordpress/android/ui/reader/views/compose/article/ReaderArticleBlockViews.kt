@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import org.wordpress.android.R
 import org.wordpress.android.ui.reader.views.compose.readableWidth
 
 /** The horizontal padding text blocks use, for the screen's own rows to line up with */
@@ -305,7 +307,7 @@ private fun DetailsBlock(block: ReaderArticleBlock.Details, accent: Color, isAct
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                block.summary,
+                block.summary ?: stringResource(R.string.reader_article_details),
                 style = ui(bodySize() * NOTE_SCALE, 600),
                 color = colors.text,
                 modifier = Modifier.weight(1f)

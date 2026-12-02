@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
@@ -176,7 +177,7 @@ private fun NextPost(nextPost: ReaderPostDetailNextPost, onClick: () -> Unit, mo
     Column(modifier = modifier.padding(vertical = Margin.ExtraLarge.value)) {
         HorizontalDivider()
         Text(
-            text = stringResource(R.string.next).uppercase(),
+            text = stringResource(R.string.next).uppercase(LocalConfiguration.current.locales[0]),
             modifier = Modifier.padding(top = Margin.ExtraLarge.value, bottom = Margin.Medium.value),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,

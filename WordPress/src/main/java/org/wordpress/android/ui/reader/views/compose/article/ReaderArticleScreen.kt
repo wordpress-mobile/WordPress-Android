@@ -135,6 +135,8 @@ fun ReaderArticleScreen(
     isRefreshing: Boolean,
     images: ReaderArticleImages,
     actions: ReaderArticleScreenActions,
+    // hidden for a blocked post, as the web view's top bar hides it
+    showMore: Boolean = true,
     // a related post replacing this one in place starts at its top
     listState: LazyListState = remember(post?.blogId, post?.postId) { LazyListState() },
     footer: @Composable () -> Unit,
@@ -213,7 +215,7 @@ fun ReaderArticleScreen(
             }
         }
         ProgressBar(listState, heroHeight, topInset, accent)
-        TopButtons(topInset, detailsState, actions)
+        TopButtons(topInset, detailsState, showMore, actions)
         AnimatedVisibility(
             visible = pill.isVisible && detailsState != null,
             enter = slideInVertically { it } + fadeIn(),
@@ -425,7 +427,12 @@ private fun readingProgress(listState: LazyListState): Float {
 }
 
 @Composable
-private fun TopButtons(topInset: Dp, detailsState: ReaderPostDetailsUiState?, actions: ReaderArticleScreenActions) {
+private fun TopButtons(
+    topInset: Dp,
+    detailsState: ReaderPostDetailsUiState?,
+    showMore: Boolean,
+    actions: ReaderArticleScreenActions,
+) {
     Row(
         Modifier
             .padding(start = 14.dp, end = 14.dp, top = topInset + 8.dp)
@@ -437,7 +444,7 @@ private fun TopButtons(topInset: Dp, detailsState: ReaderPostDetailsUiState?, ac
             stringResource(R.string.navigate_up_desc),
             onClick = actions.screen.onNavigationClick
         )
-        Box {
+        if (showMore) Box {
             ReaderOverlayButton(
                 Icons.Rounded.MoreVert,
                 stringResource(R.string.show_more_desc),

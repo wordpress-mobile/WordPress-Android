@@ -881,13 +881,13 @@ class ReaderPostListViewModel @Inject constructor(
         return posts.filterTo(ReaderPostList()) { keys.add(ReaderPostListItem.postKey(it)) }
     }
 
-    /*
-     * Returns the blog and feed ids the site header shows, or null if the list has no site header
-     */
     /** Whether the list shows a site's header above its posts, which a blog preview's gallery waits for */
     val hasSiteHeader: Boolean
         get() = siteHeaderIds() != null
 
+    /*
+     * Returns the blog and feed ids the site header shows, or null if the list has no site header
+     */
     private fun siteHeaderIds(): Pair<Long, Long>? {
         val tag = currentTag
         return when {

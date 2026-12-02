@@ -476,9 +476,13 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
 
     override fun onSaveInstanceState(outState: Bundle) {
         AppLog.d(AppLog.T.READER, "reader post list > saving instance state")
-        val args = postListViewModel.currentArgs(
-            restorePosition = listState?.firstVisibleItemIndex ?: savedFirstVisibleIndex
-        )
+        // the position of whichever layout is showing
+        val restorePosition = if (isGalleryShown) {
+            gridState?.firstVisibleItemIndex ?: savedGridFirstVisibleIndex
+        } else {
+            listState?.firstVisibleItemIndex ?: savedFirstVisibleIndex
+        }
+        val args = postListViewModel.currentArgs(restorePosition = restorePosition)
 
         args.tag?.let { outState.putSerializable(ReaderConstants.ARG_TAG, it) }
         args.originalTag?.let { outState.putSerializable(ReaderConstants.ARG_ORIGINAL_TAG, it) }

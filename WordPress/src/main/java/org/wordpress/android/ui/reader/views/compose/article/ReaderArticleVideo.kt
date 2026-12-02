@@ -143,7 +143,7 @@ private fun VideoPoster(video: ReaderArticleBlock.Video, accent: Color, onPlay: 
             )
         }
         Text(
-            video.host.label,
+            video.host.label ?: stringResource(R.string.reader_article_video),
             style = ui(12f, 600),
             color = Color.White.copy(alpha = HOST_LABEL_ALPHA),
             modifier = Modifier

@@ -2521,6 +2521,8 @@
     <string name="reader_share_quote">Share quote</string>
     <string name="reader_share_quote_text">“%1$s”\n%2$s</string>
     <string name="reader_article_play_video">Play video</string>
+    <string name="reader_article_video">Video</string>
+    <string name="reader_article_details">Details</string>
     <string name="reader_article_embedded_content">Embedded content</string>
     <string name="reader_article_open_original">Open original</string>
     <string name="reader_article_use_web_renderer">Show with the web view</string>

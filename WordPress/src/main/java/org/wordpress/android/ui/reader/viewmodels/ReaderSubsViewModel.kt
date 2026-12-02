@@ -449,7 +449,7 @@ data class ReaderSubsUiState(
     val selectedTab: ReaderSubsTab,
     val tags: List<ReaderSubsTag>? = null,
     val sites: List<ReaderSubsSite>? = null,
-    // sites WordPress.com recommends following, null until they've loaded
+    // sites WordPress.com recommends following, empty until they've loaded
     val suggestedSites: List<ReaderSubsSite> = emptyList(),
     val siteSearchQuery: String? = null,
     val entry: String = "",

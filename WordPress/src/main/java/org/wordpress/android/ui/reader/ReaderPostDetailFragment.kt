@@ -389,7 +389,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 // the native screen once the post is ready; until then, and for errors, the usual chrome
                 if (isNativeRendering && detailsState != null && article != null) {
                     ReaderArticleTheme(readingPreferences, themeValues) {
-                        NativeArticle(article, detailsState, readingPreferences)
+                        NativeArticle(article, detailsState, readingPreferences, showMore = !isPostBlocked)
                     }
                     return@ReaderPostDetailTheme
                 }
@@ -422,6 +422,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         article: ReaderArticlePost,
         detailsState: ReaderPostDetailsUiState,
         readingPreferences: ReaderReadingPreferences,
+        showMore: Boolean,
     ) {
         val isLikesEnabled = likesEnhancementsFeatureConfig.isEnabled()
         val isSnippetEnabled = commentsSnippetFeatureConfig.isEnabled()
@@ -457,6 +458,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             isRefreshing = isArticleRefreshing,
             images = images,
             actions = articleActions,
+            showMore = showMore,
             listState = listState,
             footer = { Footer(readingPreferences, isLikesEnabled, isSnippetEnabled) },
         )
@@ -467,25 +469,37 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
      * pager rebuilds its pages then rather than restoring them, so their own saved state is lost
      */
     fun readingPosition(): Bundle? {
-        val post = viewModel.post ?: return null
-        val position = Bundle().apply {
-            putLong(KEY_POSITION_BLOG_ID, post.blogId)
-            putLong(KEY_POSITION_POST_ID, post.postId)
-        }
-        return when {
+        val position = Bundle()
+        val listState = articleListState
+        val current = when {
             // drawn natively; the article's list may not have been laid out yet
-            articlePost != null -> articleListState?.let { listState ->
+            articlePost != null -> listState?.let {
                 position.apply {
-                    putInt(KEY_POSITION_INDEX, listState.firstVisibleItemIndex)
-                    putInt(KEY_POSITION_OFFSET, listState.firstVisibleItemScrollOffset)
+                    putInt(KEY_POSITION_INDEX, it.firstVisibleItemIndex)
+                    putInt(KEY_POSITION_OFFSET, it.firstVisibleItemScrollOffset)
                 }
             }
+            // as a fraction of the scroll range, since the body reflows to the new width after a rotation
             chrome.hasWebViewContent && view != null -> position.apply {
-                putInt(KEY_POSITION_SCROLL_Y, scrollView.scrollY)
+                putFloat(KEY_POSITION_SCROLL_FRACTION, scrollFraction())
             }
             else -> null
         }
+        val post = viewModel.post
+        // not drawn yet after a recreate: the position this page was handed, so a second recreate keeps it
+        return if (current != null && post != null) {
+            current.apply {
+                putLong(KEY_POSITION_BLOG_ID, post.blogId)
+                putLong(KEY_POSITION_POST_ID, post.postId)
+            }
+        } else {
+            arguments?.getBundle(ARG_READING_POSITION)
+        }
     }
+
+    private fun scrollRange() = ((scrollView.getChildAt(0)?.height ?: 0) - scrollView.height).coerceAtLeast(0)
+
+    private fun scrollFraction() = scrollRange().takeIf { it > 0 }?.let { scrollView.scrollY.toFloat() / it } ?: 0f
 
     /*
      * The reading position the pager handed this page, once, and only for the post it was saved for: a related
@@ -799,9 +813,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         readerProgressBar.visibility = View.GONE
         // back where the reader was before a recreate, now there's a body to scroll
         viewModel.post?.let { post ->
-            consumeReadingPosition(post.blogId, post.postId)?.getInt(KEY_POSITION_SCROLL_Y)?.let { scrollY ->
-                scrollView.post { scrollView.scrollTo(0, scrollY) }
-            }
+            consumeReadingPosition(post.blogId, post.postId)
+                ?.takeIf { it.containsKey(KEY_POSITION_SCROLL_FRACTION) }
+                ?.getFloat(KEY_POSITION_SCROLL_FRACTION)
+                ?.let { fraction -> scrollView.post { scrollView.scrollTo(0, (fraction * scrollRange()).toInt()) } }
         }
     }
 
@@ -1971,7 +1986,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         private const val KEY_POSITION_POST_ID = "post_id"
         private const val KEY_POSITION_INDEX = "index"
         private const val KEY_POSITION_OFFSET = "offset"
-        private const val KEY_POSITION_SCROLL_Y = "scroll_y"
+        private const val KEY_POSITION_SCROLL_FRACTION = "scroll_fraction"
 
         fun newInstance(blogId: Long, postId: Long): ReaderPostDetailFragment {
             return newInstance(false, blogId, postId, null, 0, false, null, null, null)

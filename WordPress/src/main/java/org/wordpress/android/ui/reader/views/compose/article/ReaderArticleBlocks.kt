@@ -40,7 +40,7 @@ sealed interface ReaderArticleBlock {
     data class Button(val label: String, val url: String) : ReaderArticleBlock
 
     /** A `<details>` section, collapsed to its [summary] until tapped */
-    data class Details(val summary: String, val blocks: List<ReaderArticleBlock>) : ReaderArticleBlock
+    data class Details(val summary: String?, val blocks: List<ReaderArticleBlock>) : ReaderArticleBlock
 
     /**
      * A video played in place on tap. [id] is the host's video ID, or the file URL for [VideoHost.FILE].
@@ -62,11 +62,12 @@ sealed interface ReaderArticleBlock {
 
 private const val DEFAULT_VIDEO_RATIO = 16f / 9f
 
-enum class VideoHost(val label: String) {
+/** [label] is the host's name, or null for a video file, which is labelled with a translated "Video" */
+enum class VideoHost(val label: String?) {
     YOUTUBE("YouTube"),
     VIMEO("Vimeo"),
     VIDEOPRESS("VideoPress"),
-    FILE("Video"),
+    FILE(null),
 }
 
 /** Recognises videos from embed, watch and file URLs */
@@ -264,7 +265,8 @@ object ReaderArticleBlocks {
         when (el.tagName()) {
             "details" -> {
                 val summary = el.children().firstOrNull { it.tagName() == "summary" }
-                val title = summary?.text()?.ifEmpty { null } ?: "Details"
+                // without a summary of its own, the block shows a translated title
+                val title = summary?.text()?.ifEmpty { null }
                 summary?.remove()
                 val inner = mutableListOf<ReaderArticleBlock>().also { walk(el, it, depth) }
                 if (inner.isNotEmpty()) out += ReaderArticleBlock.Details(title, inner)

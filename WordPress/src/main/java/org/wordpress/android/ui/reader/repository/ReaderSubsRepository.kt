@@ -45,9 +45,9 @@ class ReaderSubsRepository @Inject constructor(
         ReaderBlogTable.getFollowedBlogs()
     }
 
-    /** When each site last posted, as far as the posts saved on this device know */
-    /*
-     * The dates are parsed rather than compared as text, since each site writes them in its own UTC offset
+    /**
+     * When each site last posted, as far as the posts saved on this device know. The dates are parsed rather than
+     * compared as text, since each site writes them in its own UTC offset.
      */
     suspend fun getLatestPostDates(): LatestPostDates = withContext(ioDispatcher) {
         val byBlog = mutableMapOf<Long, Long>()
@@ -150,8 +150,7 @@ sealed class ReaderSubsEvent {
     data class FollowedBlogsFetched(val didChange: Boolean) : ReaderSubsEvent()
 }
 
-/** The ISO 8601 date of each site's latest saved post, by blog ID and by feed ID */
-/** When each site last posted, in milliseconds, from the posts saved on the device */
+/** When each site last posted, in milliseconds, by blog ID and by feed ID, from the posts saved on the device */
 class LatestPostDates(private val byBlog: Map<Long, Long>, private val byFeed: Map<Long, Long>) {
     fun of(blogId: Long, feedId: Long): Long? =
         blogId.takeIf { it != 0L }?.let(byBlog::get) ?: feedId.takeIf { it != 0L }?.let(byFeed::get)
