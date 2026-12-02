@@ -43,6 +43,14 @@ class PostUploadAnalyticsTrackerTest {
     }
 
     @Test
+    fun `editor is gutenberg for a block post when the site falls back for a missing application password`() {
+        whenever(featureChecker.isGutenbergKitEnabled(site)).thenReturn(true)
+        whenever(featureChecker.shouldFallBackForMissingApplicationPassword(site)).thenReturn(true)
+
+        assertThat(tracker.getEditorTrackingValue(blockPost(), site)).isEqualTo("gutenberg")
+    }
+
+    @Test
     fun `editor is classic for an existing post without blocks`() {
         whenever(featureChecker.isGutenbergKitEnabled(site)).thenReturn(true)
         val post = PostModel().apply {
