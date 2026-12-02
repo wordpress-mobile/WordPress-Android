@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import org.wordpress.android.R
 import org.wordpress.android.datasets.ReaderBlogTableWrapper
+import org.wordpress.android.fluxc.store.AccountStore
 import org.wordpress.android.ui.engagement.BottomSheetAction.HideBottomSheet
 import org.wordpress.android.ui.engagement.BottomSheetAction.ShowBottomSheet
 import org.wordpress.android.ui.engagement.BottomSheetUiState.UserProfileUiState
@@ -33,6 +34,7 @@ import javax.inject.Inject
 class UserProfileViewModel @Inject constructor(
     private val resourceProvider: ResourceProvider,
     private val analyticsUtilsWrapper: AnalyticsUtilsWrapper,
+    private val accountStore: AccountStore,
     private val readerBlogTableWrapper: ReaderBlogTableWrapper,
     private val readerBlogRepository: ReaderBlogRepository,
     private val readerSiteFollowUseCase: ReaderSiteFollowUseCase
@@ -76,7 +78,7 @@ class UserProfileViewModel @Inject constructor(
                         LIKE_STATS_LIST -> ReaderTracker.SOURCE_STATS_LIKE_LIST_USER_PROFILE
                     }
                 } ?: ReaderTracker.SOURCE_USER_PROFILE_UNKNOWN,
-                subscription = subscriptionUiState(siteId, siteUrl)
+                subscription = subscriptionUiState(userId, siteId, siteUrl)
             )
         }
         analyticsUtilsWrapper.trackUserProfileShown(EngagementNavigationSource.getSourceDescription(source))
@@ -92,21 +94,31 @@ class UserProfileViewModel @Inject constructor(
     /**
      * Subscribing means subscribing to the liker's blog, so a liker who has none -- someone who is not a
      * WordPress.com user, or whose account carries no preferred blog -- has nothing to subscribe to and gets no
-     * button rather than a dead one.
-     *
-     * The two conditions below are the same ones the site section is drawn on, so the button is hidden exactly
-     * when that section is: a blank url hides the section, and a liker whose preferred blog has a url but no
-     * WordPress.com id cannot be subscribed to by id, so neither gets a button.
+     * button rather than a dead one. A liker whose preferred blog has a url but no WordPress.com id cannot be
+     * subscribed to by id, so they get none either, and neither does your own profile: see [isCurrentUser].
      *
      * The subscription state is the Reader's own: it is read from the followed-sites table the Reader keeps, which
      * is the same source its Subscribe buttons use.
      */
-    private fun subscriptionUiState(blogId: Long, siteUrl: String): SubscriptionUiState? =
-        if (blogId == NO_BLOG_ID || siteUrl.isBlank()) {
+    private fun subscriptionUiState(userId: Long, blogId: Long, siteUrl: String): SubscriptionUiState? =
+        if (blogId == NO_BLOG_ID || siteUrl.isBlank() || isCurrentUser(userId)) {
             null
         } else {
             SubscriptionUiState(isSubscribed = readerBlogTableWrapper.isSiteFollowed(blogId, NO_FEED_ID))
         }
+
+    /**
+     * WordPress.com refuses a subscription to a blog of your own, so your own profile -- which the likes list
+     * shows like any other liker's once you have liked the post yourself -- gets no button rather than one that
+     * can only fail.
+     *
+     * An account with no WordPress.com user id reports 0, and so does a liker who is not a WordPress.com user, so
+     * neither is read as a match for the other.
+     */
+    private fun isCurrentUser(userId: Long): Boolean {
+        val currentUserId = accountStore.account?.userId ?: NO_USER_ID
+        return currentUserId != NO_USER_ID && currentUserId == userId
+    }
 
     /**
      * Toggles the subscription to the open profile's blog. The use case reports the change before the request
@@ -186,5 +198,8 @@ class UserProfileViewModel @Inject constructor(
 
         /** Likers are addressed by blog id; a like never comes from an external feed. */
         private const val NO_FEED_ID = 0L
+
+        /** No WordPress.com account, or a liker who has none. */
+        private const val NO_USER_ID = 0L
     }
 }

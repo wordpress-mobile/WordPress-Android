@@ -21,6 +21,8 @@ import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
 import org.wordpress.android.R
 import org.wordpress.android.datasets.ReaderBlogTableWrapper
+import org.wordpress.android.fluxc.model.AccountModel
+import org.wordpress.android.fluxc.store.AccountStore
 import org.wordpress.android.ui.engagement.BottomSheetAction.HideBottomSheet
 import org.wordpress.android.ui.engagement.BottomSheetAction.ShowBottomSheet
 import org.wordpress.android.ui.engagement.BottomSheetUiState.UserProfileUiState
@@ -42,6 +44,8 @@ import org.wordpress.android.viewmodel.ResourceProvider
 
 private const val BLOG_ID = 100L
 private const val NO_FEED_ID = 0L
+private const val LIKER_USER_ID = 200L
+private const val CURRENT_USER_ID = 300L
 
 @ExperimentalCoroutinesApi
 class UserProfileViewModelTest : BaseUnitTest() {
@@ -50,6 +54,9 @@ class UserProfileViewModelTest : BaseUnitTest() {
 
     @Mock
     lateinit var analyticsUtilsWrapper: AnalyticsUtilsWrapper
+
+    @Mock
+    lateinit var accountStore: AccountStore
 
     @Mock
     lateinit var readerBlogTableWrapper: ReaderBlogTableWrapper
@@ -68,9 +75,12 @@ class UserProfileViewModelTest : BaseUnitTest() {
 
     @Before
     fun setup() {
+        whenever(accountStore.account).thenReturn(AccountModel().apply { userId = CURRENT_USER_ID })
+
         viewModel = UserProfileViewModel(
             resourceProvider,
             analyticsUtilsWrapper,
+            accountStore,
             readerBlogTableWrapper,
             readerBlogRepository,
             readerSiteFollowUseCase
@@ -151,6 +161,28 @@ class UserProfileViewModelTest : BaseUnitTest() {
 
         assertThat(subscription()).isNull()
         verify(readerBlogTableWrapper, never()).isSiteFollowed(any(), any())
+    }
+
+    @Test
+    fun `your own profile gets no subscribe button`() {
+        viewModel.onBottomSheetOpen(
+            getDefaultUserProfile(userId = CURRENT_USER_ID),
+            mock(),
+            LIKE_NOTIFICATION_LIST
+        )
+
+        assertThat(subscription()).isNull()
+        verify(readerBlogTableWrapper, never()).isSiteFollowed(any(), any())
+    }
+
+    @Test
+    fun `a liker with no user id is not read as the current user`() {
+        whenever(accountStore.account).thenReturn(AccountModel().apply { userId = 0L })
+        whenever(readerBlogTableWrapper.isSiteFollowed(BLOG_ID, NO_FEED_ID)).thenReturn(false)
+
+        viewModel.onBottomSheetOpen(getDefaultUserProfile(userId = 0L), mock(), LIKE_NOTIFICATION_LIST)
+
+        assertThat(subscription()).isEqualTo(SubscriptionUiState(isSubscribed = false, isEnabled = true))
     }
 
     @Test
@@ -283,8 +315,9 @@ class UserProfileViewModelTest : BaseUnitTest() {
 
     private fun subscription() = (sheetUiState as? UserProfileUiState)?.subscription
 
-    private fun getDefaultUserProfile(siteId: Long = BLOG_ID): UserProfile {
+    private fun getDefaultUserProfile(siteId: Long = BLOG_ID, userId: Long = LIKER_USER_ID): UserProfile {
         return UserProfile(
+            userId = userId,
             userAvatarUrl = "userAvatarUrl",
             blavatarUrl = "blavatarUrl",
             userName = "userName",
