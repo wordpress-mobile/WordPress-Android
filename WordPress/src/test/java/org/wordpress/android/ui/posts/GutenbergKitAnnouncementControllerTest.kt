@@ -82,7 +82,7 @@ class GutenbergKitAnnouncementControllerTest {
     @Test
     fun `shouldShowAnnouncement waits while an Atomic site's editor setting is unfetched`() {
         val atomicSite = restSite(mobileEditor = "").apply {
-            setIsWPCom(true)
+            setIsJetpackConnected(true)
             setIsWPComAtomic(true)
         }
 
@@ -99,7 +99,7 @@ class GutenbergKitAnnouncementControllerTest {
     @Test
     fun `shouldShowAnnouncement shows once an Atomic site's editor setting is fetched`() {
         val atomicSite = restSite(mobileEditor = "gutenberg").apply {
-            setIsWPCom(true)
+            setIsJetpackConnected(true)
             setIsWPComAtomic(true)
         }
 
