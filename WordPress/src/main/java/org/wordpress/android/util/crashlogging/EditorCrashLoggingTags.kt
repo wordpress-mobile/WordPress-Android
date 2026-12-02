@@ -26,6 +26,9 @@ class EditorCrashLoggingTags @Inject constructor(
         GUTENBERG_KIT("gutenberg_kit"),
         GUTENBERG("gutenberg"),
         CLASSIC("classic"),
+
+        // A previous-editor screen that hasn't loaded its post yet, so the editor isn't known.
+        GUTENBERG_OR_CLASSIC("gutenberg_or_classic"),
     }
 
     // Holds the owner weakly so a screen that is never closed can't leak through this singleton.

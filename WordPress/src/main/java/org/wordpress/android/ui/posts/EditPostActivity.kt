@@ -507,6 +507,8 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         (application as WordPress).component().inject(this)
+        // Tag before the rest of setup so startup crashes carry the editor. It's replaced once the post loads.
+        editorCrashLoggingTags.onEditorOpened(this, initialCrashLoggingEditor(savedInstanceState))
         initializeViewModels()
 
         setContentView(R.layout.new_edit_post_activity)
@@ -796,6 +798,21 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
                     editorMediaUploadListener = frag
                 }
             }
+        }
+    }
+
+    /**
+     * The editor to tag before the post loads. A restored screen saved which editor it shows; a new one can't
+     * know until the post loads.
+     */
+    private fun initialCrashLoggingEditor(savedInstanceState: Bundle?): EditorCrashLoggingTags.Editor {
+        val isGutenbergShown = savedInstanceState
+            ?.takeIf { it.containsKey(EditorConstants.STATE_KEY_GUTENBERG_IS_SHOWN) }
+            ?.getBoolean(EditorConstants.STATE_KEY_GUTENBERG_IS_SHOWN)
+        return when (isGutenbergShown) {
+            true -> EditorCrashLoggingTags.Editor.GUTENBERG
+            false -> EditorCrashLoggingTags.Editor.CLASSIC
+            null -> EditorCrashLoggingTags.Editor.GUTENBERG_OR_CLASSIC
         }
     }
 

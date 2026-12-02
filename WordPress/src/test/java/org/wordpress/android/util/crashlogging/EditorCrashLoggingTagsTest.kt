@@ -89,7 +89,9 @@ class EditorCrashLoggingTagsTest : BaseUnitTest() {
     fun `opening again for the same owner replaces its editor`() = runTest {
         val editor = Any()
 
-        tags.onEditorOpened(editor, Editor.GUTENBERG)
+        tags.onEditorOpened(editor, Editor.GUTENBERG_OR_CLASSIC)
+        assertThat(tags.tags.first()[ACTIVE_EDITOR_TAG]).isEqualTo("gutenberg_or_classic")
+
         tags.onEditorOpened(editor, Editor.CLASSIC)
         assertThat(tags.tags.first()[ACTIVE_EDITOR_TAG]).isEqualTo("classic")
 
