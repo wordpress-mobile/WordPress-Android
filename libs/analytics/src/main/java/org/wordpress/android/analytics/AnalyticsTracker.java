@@ -310,6 +310,10 @@ public final class AnalyticsTracker {
         EDITOR_AZTEC_ENABLED, // Aztec editor only
         EDITOR_GUTENBERG_ENABLED("gutenberg_enabled"), // Gutenberg editor only
         EDITOR_GUTENBERG_DISABLED("gutenberg_disabled"), // Gutenberg editor only
+        GUTENBERG_KIT_ENABLED,
+        GUTENBERG_KIT_DISABLED,
+        GUTENBERG_KIT_DEFAULT_NOTICE_SHOWN,
+        GUTENBERG_KIT_DEFAULT_NOTICE_GOT_IT_TAPPED,
         EDITOR_HELP_SHOWN,
         EDITOR_SETTINGS_FETCHED,
         LANDING_EDITOR_SHOWN,
