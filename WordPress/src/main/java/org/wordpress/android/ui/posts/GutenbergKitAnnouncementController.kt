@@ -27,10 +27,19 @@ class GutenbergKitAnnouncementController @Inject constructor(
         // every resume (writes would no-op via TextUtils.isEmpty).
         if (site.url.isNullOrEmpty()) return false
         if (!gutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()) return false
+        if (isEditorSettingPending(site)) return false
         if (!siteSettingsProvider.isBlockEditorDefault(site)) return false
         if (appPrefsWrapper.isGutenbergKitSiteSwitchedBack(site.url)) return false
         return !appPrefsWrapper.isGutenbergKitDefaultNoticeShown(site.url)
     }
+
+    /**
+     * After login, non-Simple sites reached through the WP.com REST API have an empty editor setting until
+     * it's fetched, and empty reads as the block editor. Wait so classic-editor sites don't get the notice;
+     * it's re-checked on the next My Site resume. Other sites never fetch it, so empty is final for them.
+     */
+    private fun isEditorSettingPending(site: SiteModel): Boolean =
+        site.mobileEditor.isNullOrEmpty() && site.isUsingWpComRestApi && !site.isWPComSimpleSite
 
     /**
      * Whether the user can reach the Site Settings switch to change this choice later, so the notice

@@ -80,6 +80,40 @@ class GutenbergKitAnnouncementControllerTest {
     }
 
     @Test
+    fun `shouldShowAnnouncement waits while an Atomic site's editor setting is unfetched`() {
+        val atomicSite = restSite(mobileEditor = "").apply {
+            setIsWPCom(true)
+            setIsWPComAtomic(true)
+        }
+
+        assertThat(controller.shouldShowAnnouncement(atomicSite)).isFalse()
+    }
+
+    @Test
+    fun `shouldShowAnnouncement waits while a Jetpack site's editor setting is unfetched`() {
+        val jetpackSite = restSite(mobileEditor = null).apply { setIsJetpackConnected(true) }
+
+        assertThat(controller.shouldShowAnnouncement(jetpackSite)).isFalse()
+    }
+
+    @Test
+    fun `shouldShowAnnouncement shows once an Atomic site's editor setting is fetched`() {
+        val atomicSite = restSite(mobileEditor = "gutenberg").apply {
+            setIsWPCom(true)
+            setIsWPComAtomic(true)
+        }
+
+        assertThat(controller.shouldShowAnnouncement(atomicSite)).isTrue()
+    }
+
+    @Test
+    fun `shouldShowAnnouncement does not wait for a Simple site's editor setting`() {
+        val simpleSite = restSite(mobileEditor = "").apply { setIsWPCom(true) }
+
+        assertThat(controller.shouldShowAnnouncement(simpleSite)).isTrue()
+    }
+
+    @Test
     fun `canChangeInSiteSettings is true for a user who can manage options`() {
         val adminSite = SiteModel().apply { setHasCapabilityManageOptions(true) }
         whenever(siteUtilsWrapper.isAccessedViaWPComRest(adminSite)).thenReturn(true)
@@ -145,6 +179,12 @@ class GutenbergKitAnnouncementControllerTest {
         verify(appPrefsWrapper).setGutenbergKitSiteSwitchedBack(SITE_URL, true)
         verify(appPrefsWrapper).setGutenbergKitDefaultNoticeShown(SITE_URL)
     }
+
+    private fun restSite(mobileEditor: String?) = SiteModel().apply {
+        url = SITE_URL
+        origin = SiteModel.ORIGIN_WPCOM_REST
+        this.mobileEditor = mobileEditor
+    }.also { whenever(siteSettingsProvider.isBlockEditorDefault(it)).thenReturn(true) }
 
     companion object {
         private const val SITE_URL = "https://example.com"
