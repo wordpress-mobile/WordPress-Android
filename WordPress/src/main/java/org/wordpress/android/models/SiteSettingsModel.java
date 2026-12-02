@@ -111,6 +111,9 @@ public class SiteSettingsModel {
     public static final String ADD_USE_THIRD_PARTY_BLOCKS = "alter table " + SETTINGS_TABLE_NAME
                                                       + " add " + USE_THIRD_PARTY_BLOCKS_COLUMN_NAME
                                                       + " BOOLEAN DEFAULT 0;";
+    public static final String ENABLE_USE_THIRD_PARTY_BLOCKS = "update " + SETTINGS_TABLE_NAME
+                                                               + " set " + USE_THIRD_PARTY_BLOCKS_COLUMN_NAME
+                                                               + " = 1;";
 
     public static final String CREATE_SETTINGS_TABLE_SQL =
             "CREATE TABLE IF NOT EXISTS "
@@ -202,7 +205,7 @@ public class SiteSettingsModel {
     public boolean jetpackSearchSupported;
     public boolean jetpackSearchEnabled;
     public boolean useThemeStyles = true;
-    public boolean useThirdPartyBlocks;
+    public boolean useThirdPartyBlocks = true;
     public String quotaDiskSpace;
 
     @Override

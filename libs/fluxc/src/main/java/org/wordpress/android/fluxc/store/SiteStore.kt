@@ -73,6 +73,7 @@ import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.Appli
 import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.ApplicationPasswordDeletionResult
 import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.ApplicationPasswordsConfiguration
 import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.ApplicationPasswordsManager
+import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteRsApiRestClient
 import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteWPAPIRestClient
 import org.wordpress.android.fluxc.network.rest.wpcom.WPComGsonRequest.WPComGsonNetworkError
 import org.wordpress.android.fluxc.network.rest.wpcom.WPComGsonRequestBuilder.Response.Error
@@ -109,10 +110,20 @@ import org.wordpress.android.fluxc.tools.CoroutineEngine
 import org.wordpress.android.fluxc.utils.SiteErrorUtils
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
+import org.wordpress.android.util.VersionUtils
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
+
+/**
+ * The highest WordPress version any `VersionUtils.checkMinimalVersion` gate in the app asks for: My Site ->
+ * Plugins needs 5.5, the editor's `/wp-block-editor/v1/settings` fetch 5.8, and gallery-block v2 5.9. A row
+ * recorded at or above this can learn nothing more from reading its version again, which is what bounds the
+ * XML-RPC probe in `SiteStore.fetchSelfHostedRestSite`. Raise it if a higher gate is ever added.
+ */
+private const val HIGHEST_WP_VERSION_GATE = "5.9"
 
 /**
  * SQLite based only. There is no in memory copy of mapped data, everything is queried from the DB.
@@ -128,6 +139,7 @@ open class SiteStore @Inject constructor(
     private val siteRestClient: SiteRestClient,
     private val siteXMLRPCClient: SiteXMLRPCClient,
     private val siteWPAPIRestClient: SiteWPAPIRestClient,
+    private val siteRsApiRestClient: SiteRsApiRestClient,
     private val privateAtomicCookie: PrivateAtomicCookie,
     private val siteSqlUtils: SiteSqlUtils,
     private val jetpackCPConnectedSitesDao: JetpackCPConnectedSitesDao,
@@ -137,6 +149,12 @@ open class SiteStore @Inject constructor(
 ) : Store(dispatcher) {
     @Inject internal lateinit var applicationPasswordsManagerProvider: Provider<ApplicationPasswordsManager>
     @Inject internal lateinit var applicationPasswordsConfigurationProvider: Provider<ApplicationPasswordsConfiguration>
+
+    /**
+     * Local ids whose WordPress version this process has already tried to read over XML-RPC. See
+     * [fetchSelfHostedRestSite]. Concurrent because several sites can refresh at once on app open.
+     */
+    private val versionProbedSiteIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
 
     // Payloads
     data class CompleteQuickStartPayload(
@@ -1150,15 +1168,59 @@ open class SiteStore @Inject constructor(
             // them -- and its origin can predate an upgrade of the row (e.g. WPAPI -> WPCOM_REST by
             // /me/sites), which would re-fetch through the wrong client and downgrade the row again.
             val storedSite = getSiteByLocalId(site.id) ?: site
-            val updatedSite = when (storedSite.origin) {
-                SiteModel.ORIGIN_WPCOM_REST -> siteRestClient.fetchSite(storedSite)
-                SiteModel.ORIGIN_WPAPI -> siteWPAPIRestClient.fetchWPAPISite(storedSite)
+            // Below ORIGIN_WPCOM_REST, the transport is chosen by the credentials on the row rather than
+            // by its origin, matching PostStore, MediaStore and TaxonomyStore. An application-password
+            // self-hosted site is stored as ORIGIN_XMLRPC whenever the sign-in's wp.getUsersBlogs
+            // succeeded -- the common case -- so routing on origin sent a site with working REST
+            // credentials down wp.getOptions. The ORIGIN_WPAPI arm stays for rows added by the
+            // non-application-password FETCH_SITE_WP_API path. See CMM-2935.
+            val updatedSite = when {
+                storedSite.origin == SiteModel.ORIGIN_WPCOM_REST -> siteRestClient.fetchSite(storedSite)
+                storedSite.origin == SiteModel.ORIGIN_WPAPI ||
+                        storedSite.isUsingSelfHostedRestApi -> fetchSelfHostedRestSite(storedSite)
                 else -> siteXMLRPCClient.fetchSite(storedSite)
             }
 
             updateSite(updatedSite)
         }
     }
+
+    /**
+     * Refreshes a self-hosted site over its REST API -- except for the fetch that has to learn the site's
+     * WordPress version. `software_version` has no REST equivalent (core deliberately doesn't publish its
+     * own version anywhere in the REST API), and a version the app can't read fails every
+     * `VersionUtils.checkMinimalVersion` gate: Plugins (WP >= 5.5), the editor's
+     * `/wp-block-editor/v1/settings` fetch, and gallery-block support detection. A row that hasn't recorded
+     * a version clearing all of them takes a `wp.getOptions` refresh to learn it -- which also seeds the
+     * options `/wp/v2/settings` only serves to administrators -- and every later refresh goes over REST.
+     *
+     * Bounded two ways, because the probe is keyed on what the row records rather than on having been
+     * tried:
+     *  - at most once per site per app session, so a host that answers `xmlrpc.php` with an error (a 429
+     *    edge throttle, say) can't re-probe on every launch, site switch and settings save and put back
+     *    the requests this routing removes. The next session tries again, in case the host recovered;
+     *  - never for a row already at [HIGHEST_WP_VERSION_GATE], which has nothing left to tell us. Below it
+     *    the probe does repeat across sessions, deliberately: REST can't refresh the recorded version, so
+     *    a site that has since upgraded core would otherwise keep failing the gates until it's signed in
+     *    to again.
+     *
+     * Skipped for a row with no verified XML-RPC endpoint, and falls through to REST when the XML-RPC
+     * fetch fails, so neither case can pin a site to a transport that doesn't work for it. The failed
+     * fetch leaves the row untouched: [SiteXMLRPCClient.fetchSite] only mutates it on success.
+     */
+    private suspend fun fetchSelfHostedRestSite(site: SiteModel): SiteModel {
+        if (site.needsVersionProbe() &&
+            !site.xmlRpcUrl.isNullOrEmpty() &&
+            versionProbedSiteIds.add(site.id)
+        ) {
+            val xmlRpcSite = siteXMLRPCClient.fetchSite(site)
+            if (!xmlRpcSite.isError) return xmlRpcSite
+        }
+        return siteWPAPIRestClient.fetchWPAPISite(site)
+    }
+
+    private fun SiteModel.needsVersionProbe() = softwareVersion.isNullOrEmpty() ||
+            !VersionUtils.checkMinimalVersion(softwareVersion, HIGHEST_WP_VERSION_GATE)
 
     suspend fun fetchSites(payload: FetchSitesPayload): OnSiteChanged {
         return coroutineEngine.withDefaultContext(T.API, this, "Fetch sites") {
@@ -1319,9 +1381,20 @@ open class SiteStore @Inject constructor(
      * UNIQUE (SITE_ID, URL) constraint (discarding the whole update) or, when the URLs differ, make
      * [SiteSqlUtils.insertOrUpdateSiteReturningId]'s bare-SITE_ID match target the other row and
      * overwrite it. Leave the blog id with the row that already owns it.
+     *
+     * Keyed on the credentials rather than on the origin alone, for the same reason [fetchSite] is: an
+     * application-password site is stored as `ORIGIN_XMLRPC` whenever its sign-in's `wp.getUsersBlogs`
+     * succeeded, and it reaches the Jetpack connection lookup that discovers the blog id just the same.
      */
     private fun yieldBlogIdIfOwnedElsewhere(siteModel: SiteModel) {
-        if (siteModel.origin != SiteModel.ORIGIN_WPAPI || siteModel.siteId == 0L) return
+        if (siteModel.siteId == 0L) return
+        // A WP.com-owned row addresses every one of its calls with this blog id, so it must never yield
+        // it -- and a Jetpack-connected row is not isWPCom(), so the credential check doesn't exclude
+        // it. Same ordering PostStore and MediaStore apply, for the same reason (CMM-2114).
+        if (siteModel.isUsingWpComRestApi ||
+            (siteModel.origin != SiteModel.ORIGIN_WPAPI && !siteModel.isUsingSelfHostedRestApi)) {
+            return
+        }
         if (siteSqlUtils.getSitesWithRemoteId(siteModel.siteId).any { it.id != siteModel.id }) {
             siteModel.siteId = 0
         }
@@ -1608,13 +1681,7 @@ open class SiteStore @Inject constructor(
     suspend fun fetchPostFormats(site: SiteModel): OnPostFormatsChanged {
         val payload = when {
             site.isUsingWpComRestApi -> siteRestClient.fetchPostFormats(site)
-            site.origin == SiteModel.ORIGIN_WPAPI -> {
-                AppLog.w(
-                    T.API,
-                    "fetchPostFormats: skipping for WPAPI site"
-                )
-                FetchedPostFormatsPayload(site, emptyList())
-            }
+            site.origin == SiteModel.ORIGIN_WPAPI -> siteRsApiRestClient.fetchPostFormats(site)
             else -> siteXMLRPCClient.fetchPostFormats(site)
         }
         val event = OnPostFormatsChanged(payload.site)

@@ -8,6 +8,22 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Subscribe to someone from their liker profile**
+  The profile card you get by tapping a person in a post's Likes list now has a Subscribe button next to their site, so you can subscribe to their blog without leaving the list and finding them in the Reader. The button reads "Subscribe" or "Subscribed" depending on whether you already follow that blog, and tapping it toggles the subscription.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Everyone
+  - **Where:** Reader → a post → its likes → a person in the list (both apps); Notifications → a "likes" notification → a person in the list (Jetpack only); Stats → a post → the likes row → a person in the list (Jetpack only, and only where the new Stats screens are enabled)
+  - **Notes:** The same profile card is reached from the Reader, Notifications and Stats, so the button appears wherever that card does — but the three routes are not equally available. Notifications and Stats are Jetpack-only, the Stats route additionally needs the new Stats screens turned on, and in the WordPress app the Reader route depends on the Reader being enabled there. It subscribes to the blog the person's WordPress.com account points at, not to the person, which is why it sits in the card's "Site" section. A liker with no blog has nothing to subscribe to and gets no button; so does one whose blog has no WordPress.com account behind it, in which case the "Site" section is still shown for them. Your own profile, which the list shows like anyone else's once you have liked the post yourself, gets no button either, since WordPress.com does not let you subscribe to a blog of your own. Whether you already follow the blog is read from the subscriptions the app has synced for the Reader, the same source the Reader's own Subscribe buttons use. A subscribe that fails shows an error inside the card and the button goes back to its previous state. The button stays disabled until the subscription has been recorded locally, which is briefly longer than the request itself.
+
+- **Self-hosted sites with an application password refresh over the REST API**
+  When the app refreshes a self-hosted site it holds an application password for — on launch, when you switch to the site, when you save a site setting, and when the media library reloads — it now asks the site's REST API instead of XML-RPC. The site's timezone also comes from the REST API now, which reports a named zone such as "Europe/Madrid" rather than a fixed offset, so Stats day boundaries follow daylight saving.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site, for any self-hosted site the app holds an application password for — whether it was signed in to with one through Login → Enter your existing site address, or signed in to with a username and password and given one later
+  - **Notes:** Nothing moves in the UI, and no site needs to be signed in to again. Two site details have no REST equivalent, because WordPress publishes neither over its REST API, and both are read over XML-RPC instead. The WordPress version is read at most once per app session, and only while the recorded one is older than 5.9 — the newest version anything in the app asks for — so it stays accurate for the things it gates: **My Site → Plugins** (WordPress 5.5 or later) and the editor's theme support. A site whose server blocks XML-RPC has no recorded version and won't show the Plugins menu, which was already the case before this change. Whether the site is private is recorded when the site is added and is no longer refreshed after that, so a site made private later keeps offering **Save** and **Share** on its media until it is signed in to again. Reading the site's default comment status needs an administrator application password; for a non-administrator the app keeps the value it last recorded, so a later change to that setting won't be picked up.
+
 - **Drafts and Scheduled shortcuts open the new Posts and Pages screens**
   On sites that already get the new Posts and Pages screens, the My Site "Drafts" and "Scheduled" shortcuts now open those screens on the matching tab instead of the older ones. This applies to the shortcuts for both posts and pages. Previously only the main Posts and Pages entries opened the new screens, so the shortcuts landed on a different-looking list for the same site.
   - **Apps:** Jetpack
@@ -70,6 +86,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Availability:** Everyone
   - **Where:** Comment push notification → Reply button
   - **Notes:** Applies to any site the app holds an application password for. Besides self-hosted sites signed in with one, that includes Jetpack-connected and WordPress.com Atomic sites, whose application passwords are minted automatically — their Reply also moves to the new REST path, though it was already REST via a different client, so no behaviour change is expected there. WordPress.com Simple sites are unaffected unless `android_wp_rs_wpcom` is on. The notification's Like button still goes through the old path; liking is a WordPress.com-only endpoint, so it was never XML-RPC. Approve is not covered: that button is not currently offered on comment notifications.
+
+- **Third-party blocks on by default in the experimental block editor**
+  The experimental block editor now loads blocks from the site's plugins (e.g., VideoPress, Jetpack blocks) by default. Sites that had the setting off, including any that turned it off by hand, are switched on once on upgrade.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Flag: gutenberg_kit_plugins
+  - **Where:** My Site → Site Settings → Editor → Use Third-Party Blocks (Beta)
+  - **Notes:** Only applies to sites that support loading editor assets; elsewhere the toggle stays disabled. Users can still turn it off per site.
 
 - **Filtering Reader Subscriptions to a site shows its posts again**
   Picking a WordPress.com or Jetpack site in the Subscriptions filter shows that site's posts again, instead of "This blog is empty".

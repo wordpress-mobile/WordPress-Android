@@ -18,6 +18,7 @@ import org.wordpress.android.fluxc.model.PostFormatModel;
 import org.wordpress.android.fluxc.model.SiteModel;
 import org.wordpress.android.fluxc.model.SitesModel;
 import org.wordpress.android.fluxc.model.jetpacksocial.JetpackSocialMapper;
+import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteRsApiRestClient;
 import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteWPAPIRestClient;
 import org.wordpress.android.fluxc.network.rest.wpcom.site.GutenbergLayout;
 import org.wordpress.android.fluxc.network.rest.wpcom.site.GutenbergLayoutCategory;
@@ -66,6 +67,7 @@ public class SiteStoreUnitTest {
             Mockito.mock(SiteRestClient.class),
             Mockito.mock(SiteXMLRPCClient.class),
             Mockito.mock(SiteWPAPIRestClient.class),
+            Mockito.mock(SiteRsApiRestClient.class),
             Mockito.mock(PrivateAtomicCookie.class),
             mSiteSqlUtils,
             Mockito.mock(JetpackCPConnectedSitesDao.class),
