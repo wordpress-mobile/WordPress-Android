@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -88,6 +89,7 @@ class UserProfileBottomSheetFragment : BottomSheetDialogFragment() {
         initObservers(view)
         initSubscribeButton(view)
         observeSnackbarEvents(view)
+        consumeWindowInsets(view)
 
         dialog?.setOnShowListener { dialogInterface ->
             val sheetDialog = dialogInterface as? BottomSheetDialog
@@ -122,6 +124,16 @@ class UserProfileBottomSheetFragment : BottomSheetDialogFragment() {
                 }
             }
         }
+    }
+
+    /**
+     * A dialog has its own window, and nothing in it consumes the system bar insets the way the activity's
+     * content view does. A snackbar keeps itself clear of the bars it is told about, so one shown here reserved
+     * room for the status bar and the navigation bar in the middle of the card, standing three times its own
+     * height. The card is drawn inside the sheet, which is already inset, so nothing in it has a use for them.
+     */
+    private fun consumeWindowInsets(view: View) {
+        ViewCompat.setOnApplyWindowInsetsListener(view) { _, _ -> WindowInsetsCompat.CONSUMED }
     }
 
     /**
