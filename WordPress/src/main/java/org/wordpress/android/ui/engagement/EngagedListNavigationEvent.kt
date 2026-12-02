@@ -19,6 +19,7 @@ sealed class EngagedListNavigationEvent(val closeUserProfileIfOpened: Boolean = 
         val source: EngagementNavigationSource?
     ) : EngagedListNavigationEvent(false) {
         data class UserProfile(
+            val userId: Long,
             val userAvatarUrl: String,
             val blavatarUrl: String,
             val userName: String,
