@@ -31,8 +31,20 @@ class EditorCrashLoggingTagsTest : BaseUnitTest() {
     @Before
     fun setUp() {
         whenever(appConfig.featureFlagUpdates).thenReturn(featureFlagUpdates)
+        whenever(appConfig.hasLoadedStoredFeatureFlags()).thenReturn(true)
         whenever(gutenbergKitFeature.isEnabled()).thenReturn(false)
         tags = EditorCrashLoggingTags(appConfig, gutenbergKitFeature)
+    }
+
+    @Test
+    fun `flag tag is unknown until the stored flags load`() = runTest {
+        whenever(appConfig.hasLoadedStoredFeatureFlags()).thenReturn(false)
+        assertThat(tags.tags.first()[GUTENBERG_KIT_FLAG_TAG]).isEqualTo("unknown")
+
+        whenever(appConfig.hasLoadedStoredFeatureFlags()).thenReturn(true)
+        whenever(gutenbergKitFeature.isEnabled()).thenReturn(true)
+        featureFlagUpdates.value = 1
+        assertThat(tags.tags.first()[GUTENBERG_KIT_FLAG_TAG]).isEqualTo("true")
     }
 
     @Test

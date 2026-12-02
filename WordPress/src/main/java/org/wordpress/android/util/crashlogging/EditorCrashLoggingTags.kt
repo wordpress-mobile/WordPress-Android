@@ -43,14 +43,17 @@ class EditorCrashLoggingTags @Inject constructor(
     // Open editor screens, oldest first. Editors can stack, so closing one falls back to the one beneath it.
     private val openEditors = MutableStateFlow<List<OpenEditor>>(emptyList())
 
-    // Re-read the flag each time flags load or refresh, so the tag follows the stored value.
+    // Re-read the flag each time flags load or refresh, so the tag follows the stored value. Before the stored
+    // flags load, isEnabled() returns the default, which would count a cohort user's crash as the control's.
     private val gutenbergKitFlag = appConfig.featureFlagUpdates
-        .map { gutenbergKitFeature.isEnabled() }
+        .map {
+            if (appConfig.hasLoadedStoredFeatureFlags()) gutenbergKitFeature.isEnabled().toString() else UNKNOWN_FLAG
+        }
         .distinctUntilChanged()
 
-    val tags: Flow<Map<String, String>> = combine(gutenbergKitFlag, openEditors) { isFlagEnabled, open ->
+    val tags: Flow<Map<String, String>> = combine(gutenbergKitFlag, openEditors) { flagValue, open ->
         mapOf(
-            GUTENBERG_KIT_FLAG_TAG to isFlagEnabled.toString(),
+            GUTENBERG_KIT_FLAG_TAG to flagValue,
             ACTIVE_EDITOR_TAG to (open.lastOrNull()?.editor?.tagValue ?: NO_EDITOR),
         )
     }.distinctUntilChanged()
@@ -74,5 +77,6 @@ class EditorCrashLoggingTags @Inject constructor(
         const val GUTENBERG_KIT_FLAG_TAG = "gutenberg_kit.flag"
         const val ACTIVE_EDITOR_TAG = "editor.active"
         const val NO_EDITOR = "none"
+        const val UNKNOWN_FLAG = "unknown"
     }
 }
