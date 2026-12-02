@@ -8,6 +8,22 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **VideoPress blocks kept intact in the experimental block editor**
+  Opening a post with a VideoPress video in the experimental block editor no longer converts the video to a plain Video block. The block shows the video with a notice that its settings can be edited on the web; the first tap selects it and the next plays it. If the preview can't load, it shows "Sorry, this content could not be embedded." with a Try again button.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: experimental_block_editor, gutenberg_kit_plugins
+  - **Where:** Experimental block editor → a post containing a VideoPress video
+  - **Notes:** Applies only when the site's plugin blocks load (My Site → Site Settings → Editor → Use Third-Party Blocks (Beta)). Previously the conversion dropped the video's VideoPress settings and saved the post on close even when nothing was edited. A private video's preview shows "This video is private". Also applies on sites opted in to the new editor from the announcement sheet or Site Settings → Editor → Try the new editor, which appear only when the remote `gutenberg_kit` flag is on; that flag is currently off for everyone.
+
+- **Unedited posts stay unchanged in the experimental block editor**
+  Closing a post in the experimental block editor without editing it no longer saves a changed copy when the post has blocks the editor updates on open, such as headings or paragraphs aligned with an older format.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: experimental_block_editor
+  - **Where:** Experimental block editor → open an existing post, then close it without editing
+  - **Notes:** Also applies on sites opted in to the new editor from the announcement sheet or Site Settings → Editor → Try the new editor, which appear only when the remote `gutenberg_kit` flag is on; that flag is currently off for everyone.
+
 - **Subscribe to someone from their liker profile**
   The profile card you get by tapping a person in a post's Likes list now has a Subscribe button next to their site, so you can subscribe to their blog without leaving the list and finding them in the Reader. The button reads "Subscribe" or "Subscribed" depending on whether you already follow that blog, and tapping it toggles the subscription.
   - **Apps:** Both
