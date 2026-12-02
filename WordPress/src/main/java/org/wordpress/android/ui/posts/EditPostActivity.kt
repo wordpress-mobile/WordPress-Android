@@ -507,7 +507,8 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         (application as WordPress).component().inject(this)
-        // Tag before the rest of setup so startup crashes carry the editor. It's replaced once the post loads.
+        // Tag before the rest of setup so most startup crashes carry the editor. Sentry receives tags asynchronously,
+        // so a crash in the next few calls may still miss it. It's replaced once the post loads.
         editorCrashLoggingTags.onEditorOpened(this, initialCrashLoggingEditor(savedInstanceState))
         initializeViewModels()
 
