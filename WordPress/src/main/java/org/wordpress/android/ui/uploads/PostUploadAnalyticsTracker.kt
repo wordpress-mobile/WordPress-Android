@@ -46,6 +46,10 @@ class PostUploadAnalyticsTracker @Inject constructor(
     ) {
         val properties = mutableMapOf<String, Any?>(
             EDITOR_KEY to getEditorTrackingValue(post, site),
+            // The remote ID is 0 until a new post's first upload succeeds, so the local ID is what joins a
+            // retry to its earlier attempts.
+            POST_ID_KEY to post.remotePostId,
+            LOCAL_POST_ID_KEY to post.id,
             POST_TYPE_KEY to if (post.isPage) "page" else "post",
             POST_STATUS_KEY to post.status,
             IS_FIRST_TIME_PUBLISH_KEY to isFirstTimePublish,
@@ -61,6 +65,8 @@ class PostUploadAnalyticsTracker @Inject constructor(
 
     companion object {
         const val EDITOR_KEY = "editor"
+        private const val POST_ID_KEY = "post_id"
+        private const val LOCAL_POST_ID_KEY = "local_post_id"
         private const val POST_TYPE_KEY = "post_type"
         private const val POST_STATUS_KEY = "post_status"
         private const val IS_FIRST_TIME_PUBLISH_KEY = "is_first_time_publish"

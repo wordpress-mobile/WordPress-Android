@@ -72,6 +72,8 @@ class PostUploadAnalyticsTrackerTest {
             site,
             mapOf(
                 "editor" to "gutenberg_kit",
+                "post_id" to REMOTE_POST_ID,
+                "local_post_id" to LOCAL_POST_ID,
                 "post_type" to "post",
                 "post_status" to "publish",
                 "is_first_time_publish" to true,
@@ -90,6 +92,8 @@ class PostUploadAnalyticsTrackerTest {
             site,
             mapOf(
                 "editor" to "gutenberg",
+                "post_id" to REMOTE_POST_ID,
+                "local_post_id" to LOCAL_POST_ID,
                 "post_type" to "post",
                 "post_status" to "publish",
                 "is_first_time_publish" to false,
@@ -102,5 +106,12 @@ class PostUploadAnalyticsTrackerTest {
         setContent("<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->")
         setIsLocalDraft(false)
         setStatus("publish")
+        setId(LOCAL_POST_ID)
+        setRemotePostId(REMOTE_POST_ID)
+    }
+
+    companion object {
+        private const val LOCAL_POST_ID = 42
+        private const val REMOTE_POST_ID = 3172L
     }
 }
