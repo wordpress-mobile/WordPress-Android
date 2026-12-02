@@ -234,9 +234,6 @@ Language: tr
     <string name="gutenberg_kit_announcement_body_deadline_v2">2026\'nın sonuna kadar herkes için varsayılan düzenleyici olacak. %1$s</string>
     <string name="gutenberg_kit_announcement_body_intro">Yeni nesil blok düzenleyici hazır, daha fazla yeni özellik getiriyor.</string>
     <string name="gutenberg_kit_announcement_title">Daha iyi bir blok düzenleyici geliyor</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Yeni düzenleyiciyi denemek için önce blok düzenleyiciye geçin.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Bu sitenin gelecek nesil blok düzenleyicisine geçin</string>
-    <string name="site_settings_gutenberg_kit_enabled">Yeni düzenleyiciyi deneyin</string>
     <string name="site_connectivity_banner_text">Sitenize bağlanılamadı. Bazı işlevler sınırlı olabilir.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Siteniz düzenleyiciye üçüncü taraf bloklar yüklemeyi desteklemiyor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Sitenize kurulu eklentilerden üçüncü taraf bloklar yükleyin.</string>

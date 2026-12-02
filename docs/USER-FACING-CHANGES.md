@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Per-site "Try the new editor" switch removed**
+  The new block editor is now turned on or off for all sites at once. The "Try the new editor" switch is gone from Site Settings, and tapping Activate on the new-editor announcement turns on the Experimental block editor in Experimental Features, which applies to every site. Once a user activates it, the announcement doesn't come back, even if they later turn the editor off.
+  - **Apps:** Both
+  - **Type:** Moved
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** My Site → Site Settings → Editor; Me → App Settings → Experimental Features → Experimental block editor
+  - **Notes:** A user who had opted any site in through the old switch or the announcement gets the Experimental block editor turned on for all sites after updating, including sites they had opted out. The announcement and the old switch appear only when the remote `gutenberg_kit` flag is on, which is currently off for everyone.
+
 - **VideoPress blocks kept intact in the experimental block editor**
   Opening a post with a VideoPress video in the experimental block editor no longer converts the video to a plain Video block. The block shows the video with a notice that its settings can be edited on the web; the first tap selects it and the next plays it. If the preview can't load, it shows "Sorry, this content could not be embedded." with a Try again button.
   - **Apps:** Both

@@ -586,11 +586,12 @@ class AppPrefsWrapper @Inject constructor(val buildConfigWrapper: BuildConfigWra
     fun setStatsNewStatsSuggestionLastDismissedAt(timestamp: Long) =
         AppPrefs.setStatsNewStatsSuggestionLastDismissedAt(timestamp)
 
-    fun getGutenbergKitSiteOverride(siteUrl: String?): Boolean? =
-        AppPrefs.getGutenbergKitSiteOverride(siteUrl)
+    fun getGutenbergKitAnnouncementDecided(): Boolean = AppPrefs.getGutenbergKitAnnouncementDecided()
 
-    fun setGutenbergKitSiteOverride(siteUrl: String?, enabled: Boolean) =
-        AppPrefs.setGutenbergKitSiteOverride(siteUrl, enabled)
+    fun setGutenbergKitAnnouncementDecided(decided: Boolean) =
+        AppPrefs.setGutenbergKitAnnouncementDecided(decided)
+
+    fun migrateGutenbergKitSiteOverrides() = AppPrefs.migrateGutenbergKitSiteOverrides()
 
     fun getGutenbergKitAnnouncementDeferredUntil(siteUrl: String?): Long =
         AppPrefs.getGutenbergKitAnnouncementDeferredUntil(siteUrl)

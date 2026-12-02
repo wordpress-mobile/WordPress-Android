@@ -94,7 +94,7 @@ class EditorLauncher @Inject constructor(
      */
     private fun shouldUseGutenbergKitEditor(params: EditorLauncherParams): Boolean {
         val site = params.siteSource.getSite(siteStore)
-        val featureState = gutenbergKitFeatureChecker.getFeatureState(site)
+        val featureState = gutenbergKitFeatureChecker.getFeatureState()
         val isGutenbergFeatureEnabled = featureState.isGutenbergKitEnabled
 
         return when {
@@ -125,15 +125,11 @@ class EditorLauncher @Inject constructor(
     }
 
     private fun logFeatureDisabledReason(featureState: GutenbergKitFeatureChecker.FeatureState) {
-        val reason = when {
-            featureState.siteOverride == false ->
-                "this site has an explicit GutenbergKit opt-out"
-            featureState.siteOverride == null && !featureState.isExperimentalBlockEditorEnabled ->
-                "no per-site opt-in and the experimental block editor flag is off"
-            else -> "GutenbergKit feature checks failed"
-        }
         val featureFlags = getFeatureFlagsString(featureState)
-        AppLog.d(AppLog.T.EDITOR, "GutenbergKit editor is NOT being used because $reason $featureFlags")
+        AppLog.d(
+            AppLog.T.EDITOR,
+            "GutenbergKit editor is NOT being used because the experimental block editor flag is off $featureFlags"
+        )
     }
 
     private fun logNoSiteInfoReason() {
@@ -148,8 +144,7 @@ class EditorLauncher @Inject constructor(
         featureState: GutenbergKitFeatureChecker.FeatureState = gutenbergKitFeatureChecker.getFeatureState()
     ): String {
         return "(experimental_block_editor: ${featureState.isExperimentalBlockEditorEnabled}, " +
-                "gutenberg_kit_remote_flag: ${featureState.isGutenbergKitFeatureEnabled}, " +
-                "site_override: ${featureState.siteOverride})"
+                "gutenberg_kit_remote_flag: ${featureState.isGutenbergKitFeatureEnabled})"
     }
 
     private fun logEditorDecision(

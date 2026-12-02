@@ -211,9 +211,6 @@ Language: ja_JP
     <string name="gutenberg_kit_announcement_body_deadline_v2">2026年末までには、全ユーザーのデフォルトエディターになる予定です。 %1$s</string>
     <string name="gutenberg_kit_announcement_body_intro">次世代ブロックエディターの準備ができました。たくさんの新機能があります。</string>
     <string name="gutenberg_kit_announcement_title">より高性能のブロックエディターが登場します</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">まずブロックエディターに切り替えてから、新しいエディターをお試しください。</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">このサイトの次世代ブロックエディターを有効化</string>
-    <string name="site_settings_gutenberg_kit_enabled">新しいエディターを試す</string>
     <string name="site_connectivity_banner_text">サイトに接続できません。 一部の機能には制限がある場合があります。</string>
     <string name="site_settings_use_third_party_blocks_unsupported">サイトがエディターでのサードパーティ製ブロックの読み込みに対応していません。</string>
     <string name="site_settings_use_third_party_blocks_summary">サイトにインストールされているプラグインからサードパーティ製ブロックを読み込みます。</string>

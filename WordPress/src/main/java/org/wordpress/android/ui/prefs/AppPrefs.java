@@ -23,6 +23,7 @@ import org.wordpress.android.ui.ActivityId;
 import org.wordpress.android.ui.jetpackoverlay.JetpackFeatureRemovalTrackingKt;
 import org.wordpress.android.ui.mysite.SelectedSiteRepository;
 import org.wordpress.android.ui.posts.AuthorFilterSelection;
+import org.wordpress.android.ui.prefs.experimentalfeatures.ExperimentalFeatures;
 import org.wordpress.android.ui.reader.tracker.ReaderTab;
 import org.wordpress.android.ui.reader.utils.ReaderUtils;
 import org.wordpress.android.usecase.social.JetpackSocialFlow;
@@ -140,9 +141,11 @@ public class AppPrefs {
         SHOULD_AUTO_ENABLE_GUTENBERG_FOR_THE_NEW_POSTS_PHASE_2,
         GUTENBERG_OPT_IN_DIALOG_SHOWN,
         GUTENBERG_FOCAL_POINT_PICKER_TOOLTIP_SHOWN,
+        // Legacy per-site GutenbergKit overrides, read only by migrateGutenbergKitSiteOverrides()
         GUTENBERG_KIT_OPT_IN_SITES,
         GUTENBERG_KIT_OPT_OUT_SITES,
         GUTENBERG_KIT_ANNOUNCEMENT_DEFERRED_UNTIL,
+        GUTENBERG_KIT_ANNOUNCEMENT_DECIDED,
 
         POST_LIST_AUTHOR_FILTER,
         PAGES_LIST_AUTHOR_FILTER,
@@ -867,89 +870,37 @@ public class AppPrefs {
         return urls != null && urls.contains(siteURL);
     }
 
-    /**
-     * Returns the explicit per-site override for GutenbergKit, or {@code null} if the user has
-     * not set one. When {@code null}, downstream resolution in {@code GutenbergKitFeatureChecker}
-     * falls back to the experimental and remote feature flags.
-     */
-    @Nullable
-    public static Boolean getGutenbergKitSiteOverride(String siteURL) {
-        if (TextUtils.isEmpty(siteURL)) {
-            return null;
-        }
-        if (siteSetContains(DeletablePrefKey.GUTENBERG_KIT_OPT_OUT_SITES, siteURL)) {
-            return Boolean.FALSE;
-        }
-        if (siteSetContains(DeletablePrefKey.GUTENBERG_KIT_OPT_IN_SITES, siteURL)) {
-            return Boolean.TRUE;
-        }
-        return null;
+    public static boolean getGutenbergKitAnnouncementDecided() {
+        return getBoolean(DeletablePrefKey.GUTENBERG_KIT_ANNOUNCEMENT_DECIDED, false);
+    }
+
+    public static void setGutenbergKitAnnouncementDecided(boolean decided) {
+        setBoolean(DeletablePrefKey.GUTENBERG_KIT_ANNOUNCEMENT_DECIDED, decided);
     }
 
     /**
-     * Sets an explicit per-site override for GutenbergKit, replacing any prior override for the
-     * site. The site is added to the opt-in or opt-out set (per {@code enabled}) and removed from
-     * the other so the two sets stay mutually exclusive.
+     * One-time migration from the removed per-site GutenbergKit override (CMM-2342) to the global
+     * experimental block editor flag. If any site was opted in, the global flag is turned on. Any
+     * prior decision, in either direction, counts as having answered the announcement. Both legacy
+     * sets are then dropped, so this is a no-op on every subsequent call.
      */
-    public static void setGutenbergKitSiteOverride(String siteURL, boolean enabled) {
-        if (TextUtils.isEmpty(siteURL)) {
+    public static void migrateGutenbergKitSiteOverrides() {
+        if (!keyExists(DeletablePrefKey.GUTENBERG_KIT_OPT_IN_SITES)
+            && !keyExists(DeletablePrefKey.GUTENBERG_KIT_OPT_OUT_SITES)) {
             return;
         }
-        DeletablePrefKey added = enabled
-                ? DeletablePrefKey.GUTENBERG_KIT_OPT_IN_SITES
-                : DeletablePrefKey.GUTENBERG_KIT_OPT_OUT_SITES;
-        DeletablePrefKey removed = enabled
-                ? DeletablePrefKey.GUTENBERG_KIT_OPT_OUT_SITES
-                : DeletablePrefKey.GUTENBERG_KIT_OPT_IN_SITES;
-        addToSiteSet(added, siteURL);
-        removeFromSiteSet(removed, siteURL);
-    }
-
-    /**
-     * Returns {@code true} if {@code siteURL} is currently a member of the StringSet at {@code key}.
-     * A missing entry or a value of the wrong type is treated as absence.
-     */
-    private static boolean siteSetContains(DeletablePrefKey key, String siteURL) {
+        Set<String> optInSites = null;
         try {
-            Set<String> urls = prefs().getStringSet(key.name(), null);
-            return urls != null && urls.contains(siteURL);
-        } catch (ClassCastException exp) {
-            return false;
+            optInSites = prefs().getStringSet(DeletablePrefKey.GUTENBERG_KIT_OPT_IN_SITES.name(), null);
+        } catch (ClassCastException ignored) {
+            // treat a value of the wrong type as no opt-ins
         }
-    }
-
-    /**
-     * Adds {@code siteURL} to the StringSet at {@code key}, creating the set if it does not exist.
-     * No-ops if the stored value is of the wrong type.
-     */
-    private static void addToSiteSet(DeletablePrefKey key, String siteURL) {
-        Set<String> urls;
-        try {
-            urls = prefs().getStringSet(key.name(), null);
-        } catch (ClassCastException exp) {
-            return;
+        if (optInSites != null && !optInSites.isEmpty()) {
+            setExperimentalFeatureConfig(true, ExperimentalFeatures.Feature.EXPERIMENTAL_BLOCK_EDITOR.getPrefKey());
         }
-        Set<String> newUrls = new HashSet<>();
-        if (urls != null) newUrls.addAll(urls);
-        newUrls.add(siteURL);
-        prefs().edit().putStringSet(key.name(), newUrls).apply();
-    }
-
-    /**
-     * Removes {@code siteURL} from the StringSet at {@code key}. No-ops if the site is not present
-     * or the stored value is of the wrong type.
-     */
-    private static void removeFromSiteSet(DeletablePrefKey key, String siteURL) {
-        Set<String> urls;
-        try {
-            urls = prefs().getStringSet(key.name(), null);
-        } catch (ClassCastException exp) {
-            return;
-        }
-        if (urls == null || !urls.contains(siteURL)) return;
-        Set<String> newUrls = new HashSet<>(urls);
-        newUrls.remove(siteURL);
-        prefs().edit().putStringSet(key.name(), newUrls).apply();
+        setGutenbergKitAnnouncementDecided(true);
+        remove(DeletablePrefKey.GUTENBERG_KIT_OPT_IN_SITES);
+        remove(DeletablePrefKey.GUTENBERG_KIT_OPT_OUT_SITES);
     }
 
     /**

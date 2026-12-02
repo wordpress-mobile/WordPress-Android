@@ -49,7 +49,7 @@ class GutenbergKitAnnouncementBottomSheetFragment : BottomSheetDialogFragment() 
             AppThemeM3 {
                 GutenbergKitAnnouncementScreen(
                     onActivate = {
-                        controller.onActivate(site)
+                        controller.onActivate()
                         decisionRecorded = true
                         dismiss()
                     },

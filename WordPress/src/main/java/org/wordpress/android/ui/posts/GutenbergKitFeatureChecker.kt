@@ -1,6 +1,5 @@
 package org.wordpress.android.ui.posts
 
-import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.ui.prefs.experimentalfeatures.ExperimentalFeatures
 import org.wordpress.android.ui.prefs.experimentalfeatures.ExperimentalFeatures.Feature
@@ -16,51 +15,44 @@ import javax.inject.Singleton
 class GutenbergKitFeatureChecker @Inject constructor(
     private val experimentalFeatures: ExperimentalFeatures,
     private val gutenbergKitFeature: GutenbergKitFeature,
-    private val appPrefsWrapper: AppPrefsWrapper
+    appPrefsWrapper: AppPrefsWrapper
 ) {
+    init {
+        appPrefsWrapper.migrateGutenbergKitSiteOverrides()
+    }
+
     /**
      * Data class containing the state of all GutenbergKit-related feature flags.
      */
     data class FeatureState(
         val isExperimentalBlockEditorEnabled: Boolean,
-        val isGutenbergKitFeatureEnabled: Boolean,
-        val siteOverride: Boolean? = null
+        val isGutenbergKitFeatureEnabled: Boolean
     ) {
         /**
-         * Determines if GutenbergKit should be used for editor routing.
-         *
-         * Resolution: a per-site override (set or cleared via the announcement sheet or Site
-         * Settings) wins. When absent, falls back to the experimental flag.
+         * Determines if GutenbergKit should be used for editor routing. Only the experimental flag
+         * (set in Experimental Features or by the announcement sheet's "Activate") counts.
          *
          * The remote `gutenberg_kit` feature flag is deliberately NOT part of editor routing
-         * — it only gates the visibility of opt-in surfaces (the announcement bottom sheet and
-         * the Site Settings toggle). This lets us roll out the announcement to a percentage of
-         * users without simultaneously flipping the default editor. When we're ready to make
-         * GutenbergKit the default for everyone, the change is a one-line edit here.
+         * — it only gates the visibility of the announcement bottom sheet. This lets us roll out
+         * the announcement to a percentage of users without simultaneously flipping the default
+         * editor. When we're ready to make GutenbergKit the default for everyone, the change is a
+         * one-line edit here.
          */
         val isGutenbergKitEnabled: Boolean
-            get() = siteOverride ?: isExperimentalBlockEditorEnabled
+            get() = isExperimentalBlockEditorEnabled
     }
 
     /**
-     * Gets the current state of all GutenbergKit-related feature flags for the given site (if any).
+     * Gets the current state of all GutenbergKit-related feature flags.
      */
-    @JvmOverloads
-    fun getFeatureState(site: SiteModel? = null): FeatureState {
+    fun getFeatureState(): FeatureState {
         return FeatureState(
             isExperimentalBlockEditorEnabled = experimentalFeatures.isEnabled(Feature.EXPERIMENTAL_BLOCK_EDITOR),
-            isGutenbergKitFeatureEnabled = gutenbergKitFeature.isEnabled(),
-            siteOverride = site?.url?.let { appPrefsWrapper.getGutenbergKitSiteOverride(it) }
+            isGutenbergKitFeatureEnabled = gutenbergKitFeature.isEnabled()
         )
     }
 
-    /**
-     * Determines if GutenbergKit is enabled based on feature flags (and optional per-site opt-in).
-     */
-    @JvmOverloads
-    fun isGutenbergKitEnabled(site: SiteModel? = null): Boolean {
-        return getFeatureState(site).isGutenbergKitEnabled
-    }
+    fun isGutenbergKitEnabled(): Boolean = getFeatureState().isGutenbergKitEnabled
 
     /**
      * Whether the user-facing remote feature flag is on (controls opt-in surfaces).

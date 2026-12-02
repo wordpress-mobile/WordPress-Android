@@ -3,48 +3,44 @@ package org.wordpress.android.ui.posts
 import org.wordpress.android.datasets.SiteSettingsProvider
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
+import org.wordpress.android.ui.prefs.experimentalfeatures.ExperimentalFeatures
+import org.wordpress.android.ui.prefs.experimentalfeatures.ExperimentalFeatures.Feature
 import java.time.Clock
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Owns the decisions for the GutenbergKit announcement bottom sheet and the per-site override
- * it writes. Pure logic so it is unit-testable; the fragment and Site Settings only call into it.
+ * Owns the decisions for the GutenbergKit announcement bottom sheet. Pure logic so it is
+ * unit-testable; the fragment only calls into it.
  *
- * The per-site override is the single source of truth — its presence means the user has decided
- * for that site (either direction), its absence means "not yet decided." "Maybe later" defers the
- * announcement for one week per-site rather than writing an override, so we don't mis-read the
- * user's intent.
+ * "Activate" turns on the global experimental block editor flag and records that the user has
+ * decided, so the sheet never returns even if they later turn the flag off in Experimental
+ * Features. "Maybe later" defers the announcement for one week per-site.
  */
 @Singleton
 class GutenbergKitAnnouncementController @Inject constructor(
     private val gutenbergKitFeatureChecker: GutenbergKitFeatureChecker,
     private val siteSettingsProvider: SiteSettingsProvider,
+    private val experimentalFeatures: ExperimentalFeatures,
     private val appPrefsWrapper: AppPrefsWrapper,
     private val clock: Clock,
 ) {
     @Suppress("ReturnCount")
     fun shouldShowAnnouncement(site: SiteModel): Boolean {
-        // The per-site override/deferral prefs are keyed by URL, so a site without one would
+        // The deferral pref is keyed by URL, so a site without one would
         // loop the announcement on every resume (writes would no-op via TextUtils.isEmpty).
         if (site.url.isNullOrEmpty()) return false
         if (!gutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()) return false
         if (!siteSettingsProvider.isBlockEditorDefault(site)) return false
-        if (appPrefsWrapper.getGutenbergKitSiteOverride(site.url) != null) return false
+        if (appPrefsWrapper.getGutenbergKitAnnouncementDecided()) return false
+        if (experimentalFeatures.isEnabled(Feature.EXPERIMENTAL_BLOCK_EDITOR)) return false
         return clock.millis() >= appPrefsWrapper.getGutenbergKitAnnouncementDeferredUntil(site.url)
     }
 
-    fun onActivate(site: SiteModel) = setOverride(site, true)
-
-    /**
-     * Records an explicit per-site decision (from the announcement sheet or Site Settings). An
-     * explicit decision supersedes any pending "Maybe later" deferral on the same site, so this
-     * clears the deferral timestamp as well.
-     */
-    fun setOverride(site: SiteModel, enabled: Boolean) {
-        appPrefsWrapper.setGutenbergKitSiteOverride(site.url, enabled)
-        appPrefsWrapper.setGutenbergKitAnnouncementDeferredUntil(site.url, 0L)
+    fun onActivate() {
+        experimentalFeatures.setEnabled(Feature.EXPERIMENTAL_BLOCK_EDITOR, true)
+        appPrefsWrapper.setGutenbergKitAnnouncementDecided(true)
     }
 
     fun onMaybeLater(site: SiteModel) {
