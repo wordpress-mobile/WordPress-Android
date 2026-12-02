@@ -7,6 +7,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.WpAppNotifierHandler
 import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
@@ -21,6 +22,7 @@ import org.wordpress.android.ui.accounts.login.XmlRpcRecovery
 import org.wordpress.android.ui.mysite.cards.applicationpassword.ApplicationPasswordValidator
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.NetworkUtilsWrapper
+import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Named
@@ -79,9 +81,14 @@ class SiteProvisioningSource @Inject constructor(
     private val appLogWrapper: AppLogWrapper,
     private val wpAppNotifierHandler: WpAppNotifierHandler,
     private val applicationPasswordReauthNotifier: ApplicationPasswordReauthNotifier,
+    private val analyticsTrackerWrapper: AnalyticsTrackerWrapper,
     @Named(APPLICATION_SCOPE) private val appScope: CoroutineScope,
 ) : WpAppNotifierHandler.NotifierListener {
     private val states = ConcurrentHashMap<Int, MutableStateFlow<SiteReadiness>>()
+
+    // Sites whose background mint failure was already tracked this process. Unprovisionable runs aren't
+    // latched, so every My Site visit retries; one event per site keeps the counts meaningful.
+    private val trackedMintFailures = ConcurrentHashMap.newKeySet<Int>()
     private val jobs = ConcurrentHashMap<Int, Job>()
 
     // Sites whose pipeline reached Ready this process — the dedup gate. Only a fully-ready site
@@ -192,6 +199,7 @@ class SiteProvisioningSource @Inject constructor(
         lastEvidence.clear()
         escalated.clear()
         escalationPending.clear()
+        trackedMintFailures.clear()
     }
 
     /**
@@ -506,7 +514,21 @@ class SiteProvisioningSource @Inject constructor(
             AppLog.T.MAIN,
             "A_P: Headless mint failed for ${site.url} (notSupported=${createResult.error?.notSupported})"
         )
+        trackMintFailure(site, notSupported = createResult.error?.notSupported == true, hadCredentials)
         return AuthStage.Stop(SiteAuthState.Unprovisionable(hadCredentials = hadCredentials))
+    }
+
+    /**
+     * Reports a failed background mint once per site per process. These sites can't open GutenbergKit, so
+     * the count sizes who the rollout keeps on the previous editor and who will need help at its end.
+     */
+    private fun trackMintFailure(site: SiteModel, notSupported: Boolean, hadCredentials: Boolean) {
+        if (!trackedMintFailures.add(site.id)) return
+        analyticsTrackerWrapper.track(
+            Stat.APPLICATION_PASSWORD_BACKGROUND_CREATION_FAILED,
+            site,
+            mapOf("not_supported" to notSupported, "had_credentials" to hadCredentials)
+        )
     }
 
     /**
