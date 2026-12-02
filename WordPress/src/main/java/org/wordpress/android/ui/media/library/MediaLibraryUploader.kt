@@ -93,14 +93,14 @@ class MediaLibraryUploader @Inject constructor(
     }
 
     /** Hands [mediaList] to the upload service, or tells the user it can't when offline */
-    fun addToUploadService(mediaList: List<MediaModel>) {
+    fun addToUploadService(mediaList: List<MediaModel>, isRetry: Boolean = false) {
         if (!networkUtilsWrapper.isNetworkAvailable()) {
             AppLog.v(AppLog.T.MEDIA, "Unable to start UploadService, internet connection required.")
             ToastUtils.showToast(appContext, R.string.no_network_message, ToastUtils.Duration.SHORT)
             return
         }
         try {
-            uploadServiceFacade.uploadMedia(ArrayList(mediaList), UPLOAD_SOURCE_FOR_LOGGING)
+            uploadServiceFacade.uploadMedia(ArrayList(mediaList), UPLOAD_SOURCE_FOR_LOGGING, isRetry)
         } catch (e: IllegalStateException) {
             // the copy can finish after the app went to the background, where starting a service isn't allowed
             // see: https://github.com/wordpress-mobile/WordPress-Android/issues/18638

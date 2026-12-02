@@ -269,7 +269,7 @@ class MediaLibraryViewModel @Inject constructor(
         if (media == null) {
             showToast(R.string.error_media_not_found)
         } else {
-            uploader.addToUploadService(listOf(media))
+            uploader.addToUploadService(listOf(media), isRetry = true)
         }
     }
 

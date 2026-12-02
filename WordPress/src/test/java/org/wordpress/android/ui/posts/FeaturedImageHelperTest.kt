@@ -121,7 +121,7 @@ class FeaturedImageHelperTest {
         // Act
         val mediaModel = featuredImageHelper.retryFeaturedImageUpload(mock(), mock())
         // Assert
-        verify(uploadServiceFacade).uploadMedia(argThat { this[0] == mediaModel }, any())
+        verify(uploadServiceFacade).uploadMedia(argThat { this[0] == mediaModel }, any(), any())
     }
 
     @Test
@@ -190,7 +190,7 @@ class FeaturedImageHelperTest {
         // Act
         featuredImageHelper.queueFeaturedImageForUpload(0, createSiteModel(), mock(), "")
         // Assert
-        verify(uploadServiceFacade).uploadMedia(argThat { this[0] == mediaModel }, any())
+        verify(uploadServiceFacade).uploadMedia(argThat { this[0] == mediaModel }, any(), any())
     }
 
     @Test

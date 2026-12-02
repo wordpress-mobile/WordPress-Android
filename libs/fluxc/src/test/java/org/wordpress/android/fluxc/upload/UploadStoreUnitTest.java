@@ -30,6 +30,7 @@ import org.wordpress.android.fluxc.store.PostStore.PostError;
 import org.wordpress.android.fluxc.store.PostStore.PostErrorType;
 import org.wordpress.android.fluxc.store.UploadStore;
 import org.wordpress.android.fluxc.store.UploadStore.UploadError;
+import org.wordpress.android.fluxc.store.media.MediaUploadRetrier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +43,7 @@ import static org.junit.Assert.assertTrue;
 @RunWith(RobolectricTestRunner.class)
 public class UploadStoreUnitTest {
     private Dispatcher mDispatcher = new Dispatcher();
-    private UploadStore mUploadStore = new UploadStore(mDispatcher);
+    private UploadStore mUploadStore = new UploadStore(mDispatcher, new MediaUploadRetrier(mDispatcher));
     private PostSqlUtils mPostSqlUtils = new PostSqlUtils();
     private PostStore mPostStore = new PostStore(mDispatcher, Mockito.mock(PostRestClient.class),
             Mockito.mock(PostRsApiRestClient.class), Mockito.mock(PostXMLRPCClient.class), mPostSqlUtils);
