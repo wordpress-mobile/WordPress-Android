@@ -226,6 +226,7 @@ import org.wordpress.android.util.WPMediaUtils
 import org.wordpress.android.util.WPPermissionUtils
 import org.wordpress.android.util.WPUrlUtils
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
+import org.wordpress.android.util.crashlogging.EditorCrashLoggingTags
 import org.wordpress.android.util.analytics.AnalyticsUtils
 import org.wordpress.android.util.analytics.AnalyticsUtils.BlockEditorEnabledSource
 import org.wordpress.android.util.config.ContactSupportFeatureConfig
@@ -382,6 +383,7 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
     @Inject lateinit var reblogUtils: ReblogUtils
 
     @Inject lateinit var analyticsTrackerWrapper: AnalyticsTrackerWrapper
+    @Inject lateinit var editorCrashLoggingTags: EditorCrashLoggingTags
 
     @Inject lateinit var publishPostImmediatelyUseCase: PublishPostImmediatelyUseCase
 
@@ -568,6 +570,10 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
 
         // Ensure that this check happens when post is set
         setShowGutenbergEditor(savedInstanceState)
+        editorCrashLoggingTags.onEditorOpened(
+            this,
+            if (showGutenbergEditor) EditorCrashLoggingTags.Editor.GUTENBERG else EditorCrashLoggingTags.Editor.AZTEC
+        )
 
         // ok now we are sure to have both a valid Post and showGutenberg flag, let's start the editing session tracker
         createPostEditorAnalyticsSessionTracker(
@@ -1319,6 +1325,8 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
             (editorFragment as AztecEditorFragment).disableContentLogOnCrashes()
         }
         reactNativeRequestHandler.destroy()
+        // A config change recreates the editor, which tags itself again, so keep the tag set meanwhile.
+        if (!isChangingConfigurations) editorCrashLoggingTags.onEditorClosed(this)
         super.onDestroy()
     }
 

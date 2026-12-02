@@ -6,6 +6,7 @@ import com.automattic.android.tracks.crashlogging.PerformanceMonitoringConfig
 import com.automattic.android.tracks.crashlogging.ReleaseName
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.SoftAssertions.assertSoftly
@@ -62,6 +63,9 @@ class WPCrashLoggingDataProviderTest : BaseUnitTest() {
     private val buildConfig: BuildConfigWrapper = mock()
     private val sharedPreferences: SharedPreferences = mock()
     private val webviewVersionProvider: WebviewVersionProvider = mock()
+    private val editorCrashLoggingTags: EditorCrashLoggingTags = mock {
+        on { tags } doReturn flowOf(mapOf(TEST_EDITOR_TAG to TEST_EDITOR_TAG_VALUE))
+    }
 
     private val wpPerformanceMonitoringConfig: WPPerformanceMonitoringConfig = mock {
         on { invoke() } doReturn PerformanceMonitoringConfig.Enabled(1.0)
@@ -81,6 +85,7 @@ class WPCrashLoggingDataProviderTest : BaseUnitTest() {
             buildConfig = buildConfig,
             appScope = testScope(),
             wpPerformanceMonitoringConfig = wpPerformanceMonitoringConfig,
+            editorCrashLoggingTags = editorCrashLoggingTags,
             dispatcher = Dispatcher()
         )
     }
@@ -119,13 +124,19 @@ class WPCrashLoggingDataProviderTest : BaseUnitTest() {
     }
 
     @Test
-    fun `should provide an application context of size 1`() = runTest {
-        assertThat(sut.applicationContextProvider.first().size).isEqualTo(1)
+    fun `should provide only the webview version and editor tags in the application context`() = runTest {
+        assertThat(sut.applicationContextProvider.first().size).isEqualTo(2)
     }
 
     @Test
     fun `should provide the webview version in the application context`() = runTest {
         val expected = mapOf(WEBVIEW_VERSION to TEST_WEBVIEW_VERSION)
+        assertThat(sut.applicationContextProvider.first()).containsAllEntriesOf(expected)
+    }
+
+    @Test
+    fun `should provide the editor tags in the application context`() = runTest {
+        val expected = mapOf(TEST_EDITOR_TAG to TEST_EDITOR_TAG_VALUE)
         assertThat(sut.applicationContextProvider.first()).containsAllEntriesOf(expected)
     }
 
@@ -227,6 +238,8 @@ class WPCrashLoggingDataProviderTest : BaseUnitTest() {
 
         const val TEST_UUID = "test uuid"
         const val TEST_WEBVIEW_VERSION = "123"
+        const val TEST_EDITOR_TAG = "editor.active"
+        const val TEST_EDITOR_TAG_VALUE = "gutenberg_kit"
         const val SEND_CRASH_SAMPLE_KEY = "send_crash"
     }
 }
