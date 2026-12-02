@@ -71,6 +71,7 @@ import org.wordpress.android.fluxc.store.AccountStore;
 import org.wordpress.android.fluxc.store.SiteStore;
 import org.wordpress.android.fluxc.store.SiteStore.DeleteSiteError;
 import org.wordpress.android.fluxc.store.SiteStore.OnSiteChanged;
+import org.wordpress.android.fluxc.store.SiteStore.OnSiteEditorsChanged;
 import org.wordpress.android.support.ZendeskHelper;
 import org.wordpress.android.ui.ActivityLauncher;
 import org.wordpress.android.ui.WPWebViewActivity;
@@ -2360,6 +2361,17 @@ public class SiteSettingsFragment extends PreferenceFragment
         if (!event.isError() && mSite != null) {
             mSite = mSiteStore.getSiteByLocalId(mSite.getId());
             updateHomepageSummary();
+        }
+    }
+
+    // Changing "Use Block Editor" decides whether "Use the new editor" is available, so refresh it as soon as
+    // the store applies the change instead of waiting on the settings save round-trip.
+    @SuppressWarnings("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onSiteEditorsChanged(OnSiteEditorsChanged event) {
+        if (!event.isError() && mSite != null && event.site.getId() == mSite.getId()) {
+            mSite = mSiteStore.getSiteByLocalId(mSite.getId());
+            refreshGutenbergKitToggleAvailability();
         }
     }
 
