@@ -72,4 +72,41 @@ class EditorCrashLoggingTagsTest : BaseUnitTest() {
 
         assertThat(tags.tags.first()[ACTIVE_EDITOR_TAG]).isEqualTo("gutenberg")
     }
+
+    @Test
+    fun `closing a stacked editor restores the editor beneath it`() = runTest {
+        val bottomEditor = Any()
+        val topEditor = Any()
+
+        tags.onEditorOpened(bottomEditor, Editor.GUTENBERG_KIT)
+        tags.onEditorOpened(topEditor, Editor.GUTENBERG)
+        tags.onEditorClosed(topEditor)
+
+        assertThat(tags.tags.first()[ACTIVE_EDITOR_TAG]).isEqualTo("gutenberg_kit")
+    }
+
+    @Test
+    fun `opening again for the same owner replaces its editor`() = runTest {
+        val editor = Any()
+
+        tags.onEditorOpened(editor, Editor.GUTENBERG)
+        tags.onEditorOpened(editor, Editor.CLASSIC)
+        assertThat(tags.tags.first()[ACTIVE_EDITOR_TAG]).isEqualTo("classic")
+
+        tags.onEditorClosed(editor)
+        assertThat(tags.tags.first()[ACTIVE_EDITOR_TAG]).isEqualTo("none")
+    }
+
+    @Test
+    fun `a config change closes the old screen and tags the recreated one`() = runTest {
+        val oldScreen = Any()
+        val newScreen = Any()
+
+        tags.onEditorOpened(oldScreen, Editor.GUTENBERG_KIT)
+        tags.onEditorClosed(oldScreen)
+        tags.onEditorOpened(newScreen, Editor.GUTENBERG_KIT)
+        tags.onEditorClosed(newScreen)
+
+        assertThat(tags.tags.first()[ACTIVE_EDITOR_TAG]).isEqualTo("none")
+    }
 }

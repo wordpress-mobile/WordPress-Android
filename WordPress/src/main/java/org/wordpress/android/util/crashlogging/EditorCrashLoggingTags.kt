@@ -5,8 +5,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import org.wordpress.android.util.config.AppConfig
 import org.wordpress.android.util.config.GutenbergKitFeature
+import java.lang.ref.WeakReference
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -26,37 +28,44 @@ class EditorCrashLoggingTags @Inject constructor(
         CLASSIC("classic"),
     }
 
-    private data class OpenEditor(val ownerId: Int, val editor: Editor)
+    // Holds the owner weakly so a screen that is never closed can't leak through this singleton.
+    private class OpenEditor(owner: Any, val editor: Editor) {
+        private val ownerRef = WeakReference(owner)
 
-    private val openEditor = MutableStateFlow<OpenEditor?>(null)
+        fun isOwnedBy(owner: Any) = ownerRef.get() === owner
+
+        val isReleased: Boolean get() = ownerRef.get() == null
+    }
+
+    // Open editor screens, oldest first. Editors can stack, so closing one falls back to the one beneath it.
+    private val openEditors = MutableStateFlow<List<OpenEditor>>(emptyList())
 
     // Re-read the flag each time flags load or refresh, so the tag follows the stored value.
     private val gutenbergKitFlag = appConfig.featureFlagUpdates
         .map { gutenbergKitFeature.isEnabled() }
         .distinctUntilChanged()
 
-    val tags: Flow<Map<String, String>> = combine(gutenbergKitFlag, openEditor) { isFlagEnabled, open ->
+    val tags: Flow<Map<String, String>> = combine(gutenbergKitFlag, openEditors) { isFlagEnabled, open ->
         mapOf(
             GUTENBERG_KIT_FLAG_TAG to isFlagEnabled.toString(),
-            ACTIVE_EDITOR_TAG to (open?.editor?.tagValue ?: NO_EDITOR),
+            ACTIVE_EDITOR_TAG to (open.lastOrNull()?.editor?.tagValue ?: NO_EDITOR),
         )
     }.distinctUntilChanged()
 
-    /** Call when an editor screen is created. [owner] identifies the screen so it can clear only its own tag. */
+    /**
+     * Call when an editor screen is created. [owner] identifies the screen so it removes only its own entry.
+     * Calling again for the same [owner] replaces its editor.
+     */
     fun onEditorOpened(owner: Any, editor: Editor) {
-        openEditor.value = OpenEditor(System.identityHashCode(owner), editor)
+        openEditors.update { editors -> editors.withoutOwner(owner) + OpenEditor(owner, editor) }
     }
 
-    /**
-     * Call when an editor screen is destroyed. Editors that restart open the new screen before the old one is
-     * destroyed, so this only clears the tag when [owner] is still the latest editor opened.
-     */
+    /** Call when an editor screen is destroyed, including for a config change, since the new screen re-opens. */
     fun onEditorClosed(owner: Any) {
-        val current = openEditor.value
-        if (current?.ownerId == System.identityHashCode(owner)) {
-            openEditor.compareAndSet(current, null)
-        }
+        openEditors.update { editors -> editors.withoutOwner(owner) }
     }
+
+    private fun List<OpenEditor>.withoutOwner(owner: Any) = filterNot { it.isOwnedBy(owner) || it.isReleased }
 
     companion object {
         const val GUTENBERG_KIT_FLAG_TAG = "gutenberg_kit.flag"

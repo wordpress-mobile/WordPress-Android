@@ -1325,8 +1325,7 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
             (editorFragment as AztecEditorFragment).disableContentLogOnCrashes()
         }
         reactNativeRequestHandler.destroy()
-        // A config change recreates the editor, which tags itself again, so keep the tag set meanwhile.
-        if (!isChangingConfigurations) editorCrashLoggingTags.onEditorClosed(this)
+        editorCrashLoggingTags.onEditorClosed(this)
         super.onDestroy()
     }
 
