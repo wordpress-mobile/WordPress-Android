@@ -944,9 +944,7 @@ private fun ViewsStatsChart(
                 chart = rememberCartesianChart(
                     rememberColumnCartesianLayer(
                         columnProvider = columnProvider,
-                        mergeMode = {
-                            ColumnCartesianLayer.MergeMode.Stacked
-                        }
+                        stackKeyProvider = ColumnCartesianLayer.StackKeyProvider.Stacked
                     ),
                     startAxis = VerticalAxis.rememberStart(
                         line = null
