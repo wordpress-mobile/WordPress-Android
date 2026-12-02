@@ -28,6 +28,8 @@ class GutenbergKitAnnouncementController @Inject constructor(
         if (site.url.isNullOrEmpty()) return false
         if (!gutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()) return false
         if (isEditorSettingPending(site)) return false
+        // Routing keeps these sites on the previous editor, so the notice would be untrue for them.
+        if (gutenbergKitFeatureChecker.shouldFallBackForMissingApplicationPassword(site)) return false
         if (!siteSettingsProvider.isBlockEditorDefault(site)) return false
         if (appPrefsWrapper.isGutenbergKitSiteSwitchedBack(site.url)) return false
         return !appPrefsWrapper.isGutenbergKitDefaultNoticeShown(site.url)

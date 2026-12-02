@@ -37,6 +37,9 @@ class EditorLauncher @Inject constructor(
          */
         const val EXTRA_LAUNCHED_VIA_EDITOR_LAUNCHER = "launched_via_editor_launcher"
 
+        /** `fallback_reason` for a site the rollout keeps on the previous editor until it has an app password. */
+        private const val FALLBACK_NO_APPLICATION_PASSWORD = "no_application_password"
+
         /**
          * Static accessor for use in static utility classes like ActivityLauncher.
          * Prefer constructor injection when possible.
@@ -67,20 +70,22 @@ class EditorLauncher @Inject constructor(
      * @return Intent configured for the appropriate editor activity
      */
     fun createEditorIntent(context: Context, params: EditorLauncherParams): Intent {
-        val shouldUseGutenbergKit = shouldUseGutenbergKitEditor(params)
+        val site = params.siteSource.getSite(siteStore)
+        val choice = chooseEditor(params, site)
 
-        val targetActivity = if (shouldUseGutenbergKit) {
+        val targetActivity = if (choice.useGutenbergKit) {
             GutenbergKitActivity::class.java
         } else {
             EditPostActivity::class.java
         }
 
-        val properties = mapOf(
-            "will_use_gutenberg_kit" to shouldUseGutenbergKit
+        val properties = mutableMapOf<String, Any?>(
+            "will_use_gutenberg_kit" to choice.useGutenbergKit
         )
+        choice.fallbackReason?.let { properties["fallback_reason"] = it }
         analyticsTrackerWrapper.track(
             stat = AnalyticsTracker.Stat.EDITOR_LAUNCHER,
-            site = params.siteSource.getSite(siteStore),
+            site = site,
             properties = properties
         )
 
@@ -89,11 +94,27 @@ class EditorLauncher @Inject constructor(
         }
     }
 
+    private data class EditorChoice(val useGutenbergKit: Boolean, val fallbackReason: String? = null)
+
+    private fun chooseEditor(params: EditorLauncherParams, site: SiteModel?): EditorChoice {
+        val useGutenbergKit = shouldUseGutenbergKitEditor(params, site)
+        return if (useGutenbergKit && site != null &&
+            gutenbergKitFeatureChecker.shouldFallBackForMissingApplicationPassword(site)
+        ) {
+            AppLog.d(
+                AppLog.T.EDITOR, "GutenbergKit editor is NOT being used because the site has no application " +
+                        "password yet, so the rollout keeps the previous editor (site_url: ${site.url})"
+            )
+            EditorChoice(useGutenbergKit = false, fallbackReason = FALLBACK_NO_APPLICATION_PASSWORD)
+        } else {
+            EditorChoice(useGutenbergKit)
+        }
+    }
+
     /**
      * Determines if GutenbergKit editor should be used based on feature flags and post content.
      */
-    private fun shouldUseGutenbergKitEditor(params: EditorLauncherParams): Boolean {
-        val site = params.siteSource.getSite(siteStore)
+    private fun shouldUseGutenbergKitEditor(params: EditorLauncherParams, site: SiteModel?): Boolean {
         val featureState = gutenbergKitFeatureChecker.getFeatureState(site)
         val isGutenbergFeatureEnabled = featureState.isGutenbergKitEnabled
 

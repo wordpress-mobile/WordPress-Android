@@ -80,6 +80,13 @@ class GutenbergKitAnnouncementControllerTest {
     }
 
     @Test
+    fun `shouldShowAnnouncement is false when the rollout keeps the site on the previous editor`() {
+        whenever(featureChecker.shouldFallBackForMissingApplicationPassword(site)).thenReturn(true)
+
+        assertThat(controller.shouldShowAnnouncement(site)).isFalse()
+    }
+
+    @Test
     fun `shouldShowAnnouncement waits while an Atomic site's editor setting is unfetched`() {
         val atomicSite = restSite(mobileEditor = "").apply {
             setIsJetpackConnected(true)

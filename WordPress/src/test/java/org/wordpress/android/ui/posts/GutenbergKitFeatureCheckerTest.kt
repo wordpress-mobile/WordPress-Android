@@ -84,6 +84,55 @@ class GutenbergKitFeatureCheckerTest {
     }
 
     @Test
+    fun `rollout falls back for a self-hosted site without an application password`() {
+        setupFeatureFlags(gutenbergKitEnabled = true)
+
+        assertThat(featureChecker.shouldFallBackForMissingApplicationPassword(site)).isTrue()
+    }
+
+    @Test
+    fun `rollout does not fall back for a self-hosted site with an application password`() {
+        setupFeatureFlags(gutenbergKitEnabled = true)
+        val siteWithPassword = SiteModel().apply {
+            url = SITE_URL
+            apiRestUsernamePlain = "user"
+            apiRestPasswordPlain = "password"
+        }
+
+        assertThat(featureChecker.shouldFallBackForMissingApplicationPassword(siteWithPassword)).isFalse()
+    }
+
+    @Test
+    fun `rollout does not fall back for a Simple WP-com site`() {
+        setupFeatureFlags(gutenbergKitEnabled = true)
+        val simpleSite = SiteModel().apply {
+            url = SITE_URL
+            setIsWPCom(true)
+        }
+
+        assertThat(featureChecker.shouldFallBackForMissingApplicationPassword(simpleSite)).isFalse()
+    }
+
+    @Test
+    fun `rollout falls back for an Atomic site without an application password`() {
+        setupFeatureFlags(gutenbergKitEnabled = true)
+        val atomicSite = SiteModel().apply {
+            url = SITE_URL
+            setIsJetpackConnected(true)
+            setIsWPComAtomic(true)
+        }
+
+        assertThat(featureChecker.shouldFallBackForMissingApplicationPassword(atomicSite)).isTrue()
+    }
+
+    @Test
+    fun `experimental testers are not kept off GutenbergKit for a missing application password`() {
+        setupFeatureFlags(experimentalBlockEditor = true, gutenbergKitEnabled = false)
+
+        assertThat(featureChecker.shouldFallBackForMissingApplicationPassword(site)).isFalse()
+    }
+
+    @Test
     fun `editor routing follows the remote flag, experimental flag and switch-back choice`() {
         val cases = listOf(
             // Flag off: per-site choices are ignored; only the experimental toggle forces GutenbergKit.

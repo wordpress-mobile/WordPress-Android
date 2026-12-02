@@ -67,4 +67,21 @@ class GutenbergKitFeatureChecker @Inject constructor(
      * Whether the remote rollout flag is on (also controls the notice and Site Settings toggle).
      */
     fun isGutenbergKitRemoteFeatureEnabled(): Boolean = gutenbergKitFeature.isEnabled()
+
+    /**
+     * Whether the rollout should keep [site] on the previous editor because GutenbergKit can't sign in to it
+     * yet. GutenbergKit requires an application password on non-Simple sites; until the rollout ends, those
+     * sites aren't sent to its "application password required" screen. Experimental testers still are.
+     */
+    fun shouldFallBackForMissingApplicationPassword(site: SiteModel): Boolean =
+        gutenbergKitFeature.isEnabled() && !canAuthenticate(site)
+
+    companion object {
+        /**
+         * Whether GutenbergKit can authenticate to [site]: Simple WP.com sites ([SiteModel.isWPCom]) use the
+         * account token; every other site, Atomic included, needs an application password.
+         */
+        @JvmStatic
+        fun canAuthenticate(site: SiteModel): Boolean = site.isWPCom || site.isUsingSelfHostedRestApi
+    }
 }
