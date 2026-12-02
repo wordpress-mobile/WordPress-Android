@@ -5,10 +5,12 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.wordpress.android.R
 import org.wordpress.android.datasets.ReaderBlogTableWrapper
 import org.wordpress.android.fluxc.store.AccountStore
+import org.wordpress.android.modules.APPLICATION_SCOPE
 import org.wordpress.android.ui.engagement.BottomSheetAction.HideBottomSheet
 import org.wordpress.android.ui.engagement.BottomSheetAction.ShowBottomSheet
 import org.wordpress.android.ui.engagement.BottomSheetUiState.UserProfileUiState
@@ -30,6 +32,7 @@ import org.wordpress.android.util.analytics.AnalyticsUtilsWrapper
 import org.wordpress.android.viewmodel.Event
 import org.wordpress.android.viewmodel.ResourceProvider
 import javax.inject.Inject
+import javax.inject.Named
 
 class UserProfileViewModel @Inject constructor(
     private val resourceProvider: ResourceProvider,
@@ -37,7 +40,8 @@ class UserProfileViewModel @Inject constructor(
     private val accountStore: AccountStore,
     private val readerBlogTableWrapper: ReaderBlogTableWrapper,
     private val readerBlogRepository: ReaderBlogRepository,
-    private val readerSiteFollowUseCase: ReaderSiteFollowUseCase
+    private val readerSiteFollowUseCase: ReaderSiteFollowUseCase,
+    @Named(APPLICATION_SCOPE) private val applicationScope: CoroutineScope
 ) : ViewModel() {
     private val _onBottomSheetAction = MutableLiveData<Event<BottomSheetAction>>()
     val onBottomSheetAction: LiveData<Event<BottomSheetAction>> = _onBottomSheetAction
@@ -163,10 +167,19 @@ class UserProfileViewModel @Inject constructor(
      *
      * Nothing is fetched for a site the Reader already holds, which is every site an unsubscribe can apply to:
      * the button only offers one for a subscription it read out of that same table.
+     *
+     * The fetch belongs to the application rather than to this view model, which dies with the likes list: a
+     * subscribe followed by leaving the list would otherwise cancel the fetch, and the Reader would be left
+     * without the row that carries the subscription until its next sync. Only the wait for it is scoped here,
+     * so closing the card ends the wait and leaves the write running. Waiting at all is what keeps the button
+     * disabled until the Reader holds the subscription, which is what the next tap reads its direction from.
      */
     private suspend fun cacheBlogIfUnknown(blogId: Long, blogUrl: String) {
-        if (readerBlogTableWrapper.getBlogInfo(blogId) != null) return
-        readerBlogRepository.fetchSiteInfo(blogId, NO_FEED_ID, blogUrl)
+        applicationScope.launch {
+            if (readerBlogTableWrapper.getBlogInfo(blogId) == null) {
+                readerBlogRepository.fetchSiteInfo(blogId, NO_FEED_ID, blogUrl)
+            }
+        }.join()
     }
 
     /**

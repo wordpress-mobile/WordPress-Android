@@ -1,6 +1,8 @@
 package org.wordpress.android.ui.engagement
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -83,7 +85,8 @@ class UserProfileViewModelTest : BaseUnitTest() {
             accountStore,
             readerBlogTableWrapper,
             readerBlogRepository,
-            readerSiteFollowUseCase
+            readerSiteFollowUseCase,
+            testScope()
         )
 
         setupObservers()
@@ -270,6 +273,29 @@ class UserProfileViewModelTest : BaseUnitTest() {
         viewModel.onSubscribeClick()
 
         verify(readerBlogRepository).fetchSiteInfo(BLOG_ID, NO_FEED_ID, "siteUrl")
+    }
+
+    /**
+     * The fetch has to outlive the likes list, so it belongs to the scope passed in rather than the view model's.
+     * A cancelled scope runs nothing, which is what tells the two apart: the view model's own scope is alive here.
+     */
+    @Test
+    fun `the blog is fetched in the scope it was given, not the view model's`() = test {
+        viewModel = UserProfileViewModel(
+            resourceProvider,
+            analyticsUtilsWrapper,
+            accountStore,
+            readerBlogTableWrapper,
+            readerBlogRepository,
+            readerSiteFollowUseCase,
+            CoroutineScope(Job().apply { cancel() })
+        )
+        setupObservers()
+        openProfileWith(followStatusChanged(following = true, isChangeFinal = true), Success)
+
+        viewModel.onSubscribeClick()
+
+        verify(readerBlogRepository, never()).fetchSiteInfo(any(), any(), anyOrNull())
     }
 
     @Test
