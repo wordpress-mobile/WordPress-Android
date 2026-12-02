@@ -66,7 +66,7 @@ class EditorCrashLoggingTagsTest : BaseUnitTest() {
         val oldEditor = Any()
         val newEditor = Any()
 
-        tags.onEditorOpened(oldEditor, Editor.AZTEC)
+        tags.onEditorOpened(oldEditor, Editor.CLASSIC)
         tags.onEditorOpened(newEditor, Editor.GUTENBERG)
         tags.onEditorClosed(oldEditor)
 

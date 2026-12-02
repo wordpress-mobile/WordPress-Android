@@ -19,10 +19,11 @@ class EditorCrashLoggingTags @Inject constructor(
     appConfig: AppConfig,
     gutenbergKitFeature: GutenbergKitFeature,
 ) {
+    // Values match the `editor` property of the editor session and post upload Tracks events.
     enum class Editor(val tagValue: String) {
         GUTENBERG_KIT("gutenberg_kit"),
         GUTENBERG("gutenberg"),
-        AZTEC("aztec"),
+        CLASSIC("classic"),
     }
 
     private data class OpenEditor(val ownerId: Int, val editor: Editor)

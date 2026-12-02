@@ -572,7 +572,7 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
         setShowGutenbergEditor(savedInstanceState)
         editorCrashLoggingTags.onEditorOpened(
             this,
-            if (showGutenbergEditor) EditorCrashLoggingTags.Editor.GUTENBERG else EditorCrashLoggingTags.Editor.AZTEC
+            if (showGutenbergEditor) EditorCrashLoggingTags.Editor.GUTENBERG else EditorCrashLoggingTags.Editor.CLASSIC
         )
 
         // ok now we are sure to have both a valid Post and showGutenberg flag, let's start the editing session tracker
