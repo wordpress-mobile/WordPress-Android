@@ -85,6 +85,7 @@ public class PostUploadHandler implements UploadHandler<PostModel>, OnAutoSavePo
     @Inject AutoSavePostIfNotDraftUseCase mAutoSavePostIfNotDraftUseCase;
     @Inject PostMediaHandler mPostMediaHandler;
     @Inject PostConflictResolutionFeatureUtils mPostConflictResolutionFeatureUtils;
+    @Inject PostUploadAnalyticsTracker mPostUploadAnalyticsTracker;
 
     PostUploadHandler(PostUploadNotifier postUploadNotifier) {
         ((WordPress) WordPress.getContext().getApplicationContext()).component().inject(this);
@@ -693,10 +694,13 @@ public class PostUploadHandler implements UploadHandler<PostModel>, OnAutoSavePo
                 mPostUploadNotifier.updateNotificationErrorForPost(event.post, site, notificationMessage, 0);
             }
 
-            sFirstPublishPosts.remove(event.post.getId());
+            boolean isFirstTimePublish = sFirstPublishPosts.remove(event.post.getId());
+            mPostUploadAnalyticsTracker.trackUploadResult(event.post, site, isFirstTimePublish,
+                    String.valueOf(event.error.type));
         } else {
             mPostUploadNotifier.incrementUploadedPostCountFromForegroundNotification(event.post);
             boolean isFirstTimePublish = sFirstPublishPosts.remove(event.post.getId());
+            mPostUploadAnalyticsTracker.trackUploadResult(event.post, site, isFirstTimePublish, null);
             if (site != null) {
                 mPostUploadNotifier.updateNotificationSuccessForPost(event.post, site, isFirstTimePublish);
                 mPostMediaHandler.updateMediaWithoutPostId(site, event.post);
@@ -715,6 +719,8 @@ public class PostUploadHandler implements UploadHandler<PostModel>, OnAutoSavePo
                         PostUtils.contentContainsGutenbergBlocks(event.post.getContent()));
                 sCurrentUploadingPostAnalyticsProperties
                         .put(AnalyticsUtils.PROMPT_ID, event.post.getAnsweredPromptId());
+                sCurrentUploadingPostAnalyticsProperties.put(PostUploadAnalyticsTracker.EDITOR_KEY,
+                        mPostUploadAnalyticsTracker.getEditorTrackingValue(event.post, site));
                 AnalyticsUtils.trackWithSiteDetails(Stat.EDITOR_PUBLISHED_POST,
                         mSiteStore.getSiteByLocalId(event.post.getLocalSiteId()),
                         sCurrentUploadingPostAnalyticsProperties);
