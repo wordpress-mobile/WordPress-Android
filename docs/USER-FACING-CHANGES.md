@@ -16,6 +16,30 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** My Site (one-time sheet); My Site → Site Settings → Editor → Use the new editor; Me → App Settings → Experimental features
   - **Notes:** Choices made with the old "Try the new editor" switch or the old sheet are not kept: a site someone opted out of before moves to the new editor once the flag reaches them, and the new sheet appears even if they saw the old one. Sites that use the classic editor keep it for new posts and get no sheet, but their existing posts that contain blocks now open in the new block editor instead of the previous one, and the Site Settings switch is greyed out for them. While the flag is on, the "Experimental block editor" toggle in Experimental features is hidden, because the flag decides the editor. When the flag is off, the toggle is back, every site uses the previous block editor whatever was chosen unless that toggle is on, and neither the sheet nor the switch appears; turning the flag back on restores each site's latest choice. The sheet shows once per site, and dismissing it any way, including swiping it away, counts. Users who can't open Site Settings for a site, such as authors and editors on WordPress.com sites, can only switch back from the sheet, so its text tells them to tap "Switch back" now instead of pointing to Site Settings.
 
+- **VideoPress blocks kept intact in the experimental block editor**
+  Opening a post with a VideoPress video in the experimental block editor no longer converts the video to a plain Video block. The block shows the video with a notice that its settings can be edited on the web; the first tap selects it and the next plays it. If the preview can't load, it shows "Sorry, this content could not be embedded." with a Try again button.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: experimental_block_editor, gutenberg_kit_plugins
+  - **Where:** Experimental block editor → a post containing a VideoPress video
+  - **Notes:** Applies only when the site's plugin blocks load (My Site → Site Settings → Editor → Use Third-Party Blocks (Beta)). Previously the conversion dropped the video's VideoPress settings and saved the post on close even when nothing was edited. A private video's preview shows "This video is private". Also applies on sites opted in to the new editor from the announcement sheet or Site Settings → Editor → Try the new editor, which appear only when the remote `gutenberg_kit` flag is on; that flag is currently off for everyone.
+
+- **Unedited posts stay unchanged in the experimental block editor**
+  Closing a post in the experimental block editor without editing it no longer saves a changed copy when the post has blocks the editor updates on open, such as headings or paragraphs aligned with an older format.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: experimental_block_editor
+  - **Where:** Experimental block editor → open an existing post, then close it without editing
+  - **Notes:** Also applies on sites opted in to the new editor from the announcement sheet or Site Settings → Editor → Try the new editor, which appear only when the remote `gutenberg_kit` flag is on; that flag is currently off for everyone.
+
+- **Subscribe to someone from their liker profile**
+  The profile card you get by tapping a person in a post's Likes list now has a Subscribe button next to their site, so you can subscribe to their blog without leaving the list and finding them in the Reader. The button reads "Subscribe" or "Subscribed" depending on whether you already follow that blog, and tapping it toggles the subscription.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Everyone
+  - **Where:** Reader → a post → its likes → a person in the list (both apps); Notifications → a "likes" notification → a person in the list (Jetpack only); Stats → a post → the likes row → a person in the list (Jetpack only, and only where the new Stats screens are enabled)
+  - **Notes:** The same profile card is reached from the Reader, Notifications and Stats, so the button appears wherever that card does — but the three routes are not equally available. Notifications and Stats are Jetpack-only, the Stats route additionally needs the new Stats screens turned on, and in the WordPress app the Reader route depends on the Reader being enabled there. It subscribes to the blog the person's WordPress.com account points at, not to the person, which is why it sits in the card's "Site" section. A liker with no blog has nothing to subscribe to and gets no button; so does one whose blog has no WordPress.com account behind it, in which case the "Site" section is still shown for them. Your own profile, which the list shows like anyone else's once you have liked the post yourself, gets no button either, since WordPress.com does not let you subscribe to a blog of your own. Whether you already follow the blog is read from the subscriptions the app has synced for the Reader, the same source the Reader's own Subscribe buttons use. A subscribe that fails shows an error inside the card and the button goes back to its previous state. The button stays disabled until the subscription has been recorded locally, which is briefly longer than the request itself.
+
 - **Self-hosted sites with an application password refresh over the REST API**
   When the app refreshes a self-hosted site it holds an application password for — on launch, when you switch to the site, when you save a site setting, and when the media library reloads — it now asks the site's REST API instead of XML-RPC. The site's timezone also comes from the REST API now, which reports a named zone such as "Europe/Madrid" rather than a fixed offset, so Stats day boundaries follow daylight saving.
   - **Apps:** Both
