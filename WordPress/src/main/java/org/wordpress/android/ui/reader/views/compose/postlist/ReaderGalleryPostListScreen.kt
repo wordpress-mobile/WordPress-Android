@@ -21,12 +21,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -58,6 +61,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +76,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.components.LoadingState
+import org.wordpress.android.ui.compose.unit.Margin
 import org.wordpress.android.ui.compose.utils.uiStringText
 import org.wordpress.android.ui.reader.accent.ReaderImageAccentSampler
 import org.wordpress.android.ui.reader.accent.readerImageMeta
@@ -96,6 +101,7 @@ private val TILE_MIN_WIDTH = 240.dp
 private const val MIN_COLUMNS = 2
 private const val MAX_COLUMNS = 5
 private val GRID_SPACING = 12.dp
+private val HERO_TEXT_MAX_WIDTH = 600.dp
 private val HERO_HEIGHT = 420.dp
 private val TILE_CORNER = 14.dp
 
@@ -168,9 +174,11 @@ private fun GalleryGrid(
         allItems.none { it is ReaderPostListItem.SiteHeader }
     val items = if (isWaitingForHeader) emptyList() else allItems
     val hasPosts = items.any { it is ReaderPostListItem.Post || it is ReaderPostListItem.XPost }
-    // the first post with an image leads as the hero
+    // the first post leads as the hero when it has an image; a later one would leave a gap beside the tiles
+    // before it, since the hero takes a row of its own
     val heroKey = remember(items) {
-        items.firstOrNull { it is ReaderPostListItem.Post && it.uiState.featuredImageSourceUrl != null }?.key
+        items.firstOrNull { it is ReaderPostListItem.Post }
+            ?.takeIf { (it as ReaderPostListItem.Post).uiState.featuredImageSourceUrl != null }?.key
     }
     val mosaicImages = remember(allItems) {
         allItems.filterIsInstance<ReaderPostListItem.Post>()
@@ -184,7 +192,8 @@ private fun GalleryGrid(
         LazyVerticalStaggeredGrid(
             columns = GalleryColumns,
             state = gridState,
-            contentPadding = PaddingValues(GRID_SPACING),
+            // the sides line up with the Reader's feed menu and Discover's tabs
+            contentPadding = PaddingValues(horizontal = Margin.ExtraLarge.value, vertical = GRID_SPACING),
             horizontalArrangement = Arrangement.spacedBy(GRID_SPACING),
             verticalItemSpacing = GRID_SPACING,
             modifier = Modifier.fillMaxSize()
@@ -323,6 +332,8 @@ private fun HeroTile(uiState: ReaderPostUiState) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
+                    // capped, so the excerpt's lines stay readable across a landscape or tablet screen
+                    .widthIn(max = HERO_TEXT_MAX_WIDTH)
                     .padding(20.dp)
             ) {
                 SiteRow(uiState, color = Color.White.copy(alpha = 0.85f), menu = modifier)
@@ -340,7 +351,10 @@ private fun HeroTile(uiState: ReaderPostUiState) {
                 uiState.excerpt?.let {
                     Text(
                         text = it,
-                        modifier = Modifier.padding(top = 6.dp),
+                        // not announced, as the list's cards don't announce theirs
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .clearAndSetSemantics {},
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.8f),
                         maxLines = HERO_EXCERPT_MAX_LINES,
@@ -429,7 +443,9 @@ private fun QuoteTile(uiState: ReaderPostUiState) {
                 excerpt?.let {
                     Text(
                         text = it,
-                        modifier = Modifier.padding(top = 6.dp),
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .clearAndSetSemantics {},
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
                         color = textColor.copy(alpha = textColor.alpha * EXCERPT_ALPHA),
@@ -474,9 +490,14 @@ private fun SiteRow(uiState: ReaderPostUiState, color: Color, menu: TileScope, m
         )
         // the menu sits in the button's box, so it drops down from the button rather than the tile's corner
         Box {
+            // a vertical ⋮, as elsewhere in the app, so it isn't mistaken for the "…" of truncated text beside it
             Icon(
-                painter = painterResource(R.drawable.ic_more_ellipsis_horizontal_squares),
-                contentDescription = stringResource(R.string.show_more_desc),
+                imageVector = Icons.Rounded.MoreVert,
+                // names the post, so TalkBack's row of these buttons can be told apart
+                contentDescription = stringResource(
+                    R.string.reader_gallery_tile_more,
+                    uiState.title?.let { uiStringText(it) }.orEmpty()
+                ),
                 tint = color,
                 modifier = Modifier
                     .padding(start = 4.dp)
