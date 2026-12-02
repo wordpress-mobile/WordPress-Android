@@ -101,7 +101,8 @@ data class ReaderArticlePost(
     val postId: Long,
     val title: String,
     val url: String,
-    val blocks: List<ReaderArticleBlock>,
+    // null while the body is still being parsed: the hero and header show at once, and the body follows
+    val blocks: List<ReaderArticleBlock>?,
     // the featured image's own URL, which its sampled accent is saved under and the photo viewer opens
     val heroSourceUrl: String?,
     // the featured image sized for the hero
@@ -149,7 +150,7 @@ fun ReaderArticleScreen(
         colors.isDark -> DARK_HERO_HEIGHT
         else -> LIGHT_HERO_HEIGHT
     }
-    val blocks = remember(post) { post?.let { it.blocks.withoutHero(it.heroSourceUrl) } }
+    val blocks = remember(post) { post?.let { it.blocks?.withoutHero(it.heroSourceUrl) } }
     var footnote by rememberSaveable { mutableStateOf<String?>(null) }
     // links open as the WebView's do; footnote markers open their note instead
     val uriHandler = remember(actions) {

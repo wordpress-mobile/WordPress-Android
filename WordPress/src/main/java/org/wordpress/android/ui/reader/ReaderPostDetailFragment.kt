@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -442,10 +443,15 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 onClick = ::showNativePhoto,
             )
         }
-        val listState = remember(article.blogId, article.postId) {
-            val (index, offset) = consumeReadingPosition(article.blogId, article.postId)
-                ?.let { it.getInt(KEY_POSITION_INDEX) to it.getInt(KEY_POSITION_OFFSET) } ?: (0 to 0)
-            LazyListState(index, offset)
+        val listState = remember(article.blogId, article.postId) { LazyListState() }
+        // the position this page was handed after a recreate, applied once the body is there to scroll to: until
+        // then the list only holds the hero and header, which would cut a restored index short
+        val hasBody = article.blocks != null
+        LaunchedEffect(listState, hasBody) {
+            if (!hasBody) return@LaunchedEffect
+            consumeReadingPosition(article.blogId, article.postId)?.let {
+                listState.scrollToItem(it.getInt(KEY_POSITION_INDEX), it.getInt(KEY_POSITION_OFFSET))
+            }
         }
         articleListState = listState
         ReaderArticleScreen(
@@ -472,8 +478,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         val position = Bundle()
         val listState = articleListState
         val current = when {
-            // drawn natively; the article's list may not have been laid out yet
-            articlePost != null -> listState?.let {
+            // drawn natively, body and all; the article's list may not have been laid out yet
+            articlePost?.blocks != null -> listState?.let {
                 position.apply {
                     putInt(KEY_POSITION_INDEX, it.firstVisibleItemIndex)
                     putInt(KEY_POSITION_OFFSET, it.firstVisibleItemScrollOffset)
@@ -541,7 +547,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         showPhotoViewer(imageUrl, sourceView = null, startX = 0, startY = 0)
     }
 
-    private fun ReaderPost.toArticlePost(blocks: List<ReaderArticleBlock>): ReaderArticlePost {
+    private fun ReaderPost.toArticlePost(blocks: List<ReaderArticleBlock>?): ReaderArticlePost {
         val featuredImage = featuredImage?.takeIf { hasFeaturedImage() }
         val heroWidth = resources.displayMetrics.widthPixels
         return ReaderArticlePost(
@@ -1518,6 +1524,12 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             renderInWebView(post)
             return
         }
+        // the native screen's hero and header show straight away, so the usual header doesn't flash up first and
+        // then jump into the hero; the body follows once parsed. Not for a private Atomic post still waiting on its
+        // cookie, whose hero image couldn't load yet, nor over the post already showing, which a refresh replaces.
+        val isShowing = articlePost?.let { it.blogId == post.blogId && it.postId == post.postId } == true
+        val isAwaitingCookie = post.isPrivateAtomic && privateAtomicCookie.isCookieRefreshRequired()
+        if (!isShowing && !isAwaitingCookie) articlePost = post.toArticlePost(blocks = null)
         // parsed off the main thread, and only once: the blocks are drawn, unless they'd leave something out
         nativeParseJob?.cancel()
         nativeParseJob = viewLifecycleOwner.lifecycleScope.launch {
