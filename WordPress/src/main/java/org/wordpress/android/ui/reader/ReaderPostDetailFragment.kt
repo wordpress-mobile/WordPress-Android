@@ -472,8 +472,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
      */
     fun readingPosition(): Bundle? {
         val position = Bundle()
-        // and that the reader chose the web view for it
-        if (isWebViewChosen) position.putBoolean(KEY_POSITION_WEB_VIEW, true)
         val listState = articleListState
         val current = when {
             // drawn natively, body and all; the article's list may not have been laid out yet
@@ -487,9 +485,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             chrome.hasWebViewContent && view != null -> position.apply {
                 putFloat(KEY_POSITION_SCROLL_FRACTION, scrollFraction())
             }
-            // chosen but not laid out yet, so there's no scroll to keep
-            isWebViewChosen -> position
-            else -> null
+            // the web view chosen but not laid out yet, so there's no scroll to keep
+            else -> position.takeIf { isWebViewChosen }
         }
         val post = viewModel.post
         // not drawn yet after a recreate: the position this page was handed, so a second recreate keeps it
@@ -497,6 +494,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             current.apply {
                 putLong(KEY_POSITION_BLOG_ID, post.blogId)
                 putLong(KEY_POSITION_POST_ID, post.postId)
+                putBoolean(KEY_POSITION_WEB_VIEW, isWebViewChosen)
             }
         } else {
             arguments?.getBundle(ARG_READING_POSITION)
@@ -512,11 +510,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
      * leaving the page later reverts it to native
      */
     private fun consumeChosenWebView(post: ReaderPost): Boolean {
-        val position = arguments?.getBundle(ARG_READING_POSITION) ?: return false
-        val isChosen = position.getBoolean(KEY_POSITION_WEB_VIEW) &&
-            position.getLong(KEY_POSITION_BLOG_ID) == post.blogId &&
-            position.getLong(KEY_POSITION_POST_ID) == post.postId
-        position.remove(KEY_POSITION_WEB_VIEW)
+        val isChosen = handedPosition(post.blogId, post.postId)?.getBoolean(KEY_POSITION_WEB_VIEW) == true
+        arguments?.getBundle(ARG_READING_POSITION)?.remove(KEY_POSITION_WEB_VIEW)
         return isChosen
     }
 
@@ -524,18 +519,18 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
      * The reading position the pager handed this page, once, and only for the post it was saved for: a related
      * post may have replaced the page's own in place
      */
-    private fun consumeReadingPosition(blogId: Long, postId: Long): Bundle? {
-        val position = arguments?.getBundle(ARG_READING_POSITION)
-        arguments?.remove(ARG_READING_POSITION)
-        return position?.takeIf {
+    private fun consumeReadingPosition(blogId: Long, postId: Long): Bundle? =
+        handedPosition(blogId, postId).also { arguments?.remove(ARG_READING_POSITION) }
+
+    private fun handedPosition(blogId: Long, postId: Long): Bundle? =
+        arguments?.getBundle(ARG_READING_POSITION)?.takeIf {
             it.getLong(KEY_POSITION_BLOG_ID) == blogId && it.getLong(KEY_POSITION_POST_ID) == postId
         }
-    }
 
     private val articleActions by lazy {
         ReaderArticleScreenActions(
             screen = screenActions,
-            onUseWebRenderer = { switchRenderer(isNative = false) },
+            onUseWebRenderer = { switchRenderer(useWebView = true) },
             onRefresh = {
                 isArticleRefreshing = true
                 refreshPost()
@@ -549,16 +544,20 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         viewModel.onRefreshPost()
     }
 
-    private fun switchRenderer(isNative: Boolean) {
+    private fun switchRenderer(useWebView: Boolean) {
         val post = viewModel.post ?: return
-        isWebViewChosen = !isNative
+        isWebViewChosen = useWebView
         clearRenderedPost()
         showPostInWebView(post)
     }
 
-    /** Called by the pager when the reader leaves this page, so a post shown in the web view is native on return */
-    fun revertToNativeRenderer() {
-        if (isWebViewChosen && view != null) switchRenderer(isNative = true)
+    /**
+     * Called by the pager when the reader leaves this page: stops the web view's media, and makes a post the reader
+     * switched to the web view native again for their return
+     */
+    fun onPageLeft() {
+        pauseWebView()
+        if (isWebViewChosen && view != null) switchRenderer(useWebView = false)
     }
 
     private fun showNativePhoto(imageUrl: String) {
@@ -674,7 +673,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         onMoreDismiss = { viewModel.onMoreMenuDismissed() },
         onMoreItemClick = { type -> viewModel.onMoreMenuItemClicked(type) },
         onSignInClick = ::signIn,
-        onUseNativeRenderer = { switchRenderer(isNative = true) },
+        onUseNativeRenderer = { switchRenderer(useWebView = false) },
         onOpenInBrowserClick = {
             viewModel.interceptedUri?.let { uri ->
                 readerTracker.trackUri(AnalyticsTracker.Stat.DEEP_LINKED_FALLBACK, uri)
