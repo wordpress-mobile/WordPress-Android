@@ -41,6 +41,7 @@ import org.wordpress.android.ui.newstats.util.formatPresetRange
 import org.wordpress.android.ui.newstats.util.formatYearRangeLabel
 import org.wordpress.android.ui.newstats.util.statsDateFormatter
 import org.wordpress.android.util.AppLog
+import org.wordpress.android.util.DateFormatWrapper
 import org.wordpress.android.viewmodel.ResourceProvider
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -66,7 +67,9 @@ private val MONTHLY_FORMAT_REGEX = Regex("""\d{4}-\d{2}""")
 // Monday 22 July 2013. See StatsRepository's WEEK_PERIOD_DATE_PATTERN.
 private val WEEKLY_FORMAT_REGEX = Regex("""\d{4}W\d{2}W\d{2}""")
 private val WEEKLY_PERIOD_FORMATTER = DateTimeFormatter.ofPattern("yyyy'W'MM'W'dd", Locale.ROOT)
+private val HOURLY_PERIOD_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ROOT)
 private const val DAYS_IN_WEEK = 7L
+private const val HOURS_IN_DAY = 24
 
 private const val KEY_CHART_TYPE = "chart_type"
 private const val KEY_SELECTED_METRIC = "selected_metric"
@@ -80,7 +83,8 @@ class ViewsStatsViewModel @Inject constructor(
     private val resourceProvider: ResourceProvider,
     private val savedStateHandle: SavedStateHandle,
     private val cardsConfigurationRepository: StatsCardsConfigurationRepository,
-    private val newStatsTracker: NewStatsTracker
+    private val newStatsTracker: NewStatsTracker,
+    private val dateFormatWrapper: DateFormatWrapper
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<ViewsStatsCardUiState>(ViewsStatsCardUiState.Loading)
     val uiState: StateFlow<ViewsStatsCardUiState> = _uiState.asStateFlow()
@@ -1433,9 +1437,31 @@ class ViewsStatsViewModel @Inject constructor(
                 currentPeriod,
                 result.unit
             ),
-            chartData = ViewsStatsChartData(currentPeriod = currentDataPoints, previousPeriod = previousDataPoints),
+            chartData = ViewsStatsChartData(
+                currentPeriod = currentDataPoints,
+                previousPeriod = previousDataPoints,
+                axis = buildChartAxis(currentDataPoints, result.unit)
+            ),
             periodAverage = average,
             chartType = currentChartType
+        )
+    }
+
+    /**
+     * How the axis should label [points] — see [ChartAxis]. Only an hourly window wider than a
+     * single day needs anything other than the bucket labels themselves: there the ticks are pinned
+     * one per day and each names its day, since the hours alone neither ascend nor say which day
+     * they belong to (CMM-2870). The hour stays on the touch marker and the selected-bar label,
+     * which name one bucket each and so can't be misread as a sequence.
+     */
+    private fun buildChartAxis(points: List<ChartDataPoint>, unit: StatsUnit): ChartAxis {
+        if (unit != StatsUnit.HOUR) return ChartAxis()
+        val days = points.map { runCatching { parseHourlyPeriod(it.rawPeriod).toLocalDate() }.getOrNull() }
+        if (days.filterNotNull().distinct().size < 2) return ChartAxis()
+        val dayFormatter = statsDateFormatter(StatsDateSkeleton.DAY_MONTH)
+        return ChartAxis(
+            labels = days.mapIndexed { index, day -> day?.format(dayFormatter) ?: points[index].label },
+            spacing = HOURS_IN_DAY
         )
     }
 
@@ -1535,11 +1561,12 @@ class ViewsStatsViewModel @Inject constructor(
         LocalDate.parse(period, WEEKLY_PERIOD_FORMATTER)
             .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
-    private fun formatHourlyLabel(period: String): String {
-        val inputFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-        val outputFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
-        return LocalDateTime.parse(period, inputFormat).format(outputFormat)
-    }
+    /**
+     * The hour an hourly bucket starts at, in the clock the device is set to — see
+     * [StatsDateSkeleton.hour].
+     */
+    private fun formatHourlyLabel(period: String): String =
+        parseHourlyPeriod(period).format(statsDateFormatter(StatsDateSkeleton.hour(use24HourClock())))
 
     /**
      * How a bucket is named where there is room to spell it out: the selected-bar label above the
@@ -1560,11 +1587,24 @@ class ViewsStatsViewModel @Inject constructor(
         else -> formatDataPointLabel(period, unit)
     }
 
-    private fun formatHourlyLabelWithDate(period: String): String {
-        val inputFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-        val outputFormat = statsDateFormatter(StatsDateSkeleton.DAY_MONTH_HOUR_MINUTE)
-        return LocalDateTime.parse(period, inputFormat).format(outputFormat)
-    }
+    private fun formatHourlyLabelWithDate(period: String): String =
+        parseHourlyPeriod(period)
+            .format(statsDateFormatter(StatsDateSkeleton.dayMonthHourMinute(use24HourClock())))
+
+    /**
+     * Whether hours should be written on a 24-hour clock, read off the device each time rather than
+     * cached, for the same reason [statsDateFormatter] builds its formatters per call: the setting
+     * can change while the screen is open.
+     */
+    private fun use24HourClock(): Boolean = dateFormatWrapper.is24HourFormat()
+
+    /**
+     * An hourly bucket's start time. Parsed under [Locale.ROOT] because the period string is the
+     * API's own machine format: a locale whose numbering system isn't ASCII digits (ar, or any
+     * locale with a `-u-nu-` override) would otherwise fail to parse its own digits.
+     */
+    private fun parseHourlyPeriod(period: String): LocalDateTime =
+        LocalDateTime.parse(period, HOURLY_PERIOD_FORMATTER)
 
     private fun isCustomPeriodMonthly(custom: StatsPeriod.Custom): Boolean {
         val daysBetween = ChronoUnit.DAYS.between(custom.startDate, custom.endDate) + 1

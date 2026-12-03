@@ -10,6 +10,7 @@ import org.robolectric.annotation.Config
 import org.wordpress.android.ui.newstats.StatsPeriod
 import org.wordpress.android.viewmodel.ResourceProvider
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.Locale
 
 /**
@@ -389,5 +390,66 @@ class StatsDateFormatterTest {
 
         assertThat(label.primary).isEqualTo(RangeLine.Split("30 Dec", "2 Jan"))
         assertThat(label.secondary).isEqualTo(RangeLine.Split("2025", "2026"))
+    }
+
+    /**
+     * [AFTERNOON]'s hour as the axis writes it, with CLDR's narrow no-break space (U+202F) between
+     * the hour and its am/pm marker folded to an ordinary one.
+     *
+     * Which of the two spaces a locale uses is ICU's business and it is not consistent about it — in
+     * this CLDR, en-GB, Hungarian and Arabic take U+202F where en-US and Hebrew take U+0020 — so
+     * pinning it would only make these assertions turn over on the next ICU bump, over a character
+     * nobody can see. The marker itself, its position and its script are the point.
+     */
+    private fun hourLabel(use24Hour: Boolean, locale: Locale) =
+        AFTERNOON.format(statsDateFormatter(StatsDateSkeleton.hour(use24Hour), locale))
+            .replace(NARROW_NO_BREAK_SPACE, ' ')
+
+    private fun bucketLabel(use24Hour: Boolean, locale: Locale) =
+        AFTERNOON.format(statsDateFormatter(StatsDateSkeleton.dayMonthHourMinute(use24Hour), locale))
+            .replace(NARROW_NO_BREAK_SPACE, ' ')
+
+    @Test
+    fun `the 24-hour clock is written the same way everywhere`() {
+        // Which is why a hardcoded "HH:mm" axis went unnoticed: it is only ever wrong for the reader
+        // who wants the other clock, never for the reader in another locale (CMM-2870).
+        assertThat(hourLabel(use24Hour = true, Locale.US)).isEqualTo("14:00")
+        assertThat(hourLabel(use24Hour = true, Locale.JAPAN)).isEqualTo("14:00")
+        assertThat(hourLabel(use24Hour = true, Locale.forLanguageTag("ar-EG"))).isEqualTo("14:00")
+    }
+
+    @Test
+    fun `the 12-hour clock is written each locale's own way`() {
+        // The old hardcoded "ha" spelled every one of these "2pm".
+        assertThat(hourLabel(use24Hour = false, Locale.US)).isEqualTo("2 PM")
+        assertThat(hourLabel(use24Hour = false, Locale.UK)).isEqualTo("2 pm")
+        assertThat(hourLabel(use24Hour = false, Locale.JAPAN)).isEqualTo("午後2時")
+        // Hungarian leads with the marker, so an axis label can't assume the digits come first.
+        assertThat(hourLabel(use24Hour = false, Locale.forLanguageTag("hu-HU"))).isEqualTo("du. 2")
+    }
+
+    @Test
+    fun `an RTL locale's 12-hour label keeps its marker and its bidi mark`() {
+        assertThat(hourLabel(use24Hour = false, Locale.forLanguageTag("ar-EG"))).isEqualTo("2 م")
+
+        // ICU prefixes Hebrew with a right-to-left mark so the hour and the marker lay out in the
+        // reader's own direction. It is invisible but load-bearing, so the label has to carry it.
+        val hebrew = hourLabel(use24Hour = false, Locale.forLanguageTag("he-IL"))
+        assertThat(hebrew).isEqualTo("\u200f2 אחה״צ")
+    }
+
+    @Test
+    fun `a bucket named with its date keeps its minutes on either clock`() {
+        // Unlike the axis this label has the room, and it is the only place an hourly bucket says
+        // which day it belongs to.
+        assertThat(bucketLabel(use24Hour = true, Locale.US)).isEqualTo("Aug 11, 14:00")
+        assertThat(bucketLabel(use24Hour = false, Locale.US)).isEqualTo("Aug 11, 2:00 PM")
+        assertThat(bucketLabel(use24Hour = false, Locale.UK)).isEqualTo("11 Aug, 2:00 pm")
+        assertThat(bucketLabel(use24Hour = false, Locale.JAPAN)).isEqualTo("8月11日 午後2:00")
+    }
+
+    companion object {
+        private val AFTERNOON = LocalDateTime.of(2026, 8, 11, 14, 0)
+        private const val NARROW_NO_BREAK_SPACE = '\u202f'
     }
 }

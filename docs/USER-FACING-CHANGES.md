@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Stats hourly times follow your device's 12- or 24-hour setting**
+  Hours in the redesigned Stats Traffic chart are now written on the clock the device is set to. The Views chart's hourly axis showed 24-hour times such as "14:00" whatever the device was set to; it now reads "2 PM" for anyone on a 12-hour clock, and selecting an hourly bar names it "Nov 9, 2:00 PM" rather than "Nov 9, 14:00". A 12-hour hour is written the way the language writes it, so it is "2 pm" in British English, "午後2時" in Japanese and "du. 2" in Hungarian, not an English "2pm" everywhere. Readers on a 24-hour clock see no change. Separately, when the chart is set to Hours over a window longer than a day, its axis now labels one tick per day with that day's date ("Nov 9", "Nov 10") instead of labelling hours; the hour is still shown when a bar is touched or selected.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: android_new_stats
+  - **Where:** My Site → Stats → Traffic → Views card (chart axis, and the label above the chart when a bar is selected)
+  - **Notes:** The clock comes from the device's "Use 24-hour format" setting, and from the language's own habit when that setting has never been touched — the same source the Stats "Most popular time" card already used, so the two now agree. The old (non-redesigned) Stats screen is unchanged and still prints "2pm" for everyone, including readers on a 24-hour clock, so for as long as both screens exist they can disagree about the same hour; it was left alone because it is being replaced. The day labels on an hourly multi-day axis replaced hour labels that counted *down* left to right ("00:00 23:00 22:00 21:00"), because the spacing between labels was not a whole number of days and no day was named anywhere. Which hours are available to chart is unchanged.
+
 - **New block editor becomes the default for sites in the rollout**
   When the rollout reaches a user, sites that use the block editor open posts and pages in the new block editor (GutenbergKit) instead of the previous one. The first time this happens for a site, My Site shows a sheet titled "You're on the new editor", with "Got it" and "Switch back". Site Settings has a "Use the new editor" switch to change it per site. The earlier "A better block editor is coming" sheet with "Activate" and "Maybe later" is gone, and the Site Settings switch, previously "Try the new editor", is renamed.
   - **Apps:** Both

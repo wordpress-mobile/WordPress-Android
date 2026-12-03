@@ -31,10 +31,15 @@ data class ChartData(
 
 /**
  * A single data point for the chart.
- * @param label The label for this point (e.g., day name or date)
+ *
+ * Views only: this is a sparkline with no axes, so the hour each point stands for is never written
+ * anywhere. It used to carry a label as well, formatted under a hardcoded `Locale.US` — dead text
+ * that would have read "2pm" to a French or Japanese reader the day anything rendered it (CMM-2870).
+ * An hour label added back here belongs in `StatsDateSkeleton.hour`, which follows the device's
+ * clock setting.
+ *
  * @param views The number of views for this period
  */
 data class ViewsDataPoint(
-    val label: String,
     val views: Long
 )

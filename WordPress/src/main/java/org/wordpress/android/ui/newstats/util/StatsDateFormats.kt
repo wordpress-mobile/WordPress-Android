@@ -37,11 +37,31 @@ object StatsDateSkeleton {
     const val WEEKDAY_DAY_MONTH = "EEEEMMMd"
 
     /**
-     * Day, abbreviated month and 24-hour time, for naming an hourly chart bucket where there is room
-     * for its date. The hour is fixed to the 24-hour field rather than the locale's preferred one so
-     * it reads the same as the chart axis beneath it, which has no room for an am/pm marker.
+     * The hour alone, for an hourly chart-axis label.
+     *
+     * [use24Hour] comes from the device's clock setting rather than from the CLDR `j` field, which
+     * only knows the *locale's* preferred hour: a reader who has turned "Use 24-hour format" on (or
+     * off) against their locale's habit has said which clock they want, and every other hour New
+     * Stats prints already follows that switch (see `MostPopularTimeViewModel`). With no explicit
+     * setting, `is24HourFormat` falls back to the locale's own preference, which is what `j` would
+     * have given (CMM-2870).
+     *
+     * The two clocks don't carry the same fields, because each is idiomatic on its own terms. A
+     * 12-hour hour comes with an am/pm marker that already says it is a time, so minutes would only
+     * cost width ("2 PM"); a bare "14" is just a number, so the 24-hour form keeps the minutes that
+     * make it an o'clock ("14:00"). That also leaves the two about as wide as each other, which
+     * matters on an axis that fits roughly eight labels across as many as 168 hourly buckets.
      */
-    const val DAY_MONTH_HOUR_MINUTE = "MMMdHm"
+    fun hour(use24Hour: Boolean): String = if (use24Hour) "Hm" else "h"
+
+    /**
+     * Day, abbreviated month and time, for naming an hourly chart bucket where there is room for its
+     * date — the selected-bar label above the chart.
+     *
+     * Minutes on both clocks here, unlike [hour]: this is free-standing text rather than an axis
+     * tick, so "Jan 14, 2:00 PM" has the room its axis label doesn't.
+     */
+    fun dayMonthHourMinute(use24Hour: Boolean): String = if (use24Hour) "MMMdHm" else "MMMdhm"
 }
 
 /**

@@ -803,8 +803,15 @@ private fun ViewsStatsChart(
     // calendar period, still counts them. That is deliberate: those buckets have no slot of their own to
     // sit in, and hanging "Jan 29-31" off the end of a February axis would read as February days.
     val dateLabels = chartData.currentPeriod.map { it.label }
+    val axisLabels = chartData.axis.labels ?: dateLabels
     val bottomAxisValueFormatter = CartesianValueFormatter { _, value, _ ->
-        dateLabels.getOrElse(value.toInt()) { value.toInt().toString() }
+        axisLabels.getOrElse(value.toInt()) { value.toInt().toString() }
+    }
+    // Vico scales this stride up by whole multiples until the labels fit, so a day-aligned stride
+    // stays day-aligned however few labels there is room for. See [ChartAxis.spacing].
+    val axisSpacing = chartData.axis.spacing
+    val bottomAxisItemPlacer = remember(axisSpacing) {
+        HorizontalAxis.ItemPlacer.aligned(spacing = { axisSpacing })
     }
     // Both series are shorter than the period whenever it hasn't finished: the current one stops at the
     // last elapsed bucket in LINE mode, and the comparison one stops wherever its own data ends. Vico
@@ -880,7 +887,8 @@ private fun ViewsStatsChart(
                     ),
                     startAxis = VerticalAxis.rememberStart(line = null),
                     bottomAxis = HorizontalAxis.rememberBottom(
-                        valueFormatter = bottomAxisValueFormatter
+                        valueFormatter = bottomAxisValueFormatter,
+                        itemPlacer = bottomAxisItemPlacer
                     ),
                     marker = marker,
                     decorations = listOf(averageLine)
@@ -950,7 +958,8 @@ private fun ViewsStatsChart(
                         line = null
                     ),
                     bottomAxis = HorizontalAxis.rememberBottom(
-                        valueFormatter = bottomAxisValueFormatter
+                        valueFormatter = bottomAxisValueFormatter,
+                        itemPlacer = bottomAxisItemPlacer
                     ),
                     marker = marker,
                     markerVisibilityListener = barTapListener,
