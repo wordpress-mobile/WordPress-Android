@@ -841,14 +841,14 @@ class ReaderPostDetailViewModel @Inject constructor(
         val followButtonUiState = currentUiState.headerUiState.followButtonUiState
         if (followButtonUiState.isFollowActionRunning) return
 
-        val storedPost = findPost(currentUiState.postId, currentUiState.blogId) ?: return
-        if (storedPost.isFollowedByCurrentUser == followButtonUiState.isFollowed) return
-
-        updateFollowButtonUiState(
-            currentUiState = currentUiState,
-            isFollowed = storedPost.isFollowedByCurrentUser,
-            isFollowActionRunning = false
-        )
+        val storedFollowState = findPost(currentUiState.postId, currentUiState.blogId)?.isFollowedByCurrentUser
+        if (storedFollowState != null && storedFollowState != followButtonUiState.isFollowed) {
+            updateFollowButtonUiState(
+                currentUiState = currentUiState,
+                isFollowed = storedFollowState,
+                isFollowActionRunning = false
+            )
+        }
     }
 
     private fun updateFollowButtonUiState(

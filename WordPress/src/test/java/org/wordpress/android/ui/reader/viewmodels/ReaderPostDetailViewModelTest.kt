@@ -1453,7 +1453,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
     fun `refreshFollowState moves the follow button to the stored subscription`() = test {
         // Arrange - the subscription was made elsewhere, so the button still shows the state it was built with
         val observers = init()
-        readerPost.isFollowedByCurrentUser = true
+        stubStoredPost(isFollowed = true)
 
         // Act
         viewModel.refreshFollowState()
@@ -1465,9 +1465,31 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
     }
 
     @Test
-    fun `refreshFollowState does not emit when the stored subscription is already shown`() = test {
-        // Arrange
+    fun `refreshFollowState moves the follow button off a subscription that was removed`() = test {
+        // Arrange - the header shows a subscription, which has since been removed somewhere else
         val observers = init()
+        fakePostFollowStatusChangedFeed.value = FollowStatusChanged(
+            blogId = readerPost.blogId,
+            feedId = readerPost.feedId,
+            following = true,
+            isChangeFinal = true
+        )
+        stubStoredPost(isFollowed = false)
+
+        // Act
+        viewModel.refreshFollowState()
+
+        // Assert
+        val uiState = observers.uiStates.last() as ReaderPostDetailsUiState
+        assertThat(uiState.headerUiState.followButtonUiState.isFollowed).isFalse
+        assertThat(uiState.headerUiState.followButtonUiState.isFollowActionRunning).isFalse
+    }
+
+    @Test
+    fun `refreshFollowState does not emit when the stored subscription is already shown`() = test {
+        // Arrange - the stored post agrees with the button the header was built with
+        val observers = init()
+        stubStoredPost(isFollowed = false)
         val emittedStates = observers.uiStates.size
 
         // Act
@@ -1479,7 +1501,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
 
     @Test
     fun `refreshFollowState leaves a running follow action alone`() = test {
-        // Arrange
+        // Arrange - a subscribe of this screen's own is in flight, and the stored post does not agree with it yet
         val observers = init()
         fakePostFollowStatusChangedFeed.value = FollowStatusChanged(
             blogId = readerPost.blogId,
@@ -1487,7 +1509,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
             following = true,
             isChangeFinal = false
         )
-        readerPost.isFollowedByCurrentUser = false
+        stubStoredPost(isFollowed = false)
 
         // Act
         viewModel.refreshFollowState()
@@ -1496,6 +1518,19 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
         val uiState = observers.uiStates.last() as ReaderPostDetailsUiState
         assertThat(uiState.headerUiState.followButtonUiState.isFollowed).isTrue
         assertThat(uiState.headerUiState.followButtonUiState.isFollowActionRunning).isTrue
+    }
+
+    /**
+     * Stubs the row [ReaderPostDetailViewModel.refreshFollowState] reads as a post of its own, rather than the
+     * fixture the view model already holds, so that reading the wrong row -- or a copy the view model cached
+     * earlier -- fails the test instead of passing by sharing one object.
+     */
+    private fun stubStoredPost(isFollowed: Boolean) {
+        val storedPost = createDummyReaderPost(readerPost.postId).apply {
+            isFollowedByCurrentUser = isFollowed
+        }
+        whenever(readerPostTableWrapper.getBlogPost(readerPost.blogId, readerPost.postId, true))
+            .thenReturn(storedPost)
     }
 
     private fun <T> testWithoutLocalPost(block: suspend CoroutineScope.() -> T) {
