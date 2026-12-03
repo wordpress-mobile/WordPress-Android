@@ -278,6 +278,11 @@ class UserProfileViewModelTest : BaseUnitTest() {
     /**
      * The fetch has to outlive the likes list, so it belongs to the scope passed in rather than the view model's.
      * A cancelled scope runs nothing, which is what tells the two apart: the view model's own scope is alive here.
+     *
+     * The scope carries the test dispatcher because the view model waits for the job it launches in it: without
+     * one the wait would resume on whichever thread completed that job -- a [kotlinx.coroutines.Dispatchers.Default]
+     * worker -- and the ui state written right after would reach LiveData off the main thread, which fails outside
+     * a test only as an exception the next test is handed.
      */
     @Test
     fun `the blog is fetched in the scope it was given, not the view model's`() = test {
@@ -288,7 +293,7 @@ class UserProfileViewModelTest : BaseUnitTest() {
             readerBlogTableWrapper,
             readerBlogRepository,
             readerSiteFollowUseCase,
-            CoroutineScope(Job().apply { cancel() })
+            CoroutineScope(testDispatcher() + Job().apply { cancel() })
         )
         setupObservers()
         openProfileWith(followStatusChanged(following = true, isChangeFinal = true), Success)
