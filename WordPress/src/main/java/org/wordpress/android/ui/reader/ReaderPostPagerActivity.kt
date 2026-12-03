@@ -1098,9 +1098,12 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
      */
     private fun handOverReadingPosition() {
         val adapter = pagerAdapter ?: return
-        val ids = adapter.currentBlogIdPostId ?: return
-        pendingReadingPosition = adapter.getFragmentAtPosition(viewPager.currentItem)?.readingPosition() ?: return
-        pendingReadingPositionIds = ids
+        val ids = adapter.currentBlogIdPostId
+        val position = adapter.getFragmentAtPosition(viewPager.currentItem)?.readingPosition()
+        if (ids != null && position != null) {
+            pendingReadingPosition = position
+            pendingReadingPositionIds = ids
+        }
     }
 
     /**
