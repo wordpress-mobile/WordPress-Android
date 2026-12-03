@@ -200,7 +200,6 @@ fun ReaderPostDetailScreen(
             content = {
                 AndroidView(
                     factory = {
-                        // the body's NestedScrollView must move during the scroll that moves the bar
                         chrome.scrollConnection.translateContent = { body.translationY = it }
                         body
                     },

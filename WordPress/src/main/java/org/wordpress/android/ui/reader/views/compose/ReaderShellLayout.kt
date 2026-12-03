@@ -36,7 +36,7 @@ class ReaderTopBarScrollConnection(private val canScroll: () -> Boolean) : Neste
         get() = offsetState
         private set(value) {
             offsetState = value
-            translateContent?.invoke((placementOffset() - placedOffset).toFloat())
+            moveContent()
         }
 
     internal var topBarHeight = 0f
@@ -45,11 +45,8 @@ class ReaderTopBarScrollConnection(private val canScroll: () -> Boolean) : Neste
     private var placedOffset = 0
 
     /**
-     * Moves the content by how far it is from where [ReaderShellLayout] last placed it, as soon as the bar moves,
-     * until the next layout places it there. A scrolling View in the content needs that: it works out each drag from
-     * touch positions relative to itself, and only allows for its own movement if it happens during the nested scroll,
-     * as it did under CoordinatorLayout. Moved only by the next layout, the View counts its own movement as part of
-     * the next drag, which bounces the content up and down while the bar is partly hidden.
+     * Moves the content at once by its distance from where it was last placed, so a scrolling View in it sees the move
+     * during the nested scroll rather than counting it as part of the next drag; the next layout clears it
      */
     var translateContent: ((Float) -> Unit)? = null
 
@@ -58,7 +55,11 @@ class ReaderTopBarScrollConnection(private val canScroll: () -> Boolean) : Neste
 
     internal fun onContentPlaced(offset: Int) {
         placedOffset = offset
-        translateContent?.invoke(0f)
+        moveContent()
+    }
+
+    private fun moveContent() {
+        translateContent?.invoke((placementOffset() - placedOffset).toFloat())
     }
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
