@@ -197,7 +197,16 @@ fun ReaderPostDetailScreen(
                     TopBar(topBarState, detailsState?.moreMenuItems, isRelatedPost, chrome.topInset, actions)
                 }
             },
-            content = { AndroidView(factory = { body }, modifier = Modifier.fillMaxSize()) },
+            content = {
+                AndroidView(
+                    factory = {
+                        // the body's NestedScrollView must move during the scroll that moves the bar
+                        chrome.scrollConnection.translateContent = { body.translationY = it }
+                        body
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            },
         )
         when (uiState) {
             is LoadingUiState -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))

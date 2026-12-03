@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Smooth slow scrolling in Reader posts**
+  Scrolling a Reader post slowly no longer makes the post jitter up and down while the top bar slides away or back.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Reader → any post
+  - **Notes:** The jitter started in 28.0 and only happened while the top bar was partly hidden, so a quick swipe that hid the bar fully scrolled smoothly.
+
 - **New block editor becomes the default for sites in the rollout**
   When the rollout reaches a user, sites that use the block editor open posts and pages in the new block editor (GutenbergKit) instead of the previous one. The first time this happens for a site, My Site shows a sheet titled "You're on the new editor", with "Got it" and "Switch back". Site Settings has a "Use the new editor" switch to change it per site. The earlier "A better block editor is coming" sheet with "Activate" and "Maybe later" is gone, and the Site Settings switch, previously "Try the new editor", is renamed.
   - **Apps:** Both

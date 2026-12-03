@@ -29,11 +29,37 @@ interface ReaderScrollingFeed {
  * AppBarLayout's `scroll|enterAlways` did. [canScroll] keeps the bar in place when the content can't scroll.
  */
 class ReaderTopBarScrollConnection(private val canScroll: () -> Boolean) : NestedScrollConnection {
+    private var offsetState by mutableFloatStateOf(0f)
+
     /** How far the top bar is pushed up, from 0 (shown) to -its height (hidden) */
-    var offset by mutableFloatStateOf(0f)
-        private set
+    var offset: Float
+        get() = offsetState
+        private set(value) {
+            offsetState = value
+            translateContent?.invoke((placementOffset() - placedOffset).toFloat())
+        }
 
     internal var topBarHeight = 0f
+
+    /** The offset [ReaderShellLayout] last placed the content at */
+    private var placedOffset = 0
+
+    /**
+     * Moves the content by how far it is from where [ReaderShellLayout] last placed it, as soon as the bar moves,
+     * until the next layout places it there. A scrolling View in the content needs that: it works out each drag from
+     * touch positions relative to itself, and only allows for its own movement if it happens during the nested scroll,
+     * as it did under CoordinatorLayout. Moved only by the next layout, the View counts its own movement as part of
+     * the next drag, which bounces the content up and down while the bar is partly hidden.
+     */
+    var translateContent: ((Float) -> Unit)? = null
+
+    /** Where the content goes, rounded to pixels, and not above the top while the bar isn't composed */
+    internal fun placementOffset() = offset.roundToInt().coerceAtLeast(-topBarHeight.roundToInt())
+
+    internal fun onContentPlaced(offset: Int) {
+        placedOffset = offset
+        translateContent?.invoke(0f)
+    }
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         if (offset == 0f && !canScroll()) return Offset.Zero
@@ -81,8 +107,9 @@ fun ReaderShellLayout(
         val contentConstraints = Constraints.fixed(constraints.maxWidth, constraints.maxHeight)
         val contentPlaceables = contentMeasurables.map { it.measure(contentConstraints) }
         layout(constraints.maxWidth, constraints.maxHeight) {
-            val offset = scrollConnection.offset.roundToInt().coerceAtLeast(-topBarHeight)
+            val offset = scrollConnection.placementOffset()
             contentPlaceables.forEach { it.place(0, topBarHeight + offset) }
+            scrollConnection.onContentPlaced(offset)
             // placed last so it's drawn above the content, and its shadow falls on it
             topBarPlaceables.forEach { it.place(0, offset) }
         }
