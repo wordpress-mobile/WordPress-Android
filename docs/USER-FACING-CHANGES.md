@@ -14,7 +14,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Type:** Fixed
   - **Availability:** Everyone
   - **Where:** Reader → a post → its likes → a person whose blog is the post's blog → Subscribe, then back to the post
-  - **Notes:** It only looked wrong when the liker's blog was the same blog as the post's, which is the usual case for an author who liked their own post. The button now takes its state from the Reader's own list of subscriptions whenever the post comes back on screen, so a subscription changed anywhere else is picked up too.
+  - **Notes:** It only looked wrong when the liker's blog was the same blog as the post's, which is the usual case for an author who liked their own post. Whenever the post comes back on screen the button now reads the same list of subscriptions its own tap reads, so the two can no longer disagree, and a subscription changed anywhere else -- on the web, say, once the Reader has synced it -- is picked up too.
 
 - **New block editor becomes the default for sites in the rollout**
   When the rollout reaches a user, sites that use the block editor open posts and pages in the new block editor (GutenbergKit) instead of the previous one. The first time this happens for a site, My Site shows a sheet titled "You're on the new editor", with "Got it" and "Switch back". Site Settings has a "Use the new editor" switch to change it per site. The earlier "A better block editor is coming" sheet with "Activate" and "Maybe later" is gone, and the Site Settings switch, previously "Try the new editor", is renamed.

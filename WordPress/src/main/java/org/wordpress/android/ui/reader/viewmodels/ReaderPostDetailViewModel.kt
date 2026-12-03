@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.wordpress.android.R
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
+import org.wordpress.android.datasets.ReaderBlogTableWrapper
 import org.wordpress.android.datasets.wrappers.ReaderCommentTableWrapper
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
 import org.wordpress.android.fluxc.model.LikeModel
@@ -105,6 +106,7 @@ class ReaderPostDetailViewModel @Inject constructor(
     private val readerPostCardActionsHandler: ReaderPostCardActionsHandler,
     private val readerUtilsWrapper: ReaderUtilsWrapper,
     private val readerPostTableWrapper: ReaderPostTableWrapper,
+    private val readerBlogTableWrapper: ReaderBlogTableWrapper,
     private val readerPostMoreButtonUiStateBuilder: ReaderPostMoreButtonUiStateBuilder,
     private val postDetailUiStateBuilder: ReaderPostDetailUiStateBuilder,
     private val reblogUseCase: ReblogUseCase,
@@ -829,8 +831,13 @@ class ReaderPostDetailViewModel @Inject constructor(
      * The button is otherwise only moved by [ReaderPostCardActionsHandler.followStatusUpdated], which carries
      * only the subscriptions made through that handler. A subscription made anywhere else -- from the liker
      * profile the likes list opens, for one -- leaves the button showing what it was built with, while the next
-     * tap takes its direction from the Reader's own tables and so goes the opposite way to what the button
-     * offers.
+     * tap takes its direction from the Reader's own subscriptions and so goes the opposite way to what the
+     * button offers.
+     *
+     * The subscription is read with [ReaderBlogTableWrapper.isSiteFollowed], which is the same read the tap
+     * takes its direction from, so the two cannot disagree. The post's own follow flag is not used: it is
+     * written to a different table, which a subscription only updates for a site the Reader already holds a row
+     * for, and it is carried on rows that unsubscribing deletes.
      *
      * Called when the screen comes back, by which time a subscription made on top of it has been written. A
      * change of this screen's own is left alone while it is still running, since the handler reports its
@@ -841,11 +848,11 @@ class ReaderPostDetailViewModel @Inject constructor(
         val followButtonUiState = currentUiState.headerUiState.followButtonUiState
         if (followButtonUiState.isFollowActionRunning) return
 
-        val storedFollowState = findPost(currentUiState.postId, currentUiState.blogId)?.isFollowedByCurrentUser
-        if (storedFollowState != null && storedFollowState != followButtonUiState.isFollowed) {
+        val isFollowed = readerBlogTableWrapper.isSiteFollowed(currentUiState.blogId, post?.feedId ?: 0L)
+        if (isFollowed != followButtonUiState.isFollowed) {
             updateFollowButtonUiState(
                 currentUiState = currentUiState,
-                isFollowed = storedFollowState,
+                isFollowed = isFollowed,
                 isFollowActionRunning = false
             )
         }

@@ -32,6 +32,7 @@ import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
 import org.wordpress.android.R
 import org.wordpress.android.analytics.AnalyticsTracker
+import org.wordpress.android.datasets.ReaderBlogTableWrapper
 import org.wordpress.android.datasets.wrappers.ReaderCommentTableWrapper
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
 import org.wordpress.android.fluxc.model.AccountModel
@@ -147,6 +148,9 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
     private lateinit var readerPostTableWrapper: ReaderPostTableWrapper
 
     @Mock
+    private lateinit var readerBlogTableWrapper: ReaderBlogTableWrapper
+
+    @Mock
     private lateinit var menuUiStateBuilder: ReaderPostMoreButtonUiStateBuilder
 
     @Mock
@@ -234,6 +238,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
             readerPostCardActionsHandler,
             readerUtilsWrapper,
             readerPostTableWrapper,
+            readerBlogTableWrapper,
             menuUiStateBuilder,
             postDetailsUiStateBuilder,
             reblogUseCase,
@@ -1453,7 +1458,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
     fun `refreshFollowState moves the follow button to the stored subscription`() = test {
         // Arrange - the subscription was made elsewhere, so the button still shows the state it was built with
         val observers = init()
-        stubStoredPost(isFollowed = true)
+        stubStoredSubscription(isFollowed = true)
 
         // Act
         viewModel.refreshFollowState()
@@ -1474,7 +1479,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
             following = true,
             isChangeFinal = true
         )
-        stubStoredPost(isFollowed = false)
+        stubStoredSubscription(isFollowed = false)
 
         // Act
         viewModel.refreshFollowState()
@@ -1489,7 +1494,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
     fun `refreshFollowState does not emit when the stored subscription is already shown`() = test {
         // Arrange - the stored post agrees with the button the header was built with
         val observers = init()
-        stubStoredPost(isFollowed = false)
+        stubStoredSubscription(isFollowed = false)
         val emittedStates = observers.uiStates.size
 
         // Act
@@ -1501,7 +1506,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
 
     @Test
     fun `refreshFollowState leaves a running follow action alone`() = test {
-        // Arrange - a subscribe of this screen's own is in flight, and the stored post does not agree with it yet
+        // Arrange - a subscribe of this screen's own is in flight, and the Reader does not hold it yet
         val observers = init()
         fakePostFollowStatusChangedFeed.value = FollowStatusChanged(
             blogId = readerPost.blogId,
@@ -1509,28 +1514,25 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
             following = true,
             isChangeFinal = false
         )
-        stubStoredPost(isFollowed = false)
 
         // Act
         viewModel.refreshFollowState()
 
-        // Assert
+        // Assert - the stored subscription is not even read, so the in-flight state stands
+        verify(readerBlogTableWrapper, never()).isSiteFollowed(any(), any())
         val uiState = observers.uiStates.last() as ReaderPostDetailsUiState
         assertThat(uiState.headerUiState.followButtonUiState.isFollowed).isTrue
         assertThat(uiState.headerUiState.followButtonUiState.isFollowActionRunning).isTrue
     }
 
     /**
-     * Stubs the row [ReaderPostDetailViewModel.refreshFollowState] reads as a post of its own, rather than the
-     * fixture the view model already holds, so that reading the wrong row -- or a copy the view model cached
-     * earlier -- fails the test instead of passing by sharing one object.
+     * Stubs the subscription [ReaderPostDetailViewModel.refreshFollowState] reads. The blog and feed are the
+     * post's own and are given exactly, so asking for any other pair -- the one the tap would not read -- answers
+     * false and fails a test that expects a subscription, rather than passing on a wildcard.
      */
-    private fun stubStoredPost(isFollowed: Boolean) {
-        val storedPost = createDummyReaderPost(readerPost.postId).apply {
-            isFollowedByCurrentUser = isFollowed
-        }
-        whenever(readerPostTableWrapper.getBlogPost(readerPost.blogId, readerPost.postId, true))
-            .thenReturn(storedPost)
+    private fun stubStoredSubscription(isFollowed: Boolean) {
+        whenever(readerBlogTableWrapper.isSiteFollowed(readerPost.blogId, readerPost.feedId))
+            .thenReturn(isFollowed)
     }
 
     private fun <T> testWithoutLocalPost(block: suspend CoroutineScope.() -> T) {
