@@ -203,6 +203,7 @@ import org.wordpress.android.util.WPMediaUtils
 import org.wordpress.android.util.WPPermissionUtils
 import org.wordpress.android.util.WPUrlUtils
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
+import org.wordpress.android.util.crashlogging.EditorCrashLoggingTags
 import org.wordpress.android.util.analytics.AnalyticsUtils
 import org.wordpress.android.util.analytics.AnalyticsUtils.BlockEditorEnabledSource
 import org.wordpress.android.util.config.ContactSupportFeatureConfig
@@ -355,6 +356,7 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
     @Inject lateinit var reblogUtils: ReblogUtils
 
     @Inject lateinit var analyticsTrackerWrapper: AnalyticsTrackerWrapper
+    @Inject lateinit var editorCrashLoggingTags: EditorCrashLoggingTags
 
     @Inject lateinit var publishPostImmediatelyUseCase: PublishPostImmediatelyUseCase
 
@@ -476,6 +478,7 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         (application as WordPress).component().inject(this)
+        editorCrashLoggingTags.onEditorOpened(this, EditorCrashLoggingTags.Editor.GUTENBERG_KIT)
         initializeViewModels()
 
         setContentView(R.layout.new_edit_post_activity)
@@ -1277,6 +1280,7 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
         editorMedia.cancelAddMediaToEditorActions()
         removePostOpenInEditorStickyEvent()
         reactNativeRequestHandler.destroy()
+        editorCrashLoggingTags.onEditorClosed(this)
         super.onDestroy()
     }
 

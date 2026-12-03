@@ -1,9 +1,12 @@
 package org.wordpress.android.ui.posts
 
+import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.datasets.SiteSettingsProvider
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.util.SiteUtilsWrapper
+import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,7 +23,14 @@ class GutenbergKitAnnouncementController @Inject constructor(
     private val siteSettingsProvider: SiteSettingsProvider,
     private val appPrefsWrapper: AppPrefsWrapper,
     private val siteUtilsWrapper: SiteUtilsWrapper,
+    private val analyticsTrackerWrapper: AnalyticsTrackerWrapper,
 ) {
+    /** Where the user changed the per-site editor choice, sent as the `source` tracking property. */
+    enum class Source {
+        DEFAULT_NOTICE,
+        SITE_SETTINGS,
+    }
+
     @Suppress("ReturnCount")
     fun shouldShowAnnouncement(site: SiteModel): Boolean {
         // The per-site prefs are keyed by URL, so a site without one would show the notice on
@@ -50,16 +60,31 @@ class GutenbergKitAnnouncementController @Inject constructor(
     fun canChangeInSiteSettings(site: SiteModel): Boolean =
         site.hasCapabilityManageOptions || !siteUtilsWrapper.isAccessedViaWPComRest(site)
 
+    fun onNoticeShown(site: SiteModel) =
+        analyticsTrackerWrapper.track(Stat.GUTENBERG_KIT_DEFAULT_NOTICE_SHOWN, site)
+
+    fun onGotIt(site: SiteModel) =
+        analyticsTrackerWrapper.track(Stat.GUTENBERG_KIT_DEFAULT_NOTICE_GOT_IT_TAPPED, site)
+
     fun onNoticeDismissed(site: SiteModel) = appPrefsWrapper.setGutenbergKitDefaultNoticeShown(site.url)
 
-    fun onSwitchBack(site: SiteModel) = setUseGutenbergKit(site, false)
+    fun onSwitchBack(site: SiteModel) = setUseGutenbergKit(site, false, Source.DEFAULT_NOTICE)
 
     /**
      * Records the user's per-site editor choice (from the notice or Site Settings). Any explicit
      * choice also counts as having seen the notice, so it won't appear after the user decides.
      */
-    fun setUseGutenbergKit(site: SiteModel, enabled: Boolean) {
+    fun setUseGutenbergKit(site: SiteModel, enabled: Boolean, source: Source) {
         appPrefsWrapper.setGutenbergKitSiteSwitchedBack(site.url, !enabled)
         appPrefsWrapper.setGutenbergKitDefaultNoticeShown(site.url)
+        analyticsTrackerWrapper.track(
+            if (enabled) Stat.GUTENBERG_KIT_ENABLED else Stat.GUTENBERG_KIT_DISABLED,
+            site,
+            mapOf(SOURCE_KEY to source.name.lowercase(Locale.ROOT))
+        )
+    }
+
+    companion object {
+        private const val SOURCE_KEY = "source"
     }
 }
