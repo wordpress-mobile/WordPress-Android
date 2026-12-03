@@ -90,6 +90,16 @@ class ReaderTopBarScrollConnectionTest {
         assertThat(translations).containsExactly(-40f, -50f, 0f, -10f)
     }
 
+    @Test
+    fun `WHEN a fling moves the bar THEN content waits for the layout`() {
+        val translations = mutableListOf<Float>()
+        connection.translateContent = { translations += it }
+
+        connection.onPreScroll(Offset(0f, -40f), NestedScrollSource.SideEffect)
+
+        assertThat(translations).isEmpty()
+    }
+
     private fun scroll(deltaY: Float): Float =
         connection.onPreScroll(Offset(0f, deltaY), NestedScrollSource.UserInput).y
 

@@ -29,15 +29,9 @@ interface ReaderScrollingFeed {
  * AppBarLayout's `scroll|enterAlways` did. [canScroll] keeps the bar in place when the content can't scroll.
  */
 class ReaderTopBarScrollConnection(private val canScroll: () -> Boolean) : NestedScrollConnection {
-    private var offsetState by mutableFloatStateOf(0f)
-
     /** How far the top bar is pushed up, from 0 (shown) to -its height (hidden) */
-    var offset: Float
-        get() = offsetState
-        private set(value) {
-            offsetState = value
-            moveContent()
-        }
+    var offset by mutableFloatStateOf(0f)
+        private set
 
     internal var topBarHeight = 0f
 
@@ -45,8 +39,9 @@ class ReaderTopBarScrollConnection(private val canScroll: () -> Boolean) : Neste
     private var placedOffset = 0
 
     /**
-     * Moves the content at once by its distance from where it was last placed, so a scrolling View in it sees the move
-     * during the nested scroll rather than counting it as part of the next drag; the next layout clears it
+     * Moves the content at once by its distance from where it was last placed, as a drag moves the bar, so a scrolling
+     * View in it sees the move during the nested scroll rather than counting it as part of the next drag; the next
+     * layout clears it. Only drags: a fling's scrolls arrive while the content is drawn, after the bar is placed.
      */
     var translateContent: ((Float) -> Unit)? = null
 
@@ -67,6 +62,7 @@ class ReaderTopBarScrollConnection(private val canScroll: () -> Boolean) : Neste
         val newOffset = (offset + available.y).coerceIn(-topBarHeight, 0f)
         val consumed = newOffset - offset
         offset = newOffset
+        if (source == NestedScrollSource.UserInput) moveContent()
         return Offset(0f, consumed)
     }
 
