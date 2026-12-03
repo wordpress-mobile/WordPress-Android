@@ -823,6 +823,34 @@ class ReaderPostDetailViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Moves the header's subscribe button to the subscription the Reader holds for the post's blog.
+     *
+     * The button is otherwise only moved by [ReaderPostCardActionsHandler.followStatusUpdated], which carries
+     * only the subscriptions made through that handler. A subscription made anywhere else -- from the liker
+     * profile the likes list opens, for one -- leaves the button showing what it was built with, while the next
+     * tap takes its direction from the Reader's own tables and so goes the opposite way to what the button
+     * offers.
+     *
+     * Called when the screen comes back, by which time a subscription made on top of it has been written. A
+     * change of this screen's own is left alone while it is still running, since the handler reports its
+     * outcome, including a revert if the request failed.
+     */
+    fun refreshFollowState() {
+        val currentUiState = _uiState.value as? ReaderPostDetailsUiState ?: return
+        val followButtonUiState = currentUiState.headerUiState.followButtonUiState
+        if (followButtonUiState.isFollowActionRunning) return
+
+        val storedPost = findPost(currentUiState.postId, currentUiState.blogId) ?: return
+        if (storedPost.isFollowedByCurrentUser == followButtonUiState.isFollowed) return
+
+        updateFollowButtonUiState(
+            currentUiState = currentUiState,
+            isFollowed = storedPost.isFollowedByCurrentUser,
+            isFollowActionRunning = false
+        )
+    }
+
     private fun updateFollowButtonUiState(
         currentUiState: ReaderPostDetailsUiState,
         isFollowed: Boolean,

@@ -1448,6 +1448,56 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
         assertThat(uiState.headerUiState.followButtonUiState.isFollowActionRunning).isFalse
     }
 
+    /* FOLLOW STATE REFRESH */
+    @Test
+    fun `refreshFollowState moves the follow button to the stored subscription`() = test {
+        // Arrange - the subscription was made elsewhere, so the button still shows the state it was built with
+        val observers = init()
+        readerPost.isFollowedByCurrentUser = true
+
+        // Act
+        viewModel.refreshFollowState()
+
+        // Assert
+        val uiState = observers.uiStates.last() as ReaderPostDetailsUiState
+        assertThat(uiState.headerUiState.followButtonUiState.isFollowed).isTrue
+        assertThat(uiState.headerUiState.followButtonUiState.isFollowActionRunning).isFalse
+    }
+
+    @Test
+    fun `refreshFollowState does not emit when the stored subscription is already shown`() = test {
+        // Arrange
+        val observers = init()
+        val emittedStates = observers.uiStates.size
+
+        // Act
+        viewModel.refreshFollowState()
+
+        // Assert
+        assertThat(observers.uiStates).hasSize(emittedStates)
+    }
+
+    @Test
+    fun `refreshFollowState leaves a running follow action alone`() = test {
+        // Arrange
+        val observers = init()
+        fakePostFollowStatusChangedFeed.value = FollowStatusChanged(
+            blogId = readerPost.blogId,
+            feedId = readerPost.feedId,
+            following = true,
+            isChangeFinal = false
+        )
+        readerPost.isFollowedByCurrentUser = false
+
+        // Act
+        viewModel.refreshFollowState()
+
+        // Assert
+        val uiState = observers.uiStates.last() as ReaderPostDetailsUiState
+        assertThat(uiState.headerUiState.followButtonUiState.isFollowed).isTrue
+        assertThat(uiState.headerUiState.followButtonUiState.isFollowActionRunning).isTrue
+    }
+
     private fun <T> testWithoutLocalPost(block: suspend CoroutineScope.() -> T) {
         test {
             whenever(readerGetPostUseCase.get(any(), any(), any())).thenReturn(Pair(null, false))
