@@ -3,6 +3,7 @@ package org.wordpress.android.ui.reader
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.DownloadManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -21,13 +22,20 @@ import android.widget.ProgressBar
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.ComposeView
@@ -35,24 +43,30 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.Factory
 import androidx.lifecycle.distinctUntilChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.map
+import androidx.lifecycle.withStarted
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import org.wordpress.android.R
 import org.wordpress.android.WordPress
 import org.wordpress.android.analytics.AnalyticsTracker
 import org.wordpress.android.databinding.ReaderPostDetailBodyBinding
+import org.wordpress.android.datasets.ReaderPostTable
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.generated.SiteActionBuilder
 import org.wordpress.android.fluxc.network.rest.wpcom.site.PrivateAtomicCookie
@@ -78,6 +92,8 @@ import org.wordpress.android.ui.reader.ReaderActivityLauncher.PhotoViewerOption
 import org.wordpress.android.ui.reader.ReaderPostPagerActivity.DirectOperation
 import org.wordpress.android.ui.reader.ReaderPostRenderer.ReaderPostMessageListener
 import org.wordpress.android.ui.reader.ReaderTypes.ReaderPostListType
+import org.wordpress.android.ui.reader.accent.ReaderImageAccentSampler
+import org.wordpress.android.ui.reader.accent.readerImageMeta
 import org.wordpress.android.ui.reader.comments.ThreadedCommentsActionSource.DIRECT_OPERATION
 import org.wordpress.android.ui.reader.comments.ThreadedCommentsActionSource.READER_POST_DETAILS_COMMENTS
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents
@@ -88,6 +104,7 @@ import org.wordpress.android.ui.reader.tracker.ReaderReadingPreferencesTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTracker.Companion.SOURCE_POST_DETAIL_TOOLBAR
 import org.wordpress.android.ui.reader.usecases.ReaderGetReadingPreferencesSyncUseCase
+import org.wordpress.android.ui.reader.utils.ReaderArticleRenderingPreference
 import org.wordpress.android.ui.reader.utils.ReaderUtils
 import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.reader.utils.ReaderVideoUtils
@@ -99,10 +116,18 @@ import org.wordpress.android.ui.reader.views.ReaderWebView
 import org.wordpress.android.ui.reader.views.ReaderWebView.ReaderCustomViewListener
 import org.wordpress.android.ui.reader.views.ReaderWebView.ReaderWebViewPageFinishedListener
 import org.wordpress.android.ui.reader.views.ReaderWebView.ReaderWebViewUrlClickListener
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleBlock
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleBlocks
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleImages
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticlePost
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleScreen
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleScreenActions
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleTheme
 import org.wordpress.android.ui.reader.views.compose.detail.ReaderPostDetailChromeState
 import org.wordpress.android.ui.reader.views.compose.detail.ReaderPostDetailFooter
 import org.wordpress.android.ui.reader.views.compose.detail.ReaderPostDetailFooterActions
 import org.wordpress.android.ui.reader.views.compose.detail.ReaderPostDetailHeader
+import org.wordpress.android.ui.reader.views.compose.detail.ReaderPostDetailNextPost
 import org.wordpress.android.ui.reader.views.compose.detail.ReaderPostDetailScreen
 import org.wordpress.android.ui.reader.views.compose.detail.ReaderPostDetailScreenActions
 import org.wordpress.android.ui.reader.views.compose.detail.ReaderPostDetailTheme
@@ -178,6 +203,19 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     private var isAwaitingRenderedPageFinish: Boolean = false
 
     private var isRelatedPost: Boolean = false
+
+    // WPFolio's native rendering: the post it shows, and whether a pull to refresh is running
+    private var isNativeRendering = false
+    private var articlePost by mutableStateOf<ReaderArticlePost?>(null)
+    // the native article's scroll, kept here so the pager can save the reading position across a recreate
+    private var articleListState: LazyListState? = null
+    private var nativeParseJob: Job? = null
+    // the render waiting on the private Atomic cookie
+    private var pendingRender: (() -> Unit)? = null
+    private var isArticleRefreshing by mutableStateOf(false)
+
+    @Inject
+    lateinit var articleRenderingPreference: ReaderArticleRenderingPreference
 
     private var hasTrackedGlobalRelatedPosts: Boolean = false
     private var hasTrackedLocalRelatedPosts: Boolean = false
@@ -290,22 +328,24 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         val bodyBinding = ReaderPostDetailBodyBinding.inflate(inflater.cloneInContext(themedContext))
         scrollView = bodyBinding.scrollViewReader
         scrollView.setScrollDirectionListener(this)
+        scrollView.setOnScrollChangeListener(
+            NestedScrollView.OnScrollChangeListener { view, _, scrollY, _, _ ->
+                val range = (view.getChildAt(0)?.height ?: 0) - view.height
+                chrome.readingProgress = if (range > 0) scrollY.toFloat() / range else 0f
+            }
+        )
         readerWebView = bodyBinding.readerWebview
         readerWebView.customViewListener = this
         readerWebView.urlClickListener = this
         readerWebView.pageFinishedListener = this
+        readerWebView.shareQuoteListener = ::shareQuote
         readerProgressBar = bodyBinding.readerProgressBar
         customViewContainer = FrameLayout(themedContext).apply {
             setBackgroundColor(CUSTOM_VIEW_BACKGROUND)
             visibility = View.GONE
         }
         swipeToRefreshHelper = buildSwipeToRefreshHelper(bodyBinding.swipeToRefresh) {
-            if (isAdded) {
-                if (commentsSnippetFeatureConfig.isEnabled()) {
-                    conversationViewModel.onRefresh()
-                }
-                viewModel.onRefreshPost()
-            }
+            if (isAdded) refreshPost()
         }
         chrome = ReaderPostDetailChromeState(
             canScroll = { scrollView.canScrollVertically(1) || scrollView.canScrollVertically(-1) }
@@ -325,15 +365,17 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         // hides the toolbar of NotificationsDetailActivity, which this screen's own top bar replaces
         (activity as? AppCompatActivity)?.supportActionBar?.hide()
 
-        return createRootView(themedContext, theme, themeValues, body = bodyBinding.root)
+        isNativeRendering = articleRenderingPreference.isNative
+        return createRootView(themedContext, readingPreferences, themeValues, body = bodyBinding.root)
     }
 
     private fun createRootView(
         themedContext: Context,
-        theme: ReaderReadingPreferences.Theme,
+        readingPreferences: ReaderReadingPreferences,
         themeValues: ReaderReadingPreferences.ThemeValues,
         body: View,
     ) = ComposeView(themedContext).apply {
+        val theme = readingPreferences.theme
         ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
             chrome.topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
             insets
@@ -343,6 +385,15 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             ReaderPostDetailTheme(theme, themeValues) {
                 val uiState by viewModel.uiState.observeAsState()
                 val isPostBlocked by viewModel.postBlocked.observeAsState(false)
+                val detailsState = chrome.currentDetailsState(uiState)
+                val article = articlePost
+                // the native screen once the post is ready; until then, and for errors, the usual chrome
+                if (isNativeRendering && detailsState != null && article != null) {
+                    ReaderArticleTheme(readingPreferences, themeValues) {
+                        NativeArticle(article, detailsState, readingPreferences, showMore = !isPostBlocked)
+                    }
+                    return@ReaderPostDetailTheme
+                }
                 ReaderPostDetailScreen(
                     chrome = chrome,
                     uiState = uiState,
@@ -352,6 +403,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                         postHasUrl = viewModel.post?.hasUrl() == true,
                         hasInterceptedUri = viewModel.interceptedUri != null,
                         isReadingPreferencesEnabled = viewModel.isReadingPreferencesEnabled(),
+                        // in native mode the web view shows only posts the native renderer can't draw
+                        canUseNativeRenderer = !isNativeRendering,
                     ),
                     isRelatedPost = isRelatedPost,
                     actions = screenActions,
@@ -360,6 +413,155 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 )
             }
         }
+    }
+
+    /**
+     * The post drawn natively, as WPFolio does, with the detail's usual footer below the body
+     */
+    @Composable
+    private fun NativeArticle(
+        article: ReaderArticlePost,
+        detailsState: ReaderPostDetailsUiState,
+        readingPreferences: ReaderReadingPreferences,
+        showMore: Boolean,
+    ) {
+        val isLikesEnabled = likesEnhancementsFeatureConfig.isEnabled()
+        val isSnippetEnabled = commentsSnippetFeatureConfig.isEnabled()
+        val lifecycleState by viewLifecycleOwner.lifecycle.currentStateFlow.collectAsState()
+        val accent = Color(
+            readerImageMeta(article.heroSourceUrl)?.accent
+                ?: ReaderImageAccentSampler.fallbackAccent(article.blogId, article.postId)
+        )
+        val post = viewModel.post
+        val images = remember(article.blogId, article.postId) {
+            ReaderArticleImages(
+                url = { url, widthPx ->
+                    ReaderUtils.getResizedImageUrl(
+                        url, widthPx, 0, post?.isPrivate == true, post?.isPrivateAtomic == true
+                    )
+                },
+                onClick = ::showNativePhoto,
+            )
+        }
+        val listState = remember(article.blogId, article.postId) { LazyListState() }
+        // the position this page was handed after a recreate, applied once the body is there to scroll to: until
+        // then the list only holds the hero and header, which would cut a restored index short
+        val hasBody = article.blocks != null
+        LaunchedEffect(listState, hasBody) {
+            if (!hasBody) return@LaunchedEffect
+            consumeReadingPosition(article.blogId, article.postId)?.let {
+                listState.scrollToItem(it.getInt(KEY_POSITION_INDEX), it.getInt(KEY_POSITION_OFFSET))
+            }
+        }
+        articleListState = listState
+        ReaderArticleScreen(
+            post = article,
+            detailsState = detailsState,
+            accent = accent,
+            topInsetPx = chrome.topInset,
+            // the pager resumes only the page on screen, so a video stops when its post is swiped away
+            isActive = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
+            isRefreshing = isArticleRefreshing,
+            images = images,
+            actions = articleActions,
+            showMore = showMore,
+            listState = listState,
+            footer = { Footer(readingPreferences, isLikesEnabled, isSnippetEnabled) },
+        )
+    }
+
+    /**
+     * Where the reader is in the post on screen, for [ReaderPostPagerActivity] to hand back after a recreate: the
+     * pager rebuilds its pages then rather than restoring them, so their own saved state is lost
+     */
+    fun readingPosition(): Bundle? {
+        val position = Bundle()
+        val listState = articleListState
+        val current = when {
+            // drawn natively, body and all; the article's list may not have been laid out yet
+            articlePost?.blocks != null -> listState?.let {
+                position.apply {
+                    putInt(KEY_POSITION_INDEX, it.firstVisibleItemIndex)
+                    putInt(KEY_POSITION_OFFSET, it.firstVisibleItemScrollOffset)
+                }
+            }
+            // as a fraction of the scroll range, since the body reflows to the new width after a rotation
+            chrome.hasWebViewContent && view != null -> position.apply {
+                putFloat(KEY_POSITION_SCROLL_FRACTION, scrollFraction())
+            }
+            else -> null
+        }
+        val post = viewModel.post
+        // not drawn yet after a recreate: the position this page was handed, so a second recreate keeps it
+        return if (current != null && post != null) {
+            current.apply {
+                putLong(KEY_POSITION_BLOG_ID, post.blogId)
+                putLong(KEY_POSITION_POST_ID, post.postId)
+            }
+        } else {
+            arguments?.getBundle(ARG_READING_POSITION)
+        }
+    }
+
+    private fun scrollRange() = ((scrollView.getChildAt(0)?.height ?: 0) - scrollView.height).coerceAtLeast(0)
+
+    private fun scrollFraction() = scrollRange().takeIf { it > 0 }?.let { scrollView.scrollY.toFloat() / it } ?: 0f
+
+    /*
+     * The reading position the pager handed this page, once, and only for the post it was saved for: a related
+     * post may have replaced the page's own in place
+     */
+    private fun consumeReadingPosition(blogId: Long, postId: Long): Bundle? {
+        val position = arguments?.getBundle(ARG_READING_POSITION)
+        arguments?.remove(ARG_READING_POSITION)
+        return position?.takeIf {
+            it.getLong(KEY_POSITION_BLOG_ID) == blogId && it.getLong(KEY_POSITION_POST_ID) == postId
+        }
+    }
+
+    private val articleActions by lazy {
+        ReaderArticleScreenActions(
+            screen = screenActions,
+            onUseWebRenderer = { switchRenderer(isNative = false) },
+            onRefresh = {
+                isArticleRefreshing = true
+                refreshPost()
+            },
+            onLinkClick = { url -> onUrlClick(url) },
+        )
+    }
+
+    private fun refreshPost() {
+        if (commentsSnippetFeatureConfig.isEnabled()) conversationViewModel.onRefresh()
+        viewModel.onRefreshPost()
+    }
+
+    private fun switchRenderer(isNative: Boolean) {
+        articleRenderingPreference.isNative = isNative
+        // every page of the pager redraws with the other renderer
+        requireActivity().recreate()
+    }
+
+    private fun showNativePhoto(imageUrl: String) {
+        readerTracker.track(AnalyticsTracker.Stat.READER_ARTICLE_IMAGE_TAPPED)
+        showPhotoViewer(imageUrl, sourceView = null, startX = 0, startY = 0)
+    }
+
+    private fun ReaderPost.toArticlePost(blocks: List<ReaderArticleBlock>?): ReaderArticlePost {
+        val featuredImage = featuredImage?.takeIf { hasFeaturedImage() }
+        val heroWidth = resources.displayMetrics.widthPixels
+        return ReaderArticlePost(
+            blogId = blogId,
+            postId = postId,
+            title = title.orEmpty(),
+            url = url.orEmpty(),
+            blocks = blocks,
+            heroSourceUrl = featuredImage,
+            heroUrl = featuredImage?.let {
+                // uncropped, so the hero crops it to its own shape
+                ReaderUtils.getResizedImageUrl(it, heroWidth, 0, isPrivate, isPrivateAtomic)
+            },
+        )
     }
 
     @Composable
@@ -385,6 +587,9 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         } else {
             null
         }
+        val nextPost by produceState<ReaderPostDetailNextPost?>(null, chrome.hasWebViewContent) {
+            value = if (chrome.hasWebViewContent) loadNextPost() else null
+        }
         ReaderPostDetailFooter(
             detailsState = chrome.currentDetailsState(uiState),
             hasWebViewContent = chrome.hasWebViewContent,
@@ -393,7 +598,36 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             followConversationState = followState,
             readingPreferences = readingPreferences,
             actions = footerActions,
+            nextPost = nextPost,
         )
+    }
+
+    /**
+     * The page's own post, from its arguments: [blogId] and [postId] change when a related post replaces it in place,
+     * while its position in the pager doesn't
+     */
+    private val pageIds: Pair<Long, Long>
+        get() = requireArguments().let {
+            it.getLong(ReaderConstants.ARG_BLOG_ID) to it.getLong(ReaderConstants.ARG_POST_ID)
+        }
+
+    private suspend fun loadNextPost(): ReaderPostDetailNextPost? {
+        val (pageBlogId, pagePostId) = pageIds
+        val ids = (activity as? ReaderPostPagerActivity)?.getNextPostIds(pageBlogId, pagePostId) ?: return null
+        val isFeed = requireArguments().getBoolean(ReaderConstants.ARG_IS_FEED)
+        val imageSize = resources.getDimensionPixelSize(R.dimen.reader_next_post_image_size)
+        return withContext(Dispatchers.IO) {
+            val post = if (isFeed) {
+                ReaderPostTable.getFeedPost(ids.blogId, ids.postId, true)
+            } else {
+                ReaderPostTable.getBlogPost(ids.blogId, ids.postId, true)
+            } ?: return@withContext null
+            ReaderPostDetailNextPost(
+                title = post.title,
+                blogName = post.blogName.orEmpty(),
+                imageUrl = post.getFeaturedImageForDisplay(imageSize, imageSize).takeIf { it.isNotEmpty() },
+            )
+        }
     }
 
     private val screenActions = ReaderPostDetailScreenActions(
@@ -421,6 +655,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         onMoreDismiss = { viewModel.onMoreMenuDismissed() },
         onMoreItemClick = { type -> viewModel.onMoreMenuItemClicked(type) },
         onSignInClick = ::signIn,
+        onUseNativeRenderer = { switchRenderer(isNative = true) },
         onOpenInBrowserClick = {
             viewModel.interceptedUri?.let { uri ->
                 readerTracker.trackUri(AnalyticsTracker.Stat.DEEP_LINKED_FALLBACK, uri)
@@ -442,6 +677,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             relatedPostsCoordinates[isGlobal] = coordinates
             trackRelatedPostsIfShowing()
         },
+        onNextPostClick = { (activity as? ReaderPostPagerActivity)?.showNextPost() },
     )
 
     private fun showCommentImage(imageUrl: String) {
@@ -581,6 +817,13 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         removeWebViewLayoutListener()
         cancelRenderWatchdog()
         readerProgressBar.visibility = View.GONE
+        // back where the reader was before a recreate, now there's a body to scroll
+        viewModel.post?.let { post ->
+            consumeReadingPosition(post.blogId, post.postId)
+                ?.takeIf { it.containsKey(KEY_POSITION_SCROLL_FRACTION) }
+                ?.getFloat(KEY_POSITION_SCROLL_FRACTION)
+                ?.let { fraction -> scrollView.post { scrollView.scrollTo(0, (fraction * scrollRange()).toInt()) } }
+        }
     }
 
     private fun removeWebViewLayoutListener() {
@@ -866,6 +1109,22 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         ReaderActivityLauncher.sharePost(requireContext(), post)
     }
 
+    /*
+     * shares the selected text in quotes, followed by the post's link
+     */
+    private fun shareQuote(text: String) {
+        val post = viewModel.post ?: return
+        val url = if (post.hasShortUrl()) post.shortUrl else post.url
+        val intent = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, getString(R.string.reader_share_quote_text, text, url))
+        try {
+            startActivity(Intent.createChooser(intent, null))
+        } catch (e: ActivityNotFoundException) {
+            AppLog.w(T.READER, "No app to share a quote with: $e")
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(ReaderConstants.ARG_IS_FEED, viewModel.isFeed)
         outState.putLong(ReaderConstants.ARG_BLOG_ID, blogId)
@@ -957,6 +1216,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         // hides what's below the body until the new post's state arrives and its body is laid out
         chrome.replacedState = viewModel.uiState.value
         chrome.hasWebViewContent = false
+        // and the native renderer's article, which would otherwise show under the new post until it's parsed
+        nativeParseJob?.cancel()
+        pendingRender = null
+        articlePost = null
         removeWebViewLayoutListener()
 
         // clear the webView - otherwise it will remain scrolled to where the user scrolled to
@@ -990,12 +1253,15 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
      */
     private fun isScrolledIntoView(isGlobal: Boolean): Boolean {
         val coordinates = relatedPostsCoordinates[isGlobal]?.takeIf { it.isAttached }
-        if (coordinates == null || view == null || !scrollView.isShown) return false
+        val root = view
+        // the native screen scrolls the footer itself, outside the WebView screen's scroll view
+        val container = if (articlePost != null) root else scrollView
+        if (coordinates == null || root == null || container?.isShown != true) return false
         val bounds = coordinates.boundsInWindow()
         val location = IntArray(2)
-        scrollView.getLocationInWindow(location)
+        container.getLocationInWindow(location)
         val visibleTop = location[1]
-        val visibleBottom = visibleTop + scrollView.height
+        val visibleBottom = visibleTop + container.height
         return bounds.height > 0 && bounds.bottom > visibleTop && bounds.top < visibleBottom
     }
 
@@ -1030,6 +1296,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     private fun onPostRefreshed(refreshed: PostRefreshed) {
         swipeToRefreshHelper.isRefreshing = false
+        isArticleRefreshing = false
         val post = refreshed.post ?: return
         if (commentsSnippetFeatureConfig.isEnabled()) {
             conversationViewModel.onUpdatePost(post.blogId, post.postId)
@@ -1103,7 +1370,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     @Suppress("ReturnCount")
     private fun showPhotoViewer(
         imageUrl: String,
-        sourceView: View,
+        sourceView: View?,
         startX: Int,
         startY: Int
     ): Boolean {
@@ -1212,7 +1479,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         }
 
         PrivateAtCookieRefreshProgressDialog.dismissIfNecessary(childFragmentManager)
-        beginRenderWithWatchdog()
+        onPrivateAtomicCookieWaitOver()
     }
 
     override fun onCookieProgressDialogCancelled() {
@@ -1221,7 +1488,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         }
 
         showSnackbar(getString(R.string.media_accessing_failed))
-        beginRenderWithWatchdog()
+        onPrivateAtomicCookieWaitOver()
     }
 
     // overridePendingTransition is deprecated in SDK 34 in favor of overrideActivityTransition, but the latter requires
@@ -1253,6 +1520,72 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     }
 
     private fun showPostInWebView(post: ReaderPost) {
+        if (!isNativeRendering) {
+            renderInWebView(post)
+            return
+        }
+        // the native screen's hero and header show straight away, so the usual header doesn't flash up first and
+        // then jump into the hero; the body follows once parsed. Not for a private Atomic post still waiting on its
+        // cookie, whose hero image couldn't load yet, nor over the post already showing, which a refresh replaces.
+        val isShowing = articlePost?.let { it.blogId == post.blogId && it.postId == post.postId } == true
+        val isAwaitingCookie = post.isPrivateAtomic && privateAtomicCookie.isCookieRefreshRequired()
+        if (!isShowing && !isAwaitingCookie) articlePost = post.toArticlePost(blocks = null)
+        // parsed off the main thread, and only once: the blocks are drawn, unless they'd leave something out
+        nativeParseJob?.cancel()
+        nativeParseJob = viewLifecycleOwner.lifecycleScope.launch {
+            // the excerpt rather than the body when the site asks for it, as the web view's renderer does
+            val html = if (post.shouldShowExcerpt()) post.excerpt else post.text
+            val blocks = withContext(Dispatchers.Default) {
+                // a parser failure on unexpected HTML takes the web view fallback rather than crashing
+                runCatching { ReaderArticleBlocks.parseIfComplete(html.orEmpty(), post.url.orEmpty()) }
+                    .onFailure { AppLog.e(T.READER, "Couldn't parse post for native rendering", it) }
+                    .getOrNull()
+            }
+            // the render can show the cookie dialog, which mustn't happen once the state is saved
+            viewLifecycleOwner.withStarted {
+                if (blocks == null) {
+                    // a post the native renderer would show incompletely gets the web view, just this once
+                    articlePost = null
+                    renderInWebView(post)
+                } else {
+                    // the WebView stays out of the screen and never loads the post
+                    afterPrivateAtomicCookie(post) {
+                        articlePost = post.toArticlePost(blocks)
+                        isArticleRefreshing = false
+                        chrome.hasWebViewContent = true
+                        readerProgressBar.visibility = View.GONE
+                        onPostRendered()
+                    }
+                }
+            }
+        }
+    }
+
+    /*
+     * A private Atomic post's media needs the site's access cookie - the web view reads it from the CookieManager, and
+     * the native renderer's image loader sends it - so either render waits for the cookie when it needs fetching
+     */
+    private fun afterPrivateAtomicCookie(post: ReaderPost, render: () -> Unit) {
+        if (post.isPrivateAtomic && privateAtomicCookie.isCookieRefreshRequired()) {
+            pendingRender = render
+            PrivateAtCookieRefreshProgressDialog.showIfNecessary(childFragmentManager)
+            requestPrivateAtomicCookie()
+        } else {
+            render()
+        }
+    }
+
+    /*
+     * Runs the render that waited on the private Atomic cookie. The cookie may have failed, but the post still shows,
+     * without its private media.
+     */
+    private fun onPrivateAtomicCookieWaitOver() {
+        val render = pendingRender ?: ::beginRenderWithWatchdog
+        pendingRender = null
+        render()
+    }
+
+    private fun renderInWebView(post: ReaderPost) {
         readerWebView.isPrivatePost = post.isPrivate
         readerWebView.blogSchemeIsHttps = UrlUtils.isHttps(post.blogUrl)
         // Watch for the body painting from here rather than from onPageFinished. The backstop is
@@ -1285,17 +1618,13 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             })
         }
 
-        // if the post is from private atomic site postpone render until we have a special access cookie
-        if (post.isPrivateAtomic && privateAtomicCookie.isCookieRefreshRequired()) {
-            PrivateAtCookieRefreshProgressDialog.showIfNecessary(childFragmentManager)
-            requestPrivateAtomicCookie()
-        } else if (post.isPrivateAtomic && privateAtomicCookie.exists()) {
-            // make sure we add cookie to the cookie manager if it exists before starting render
-            CookieManager.getInstance().setCookie(
-                privateAtomicCookie.getDomain(), privateAtomicCookie.getCookieContent()
-            )
-            beginRenderWithWatchdog()
-        } else {
+        afterPrivateAtomicCookie(post) {
+            if (post.isPrivateAtomic && privateAtomicCookie.exists()) {
+                // make sure the cookie manager has the cookie before starting the render
+                CookieManager.getInstance().setCookie(
+                    privateAtomicCookie.getDomain(), privateAtomicCookie.getCookieContent()
+                )
+            }
             beginRenderWithWatchdog()
         }
     }
@@ -1350,23 +1679,28 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             isAwaitingRenderedPageFinish = false
             // brief delay before showing related posts to give page time to render
             view.postDelayed(Runnable {
-                if (!isAdded) {
-                    return@Runnable
-                }
-                if (!hasAlreadyUpdatedPost) {
-                    hasAlreadyUpdatedPost = true
-                    viewModel.onRefreshPost()
-                }
-                viewModel.post?.let {
-                    if (likesEnhancementsFeatureConfig.isEnabled()) {
-                        viewModel.onRefreshLikersData(it)
-                    }
-                    if (commentsSnippetFeatureConfig.isEnabled()) {
-                        viewModel.onRefreshCommentsData(it.blogId, it.postId)
-                    }
-                    viewModel.onRelatedPostsRequested(it)
-                }
+                if (isAdded) onPostRendered()
             }, ON_PAGE_FINISHED_DELAY_MILLIS)
+        }
+    }
+
+    /*
+     * Once the post's body is showing, by either renderer: refresh the post the first time, and load what the
+     * footer shows below it
+     */
+    private fun onPostRendered() {
+        if (!hasAlreadyUpdatedPost) {
+            hasAlreadyUpdatedPost = true
+            viewModel.onRefreshPost()
+        }
+        viewModel.post?.let {
+            if (likesEnhancementsFeatureConfig.isEnabled()) {
+                viewModel.onRefreshLikersData(it)
+            }
+            if (commentsSnippetFeatureConfig.isEnabled()) {
+                viewModel.onRefreshCommentsData(it.blogId, it.postId)
+            }
+            viewModel.onRelatedPostsRequested(it)
         }
     }
 
@@ -1657,6 +1991,14 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         private const val ARG_SLUG_FAILURE_STATUS = "slug_failure_status"
         private const val CUSTOM_VIEW_BACKGROUND = 0x80000000.toInt()
         private const val NOTIFICATIONS_BOTTOM_SHEET_TAG = "NOTIFICATIONS_BOTTOM_SHEET_TAG"
+
+        /** The reading position [ReaderPostPagerActivity] hands a rebuilt page, from [readingPosition] */
+        const val ARG_READING_POSITION = "reading_position"
+        private const val KEY_POSITION_BLOG_ID = "blog_id"
+        private const val KEY_POSITION_POST_ID = "post_id"
+        private const val KEY_POSITION_INDEX = "index"
+        private const val KEY_POSITION_OFFSET = "offset"
+        private const val KEY_POSITION_SCROLL_FRACTION = "scroll_fraction"
 
         fun newInstance(blogId: Long, postId: Long): ReaderPostDetailFragment {
             return newInstance(false, blogId, postId, null, 0, false, null, null, null)

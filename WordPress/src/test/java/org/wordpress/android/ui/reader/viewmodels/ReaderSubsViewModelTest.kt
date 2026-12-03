@@ -6,6 +6,7 @@ import app.cash.turbine.test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
@@ -29,7 +30,9 @@ import org.wordpress.android.models.ReaderBlog
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.models.ReaderTagType
 import org.wordpress.android.ui.reader.ReaderConstants
+import org.wordpress.android.ui.reader.repository.LatestPostDates
 import org.wordpress.android.ui.reader.repository.ReaderSubsRepository
+import org.wordpress.android.ui.reader.repository.ReaderSuggestedSitesStore
 import org.wordpress.android.ui.reader.repository.UpdateTask
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.util.NetworkUtilsWrapper
@@ -39,6 +42,7 @@ import java.util.EnumSet
 @ExperimentalCoroutinesApi
 class ReaderSubsViewModelTest : BaseUnitTest() {
     @Mock lateinit var repository: ReaderSubsRepository
+    @Mock lateinit var suggestedSitesStore: ReaderSuggestedSitesStore
     @Mock lateinit var networkUtilsWrapper: NetworkUtilsWrapper
     @Mock lateinit var readerTracker: ReaderTracker
     @Mock lateinit var resourceProvider: ResourceProvider
@@ -53,6 +57,8 @@ class ReaderSubsViewModelTest : BaseUnitTest() {
         whenever(repository.events).thenReturn(emptyFlow())
         whenever(repository.getFollowedTags()).thenReturn(listOf(cats, dogs))
         whenever(repository.getFollowedBlogs()).thenReturn(emptyList())
+        whenever(repository.getLatestPostDates()).thenReturn(LatestPostDates(emptyMap(), emptyMap()))
+        whenever(suggestedSitesStore.sites).thenReturn(MutableStateFlow(emptyList()))
         whenever(repository.getHost(any())).thenAnswer { (it.arguments[0] as String).substringAfter("://") }
         whenever(repository.isValidTagName(any())).thenReturn(true)
         whenever(repository.isFollowedUrl(any())).thenReturn(false)
@@ -344,6 +350,7 @@ class ReaderSubsViewModelTest : BaseUnitTest() {
     private fun createViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) = ReaderSubsViewModel(
         savedStateHandle,
         repository,
+        suggestedSitesStore,
         networkUtilsWrapper,
         readerTracker,
         resourceProvider,

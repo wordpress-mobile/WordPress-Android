@@ -56,6 +56,53 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** My Site → "Work on a draft post" card; My Site → "Upcoming scheduled posts" card; My Site → Pages card → a draft or scheduled page
   - **Notes:** These shortcuts are My Site dashboard cards, which only the Jetpack app shows, and only for sites it reaches over the WordPress.com REST API — so the sites that can see this change are WordPress.com, Jetpack-connected and Atomic ones, not sites added through the self-hosted login. Which sites get the new screens is unchanged by this: a site with an application password always does, and the rest do only when the android_wp_rs_wpcom flag is on. The app provisions an application password for every site except simple WordPress.com ones, so in practice the sites that see this change today are Jetpack-connected and Atomic ones; simple WordPress.com sites keep the old screens until that flag is on. Upload notifications, blogging reminders, the Stats "schedule a post" prompt and pages deep links that name a site you have added still open the old screens for every site.
 
+- **Reader feeds as a gallery**
+  Reader feeds show posts as a staggered image grid by default: the newest post with an image as a large tile, the rest as tiles at their images' own shapes, and posts without an image as colored quote cards. Each tile's ⋯ button (or a long press) offers Save, Like and Share. A toggle in the Reader's top bar switches between the gallery and the list, and a one-time tip points it out. Tag previews use the gallery too, and site previews get a full-width cover of the site's latest images under the status bar. List cards also show featured images at their own shape on an accent color.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → Subscriptions, Discover, Saved or Liked → grid/list toggle in the top bar; Reader → a site or tag preview
+  - **Notes:** The layout choice applies to every feed and is remembered. P2s, Automattic and lists stay as lists. In the WordPress app this applies only where the Reader is available (flag `wordpress_android_reader`).
+
+- **Reader posts drawn natively**
+  Posts open in a new reading view: the featured image at the top under a rounded sheet, the site and byline with read time, a large title, the body in the app's reading fonts, galleries as grids, tables and code that scroll sideways, footnotes in a sheet, videos that play on tap, a reading progress bar and a pill of save, like, comments and share that hides while scrolling. Posts with content it can't show yet (audio, social and other embeds, links in headings, merged table cells) open in the previous web view instead.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → any post; ⋮ → Show with the web view switches back, and ⋮ → Show natively switches forward
+  - **Notes:** The renderer choice applies to every post and is remembered. Excerpt-only posts show their excerpt. Private Atomic posts wait for the site's access cookie, as the web view did. "Share quote" in the web view's text selection menu shares the selection with the post's link.
+
+- **Reader comments in a sheet**
+  A post's comments open in a tall bottom sheet over the post, with a new look: smaller avatars, a one-line name and time, Reply as a text link and likes as a small heart. Dragging the sheet down, tapping above it or pressing back closes it; back from a single comment returns to the list first.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → a post → Comments
+  - **Notes:** Replying still opens the reply sheet, with mentions and drafts.
+
+- **Suggested sites and following by URL in the Reader**
+  Sites WordPress.com recommends show as a row of cards with a Subscribe button in the empty Subscriptions feed, at the end of every post and in a site preview right after subscribing to it, as well as in Manage subscriptions. Searching the Reader for a site or feed address (with or without https://) shows that site or RSS/Atom feed at the top of the Sites results, where it can be followed.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Everyone
+  - **Where:** Reader → Subscriptions (empty); Reader → a post → end of the post; Reader → a site preview → Subscribe; Reader → Search → Sites
+  - **Notes:** Suggestions need a WordPress.com account. Only a query with a scheme or "www." switches search to the Sites tab on its own; a bare domain such as example.com adds its row to the Sites tab without switching.
+
+- **Manage subscriptions: sites sorted by latest post**
+  In Manage subscriptions, sites are listed by their most recent post on the device, then by name, below the suggested sites.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → Manage subscriptions → Sites
+
+- **Smaller Reader changes**
+  On tablets, Reader feeds, posts, comments, search and Manage subscriptions keep a readable width instead of stretching. Posts already seen in Subscriptions show dimmed titles. The end of a post has a Next card that pages to the following post.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader feeds; Reader → a post → end of the post
+  - **Notes:** The Next card doesn't show on the last post or for posts opened on their own, such as from a notification.
+
 - **Replying from a comment notification no longer needs XML-RPC**
   Replying to a comment from a push notification now uses the same REST API as the comment screens. On a self-hosted site added with an application password, Reply previously went over XML-RPC, so it failed on a site with XML-RPC disabled while the in-app comment screens worked.
   - **Apps:** Both

@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,12 +32,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.wordpress.android.R
+import org.wordpress.android.ui.prefs.AppPrefs
+import org.wordpress.android.ui.compose.components.FeatureTip
 import org.wordpress.android.ui.reader.views.compose.dropdown.JetpackDropdownMenu
 import org.wordpress.android.ui.reader.views.compose.dropdown.JetpackMenuElementData
 import org.wordpress.android.ui.compose.theme.AppThemeM3
@@ -56,6 +63,9 @@ fun ReaderTopAppBar(
     onClearFilterClick: () -> Unit,
     isSearchVisible: Boolean,
     onSearchClick: () -> Unit = {},
+    // null hides the layout toggle, for feeds without a gallery layout
+    isGalleryLayout: Boolean? = null,
+    onLayoutToggleClick: () -> Unit = {},
 ) {
     var selectedItem by remember { mutableStateOf(topBarUiState.selectedItem) }
     var isFilterShown by remember { mutableStateOf(topBarUiState.filterUiState != null) }
@@ -126,6 +136,28 @@ fun ReaderTopAppBar(
             }
         }
         Spacer(Modifier.width(Margin.ExtraSmall.value))
+        if (isGalleryLayout != null) {
+            val tipHtml = stringResource(R.string.reader_layout_toggle_tip)
+            FeatureTip(
+                prefKey = AppPrefs.UndeletablePrefKey.READER_LAYOUT_TOGGLE_TIP_SHOWN,
+                text = remember(tipHtml) { AnnotatedString.fromHtml(tipHtml) },
+                modifier = Modifier.align(Alignment.CenterVertically),
+            ) {
+                IconButton(onClick = onLayoutToggleClick) {
+                    Icon(
+                        imageVector = if (isGalleryLayout) {
+                            Icons.AutoMirrored.Filled.ViewList
+                        } else {
+                            Icons.Filled.GridView
+                        },
+                        contentDescription = stringResource(
+                            if (isGalleryLayout) R.string.reader_show_as_list else R.string.reader_show_as_gallery
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
         if (isSearchVisible) {
             IconButton(
                 modifier = Modifier.align(Alignment.CenterVertically),
