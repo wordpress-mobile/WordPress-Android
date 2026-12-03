@@ -13,6 +13,7 @@ import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.generated.SiteActionBuilder
 import org.wordpress.android.fluxc.model.SiteModel
+import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.ApplicationPasswordCredentials
 import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
 import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.utils.AppLogWrapper
@@ -321,6 +322,27 @@ class ApplicationPasswordLoginHelper @Inject constructor(
             }
             is VerifyIssuedApplicationPasswordResult.Verified, null -> false
         }
+    }
+
+    /**
+     * Whether [site]'s server keeps the Authorization header from WordPress, so that no application
+     * password can work. Pass only [credentials] the site issued moments ago: a revoked or wrong
+     * password gets the same response. Returns `false` when the check cannot tell.
+     */
+    suspend fun isAuthorizationHeaderBlocked(
+        site: SiteModel,
+        credentials: ApplicationPasswordCredentials,
+    ): Boolean = withContext(bgDispatcher) {
+        val result = issuedPasswordVerifier.verify(
+            wpLoginClient = wpLoginClient,
+            apiRootUrl = site.wpApiRestUrl.orEmpty(),
+            credentials = WpApiApplicationPasswordDetails(
+                siteUrl = site.url.orEmpty(),
+                userLogin = credentials.userName,
+                password = credentials.password,
+            ),
+        )
+        result is VerifyIssuedApplicationPasswordResult.Blocked
     }
 
     @Suppress("TooGenericExceptionCaught")

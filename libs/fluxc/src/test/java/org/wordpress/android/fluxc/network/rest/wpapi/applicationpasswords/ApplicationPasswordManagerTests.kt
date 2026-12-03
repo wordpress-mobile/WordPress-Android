@@ -350,4 +350,21 @@ class ApplicationPasswordManagerTests {
             assertEquals(ApplicationPasswordDeletionResult.Success, result)
             verify(mWpApiApplicationPasswordsRestClient).deleteApplicationPassword(site, testCredentials)
         }
+
+    @Test
+    fun `given application password exists locally, when revoking a password, then don't use it for the request`() =
+        runTest {
+            val site = testSite.apply {
+                origin = SiteModel.ORIGIN_XMLRPC
+                username = testCredentials.userName
+            }
+            whenever(mWpApiApplicationPasswordsRestClient.deleteApplicationPassword(site, uuid))
+                .thenReturn(ApplicationPasswordDeletionPayload(isDeleted = true))
+
+            val result = mApplicationPasswordsManager.revokeApplicationPassword(site, uuid)
+
+            assertEquals(ApplicationPasswordDeletionResult.Success, result)
+            verify(mWpApiApplicationPasswordsRestClient).deleteApplicationPassword(site, uuid)
+            verify(applicationPasswordsStore).deleteCredentials(site)
+        }
 }
