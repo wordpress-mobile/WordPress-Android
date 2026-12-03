@@ -324,7 +324,11 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
                 trackPostAtPositionIfNeeded(position)
                 // pause the previous web view - otherwise embedded content will continue to play
                 if (lastSelectedPosition > -1 && lastSelectedPosition != position) {
-                    pagerAdapter?.getFragmentAtPosition(lastSelectedPosition)?.pauseWebView()
+                    pagerAdapter?.getFragmentAtPosition(lastSelectedPosition)?.let {
+                        it.pauseWebView()
+                        // a post the reader switched to the web view is native again when they come back to it
+                        it.revertToNativeRenderer()
+                    }
                 }
                 // unpause this web view if it was previously paused
                 pagerAdapter?.getFragmentAtPosition(position)?.resumeWebViewIfPaused()
