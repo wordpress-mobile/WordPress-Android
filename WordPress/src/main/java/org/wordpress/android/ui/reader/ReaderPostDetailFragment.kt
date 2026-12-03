@@ -213,6 +213,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     private var isArticleRefreshing by mutableStateOf(false)
     // the reader chose the web view from the More menu, for this post until they leave it
     private var isWebViewChosen by mutableStateOf(false)
+    // the reader left the page after choosing the web view, so the post is drawn natively on their return
+    private var isNativeRenderPending = false
 
     private var hasTrackedGlobalRelatedPosts: Boolean = false
     private var hasTrackedLocalRelatedPosts: Boolean = false
@@ -485,8 +487,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             chrome.hasWebViewContent && view != null -> position.apply {
                 putFloat(KEY_POSITION_SCROLL_FRACTION, scrollFraction())
             }
-            // the web view chosen but not laid out yet, so there's no scroll to keep
-            else -> position.takeIf { isWebViewChosen }
+            // the web view chosen but not laid out yet: the position this page was handed, if any
+            else -> position.takeIf { isWebViewChosen }?.apply {
+                viewModel.post?.let { handedPosition(it.blogId, it.postId) }?.let(::putAll)
+            }
         }
         val post = viewModel.post
         // not drawn yet after a recreate: the position this page was handed, so a second recreate keeps it
@@ -553,11 +557,15 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     /**
      * Called by the pager when the reader leaves this page: stops the web view's media, and makes a post the reader
-     * switched to the web view native again for their return
+     * switched to the web view native again for their return. It's drawn then, in [onResume], rather than now,
+     * offscreen, where a private Atomic post's cookie dialog would show over the page the reader moved to.
      */
     fun onPageLeft() {
         pauseWebView()
-        if (isWebViewChosen && view != null) switchRenderer(useWebView = false)
+        if (isWebViewChosen) {
+            isWebViewChosen = false
+            isNativeRenderPending = true
+        }
     }
 
     private fun showNativePhoto(imageUrl: String) {
@@ -723,6 +731,12 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     override fun onResume() {
         super.onResume()
         updateBackCallback()
+        // the page is back on screen: a host that pauses the web view when its page is left needn't resume it too
+        resumeWebViewIfPaused()
+        if (isNativeRenderPending) {
+            isNativeRenderPending = false
+            switchRenderer(useWebView = false)
+        }
     }
 
     override fun onPause() {
@@ -1153,6 +1167,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         outState.putBoolean(ReaderConstants.ARG_IS_RELATED_POST, isRelatedPost)
         outState.putString(ReaderConstants.ARG_INTERCEPTED_URI, viewModel.interceptedUri)
         outState.putBoolean(ReaderConstants.KEY_ALREADY_UPDATED, hasAlreadyUpdatedPost)
+        // for hosts that restore their pages, such as notifications; the reader's pager hands it over instead
+        outState.putBoolean(KEY_WEB_VIEW_CHOSEN, isWebViewChosen)
 
         outState.putBoolean(
             ReaderConstants.KEY_ALREADY_TRACKED_GLOBAL_RELATED_POSTS,
@@ -1182,6 +1198,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             isRelatedPost = it.getBoolean(ReaderConstants.ARG_IS_RELATED_POST)
             interceptedUri = it.getString(ReaderConstants.ARG_INTERCEPTED_URI)
             hasAlreadyUpdatedPost = it.getBoolean(ReaderConstants.KEY_ALREADY_UPDATED)
+            isWebViewChosen = it.getBoolean(KEY_WEB_VIEW_CHOSEN)
             hasTrackedGlobalRelatedPosts = it.getBoolean(ReaderConstants.KEY_ALREADY_TRACKED_GLOBAL_RELATED_POSTS)
             hasTrackedLocalRelatedPosts = it.getBoolean(ReaderConstants.KEY_ALREADY_TRACKED_LOCAL_RELATED_POSTS)
             if (it.containsKey(ReaderConstants.ARG_POST_LIST_TYPE)) {
@@ -2027,6 +2044,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         private const val KEY_POSITION_OFFSET = "offset"
         private const val KEY_POSITION_SCROLL_FRACTION = "scroll_fraction"
         private const val KEY_POSITION_WEB_VIEW = "web_view"
+        private const val KEY_WEB_VIEW_CHOSEN = "web_view_chosen"
 
         fun newInstance(blogId: Long, postId: Long): ReaderPostDetailFragment {
             return newInstance(false, blogId, postId, null, 0, false, null, null, null)

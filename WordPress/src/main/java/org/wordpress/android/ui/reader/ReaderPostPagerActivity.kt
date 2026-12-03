@@ -137,6 +137,8 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
 
     // where the reader was in the post on screen before a recreate, for its rebuilt page
     private var pendingReadingPosition: Bundle? = null
+    // the page [pendingReadingPosition] belongs to, when it isn't the one in [blogId] and [postId]
+    private var pendingReadingPositionIds: ReaderBlogIdPostId? = null
     private var commentId = 0
     private var directOperation: DirectOperation? = null
     private var interceptedUri: String? = null
@@ -995,6 +997,7 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
             val id = adapter.currentBlogIdPostId
             val blogId = (id?.blogId ?: 0)
             val postId = (id?.postId ?: 0)
+            handOverReadingPosition()
             loadPosts(blogId, postId)
         } else {
             AppLog.d(AppLog.T.READER, "reader pager > all posts loaded")
@@ -1085,7 +1088,19 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
      * Used after reading preferences change so fragments are re-inflated with the new theme.
      */
     fun recreatePages() {
+        handOverReadingPosition()
         pagerAdapter?.recreateFragments()
+    }
+
+    /**
+     * Before the pages are rebuilt in place, keeps where the reader is in the page on screen, and the renderer they
+     * chose for it, for the page that replaces it
+     */
+    private fun handOverReadingPosition() {
+        val adapter = pagerAdapter ?: return
+        val ids = adapter.currentBlogIdPostId ?: return
+        pendingReadingPosition = adapter.getFragmentAtPosition(viewPager.currentItem)?.readingPosition() ?: return
+        pendingReadingPositionIds = ids
     }
 
     /**
@@ -1147,12 +1162,14 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
                 slugFailureStatus = slugFailureStatus
             ).also { fragment ->
                 // the page the reader was on before a recreate picks up where they were
-                val pageIds = idList[position]
                 val readingPosition = pendingReadingPosition
-                if (readingPosition != null && pageIds.blogId == blogId && pageIds.postId == postId) {
+                if (readingPosition != null &&
+                    idList[position] == (pendingReadingPositionIds ?: ReaderBlogIdPostId(blogId, postId))
+                ) {
                     fragment.requireArguments()
                         .putBundle(ReaderPostDetailFragment.ARG_READING_POSITION, readingPosition)
                     pendingReadingPosition = null
+                    pendingReadingPositionIds = null
                 }
             }
         }

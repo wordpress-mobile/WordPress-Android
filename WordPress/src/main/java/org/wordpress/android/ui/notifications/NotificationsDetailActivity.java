@@ -108,6 +108,7 @@ public class NotificationsDetailActivity extends BaseAppCompatActivity implement
     private boolean mIsTappedOnNotification;
 
     @Nullable private ViewPager2.OnPageChangeCallback mOnPageChangeListener;
+    private int mLastSelectedPosition = -1;
     @Nullable private NotificationDetailFragmentAdapter mAdapter;
 
     @Nullable private NotificationsDetailActivityBinding mBinding = null;
@@ -247,6 +248,15 @@ public class NotificationsDetailActivity extends BaseAppCompatActivity implement
                 @Override
                 public void onPageSelected(int position) {
                     if (mBinding != null && mAdapter != null) {
+                        // the post left behind stops its media, and is native again if it was switched to the web view
+                        if (mLastSelectedPosition > -1 && mLastSelectedPosition != position) {
+                            Fragment left = getSupportFragmentManager()
+                                    .findFragmentByTag("f" + mAdapter.getItemId(mLastSelectedPosition));
+                            if (left instanceof ReaderPostDetailFragment) {
+                                ((ReaderPostDetailFragment) left).onPageLeft();
+                            }
+                        }
+                        mLastSelectedPosition = position;
                         Fragment fragment = mAdapter.createFragment(mBinding.viewpager.getCurrentItem());
                         boolean hideToolbar = (fragment instanceof ReaderPostDetailFragment);
                         showHideToolbar(hideToolbar);
