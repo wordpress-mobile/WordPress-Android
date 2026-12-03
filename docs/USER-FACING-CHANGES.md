@@ -8,6 +8,110 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **New block editor becomes the default for sites in the rollout**
+  When the rollout reaches a user, sites that use the block editor open posts and pages in the new block editor (GutenbergKit) instead of the previous one. The first time this happens for a site, My Site shows a sheet titled "You're on the new editor", with "Got it" and "Switch back". Site Settings has a "Use the new editor" switch to change it per site. The earlier "A better block editor is coming" sheet with "Activate" and "Maybe later" is gone, and the Site Settings switch, previously "Try the new editor", is renamed.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** My Site (one-time sheet); My Site → Site Settings → Editor → Use the new editor; Me → App Settings → Experimental features
+  - **Notes:** Choices made with the old "Try the new editor" switch or the old sheet are not kept: a site someone opted out of before moves to the new editor once the flag reaches them, and the new sheet appears even if they saw the old one. Sites that use the classic editor keep it for new posts and get no sheet, but their existing posts that contain blocks now open in the new block editor instead of the previous one, and the Site Settings switch is greyed out for them. While the flag is on, the "Experimental block editor" toggle in Experimental features is hidden, because the flag decides the editor. When the flag is off, the toggle is back, every site uses the previous block editor whatever was chosen unless that toggle is on, and neither the sheet nor the switch appears; turning the flag back on restores each site's latest choice. The sheet shows once per site, and dismissing it any way, including swiping it away, counts. Users who can't open Site Settings for a site, such as authors and editors on WordPress.com sites, can only switch back from the sheet, so its text tells them to tap "Switch back" now instead of pointing to Site Settings. Sites other than Simple WordPress.com sites (self-hosted, Jetpack-connected and Atomic) need an application password for the new editor, which the app normally creates without asking. While the app has none for a site, usually because the site blocks creating one, that site stays on the previous editor and gets no sheet; it moves to the new editor once the app has a password for it.
+
+- **VideoPress blocks kept intact in the experimental block editor**
+  Opening a post with a VideoPress video in the experimental block editor no longer converts the video to a plain Video block. The block shows the video with a notice that its settings can be edited on the web; the first tap selects it and the next plays it. If the preview can't load, it shows "Sorry, this content could not be embedded." with a Try again button.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: experimental_block_editor, gutenberg_kit_plugins
+  - **Where:** Experimental block editor → a post containing a VideoPress video
+  - **Notes:** Applies only when the site's plugin blocks load (My Site → Site Settings → Editor → Use Third-Party Blocks (Beta)). Previously the conversion dropped the video's VideoPress settings and saved the post on close even when nothing was edited. A private video's preview shows "This video is private". Also applies on sites opted in to the new editor from the announcement sheet or Site Settings → Editor → Try the new editor, which appear only when the remote `gutenberg_kit` flag is on; that flag is currently off for everyone.
+
+- **Unedited posts stay unchanged in the experimental block editor**
+  Closing a post in the experimental block editor without editing it no longer saves a changed copy when the post has blocks the editor updates on open, such as headings or paragraphs aligned with an older format.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: experimental_block_editor
+  - **Where:** Experimental block editor → open an existing post, then close it without editing
+  - **Notes:** Also applies on sites opted in to the new editor from the announcement sheet or Site Settings → Editor → Try the new editor, which appear only when the remote `gutenberg_kit` flag is on; that flag is currently off for everyone.
+
+- **Subscribe to someone from their liker profile**
+  The profile card you get by tapping a person in a post's Likes list now has a Subscribe button next to their site, so you can subscribe to their blog without leaving the list and finding them in the Reader. The button reads "Subscribe" or "Subscribed" depending on whether you already follow that blog, and tapping it toggles the subscription.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Everyone
+  - **Where:** Reader → a post → its likes → a person in the list (both apps); Notifications → a "likes" notification → a person in the list (Jetpack only); Stats → a post → the likes row → a person in the list (Jetpack only, and only where the new Stats screens are enabled)
+  - **Notes:** The same profile card is reached from the Reader, Notifications and Stats, so the button appears wherever that card does — but the three routes are not equally available. Notifications and Stats are Jetpack-only, the Stats route additionally needs the new Stats screens turned on, and in the WordPress app the Reader route depends on the Reader being enabled there. It subscribes to the blog the person's WordPress.com account points at, not to the person, which is why it sits in the card's "Site" section. A liker with no blog has nothing to subscribe to and gets no button; so does one whose blog has no WordPress.com account behind it, in which case the "Site" section is still shown for them. Your own profile, which the list shows like anyone else's once you have liked the post yourself, gets no button either, since WordPress.com does not let you subscribe to a blog of your own. Whether you already follow the blog is read from the subscriptions the app has synced for the Reader, the same source the Reader's own Subscribe buttons use. A subscribe that fails shows an error inside the card and the button goes back to its previous state. The button stays disabled until the subscription has been recorded locally, which is briefly longer than the request itself.
+
+- **Self-hosted sites with an application password refresh over the REST API**
+  When the app refreshes a self-hosted site it holds an application password for — on launch, when you switch to the site, when you save a site setting, and when the media library reloads — it now asks the site's REST API instead of XML-RPC. The site's timezone also comes from the REST API now, which reports a named zone such as "Europe/Madrid" rather than a fixed offset, so Stats day boundaries follow daylight saving.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site, for any self-hosted site the app holds an application password for — whether it was signed in to with one through Login → Enter your existing site address, or signed in to with a username and password and given one later
+  - **Notes:** Nothing moves in the UI, and no site needs to be signed in to again. Two site details have no REST equivalent, because WordPress publishes neither over its REST API, and both are read over XML-RPC instead. The WordPress version is read at most once per app session, and only while the recorded one is older than 5.9 — the newest version anything in the app asks for — so it stays accurate for the things it gates: **My Site → Plugins** (WordPress 5.5 or later) and the editor's theme support. A site whose server blocks XML-RPC has no recorded version and won't show the Plugins menu, which was already the case before this change. Whether the site is private is recorded when the site is added and is no longer refreshed after that, so a site made private later keeps offering **Save** and **Share** on its media until it is signed in to again. Reading the site's default comment status needs an administrator application password; for a non-administrator the app keeps the value it last recorded, so a later change to that setting won't be picked up.
+
+- **Drafts and Scheduled shortcuts open the new Posts and Pages screens**
+  On sites that already get the new Posts and Pages screens, the My Site "Drafts" and "Scheduled" shortcuts now open those screens on the matching tab instead of the older ones. This applies to the shortcuts for both posts and pages. Previously only the main Posts and Pages entries opened the new screens, so the shortcuts landed on a different-looking list for the same site.
+  - **Apps:** Jetpack
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site → "Work on a draft post" card; My Site → "Upcoming scheduled posts" card; My Site → Pages card → a draft or scheduled page
+  - **Notes:** These shortcuts are My Site dashboard cards, which only the Jetpack app shows, and only for sites it reaches over the WordPress.com REST API — so the sites that can see this change are WordPress.com, Jetpack-connected and Atomic ones, not sites added through the self-hosted login. Which sites get the new screens is unchanged by this: a site with an application password always does, and the rest do only when the android_wp_rs_wpcom flag is on. The app provisions an application password for every site except simple WordPress.com ones, so in practice the sites that see this change today are Jetpack-connected and Atomic ones; simple WordPress.com sites keep the old screens until that flag is on. Upload notifications, blogging reminders, the Stats "schedule a post" prompt and pages deep links that name a site you have added still open the old screens for every site.
+
+- **Replying from a comment notification no longer needs XML-RPC**
+  Replying to a comment from a push notification now uses the same REST API as the comment screens. On a self-hosted site added with an application password, Reply previously went over XML-RPC, so it failed on a site with XML-RPC disabled while the in-app comment screens worked.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Comment push notification → Reply button
+  - **Notes:** Applies to any site the app holds an application password for. Besides self-hosted sites signed in with one, that includes Jetpack-connected and WordPress.com Atomic sites, whose application passwords are minted automatically — their Reply also moves to the new REST path, though it was already REST via a different client, so no behaviour change is expected there. WordPress.com Simple sites are unaffected unless `android_wp_rs_wpcom` is on. The notification's Like button still goes through the old path; liking is a WordPress.com-only endpoint, so it was never XML-RPC. Approve is not covered: that button is not currently offered on comment notifications.
+
+- **Third-party blocks on by default in the experimental block editor**
+  The experimental block editor now loads blocks from the site's plugins (e.g., VideoPress, Jetpack blocks) by default. Sites that had the setting off, including any that turned it off by hand, are switched on once on upgrade.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Flag: gutenberg_kit_plugins
+  - **Where:** My Site → Site Settings → Editor → Use Third-Party Blocks (Beta)
+  - **Notes:** Only applies to sites that support loading editor assets; elsewhere the toggle stays disabled. Users can still turn it off per site.
+
+- **Filtering Reader Subscriptions to a site shows its posts again**
+  Picking a WordPress.com or Jetpack site in the Subscriptions filter shows that site's posts again, instead of "This blog is empty".
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Reader → Subscriptions → Blogs filter → a followed site
+  - **Notes:** Introduced in 28.0. Feeds followed by URL were not affected.
+
+- **Experimental block editor loading and error screens stay readable after switching dark mode**
+  Switching between light and dark mode while the experimental block editor is open no longer leaves its loading or error screen unreadable. Those screens now use the new mode's colors, including their background. The rest of the editor screen keeps the mode it opened in until the editor is reopened.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: experimental_block_editor
+  - **Where:** Experimental block editor → the loading screen shown while the editor starts, and the "The editor stopped working" screen with Reload Editor
+  - **Notes:** Customers turn the flag on in Me → App Settings → Experimental Features → Experimental block editor. After a switch, these screens appear in the new mode under a toolbar still in the old one. The toolbar, status bar and Post settings pages not following a mid-session switch is existing behavior. Opening the editor in either mode was never affected.
+
+- **Reader in the WordPress app**
+  People signed in to WordPress.com see a bottom navigation bar with My Site, Reader, Notifications and Me tabs, and can use the Reader as they would in Jetpack. The Notifications tab doesn't show notifications; it says they're in the Jetpack app and has a button that opens Jetpack, or its Play Store page if it isn't installed. The posts list also gains the "Read" action that opens a post in the Reader.
+  - **Apps:** WordPress
+  - **Type:** New
+  - **Availability:** Flag: wordpress_android_reader
+  - **Where:** Bottom navigation → Reader; Bottom navigation → Notifications; Posts → ⋮ → Read
+  - **Notes:** Users signed in only to self-hosted sites see no change: there's no bottom navigation bar, Me stays as a row on My Site, and Reader links still offer the Jetpack app. With the bar showing, the My Site "Me" row goes away because Me is a tab. The flag value is applied at app launch, or when the user signs in to WordPress.com, so a change takes effect on the next launch. Push notifications are still Jetpack-only.
+
+- **Swipe between items in media details**
+  The details screen for an item in the media library now swipes left and right to the neighbouring items, in the order the library shows them. Edits to the title, caption, description or alt text are saved as soon as you tap Save in the field's editor. Swiping in the full-screen preview still moves the details screen to the same item.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Everyone
+  - **Where:** My Site → Media → tap an item
+  - **Notes:** Items still uploading are skipped. Image settings opened from the post editor show a single image, as before. A thumbnail that fails to load now shows an error on the page instead of closing the screen.
+
+- **Self-hosted sign-in explains when the server blocks application passwords**
+  When a self-hosted site's server does not pass the Authorization header to WordPress, signing in with an application password now stops with a dialog that says "Your server is blocking sign-in with application passwords. Contact your hosting provider for help." Nothing is saved for the site. Before, the sign-in seemed to finish, but features that use the site's REST API failed and the app kept asking the user to authorize the app again.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Login → Enter your existing site address → authorize the app in the browser; also the dialogs that ask a signed-in self-hosted site to create an application password
+  - **Notes:** The app checks the new password with one request before saving it. The dialog appears only when WordPress answers that request as if no credentials were sent and the request went to the same address the site returned with the password. The fix is on the host's side: the site's Site Health screen reports the problem as "The authorization header is missing".
+
 - **The Web Address in Account Settings can be cleared**
   Deleting your Web Address and tapping OK now removes it from your profile. Before, the OK button was disabled whenever the field was empty, so an address could be changed but never removed.
   - **Apps:** Both

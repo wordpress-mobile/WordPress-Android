@@ -10,7 +10,6 @@ import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Environment;
 import android.provider.MediaStore;
-import android.view.ViewConfiguration;
 import android.webkit.MimeTypeMap;
 
 import androidx.annotation.NonNull;
@@ -525,27 +524,50 @@ public class WPMediaUtils {
         return intent;
     }
 
-    public static int getPlaceholder(String url) {
-        if (MediaUtils.isValidImage(url)) {
+    public static int getPlaceholder(@Nullable String url, @Nullable String mimeType) {
+        String mime = StringUtils.notNullStr(mimeType);
+        if (mime.startsWith("image/") || MediaUtils.isValidImage(url)) {
             return R.drawable.ic_image_white_24dp;
-        } else if (MediaUtils.isDocument(url) || isPlainText(url)) {
-            return R.drawable.ic_pages_white_24dp;
-        } else if (MediaUtils.isPowerpoint(url)) {
-            return R.drawable.media_powerpoint;
-        } else if (MediaUtils.isSpreadsheet(url)) {
-            return R.drawable.media_spreadsheet;
-        } else if (MediaUtils.isVideo(url)) {
+        } else if (mime.startsWith("video/") || MediaUtils.isVideo(url)) {
             return R.drawable.ic_video_camera_white_24dp;
-        } else if (MediaUtils.isAudio(url)) {
+        } else if (mime.startsWith("audio/") || MediaUtils.isAudio(url)) {
             return R.drawable.ic_audio_white_24dp;
-        } else {
-            return R.drawable.ic_image_multiple_white_24dp;
         }
-    }
 
-    // utils' MediaUtils.isDocument() doesn't cover .txt
-    private static boolean isPlainText(String url) {
-        return url != null && url.toLowerCase(Locale.ROOT).endsWith(".txt");
+        // fall back to the MIME type's extension when the name has none, e.g. a picked "Quarterly report"
+        String extension = org.wordpress.android.fluxc.utils.MediaUtils.getExtension(url);
+        if (extension == null) {
+            extension = MediaUtils.getExtensionForMimeType(mimeType);
+        }
+        switch (extension.toLowerCase(Locale.ROOT)) {
+            case "pdf":
+                return R.drawable.ic_file_pdf_white_24dp;
+            case "doc":
+            case "docx":
+            case "odt":
+            case "rtf":
+            case "pages":
+                return R.drawable.ic_file_document_white_24dp;
+            case "txt":
+                return R.drawable.ic_file_text_white_24dp;
+            case "xls":
+            case "xlsx":
+            case "ods":
+            case "csv":
+            case "numbers":
+                return R.drawable.ic_file_spreadsheet_white_24dp;
+            case "ppt":
+            case "pptx":
+            case "pps":
+            case "ppsx":
+            case "odp":
+            case "key":
+                return R.drawable.ic_file_presentation_white_24dp;
+            case "zip":
+                return R.drawable.ic_file_archive_white_24dp;
+            default:
+                return R.drawable.ic_file_generic_white_24dp;
+        }
     }
 
     /**
@@ -588,15 +610,6 @@ public class WPMediaUtils {
         boolean isSelfHosted = !site.isUsingWpComRestApi();
         // self-hosted sites don't have capabilities so always return true
         return isSelfHosted || site.getHasCapabilityUploadFiles();
-    }
-
-    /*
-     * returns the minimum distance for a fling which determines whether to disable loading
-     * thumbnails in the media grid or photo picker - used to conserve memory usage during
-     * a reasonably-sized fling
-     */
-    public static int getFlingDistanceToDisableThumbLoading(@NonNull Context context) {
-        return ViewConfiguration.get(context).getScaledMaximumFlingVelocity() / 2;
     }
 
 

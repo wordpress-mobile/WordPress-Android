@@ -586,17 +586,17 @@ class AppPrefsWrapper @Inject constructor(val buildConfigWrapper: BuildConfigWra
     fun setStatsNewStatsSuggestionLastDismissedAt(timestamp: Long) =
         AppPrefs.setStatsNewStatsSuggestionLastDismissedAt(timestamp)
 
-    fun getGutenbergKitSiteOverride(siteUrl: String?): Boolean? =
-        AppPrefs.getGutenbergKitSiteOverride(siteUrl)
+    fun isGutenbergKitSiteSwitchedBack(siteUrl: String?): Boolean =
+        AppPrefs.isGutenbergKitSiteSwitchedBack(siteUrl)
 
-    fun setGutenbergKitSiteOverride(siteUrl: String?, enabled: Boolean) =
-        AppPrefs.setGutenbergKitSiteOverride(siteUrl, enabled)
+    fun setGutenbergKitSiteSwitchedBack(siteUrl: String?, switchedBack: Boolean) =
+        AppPrefs.setGutenbergKitSiteSwitchedBack(siteUrl, switchedBack)
 
-    fun getGutenbergKitAnnouncementDeferredUntil(siteUrl: String?): Long =
-        AppPrefs.getGutenbergKitAnnouncementDeferredUntil(siteUrl)
+    fun isGutenbergKitDefaultNoticeShown(siteUrl: String?): Boolean =
+        AppPrefs.isGutenbergKitDefaultNoticeShown(siteUrl)
 
-    fun setGutenbergKitAnnouncementDeferredUntil(siteUrl: String?, timestampMillis: Long) =
-        AppPrefs.setGutenbergKitAnnouncementDeferredUntil(siteUrl, timestampMillis)
+    fun setGutenbergKitDefaultNoticeShown(siteUrl: String?) =
+        AppPrefs.setGutenbergKitDefaultNoticeShown(siteUrl)
 
     var pendingWpcomOAuthState: String?
         get() = AppPrefs.getPendingWpcomOAuthState()

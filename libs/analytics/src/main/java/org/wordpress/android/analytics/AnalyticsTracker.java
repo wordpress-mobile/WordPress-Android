@@ -931,6 +931,8 @@ public final class AnalyticsTracker {
         REMOVE_FEATURE_CARD_HIDE_TAPPED,
         REMOVE_FEATURE_CARD_REMIND_LATER_TAPPED,
         JETPACK_FEATURE_INCORRECTLY_ACCESSED,
+        REMOVE_STATIC_POSTER_DISPLAYED,
+        REMOVE_STATIC_POSTER_GET_JETPACK_TAPPED,
         JETPACK_INSTALL_FULL_PLUGIN_CARD_VIEWED("jp_install_full_plugin_card_viewed"),
         JETPACK_INSTALL_FULL_PLUGIN_CARD_TAPPED("jp_install_full_plugin_card_tapped"),
         JETPACK_INSTALL_FULL_PLUGIN_CARD_DISMISSED("jp_install_full_plugin_card_dismissed"),
@@ -1048,7 +1050,8 @@ public final class AnalyticsTracker {
         APPLICATION_PASSWORD_STORING_FAILED,
         APPLICATION_PASSWORD_MIGRATION_PROMPTED,
         APPLICATION_PASSWORD_CREATED,
-        APPLICATION_PASSWORD_REAUTH_PROMPTED;
+        APPLICATION_PASSWORD_REAUTH_PROMPTED,
+        APPLICATION_PASSWORD_BACKGROUND_CREATION_FAILED;
         /*
          * Please set the event name in the enum only if the new Stat's name in lower case does not match it.
          * In that case you also need to add the event in the `AnalyticsTrackerNosaraTest.specialNames` map.

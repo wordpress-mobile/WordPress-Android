@@ -16,6 +16,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
+import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.BaseRequest.BaseNetworkError
 import org.wordpress.android.fluxc.network.BaseRequest.GenericErrorType
@@ -32,6 +33,7 @@ import org.wordpress.android.ui.accounts.login.SiteXmlRpcUrlRecoverer
 import org.wordpress.android.ui.accounts.login.XmlRpcRecovery
 import org.wordpress.android.ui.mysite.cards.applicationpassword.ApplicationPasswordValidator
 import org.wordpress.android.util.NetworkUtilsWrapper
+import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 
 private const val TEST_SITE_LOCAL_ID = 7
 
@@ -48,6 +50,7 @@ class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
     @Mock lateinit var appLogWrapper: AppLogWrapper
     @Mock lateinit var wpAppNotifierHandler: WpAppNotifierHandler
     @Mock lateinit var applicationPasswordReauthNotifier: ApplicationPasswordReauthNotifier
+    @Mock lateinit var analyticsTrackerWrapper: AnalyticsTrackerWrapper
 
     private lateinit var site: SiteModel
     private lateinit var source: SiteProvisioningSource
@@ -75,6 +78,7 @@ class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
             appLogWrapper,
             wpAppNotifierHandler,
             applicationPasswordReauthNotifier,
+            analyticsTrackerWrapper,
             testScope(),
         )
     }
@@ -153,6 +157,38 @@ class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
 
         assertThat(result).isEqualTo(SiteReadiness.NeedsAuth(SiteAuthState.Unprovisionable(hadCredentials = false)))
         verify(editorSettingsRepository, never()).fetchEditorCapabilitiesForSite(any())
+    }
+
+    @Test
+    fun `given mint fails, then the failure is tracked once per site`() = test {
+        stubHasStoredCredentials(false)
+        stubMintFailure()
+
+        source.await(site)
+        source.invalidate(site)
+        source.await(site)
+
+        verify(siteStore, times(2)).createApplicationPassword(any())
+        verify(analyticsTrackerWrapper, times(1)).track(
+            Stat.APPLICATION_PASSWORD_BACKGROUND_CREATION_FAILED,
+            site,
+            mapOf("not_supported" to false, "had_credentials" to false)
+        )
+    }
+
+    @Test
+    fun `given mint succeeds, then no failure is tracked`() = test {
+        stubHasStoredCredentials(false)
+        stubMintSuccess()
+        stubCapabilityProbe(ok = true)
+
+        source.await(site)
+
+        verify(analyticsTrackerWrapper, never()).track(
+            eq(Stat.APPLICATION_PASSWORD_BACKGROUND_CREATION_FAILED),
+            any<SiteModel>(),
+            any<Map<String, Any?>>()
+        )
     }
 
     @Test

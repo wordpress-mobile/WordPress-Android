@@ -253,7 +253,7 @@ class SelectedSiteRepositoryTest : BaseUnitTest() {
 
     @Test
     fun `Should fetch EditorTheme when GutenbergKit and ExperimentalBlockEditor are disabled`() {
-        whenever(gutenbergKitFeatureChecker.isGutenbergKitEnabled()).thenReturn(false)
+        whenever(gutenbergKitFeatureChecker.isGutenbergKitEnabled(any())).thenReturn(false)
         initializeSiteAndSiteSettings()
 
         selectedSiteRepository.updateSiteSettingsIfNecessary()
@@ -263,7 +263,7 @@ class SelectedSiteRepositoryTest : BaseUnitTest() {
 
     @Test
     fun `Should fetch EditorSettings when GutenbergKit feature is enabled`() {
-        whenever(gutenbergKitFeatureChecker.isGutenbergKitEnabled()).thenReturn(true)
+        whenever(gutenbergKitFeatureChecker.isGutenbergKitEnabled(any())).thenReturn(true)
         initializeSiteAndSiteSettings()
 
         selectedSiteRepository.updateSiteSettingsIfNecessary()

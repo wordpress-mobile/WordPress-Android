@@ -12,6 +12,7 @@ import org.mockito.kotlin.argWhere
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -24,6 +25,7 @@ import org.wordpress.android.fluxc.model.jetpacksocial.JetpackSocialMapper
 import org.wordpress.android.fluxc.network.BaseRequest.BaseNetworkError
 import org.wordpress.android.fluxc.network.BaseRequest.GenericErrorType.PARSE_ERROR
 import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.ApplicationPasswordsManager
+import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteRsApiRestClient
 import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteWPAPIRestClient
 import org.wordpress.android.fluxc.network.rest.wpcom.site.PrivateAtomicCookie
 import org.wordpress.android.fluxc.network.rest.wpcom.site.SiteRestClient
@@ -51,12 +53,14 @@ import javax.inject.Provider
 import kotlin.test.assertEquals
 
 @RunWith(MockitoJUnitRunner::class)
+@Suppress("LargeClass")
 class SiteStoreTest {
     @Mock lateinit var dispatcher: Dispatcher
     @Mock lateinit var postSqlUtils: PostSqlUtils
     @Mock lateinit var siteRestClient: SiteRestClient
     @Mock lateinit var siteXMLRPCClient: SiteXMLRPCClient
     @Mock lateinit var siteWPAPIClient: SiteWPAPIRestClient
+    @Mock lateinit var siteRsApiRestClient: SiteRsApiRestClient
     @Mock lateinit var privateAtomicCookie: PrivateAtomicCookie
     @Mock lateinit var siteSqlUtils: SiteSqlUtils
     @Mock lateinit var jetpackCPConnectedSitesDao: JetpackCPConnectedSitesDao
@@ -72,6 +76,7 @@ class SiteStoreTest {
             siteRestClient,
             siteXMLRPCClient,
             siteWPAPIClient,
+            siteRsApiRestClient,
             privateAtomicCookie,
             siteSqlUtils,
             jetpackCPConnectedSitesDao,
@@ -123,6 +128,208 @@ class SiteStoreTest {
         whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(errorSite)
 
         assertSiteFetchError(site)
+    }
+
+    @Test
+    fun `fetchSite from WPAPI endpoint for an application-password site stored as XMLRPC`() = test {
+        // The common application-password sign-in stores the row as ORIGIN_XMLRPC, because its
+        // wp.getUsersBlogs succeeded. The credentials, not the origin, decide the transport.
+        val site = applicationPasswordSite().apply { origin = SiteModel.ORIGIN_XMLRPC }
+        val updatedSite = SiteModel()
+        whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(updatedSite)
+
+        assertSiteFetched(updatedSite, site)
+
+        verifyNoInteractions(siteXMLRPCClient)
+    }
+
+    @Test
+    fun `fetchSite from XMLRPC endpoint for a site stored as XMLRPC without application password`() = test {
+        val site = SiteModel()
+        site.setIsWPCom(false)
+        site.origin = SiteModel.ORIGIN_XMLRPC
+        val updatedSite = SiteModel()
+        whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(updatedSite)
+
+        assertSiteFetched(updatedSite, site)
+
+        verifyNoInteractions(siteWPAPIClient)
+    }
+
+    @Test
+    fun `fetchSite from WPAPI endpoint for a site stored as WPAPI`() = test {
+        val site = SiteModel()
+        site.setIsWPCom(false)
+        site.origin = SiteModel.ORIGIN_WPAPI
+        val updatedSite = SiteModel()
+        whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(updatedSite)
+
+        assertSiteFetched(updatedSite, site)
+
+        verifyNoInteractions(siteXMLRPCClient)
+    }
+
+    @Test
+    fun `fetchSite from WPCom endpoint for a WPCom site that also holds an application password`() = test {
+        // Atomic sites carry application-password credentials too, and must keep going to WP.com REST.
+        val site = applicationPasswordSite().apply {
+            setIsWPCom(true)
+            origin = SiteModel.ORIGIN_WPCOM_REST
+        }
+        val updatedSite = SiteModel()
+        whenever(siteRestClient.fetchSite(site)).thenReturn(updatedSite)
+
+        assertSiteFetched(updatedSite, site)
+
+        verifyNoInteractions(siteWPAPIClient)
+        verifyNoInteractions(siteXMLRPCClient)
+    }
+
+    @Test
+    fun `fetchSite yields a blog id another row owns for an application-password site stored as XMLRPC`() =
+        test {
+            val site = applicationPasswordSite().apply { origin = SiteModel.ORIGIN_XMLRPC }
+            val updatedSite = applicationPasswordSite().apply {
+                id = 1
+                origin = SiteModel.ORIGIN_XMLRPC
+                siteId = WPCOM_BLOG_ID
+            }
+            val meSitesRow = SiteModel().apply {
+                id = 2
+                siteId = WPCOM_BLOG_ID
+            }
+            whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(updatedSite)
+            whenever(siteSqlUtils.getSitesWithRemoteId(WPCOM_BLOG_ID)).thenReturn(listOf(meSitesRow))
+
+            siteStore.fetchSite(site)
+
+            // The /me/sites row keeps the blog id; this row would otherwise trip UNIQUE (SITE_ID, URL)
+            // or overwrite it.
+            verify(siteSqlUtils).insertOrUpdateSite(argWhere { it.siteId == 0L })
+        }
+
+    @Test
+    fun `fetchSite keeps a blog id no other row owns`() = test {
+        val site = applicationPasswordSite().apply { origin = SiteModel.ORIGIN_XMLRPC }
+        val updatedSite = applicationPasswordSite().apply {
+            id = 1
+            origin = SiteModel.ORIGIN_XMLRPC
+            siteId = WPCOM_BLOG_ID
+        }
+        whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(updatedSite)
+        whenever(siteSqlUtils.getSitesWithRemoteId(WPCOM_BLOG_ID)).thenReturn(listOf(updatedSite))
+
+        siteStore.fetchSite(site)
+
+        verify(siteSqlUtils).insertOrUpdateSite(argWhere { it.siteId == WPCOM_BLOG_ID })
+    }
+
+    @Test
+    fun `fetchSite keeps the blog id of a Jetpack row that also holds an application password`() = test {
+        // A Jetpack-connected row is not isWPCom(), so the credential check alone wouldn't exclude it --
+        // but it addresses every WP.com REST call with this blog id and must never yield it (CMM-2114).
+        val site = applicationPasswordSite().apply { origin = SiteModel.ORIGIN_WPCOM_REST }
+        val updatedSite = applicationPasswordSite().apply {
+            id = 1
+            origin = SiteModel.ORIGIN_WPCOM_REST
+            setIsJetpackConnected(true)
+            siteId = WPCOM_BLOG_ID
+        }
+        whenever(siteRestClient.fetchSite(site)).thenReturn(updatedSite)
+
+        siteStore.fetchSite(site)
+
+        // The guard returns before the lookup, so the blog id is never even a candidate to yield.
+        verify(siteSqlUtils, never()).getSitesWithRemoteId(any())
+        verify(siteSqlUtils).insertOrUpdateSite(argWhere { it.siteId == WPCOM_BLOG_ID })
+    }
+
+    @Test
+    fun `fetchSite takes one XMLRPC refresh to learn a missing software version`() = test {
+        // software_version has no REST equivalent, and an empty one fails every version gate.
+        val site = applicationPasswordSite().apply { xmlRpcUrl = XMLRPC_URL }
+        val updatedSite = SiteModel()
+        whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(updatedSite)
+
+        assertSiteFetched(updatedSite, site)
+
+        verifyNoInteractions(siteWPAPIClient)
+    }
+
+    @Test
+    fun `fetchSite goes to REST once the software version is known`() = test {
+        val site = applicationPasswordSite().apply {
+            xmlRpcUrl = XMLRPC_URL
+            softwareVersion = "6.7"
+        }
+        val updatedSite = SiteModel()
+        whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(updatedSite)
+
+        assertSiteFetched(updatedSite, site)
+
+        verifyNoInteractions(siteXMLRPCClient)
+    }
+
+    @Test
+    fun `fetchSite falls through to REST when the XMLRPC version fetch fails`() = test {
+        val site = applicationPasswordSite().apply { xmlRpcUrl = XMLRPC_URL }
+        val erroredSite = SiteModel().apply { error = BaseNetworkError(PARSE_ERROR) }
+        val updatedSite = SiteModel()
+        whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(erroredSite)
+        whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(updatedSite)
+
+        assertSiteFetched(updatedSite, site)
+    }
+
+    @Test
+    fun `fetchSite skips the XMLRPC version refresh for a site with no XMLRPC endpoint`() = test {
+        val site = applicationPasswordSite()
+        val updatedSite = SiteModel()
+        whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(updatedSite)
+
+        assertSiteFetched(updatedSite, site)
+
+        verifyNoInteractions(siteXMLRPCClient)
+    }
+
+    @Test
+    fun `fetchSite probes the software version once per session even when it stays unknown`() = test {
+        // The probe is keyed on what the row records rather than on having been tried, so a host that
+        // errors xmlrpc.php -- a 429 edge throttle, say -- would otherwise re-probe on every refresh and
+        // put back the requests this routing removes.
+        val site = applicationPasswordSite().apply { xmlRpcUrl = XMLRPC_URL }
+        val erroredSite = SiteModel().apply { error = BaseNetworkError(PARSE_ERROR) }
+        val updatedSite = SiteModel()
+        whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(erroredSite)
+        whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(updatedSite)
+
+        siteStore.fetchSite(site)
+        siteStore.fetchSite(site)
+
+        verify(siteXMLRPCClient, times(1)).fetchSite(site)
+        verify(siteWPAPIClient, times(2)).fetchWPAPISite(site)
+    }
+
+    @Test
+    fun `fetchSite probes the software version again when the recorded one predates a version gate`() = test {
+        // REST can't refresh the recorded version, so a row still below the newest version the app gates
+        // on is worth re-reading: it may have upgraded core since.
+        val site = applicationPasswordSite().apply {
+            xmlRpcUrl = XMLRPC_URL
+            softwareVersion = "5.4"
+        }
+        val updatedSite = SiteModel()
+        whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(updatedSite)
+
+        assertSiteFetched(updatedSite, site)
+
+        verifyNoInteractions(siteWPAPIClient)
+    }
+
+    private fun applicationPasswordSite() = SiteModel().apply {
+        setIsWPCom(false)
+        apiRestUsernamePlain = "user"
+        apiRestPasswordPlain = "app password"
     }
 
     private suspend fun assertSiteFetchError(site: SiteModel) {
@@ -575,26 +782,40 @@ class SiteStoreTest {
         verify(siteSqlUtils).updateWpApiRestUrl(9, "https://selfhosted.test/wp-json/")
     }
 
+    /**
+     * A WPAPI site has no WP.com REST access, and its XML-RPC endpoint may be disabled or never
+     * discovered -- `xmlRpcUrl` is intentionally left null here -- so it reads its post formats
+     * over its own REST API.
+     */
     @Test
-    fun `fetchPostFormats returns empty list for WPAPI site without crashing`() =
+    fun `fetchPostFormats reads a WPAPI site over the WP REST API and stores the result`() =
         test {
-            org.mockito.Mockito.mockStatic(
-                org.wordpress.android.util.AppLog::class.java
-            ).use {
-                // Given
-                val site = SiteModel().apply {
-                    origin = SiteModel.ORIGIN_WPAPI
-                    // xmlRpcUrl is intentionally null
-                }
+            val site = SiteModel().apply { origin = SiteModel.ORIGIN_WPAPI }
+            val postFormats = listOf(PostFormatModel().apply { slug = "aside" })
+            whenever(siteRsApiRestClient.fetchPostFormats(site))
+                .thenReturn(FetchedPostFormatsPayload(site, postFormats))
 
-                // When
-                val result = siteStore.fetchPostFormats(site)
+            val result = siteStore.fetchPostFormats(site)
 
-                // Then - no crash, empty post formats
-                assertThat(result.isError).isFalse()
-                verifyNoInteractions(siteXMLRPCClient)
-                verifyNoInteractions(siteRestClient)
-            }
+            assertThat(result.isError).isFalse()
+            verify(siteSqlUtils).insertOrReplacePostFormats(site, postFormats)
+            verifyNoInteractions(siteXMLRPCClient)
+            verifyNoInteractions(siteRestClient)
+        }
+
+    @Test
+    fun `fetchPostFormats surfaces a WPAPI error without storing anything`() =
+        test {
+            val site = SiteModel().apply { origin = SiteModel.ORIGIN_WPAPI }
+            val error = PostFormatsError(INVALID_SITE)
+            whenever(siteRsApiRestClient.fetchPostFormats(site)).thenReturn(
+                FetchedPostFormatsPayload(site, emptyList()).apply { this.error = error }
+            )
+
+            val result = siteStore.fetchPostFormats(site)
+
+            assertThat(result.error).isEqualTo(error)
+            verify(siteSqlUtils, never()).insertOrReplacePostFormats(any(), any())
         }
 
     @Test
@@ -606,5 +827,10 @@ class SiteStoreTest {
         whenever(siteSqlUtils.sitesAccessedViaWPAPI).thenReturn(wpapiSites)
 
         assertThat(siteStore.sitesAccessedViaWPAPICount).isEqualTo(2)
+    }
+
+    companion object {
+        private const val WPCOM_BLOG_ID = 1234L
+        private const val XMLRPC_URL = "https://site.com/xmlrpc.php"
     }
 }

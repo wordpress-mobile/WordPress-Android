@@ -6,6 +6,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
+import org.wordpress.android.fluxc.network.rest.wpapi.site.PostFormatSlugsResult
+import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteRsApiRestClient
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.DisplayUtils
 import org.wordpress.android.util.SiteUtils
@@ -23,13 +25,7 @@ import uniffi.wp_api.SparseAnyPostFieldWithViewContext
 import uniffi.wp_api.TermCreateParams
 import uniffi.wp_api.TermEndpointType
 import uniffi.wp_api.TermListParams
-import uniffi.wp_api.SparseThemeFieldWithViewContext
-import uniffi.wp_api.SparseThemeWithViewContext
 import uniffi.wp_api.SparseUserFieldWithViewContext
-import uniffi.wp_api.ThemeListParams
-import uniffi.wp_api.ThemeStatus
-import uniffi.wp_api.ThemeSupports
-import uniffi.wp_api.ThemeSupportsData
 import uniffi.wp_api.UserListParams
 import uniffi.wp_api.WpApiParamUsersHasPublishedPosts
 import java.util.Collections
@@ -49,6 +45,7 @@ data class AuthorPage(
 class RsSiteRestClient @Inject constructor(
     @ApplicationContext private val context: Context,
     private val wpApiClientProvider: WpApiClientProvider,
+    private val siteRsApiRestClient: SiteRsApiRestClient,
 ) {
     /**
      * Keyed by site and media ID, since media IDs only mean anything
@@ -540,55 +537,32 @@ class RsSiteRestClient @Inject constructor(
      * Fetches the post formats supported by the site's active
      * theme. Returns [DEFAULT_POST_FORMATS] on failure or when
      * the theme does not declare format support.
+     *
+     * The request itself lives in FluxC, so that the legacy
+     * `SiteStore.fetchPostFormats` path reads the same thing
+     * this screen does.
      */
     suspend fun fetchSitePostFormats(
         site: SiteModel,
     ): List<PostFormat> {
-        val client = wpApiClientProvider.getWpApiClient(site)
-        val response = client.request {
-            it.themes().filterListWithViewContext(
-                ThemeListParams(
-                    status = ThemeStatus.Active
-                ),
-                listOf(
-                    SparseThemeFieldWithViewContext
-                        .THEME_SUPPORTS
-                )
-            )
-        }
-        return when (response) {
-            is WpRequestResult.Success -> {
-                parsePostFormats(response.response.data)
+        val result =
+            siteRsApiRestClient.fetchPostFormatSlugs(site)
+        return when (result) {
+            is PostFormatSlugsResult.Success ->
+                result.slugs
+                    ?.map { slugToPostFormat(it) }
+                    ?.distinct()
                     ?: DEFAULT_POST_FORMATS
-            }
-            else -> {
-                val msg =
-                    (response
-                        as? WpRequestResult.WpError<*>)
-                        ?.errorMessage
+
+            is PostFormatSlugsResult.Failure -> {
                 AppLog.w(
                     AppLog.T.POSTS,
-                    "fetchSitePostFormats failed: $msg"
+                    "fetchSitePostFormats failed: " +
+                        result.error.message
                 )
                 DEFAULT_POST_FORMATS
             }
         }
-    }
-
-    private fun parsePostFormats(
-        themes: List<SparseThemeWithViewContext>,
-    ): List<PostFormat>? {
-        val slugs =
-            themes.firstOrNull()
-                ?.themeSupports
-                ?.get(ThemeSupports.Formats)
-                ?.let { it as? ThemeSupportsData.VecString }
-                ?.v1
-                ?.takeIf { it.isNotEmpty() }
-                ?: return null
-        return (listOf(PostFormat.Standard) +
-            slugs.map { slugToPostFormat(it) })
-            .distinct()
     }
 
     private fun slugToPostFormat(slug: String): PostFormat =

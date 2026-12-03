@@ -71,6 +71,7 @@ import org.wordpress.android.fluxc.store.AccountStore;
 import org.wordpress.android.fluxc.store.SiteStore;
 import org.wordpress.android.fluxc.store.SiteStore.DeleteSiteError;
 import org.wordpress.android.fluxc.store.SiteStore.OnSiteChanged;
+import org.wordpress.android.fluxc.store.SiteStore.OnSiteEditorsChanged;
 import org.wordpress.android.support.ZendeskHelper;
 import org.wordpress.android.ui.ActivityLauncher;
 import org.wordpress.android.ui.WPWebViewActivity;
@@ -860,7 +861,7 @@ public class SiteSettingsFragment extends PreferenceFragment
         } else if (preference == mUseThirdPartyBlocksPref) {
             mSiteSettings.setUseThirdPartyBlocks((Boolean) newValue);
         } else if (preference == mGutenbergKitPref) {
-            mGutenbergKitAnnouncementController.setOverride(mSite, (Boolean) newValue);
+            mGutenbergKitAnnouncementController.setUseGutenbergKit(mSite, (Boolean) newValue);
         } else if (preference == mBloggingPromptsPref) {
             final boolean isEnabled = (boolean) newValue;
             mPromptsSettingsHelper.updatePromptsCardEnabledBlocking(mSite.getId(), isEnabled);
@@ -1128,7 +1129,7 @@ public class SiteSettingsFragment extends PreferenceFragment
                             R.string.site_settings_use_third_party_blocks_unsupported));
         }
 
-        // hide the GutenbergKit opt-in switch unless the remote feature flag is on
+        // hide the GutenbergKit switch unless the remote rollout flag is on
         if (!mGutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()) {
             WPPrefUtils.removePreference(this, R.string.pref_key_site_editor,
                     R.string.pref_key_gutenberg_kit_enabled);
@@ -1197,12 +1198,13 @@ public class SiteSettingsFragment extends PreferenceFragment
         if (mGutenbergKitPref == null || mSite == null) return;
         if (mSiteSettingsProvider.isBlockEditorDefault(mSite)) {
             mGutenbergKitPref.setEnabled(true);
-            mGutenbergKitPref.setSummary(R.string.site_settings_gutenberg_kit_enabled_summary);
+            mGutenbergKitPref.setSummary(R.string.site_settings_gutenberg_kit_use_new_editor_summary);
         } else {
             mGutenbergKitPref.setEnabled(false);
             mGutenbergKitPref.setSummary(
-                    getString(R.string.site_settings_gutenberg_kit_enabled_summary) + "\n\n"
-                            + getString(R.string.site_settings_gutenberg_kit_enabled_unsupported));
+                    getString(R.string.site_settings_gutenberg_kit_use_new_editor_summary) + "\n\n"
+                            + getString(R.string.site_settings_gutenberg_kit_use_new_editor_unsupported,
+                                    getString(R.string.site_settings_gutenberg_default_for_new_posts)));
         }
     }
 
@@ -2359,6 +2361,17 @@ public class SiteSettingsFragment extends PreferenceFragment
         if (!event.isError() && mSite != null) {
             mSite = mSiteStore.getSiteByLocalId(mSite.getId());
             updateHomepageSummary();
+        }
+    }
+
+    // Changing "Use Block Editor" decides whether "Use the new editor" is available, so refresh it as soon as
+    // the store applies the change instead of waiting on the settings save round-trip.
+    @SuppressWarnings("unused")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onSiteEditorsChanged(OnSiteEditorsChanged event) {
+        if (!event.isError() && mSite != null && event.site.getId() == mSite.getId()) {
+            mSite = mSiteStore.getSiteByLocalId(mSite.getId());
+            refreshGutenbergKitToggleAvailability();
         }
     }
 

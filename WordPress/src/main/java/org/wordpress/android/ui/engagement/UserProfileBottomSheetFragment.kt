@@ -9,15 +9,22 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.snackbar.Snackbar
 import org.wordpress.android.R
 import org.wordpress.android.WordPress
+import org.wordpress.android.ui.compose.theme.AppThemeM3WithoutBackground
 import org.wordpress.android.ui.engagement.BottomSheetUiState.UserProfileUiState
+import org.wordpress.android.ui.reader.views.compose.ReaderFollowToggleButton
 import org.wordpress.android.ui.utils.UiHelpers
 import org.wordpress.android.util.PhotonUtils
 import org.wordpress.android.util.PhotonUtils.Quality.HIGH
@@ -27,6 +34,8 @@ import org.wordpress.android.util.image.ImageManager
 import org.wordpress.android.util.image.ImageType.AVATAR_WITH_BACKGROUND
 import org.wordpress.android.util.image.ImageType.BLAVATAR
 import org.wordpress.android.viewmodel.ResourceProvider
+import org.wordpress.android.viewmodel.observeEvent
+import org.wordpress.android.widgets.WPSnackbar
 import javax.inject.Inject
 import com.google.android.material.R as MaterialR
 
@@ -78,6 +87,9 @@ class UserProfileBottomSheetFragment : BottomSheetDialogFragment() {
             .get(vmKey, UserProfileViewModel::class.java)
 
         initObservers(view)
+        initSubscribeButton(view)
+        observeSnackbarEvents(view)
+        consumeWindowInsets(view)
 
         dialog?.setOnShowListener { dialogInterface ->
             val sheetDialog = dialogInterface as? BottomSheetDialog
@@ -91,6 +103,53 @@ class UserProfileBottomSheetFragment : BottomSheetDialogFragment() {
                 val metrics = resources.displayMetrics
                 behavior.peekHeight = metrics.heightPixels
             }
+        }
+    }
+
+    /**
+     * An empty composition takes up no room, which is how a liker with no blog to subscribe to ends up with no
+     * button rather than a hidden one. The theme is the one without a background: this is an island inside the
+     * sheet's own surface, and an opaque one would paint a square of a different colour around the button.
+     */
+    private fun initSubscribeButton(view: View) {
+        view.findViewById<ComposeView>(R.id.user_site_subscribe_button).setContent {
+            val state by viewModel.bottomSheetUiState.observeAsState()
+            (state as? UserProfileUiState)?.subscription?.let { subscription ->
+                AppThemeM3WithoutBackground {
+                    ReaderFollowToggleButton(
+                        isFollowing = subscription.isSubscribed,
+                        enabled = subscription.isEnabled,
+                        onClick = { viewModel.onSubscribeClick() }
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * A dialog has its own window, and nothing in it consumes the system bar insets the way the activity's
+     * content view does. A snackbar keeps itself clear of the bars it is told about, so one shown here reserved
+     * room for the status bar and the navigation bar in the middle of the card, standing three times its own
+     * height. The card is drawn inside the sheet, which is already inset, so nothing in it has a use for them.
+     */
+    private fun consumeWindowInsets(view: View) {
+        ViewCompat.setOnApplyWindowInsetsListener(view) { _, _ -> WindowInsetsCompat.CONSUMED }
+    }
+
+    /**
+     * A failed subscribe reports itself inside the sheet. [view] is the sheet's own CoordinatorLayout, which is
+     * what the snackbar attaches to: the dialog's coordinator would put it under the sheet, which is elevated
+     * above it and covers the bottom of the screen where a snackbar sits, so it would never be seen.
+     */
+    private fun observeSnackbarEvents(view: View) {
+        viewModel.snackbarEvents.observeEvent(viewLifecycleOwner) { messageHolder ->
+            if (!isAdded) return@observeEvent
+
+            WPSnackbar.make(
+                view,
+                uiHelpers.getTextOfUiString(view.context, messageHolder.message),
+                Snackbar.LENGTH_LONG
+            ).show()
         }
     }
 
