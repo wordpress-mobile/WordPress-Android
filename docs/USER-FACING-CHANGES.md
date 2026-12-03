@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **My Site no longer crashes when the app is restored on Android 13**
+  The app no longer crashes when Android 13 restores the My Site screen, for example when returning to the app after the system closed it in the background.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** My Site
+  - **Notes:** Only Android 13 devices were affected, starting with version 28.0.
+
 - **New block editor becomes the default for sites in the rollout**
   When the rollout reaches a user, sites that use the block editor open posts and pages in the new block editor (GutenbergKit) instead of the previous one. The first time this happens for a site, My Site shows a sheet titled "You're on the new editor", with "Got it" and "Switch back". Site Settings has a "Use the new editor" switch to change it per site. The earlier "A better block editor is coming" sheet with "Activate" and "Maybe later" is gone, and the Site Settings switch, previously "Try the new editor", is renamed.
   - **Apps:** Both
