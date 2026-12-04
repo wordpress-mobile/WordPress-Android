@@ -861,7 +861,8 @@ public class SiteSettingsFragment extends PreferenceFragment
         } else if (preference == mUseThirdPartyBlocksPref) {
             mSiteSettings.setUseThirdPartyBlocks((Boolean) newValue);
         } else if (preference == mGutenbergKitPref) {
-            mGutenbergKitAnnouncementController.setUseGutenbergKit(mSite, (Boolean) newValue);
+            mGutenbergKitAnnouncementController.setUseGutenbergKit(mSite, (Boolean) newValue,
+                    GutenbergKitAnnouncementController.Source.SITE_SETTINGS);
         } else if (preference == mBloggingPromptsPref) {
             final boolean isEnabled = (boolean) newValue;
             mPromptsSettingsHelper.updatePromptsCardEnabledBlocking(mSite.getId(), isEnabled);

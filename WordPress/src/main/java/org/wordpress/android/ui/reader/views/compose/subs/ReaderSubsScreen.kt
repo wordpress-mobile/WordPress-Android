@@ -72,6 +72,7 @@ import org.wordpress.android.ui.reader.viewmodels.ReaderSubsTag
 import org.wordpress.android.ui.reader.viewmodels.ReaderSubsUiState
 import org.wordpress.android.ui.reader.views.compose.ReaderFollowToggleButton
 import org.wordpress.android.ui.reader.views.compose.ReaderSiteRow
+import org.wordpress.android.ui.reader.views.compose.readableWidth
 import org.wordpress.android.ui.rs.contentlist.ContentListSearchClearButton
 import org.wordpress.android.ui.rs.contentlist.ContentListSearchField
 
@@ -174,7 +175,12 @@ fun ReaderSubsScreen(
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 when (tabs[page]) {
                     ReaderSubsTab.TAGS -> TagsPage(uiState.tags, actions)
-                    ReaderSubsTab.SITES -> SitesPage(uiState.sites, uiState.siteSearchQuery, actions)
+                    ReaderSubsTab.SITES -> SitesPage(
+                        sites = uiState.sites,
+                        suggestedSites = uiState.suggestedSites,
+                        searchQuery = uiState.siteSearchQuery,
+                        actions = actions
+                    )
                 }
             }
             if (uiState.isAdding) {
@@ -255,8 +261,10 @@ private fun TagsPage(tags: List<ReaderSubsTag>?, actions: ReaderSubsActions) {
             modifier = Modifier.fillMaxSize()
         ) {
             items(tags, key = { it.slug }) { tag ->
-                TagRow(tag, onFollowClick = { actions.onTagFollowClicked(tag) })
-                HorizontalDivider()
+                Column(Modifier.readableWidth()) {
+                    TagRow(tag, onFollowClick = { actions.onTagFollowClicked(tag) })
+                    HorizontalDivider()
+                }
             }
         }
     }
@@ -284,7 +292,14 @@ private fun TagRow(tag: ReaderSubsTag, onFollowClick: () -> Unit) {
 }
 
 @Composable
-private fun SitesPage(sites: List<ReaderSubsSite>?, searchQuery: String?, actions: ReaderSubsActions) {
+private fun SitesPage(
+    sites: List<ReaderSubsSite>?,
+    suggestedSites: List<ReaderSubsSite>,
+    searchQuery: String?,
+    actions: ReaderSubsActions
+) {
+    // suggestions only show while the search is closed or empty
+    val suggestions = if (searchQuery.isNullOrEmpty()) suggestedSites else emptyList()
     // keyed by the query so each search starts at the top, rather than where the previous list was scrolled to.
     // An open but empty search shows the same list as no search, so the two share a key.
     val listState = rememberSaveable(searchQuery?.takeIf { it.isNotEmpty() }, saver = LazyListState.Saver) {
@@ -296,7 +311,7 @@ private fun SitesPage(sites: List<ReaderSubsSite>?, searchQuery: String?, action
             title = stringResource(R.string.reader_no_followed_blogs_search_title),
             modifier = Modifier.fillMaxSize()
         )
-        sites.isEmpty() -> EmptyContentM3(
+        sites.isEmpty() && suggestions.isEmpty() -> EmptyContentM3(
             title = stringResource(R.string.reader_no_followed_blogs_title),
             subtitle = stringResource(R.string.reader_no_followed_blogs_description_subs),
             modifier = Modifier.fillMaxSize()
@@ -306,18 +321,54 @@ private fun SitesPage(sites: List<ReaderSubsSite>?, searchQuery: String?, action
             contentPadding = PaddingValues(bottom = listBottomPadding),
             modifier = Modifier.fillMaxSize()
         ) {
+            if (suggestions.isNotEmpty()) {
+                item(key = "suggested_header") { SectionHeader(stringResource(R.string.reader_suggested_sites)) }
+                items(suggestions, key = { "suggested:${it.key}" }) { site ->
+                    Column(Modifier.readableWidth()) {
+                        ReaderSiteRow(
+                            title = site.title,
+                            subtitle = site.subtitle,
+                            iconUrl = site.iconUrl,
+                            isFollowing = site.isFollowing,
+                            isFollowEnabled = site.isFollowEnabled,
+                            onClick = { actions.onSiteClicked(site) },
+                            onFollowClick = { actions.onSuggestedSiteFollowClicked(site) }
+                        )
+                        HorizontalDivider()
+                    }
+                }
+                if (sites.isNotEmpty()) {
+                    item(key = "subscribed_header") {
+                        SectionHeader(stringResource(R.string.reader_your_subscriptions))
+                    }
+                }
+            }
             items(sites, key = { it.key }) { site ->
-                ReaderSiteRow(
-                    title = site.title,
-                    subtitle = site.subtitle,
-                    iconUrl = site.iconUrl,
-                    isFollowing = site.isFollowing,
-                    isFollowEnabled = site.isFollowEnabled,
-                    onClick = { actions.onSiteClicked(site) },
-                    onFollowClick = { actions.onSiteFollowClicked(site) }
-                )
-                HorizontalDivider()
+                Column(Modifier.readableWidth()) {
+                    ReaderSiteRow(
+                        title = site.title,
+                        subtitle = site.subtitle,
+                        iconUrl = site.iconUrl,
+                        isFollowing = site.isFollowing,
+                        isFollowEnabled = site.isFollowEnabled,
+                        onClick = { actions.onSiteClicked(site) },
+                        onFollowClick = { actions.onSiteFollowClicked(site) }
+                    )
+                    HorizontalDivider()
+                }
             }
         }
     }
+}
+
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .readableWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
+    )
 }

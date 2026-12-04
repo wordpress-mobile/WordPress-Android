@@ -310,6 +310,12 @@ public final class AnalyticsTracker {
         EDITOR_AZTEC_ENABLED, // Aztec editor only
         EDITOR_GUTENBERG_ENABLED("gutenberg_enabled"), // Gutenberg editor only
         EDITOR_GUTENBERG_DISABLED("gutenberg_disabled"), // Gutenberg editor only
+        GUTENBERG_KIT_ENABLED,
+        GUTENBERG_KIT_DISABLED,
+        GUTENBERG_KIT_DEFAULT_NOTICE_SHOWN,
+        GUTENBERG_KIT_DEFAULT_NOTICE_GOT_IT_TAPPED,
+        POST_UPLOAD_SUCCEEDED,
+        POST_UPLOAD_FAILED,
         EDITOR_HELP_SHOWN,
         EDITOR_SETTINGS_FETCHED,
         LANDING_EDITOR_SHOWN,
@@ -863,6 +869,7 @@ public final class AnalyticsTracker {
         READER_FILTER_SHEET_ITEM_SELECTED,
         READER_FILTER_SHEET_TAB_SELECTED,
         READER_SEARCH_HISTORY_CLEARED,
+        READER_LAYOUT_CHANGED,
         READER_MANAGE_VIEW_DISMISSED,
         READER_MANAGE_VIEW_DISPLAYED,
         READER_ARTICLE_IMAGE_TAPPED,

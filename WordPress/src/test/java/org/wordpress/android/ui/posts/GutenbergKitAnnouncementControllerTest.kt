@@ -11,10 +11,12 @@ import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.datasets.SiteSettingsProvider
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.util.SiteUtilsWrapper
+import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 
 @RunWith(MockitoJUnitRunner.Silent::class)
 class GutenbergKitAnnouncementControllerTest {
@@ -22,6 +24,7 @@ class GutenbergKitAnnouncementControllerTest {
     @Mock private lateinit var siteSettingsProvider: SiteSettingsProvider
     @Mock private lateinit var appPrefsWrapper: AppPrefsWrapper
     @Mock private lateinit var siteUtilsWrapper: SiteUtilsWrapper
+    @Mock private lateinit var analyticsTrackerWrapper: AnalyticsTrackerWrapper
 
     private val site = SiteModel().apply { url = SITE_URL }
 
@@ -30,7 +33,7 @@ class GutenbergKitAnnouncementControllerTest {
     @Before
     fun setUp() {
         controller = GutenbergKitAnnouncementController(
-            featureChecker, siteSettingsProvider, appPrefsWrapper, siteUtilsWrapper
+            featureChecker, siteSettingsProvider, appPrefsWrapper, siteUtilsWrapper, analyticsTrackerWrapper
         )
         // Defaults that let shouldShowAnnouncement reach `true` unless a test overrides them.
         whenever(featureChecker.isGutenbergKitRemoteFeatureEnabled()).thenReturn(true)
@@ -172,8 +175,30 @@ class GutenbergKitAnnouncementControllerTest {
     }
 
     @Test
+    fun `onSwitchBack tracks the switch-back from the notice`() {
+        controller.onSwitchBack(site)
+
+        verify(analyticsTrackerWrapper).track(Stat.GUTENBERG_KIT_DISABLED, site, mapOf("source" to "default_notice"))
+    }
+
+    @Test
+    fun `onNoticeShown tracks the notice shown`() {
+        controller.onNoticeShown(site)
+
+        verify(analyticsTrackerWrapper).track(Stat.GUTENBERG_KIT_DEFAULT_NOTICE_SHOWN, site)
+    }
+
+    @Test
+    fun `onGotIt tracks the tap without changing the editor choice`() {
+        controller.onGotIt(site)
+
+        verify(analyticsTrackerWrapper).track(Stat.GUTENBERG_KIT_DEFAULT_NOTICE_GOT_IT_TAPPED, site)
+        verify(appPrefsWrapper, never()).setGutenbergKitSiteSwitchedBack(any(), any())
+    }
+
+    @Test
     fun `setUseGutenbergKit with true clears the switch-back`() {
-        controller.setUseGutenbergKit(site, true)
+        controller.setUseGutenbergKit(site, true, GutenbergKitAnnouncementController.Source.SITE_SETTINGS)
 
         verify(appPrefsWrapper).setGutenbergKitSiteSwitchedBack(SITE_URL, false)
         verify(appPrefsWrapper).setGutenbergKitDefaultNoticeShown(SITE_URL)
@@ -181,10 +206,24 @@ class GutenbergKitAnnouncementControllerTest {
 
     @Test
     fun `setUseGutenbergKit with false records the switch-back`() {
-        controller.setUseGutenbergKit(site, false)
+        controller.setUseGutenbergKit(site, false, GutenbergKitAnnouncementController.Source.SITE_SETTINGS)
 
         verify(appPrefsWrapper).setGutenbergKitSiteSwitchedBack(SITE_URL, true)
         verify(appPrefsWrapper).setGutenbergKitDefaultNoticeShown(SITE_URL)
+    }
+
+    @Test
+    fun `setUseGutenbergKit with true tracks enabled with its source`() {
+        controller.setUseGutenbergKit(site, true, GutenbergKitAnnouncementController.Source.SITE_SETTINGS)
+
+        verify(analyticsTrackerWrapper).track(Stat.GUTENBERG_KIT_ENABLED, site, mapOf("source" to "site_settings"))
+    }
+
+    @Test
+    fun `setUseGutenbergKit with false tracks disabled with its source`() {
+        controller.setUseGutenbergKit(site, false, GutenbergKitAnnouncementController.Source.SITE_SETTINGS)
+
+        verify(analyticsTrackerWrapper).track(Stat.GUTENBERG_KIT_DISABLED, site, mapOf("source" to "site_settings"))
     }
 
     private fun restSite(mobileEditor: String?) = SiteModel().apply {

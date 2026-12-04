@@ -38,6 +38,12 @@ class GutenbergKitAnnouncementBottomSheetFragment : BottomSheetDialogFragment() 
             requireArguments().getSerializableCompat<SiteModel>(WordPress.SITE)
         ) { "GutenbergKitAnnouncementBottomSheetFragment requires a SiteModel argument" }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Config changes recreate the sheet with saved state, so only the first creation counts as shown.
+        if (savedInstanceState == null) controller.onNoticeShown(site)
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -47,7 +53,10 @@ class GutenbergKitAnnouncementBottomSheetFragment : BottomSheetDialogFragment() 
             AppThemeM3 {
                 GutenbergKitAnnouncementScreen(
                     canChangeInSiteSettings = controller.canChangeInSiteSettings(site),
-                    onDismiss = { dismiss() },
+                    onDismiss = {
+                        controller.onGotIt(site)
+                        dismiss()
+                    },
                     onSwitchBack = {
                         controller.onSwitchBack(site)
                         dismiss()

@@ -226,6 +226,7 @@ import org.wordpress.android.util.WPMediaUtils
 import org.wordpress.android.util.WPPermissionUtils
 import org.wordpress.android.util.WPUrlUtils
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
+import org.wordpress.android.util.crashlogging.EditorCrashLoggingTags
 import org.wordpress.android.util.analytics.AnalyticsUtils
 import org.wordpress.android.util.analytics.AnalyticsUtils.BlockEditorEnabledSource
 import org.wordpress.android.util.config.ContactSupportFeatureConfig
@@ -382,6 +383,7 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
     @Inject lateinit var reblogUtils: ReblogUtils
 
     @Inject lateinit var analyticsTrackerWrapper: AnalyticsTrackerWrapper
+    @Inject lateinit var editorCrashLoggingTags: EditorCrashLoggingTags
 
     @Inject lateinit var publishPostImmediatelyUseCase: PublishPostImmediatelyUseCase
 
@@ -505,6 +507,9 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         (application as WordPress).component().inject(this)
+        // Tag before the rest of setup so most startup crashes carry the editor. Sentry receives tags asynchronously,
+        // so a crash in the next few calls may still miss it. It's replaced once the post loads.
+        editorCrashLoggingTags.onEditorOpened(this, initialCrashLoggingEditor(savedInstanceState))
         initializeViewModels()
 
         setContentView(R.layout.new_edit_post_activity)
@@ -568,6 +573,10 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
 
         // Ensure that this check happens when post is set
         setShowGutenbergEditor(savedInstanceState)
+        editorCrashLoggingTags.onEditorOpened(
+            this,
+            if (showGutenbergEditor) EditorCrashLoggingTags.Editor.GUTENBERG else EditorCrashLoggingTags.Editor.CLASSIC
+        )
 
         // ok now we are sure to have both a valid Post and showGutenberg flag, let's start the editing session tracker
         createPostEditorAnalyticsSessionTracker(
@@ -790,6 +799,21 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
                     editorMediaUploadListener = frag
                 }
             }
+        }
+    }
+
+    /**
+     * The editor to tag before the post loads. A restored screen saved which editor it shows; a new one can't
+     * know until the post loads.
+     */
+    private fun initialCrashLoggingEditor(savedInstanceState: Bundle?): EditorCrashLoggingTags.Editor {
+        val isGutenbergShown = savedInstanceState
+            ?.takeIf { it.containsKey(EditorConstants.STATE_KEY_GUTENBERG_IS_SHOWN) }
+            ?.getBoolean(EditorConstants.STATE_KEY_GUTENBERG_IS_SHOWN)
+        return when (isGutenbergShown) {
+            true -> EditorCrashLoggingTags.Editor.GUTENBERG
+            false -> EditorCrashLoggingTags.Editor.CLASSIC
+            null -> EditorCrashLoggingTags.Editor.GUTENBERG_OR_CLASSIC
         }
     }
 
@@ -1319,6 +1343,7 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
             (editorFragment as AztecEditorFragment).disableContentLogOnCrashes()
         }
         reactNativeRequestHandler.destroy()
+        editorCrashLoggingTags.onEditorClosed(this)
         super.onDestroy()
     }
 

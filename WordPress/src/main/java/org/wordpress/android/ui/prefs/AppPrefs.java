@@ -238,6 +238,9 @@ public class AppPrefs {
      * independent prefs.
      */
     public enum UndeletablePrefKey implements PrefKey {
+        // whether the Reader's gallery/list layout toggle tip was dismissed
+        READER_LAYOUT_TOGGLE_TIP_SHOWN,
+
         // Theme image size retrieval
         THEME_IMAGE_SIZE_WIDTH,
 
