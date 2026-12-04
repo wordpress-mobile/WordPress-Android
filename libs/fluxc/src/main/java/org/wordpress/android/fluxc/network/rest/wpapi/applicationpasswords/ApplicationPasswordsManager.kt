@@ -216,6 +216,31 @@ internal class ApplicationPasswordsManager @Inject constructor(
             )
         }
 
+        return handleApplicationPasswordDeletionResult(site, payload)
+    }
+
+    /**
+     * Deletes the password [uuid] from the site without authenticating with that password, which
+     * [deleteApplicationCredentials] does when it has one. Use it for a password the site's server
+     * does not accept, for example because the server blocks the Authorization header.
+     */
+    suspend fun revokeApplicationPassword(
+        site: SiteModel,
+        uuid: ApplicationPasswordUUID
+    ): ApplicationPasswordDeletionResult {
+        val payload = if (site.origin == SiteModel.ORIGIN_WPCOM_REST) {
+            jetpackApplicationPasswordsRestClient.deleteApplicationPassword(site = site, uuid = uuid)
+        } else {
+            wpApiApplicationPasswordsRestClient.deleteApplicationPassword(site = site, uuid = uuid)
+        }
+
+        return handleApplicationPasswordDeletionResult(site, payload)
+    }
+
+    private fun handleApplicationPasswordDeletionResult(
+        site: SiteModel,
+        payload: ApplicationPasswordDeletionPayload
+    ): ApplicationPasswordDeletionResult {
         return when {
             !payload.isError -> {
                 if (payload.isDeleted) {

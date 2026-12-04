@@ -548,9 +548,14 @@ open class SiteStore @Inject constructor(
         }
     }
 
+    /**
+     * @param isNewlyIssued whether the site issued [credentials] in this call, as opposed to the
+     * call returning credentials that were already stored.
+     */
     data class OnApplicationPasswordCreated(
         val site: SiteModel,
         val credentials: ApplicationPasswordCredentials? = null,
+        val isNewlyIssued: Boolean = false,
     ) : OnChanged<OnApplicationPasswordCreateError>() {
         constructor(site: SiteModel, error: BaseNetworkError, notSupported: Boolean): this(site) {
             this.error = OnApplicationPasswordCreateError(error, notSupported)
@@ -2037,6 +2042,21 @@ open class SiteStore @Inject constructor(
             }
         }
 
+    /**
+     * Deletes the password [uuid] from the site without authenticating with that password. Use it
+     * for a password the site's server does not accept; [deleteApplicationPassword] authenticates
+     * with the stored password when there is one. Also clears the stored credentials.
+     */
+    suspend fun revokeApplicationPassword(site: SiteModel, uuid: String): OnApplicationPasswordDeleted =
+        coroutineEngine.withDefaultContext(T.API, this, "Revoke Application Password") {
+            val result = applicationPasswordsManagerProvider.get().revokeApplicationPassword(site, uuid)
+            deleteStoredApplicationPasswordCredentials(site)
+            when (result) {
+                is ApplicationPasswordDeletionResult.Success -> OnApplicationPasswordDeleted(site)
+                is ApplicationPasswordDeletionResult.Failure -> OnApplicationPasswordDeleted(site, result.error)
+            }
+        }
+
     suspend fun createApplicationPassword(site: SiteModel): OnApplicationPasswordCreated =
         coroutineEngine.withDefaultContext(T.API, this, "Create Application Password") {
             if (!applicationPasswordsConfigurationProvider.get().isEnabled) {
@@ -2052,7 +2072,7 @@ open class SiteStore @Inject constructor(
             when (val result = applicationPasswordsManagerProvider.get().getApplicationCredentials(site)) {
                 is ApplicationPasswordCreationResult.Created -> {
                     persistApplicationPasswordCredentials(site, result.credentials)
-                    OnApplicationPasswordCreated(site, result.credentials)
+                    OnApplicationPasswordCreated(site, result.credentials, isNewlyIssued = true)
                 }
                 is ApplicationPasswordCreationResult.Existing -> {
                     if (site.apiRestUsernamePlain.isNullOrEmpty() || site.apiRestPasswordPlain.isNullOrEmpty()) {
