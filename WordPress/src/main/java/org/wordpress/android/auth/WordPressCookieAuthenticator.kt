@@ -216,7 +216,7 @@ class WordPressCookieAuthenticator @Inject constructor(
     private fun handleAuthResponse(response: Response): AuthResult {
         AppLog.d(AppLog.T.API, "Account cookie auth response code: ${response.code}")
         AppLog.d(AppLog.T.API, "Account cookie auth response message: ${response.message}")
-        AppLog.d(AppLog.T.API, "Response headers: ${response.headers}")
+        AppLog.d(AppLog.T.API, "Response header names: ${response.headers.names()}")
 
         if (!response.isSuccessful) {
             AppLog.w(
@@ -226,12 +226,7 @@ class WordPressCookieAuthenticator @Inject constructor(
             return AuthResult.Failure("HTTP error: ${response.code}")
         }
 
-        // Log all Set-Cookie headers for debugging
-        val allCookieHeaders = response.headers("Set-Cookie")
-        AppLog.d(AppLog.T.API, "Total Set-Cookie headers: ${allCookieHeaders.size}")
-        for (cookieHeader in allCookieHeaders) {
-            AppLog.d(AppLog.T.API, "Raw cookie header: $cookieHeader")
-        }
+        AppLog.d(AppLog.T.API, "Total Set-Cookie headers: ${response.headers("Set-Cookie").size}")
 
         // Extract authentication cookies from CookieJar instead of headers
         val cookies = extractAuthenticationCookiesFromJar(response.request.url)
