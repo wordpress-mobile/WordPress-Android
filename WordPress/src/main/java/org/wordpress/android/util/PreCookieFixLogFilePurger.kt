@@ -23,9 +23,21 @@ class PreCookieFixLogFilePurger @Inject constructor(
             return
         }
         try {
-            logFileProvider.getLogFiles().forEach { it.delete() }
-            // Only recorded on success, so a transient failure is retried on the next launch
-            appPrefsWrapper.preCookieFixLogFilesPurged = true
+            // File.delete() reports failure by returning false rather than throwing, and a file
+            // that is already gone is as good as deleted. map() before all() so that one failure
+            // does not stop the remaining files from being attempted.
+            val purged = logFileProvider.getLogFiles()
+                .map { it.delete() || !it.exists() }
+                .all { it }
+            if (purged) {
+                // Only recorded once every file is gone, so a failure is retried on the next launch
+                appPrefsWrapper.preCookieFixLogFilesPurged = true
+            } else {
+                appLogWrapper.w(
+                    AppLog.T.UTILS,
+                    "Could not delete every log file written before the cookie fix, will retry"
+                )
+            }
         } catch (e: Exception) {
             appLogWrapper.e(
                 AppLog.T.UTILS,

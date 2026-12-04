@@ -6,6 +6,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -69,6 +70,51 @@ class PreCookieFixLogFilePurgerTest {
 
         verify(appPrefsWrapper).preCookieFixLogFilesPurged = true
         verify(appLogWrapper, never()).e(any(), any())
+    }
+
+    @Test
+    fun `does not record the purge when a log file cannot be deleted`() {
+        whenever(appPrefsWrapper.preCookieFixLogFilesPurged).thenReturn(false)
+        val undeletable: File = mock {
+            on { delete() } doReturn false
+            on { exists() } doReturn true
+        }
+        whenever(logFileProvider.getLogFiles()).thenReturn(listOf(undeletable))
+
+        purger.purgeIfNeeded()
+
+        verify(appPrefsWrapper, never()).preCookieFixLogFilesPurged = true
+        verify(appLogWrapper).w(any(), any())
+    }
+
+    @Test
+    fun `attempts every log file even when an earlier one cannot be deleted`() {
+        whenever(appPrefsWrapper.preCookieFixLogFilesPurged).thenReturn(false)
+        val undeletable: File = mock {
+            on { delete() } doReturn false
+            on { exists() } doReturn true
+        }
+        val deletable = newLogFile("two.log")
+        whenever(logFileProvider.getLogFiles()).thenReturn(listOf(undeletable, deletable))
+
+        purger.purgeIfNeeded()
+
+        assertThat(deletable).doesNotExist()
+        verify(appPrefsWrapper, never()).preCookieFixLogFilesPurged = true
+    }
+
+    @Test
+    fun `records the purge when a log file is already gone`() {
+        whenever(appPrefsWrapper.preCookieFixLogFilesPurged).thenReturn(false)
+        val alreadyGone: File = mock {
+            on { delete() } doReturn false
+            on { exists() } doReturn false
+        }
+        whenever(logFileProvider.getLogFiles()).thenReturn(listOf(alreadyGone))
+
+        purger.purgeIfNeeded()
+
+        verify(appPrefsWrapper).preCookieFixLogFilesPurged = true
     }
 
     @Test
