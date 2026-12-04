@@ -807,11 +807,14 @@ private fun ViewsStatsChart(
     val bottomAxisValueFormatter = CartesianValueFormatter { _, value, _ ->
         axisLabels.getOrElse(value.toInt()) { value.toInt().toString() }
     }
-    // Vico scales this stride up by whole multiples until the labels fit, so a day-aligned stride
-    // stays day-aligned however few labels there is room for. See [ChartAxis.spacing].
+    // Vico draws the slots where (slot - offset) is a multiple of the stride, and scales that stride
+    // up by whole multiples until the labels fit -- so a stride of a whole day stays a whole day
+    // however few labels there is room for, and the offset holds them on the hour the view model
+    // aligned them to. See [ChartAxis.spacing] and [ChartAxis.offset].
     val axisSpacing = chartData.axis.spacing
-    val bottomAxisItemPlacer = remember(axisSpacing) {
-        HorizontalAxis.ItemPlacer.aligned(spacing = { axisSpacing })
+    val axisOffset = chartData.axis.offset
+    val bottomAxisItemPlacer = remember(axisSpacing, axisOffset) {
+        HorizontalAxis.ItemPlacer.aligned(spacing = { axisSpacing }, offset = { axisOffset })
     }
     // Both series are shorter than the period whenever it hasn't finished: the current one stops at the
     // last elapsed bucket in LINE mode, and the comparison one stops wherever its own data ends. Vico

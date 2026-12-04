@@ -590,6 +590,9 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
         // "00:00 23:00 22:00 ..." -- a clock running backwards, naming no day at all (CMM-2870).
         val axis = viewModel.uiState.value.chartLoaded().chartData.axis
         assertThat(axis.spacing).isEqualTo(24)
+        // A window opening on a midnight needs no phase shift, which is the only case that held
+        // before the ticks were pinned to a located midnight rather than to slot 0.
+        assertThat(axis.offset).isEqualTo(0)
         val axisLabels = requireNotNull(axis.labels)
         assertThat(axisLabels).hasSize(48)
         assertThat(axisLabels[0]).isEqualTo("Jan 14")
@@ -597,6 +600,61 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
         // The hour itself stays on the marker, which names a single bucket and can't read as a run.
         assertThat(viewModel.uiState.value.chartLoaded().chartData.currentPeriod[5].label)
             .isEqualTo("05:00")
+    }
+
+    @Test
+    fun `given an hourly window opening mid-day, then the day ticks start at the first midnight`() = test {
+        // The API clips the series to a site's own first day, so the window can open at any hour.
+        // Ticking every 24th slot from slot 0 would then land each one at 13:00 and label it with the
+        // day the following midnight starts, naming Jan 15 over hours that belong to Jan 14.
+        val hours = (13..47).map {
+            val day = if (it < 24) 14 else 15
+            ViewsDataPoint(period = "2024-01-%02d %02d:00:00".format(day, it % 24), views = it.toLong())
+        }
+        val result = createPeriodStatsResult(
+            unit = StatsUnit.HOUR,
+            currentPeriodData = hours,
+            previousPeriodData = emptyList()
+        )
+        whenever(statsRepository.fetchStatsForPeriod(any(), any(), any(), any())).thenReturn(result)
+
+        initViewModel()
+        advanceUntilIdle()
+
+        val axis = viewModel.uiState.value.chartLoaded().chartData.axis
+        assertThat(axis.spacing).isEqualTo(24)
+        // Jan 15's midnight is the 12th slot of a window that opens at 13:00, and the only tick the
+        // 35 slots have room for: the partial first day goes unlabelled rather than mislabelled.
+        assertThat(axis.offset).isEqualTo(11)
+        assertThat(requireNotNull(axis.labels)[11]).isEqualTo("Jan 15")
+    }
+
+    @Test
+    fun `given an hourly day short of 24 buckets, then the axis falls back to hours`() = test {
+        // What a spring-forward would look like if the API reported it: Jan 15 arrives without an
+        // 02:00 and so with 23 buckets, which leaves Jan 16's midnight on slot 47 while the third
+        // tick counts to slot 48 and lands on 01:00. Every later tick drifts another hour, and each
+        // one names the day of the midnight it overshot. Day labels are dropped rather than made to
+        // lie; the backwards-reading hours are the lesser of the two evils.
+        val days = listOf(14, 15, 16).flatMap { day ->
+            (0..23).filter { day != 15 || it != 2 }.map { hour ->
+                ViewsDataPoint(period = "2024-01-%02d %02d:00:00".format(day, hour), views = hour.toLong())
+            }
+        }
+        val result = createPeriodStatsResult(
+            unit = StatsUnit.HOUR,
+            currentPeriodData = days,
+            previousPeriodData = emptyList()
+        )
+        whenever(statsRepository.fetchStatsForPeriod(any(), any(), any(), any())).thenReturn(result)
+
+        initViewModel()
+        advanceUntilIdle()
+
+        val axis = viewModel.uiState.value.chartLoaded().chartData.axis
+        assertThat(axis.labels).isNull()
+        assertThat(axis.spacing).isEqualTo(1)
+        assertThat(axis.offset).isEqualTo(0)
     }
 
     @Test

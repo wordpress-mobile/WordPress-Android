@@ -1465,16 +1465,31 @@ class ViewsStatsViewModel @Inject constructor(
      * one per day and each names its day, since the hours alone neither ascend nor say which day
      * they belong to (CMM-2870). The hour stays on the touch marker and the selected-bar label,
      * which name one bucket each and so can't be misread as a sequence.
+     *
+     * A tick is placed by counting slots, not by reading the hour in the slot it lands on, so the
+     * day labels only hold while the slots really do run [HOURS_IN_DAY] to the day from a midnight.
+     * Both halves of that are checked rather than assumed: the first midnight is located instead of
+     * taken to be slot 0, since a window can open mid-day where the API clips the series to a site's
+     * first day, and every slot a tick would then land on is confirmed to be a midnight too, since a
+     * day arriving short or long of 24 buckets would walk each later tick an hour off and name the
+     * wrong day. Where either fails the day labels are dropped and the hours come back: an axis that
+     * reads as a clock running backwards is bad, but one naming the wrong days is worse.
      */
     @Suppress("ReturnCount")
     private fun buildChartAxis(points: List<ChartDataPoint>, unit: StatsUnit): ChartAxis {
         if (unit != StatsUnit.HOUR) return ChartAxis()
-        val days = points.map { runCatching { parseHourlyPeriod(it.rawPeriod).toLocalDate() }.getOrNull() }
-        if (days.filterNotNull().distinct().size < 2) return ChartAxis()
+        val bucketStarts = points.mapNotNull { runCatching { parseHourlyPeriod(it.rawPeriod) }.getOrNull() }
+        if (bucketStarts.size < points.size) return ChartAxis()
+        if (bucketStarts.map { it.toLocalDate() }.distinct().size < 2) return ChartAxis()
+        val firstMidnight = bucketStarts.indexOfFirst { it.hour == 0 }
+        if (firstMidnight < 0) return ChartAxis()
+        val tickedSlots = bucketStarts.indices.filter { (it - firstMidnight) % HOURS_IN_DAY == 0 }
+        if (tickedSlots.any { bucketStarts[it].hour != 0 }) return ChartAxis()
         val dayFormatter = statsDateFormatter(StatsDateSkeleton.DAY_MONTH)
         return ChartAxis(
-            labels = days.mapIndexed { index, day -> day?.format(dayFormatter) ?: points[index].label },
-            spacing = HOURS_IN_DAY
+            labels = bucketStarts.map { it.format(dayFormatter) },
+            spacing = HOURS_IN_DAY,
+            offset = firstMidnight
         )
     }
 

@@ -175,10 +175,15 @@ data class ViewsStatsChartData(
  * @param spacing the tick stride, which the axis may scale up by a whole multiple but never off: 1
  * lets it choose freely, which is right wherever consecutive labels read as a sequence, and 24 pins
  * the ticks one per day so an hourly axis ascends.
+ * @param offset the first slot a tick lands on, which the ticks then step away from in [spacing]s.
+ * A stride is only half of pinning the ticks to days: 24 guarantees they stay a whole day apart,
+ * and this is what decides they land on midnight rather than a whole day apart from whatever hour
+ * the window happens to open on.
  */
 data class ChartAxis(
     val labels: List<String>? = null,
-    val spacing: Int = 1
+    val spacing: Int = 1,
+    val offset: Int = 0
 )
 
 /**

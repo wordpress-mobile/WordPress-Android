@@ -393,29 +393,60 @@ class StatsDateFormatterTest {
     }
 
     /**
-     * [AFTERNOON]'s hour as the axis writes it, with CLDR's narrow no-break space (U+202F) between
-     * the hour and its am/pm marker folded to an ordinary one.
+     * [time]'s hour as the axis writes it, with CLDR's narrow no-break space (U+202F) — between the
+     * hour and its am/pm marker, or inside a separator that is itself a word — folded to an ordinary
+     * one.
      *
      * Which of the two spaces a locale uses is ICU's business and it is not consistent about it — in
      * this CLDR, en-GB, Hungarian and Arabic take U+202F where en-US and Hebrew take U+0020 — so
      * pinning it would only make these assertions turn over on the next ICU bump, over a character
      * nobody can see. The marker itself, its position and its script are the point.
      */
-    private fun hourLabel(use24Hour: Boolean, locale: Locale) =
-        AFTERNOON.format(hourFormatter(use24Hour, locale))
+    private fun hourLabel(use24Hour: Boolean, locale: Locale, time: LocalDateTime = AFTERNOON) =
+        time.format(hourFormatter(use24Hour, locale))
             .replace(NARROW_NO_BREAK_SPACE, ' ')
 
     private fun bucketLabel(use24Hour: Boolean, locale: Locale) =
         AFTERNOON.format(dayMonthHourMinuteFormatter(use24Hour, locale))
             .replace(NARROW_NO_BREAK_SPACE, ' ')
 
+    /** [MORNING_NINE] on a 24-hour clock in [tag]'s locale — see [hourLabel]. */
+    private fun nineOn24HourClock(tag: String) =
+        hourLabel(use24Hour = true, Locale.forLanguageTag(tag), MORNING_NINE)
+
     @Test
-    fun `the 24-hour clock is written the same way everywhere`() {
-        // Which is why a hardcoded "HH:mm" axis went unnoticed: it is only ever wrong for the reader
-        // who wants the other clock, never for the reader in another locale (CMM-2870).
+    fun `a two-digit 24-hour hour is written much the same way everywhere`() {
+        // Which is most of why a hardcoded "HH:mm" axis went unnoticed for so long: at an hour that
+        // fills both its digits it is only ever wrong for the reader who wants the other clock, and
+        // all but a handful of locales write it exactly this way (CMM-2870).
         assertThat(hourLabel(use24Hour = true, Locale.US)).isEqualTo("14:00")
         assertThat(hourLabel(use24Hour = true, Locale.JAPAN)).isEqualTo("14:00")
         assertThat(hourLabel(use24Hour = true, Locale.forLanguageTag("ar-EG"))).isEqualTo("14:00")
+        // Not quite all of them, though: a locale's own separator shows up even here.
+        assertThat(hourLabel(use24Hour = true, Locale.forLanguageTag("da-DK"))).isEqualTo("14.00")
+        assertThat(hourLabel(use24Hour = true, Locale.forLanguageTag("fr-CA"))).isEqualTo("14 h 00")
+    }
+
+    @Test
+    fun `a single-digit 24-hour hour is written each locale's own way`() {
+        // The rest of why it went unnoticed, and the reason the changelog says 24-hour readers see a
+        // change: "HH:mm" also padded the hour and fixed the separator for everyone, so these are the
+        // locales it was wrong for whichever clock the reader had asked for.
+        assertThat(nineOn24HourClock("en-US")).isEqualTo("09:00")
+        assertThat(nineOn24HourClock("ja-JP")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("es-ES")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("he-IL")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("cs-CZ")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("hu-HU")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("sk-SK")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("vi-VN")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("da-DK")).isEqualTo("09.00")
+        assertThat(nineOn24HourClock("fi-FI")).isEqualTo("9.00")
+        assertThat(nineOn24HourClock("id-ID")).isEqualTo("09.00")
+        // Some write the hour as a unit rather than a reading, marker and all.
+        assertThat(nineOn24HourClock("bg-BG")).isEqualTo("09:00 ч.")
+        assertThat(nineOn24HourClock("th-TH")).isEqualTo("09:00 น.")
+        assertThat(nineOn24HourClock("fr-CA")).isEqualTo("09 h 00")
     }
 
     @Test
@@ -465,6 +496,7 @@ class StatsDateFormatterTest {
 
     companion object {
         private val MORNING = LocalDateTime.of(2026, 8, 11, 4, 0)
+        private val MORNING_NINE = LocalDateTime.of(2026, 8, 11, 9, 0)
         private val AFTERNOON = LocalDateTime.of(2026, 8, 11, 14, 0)
         private const val NARROW_NO_BREAK_SPACE = '\u202f'
     }
