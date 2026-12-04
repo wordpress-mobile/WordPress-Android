@@ -332,6 +332,10 @@ public class AppPrefs {
         // These preferences persist across logout/login cycles.
         IS_TRACK_NETWORK_REQUESTS_ENABLED,
         TRACK_NETWORK_REQUESTS_RETENTION_PERIOD,
+
+        // Set once the log files written before the WordPress.com cookie logging fix (CMM-2967)
+        // have been deleted. Undeletable so the one-time purge is not repeated after a sign-out.
+        PRE_COOKIE_FIX_LOG_FILES_PURGED,
     }
 
     static SharedPreferences prefs() {
