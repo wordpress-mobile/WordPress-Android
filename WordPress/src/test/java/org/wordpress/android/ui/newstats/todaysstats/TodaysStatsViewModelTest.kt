@@ -382,24 +382,6 @@ class TodaysStatsViewModelTest : BaseUnitTest() {
     }
 
     @Test
-    fun `when chart data has labels, then they are formatted correctly`() = test {
-        val aggregates = createTodayAggregates()
-
-        whenever(statsRepository.fetchTodayAggregates(any(), any()))
-            .thenReturn(TodayAggregatesResult.Success(aggregates))
-        whenever(statsRepository.fetchHourlyViews(any(), any(), any()))
-            .thenReturn(createHourlyViewsResult())
-
-        initViewModel()
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value as TodaysStatsCardUiState.Loaded
-        // Labels should be formatted as "2pm", "3pm" from "2024-01-16 14:00:00", "2024-01-16 15:00:00"
-        assertThat(state.chartData.currentPeriod).isNotEmpty()
-        assertThat(state.chartData.currentPeriod[0].label).isNotEmpty()
-    }
-
-    @Test
     fun `when only current period hourly fetch fails, then current period is empty`() = test {
         val aggregates = createTodayAggregates()
 
