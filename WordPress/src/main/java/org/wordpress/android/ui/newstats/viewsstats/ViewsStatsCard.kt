@@ -803,8 +803,18 @@ private fun ViewsStatsChart(
     // calendar period, still counts them. That is deliberate: those buckets have no slot of their own to
     // sit in, and hanging "Jan 29-31" off the end of a February axis would read as February days.
     val dateLabels = chartData.currentPeriod.map { it.label }
+    val axisLabels = chartData.axis.labels ?: dateLabels
     val bottomAxisValueFormatter = CartesianValueFormatter { _, value, _ ->
-        dateLabels.getOrElse(value.toInt()) { value.toInt().toString() }
+        axisLabels.getOrElse(value.toInt()) { value.toInt().toString() }
+    }
+    // Vico draws the slots where (slot - offset) is a multiple of the stride, and scales that stride
+    // up by whole multiples until the labels fit -- so a stride of a whole day stays a whole day
+    // however few labels there is room for, and the offset holds them on the hour the view model
+    // aligned them to. See [ChartAxis.spacing] and [ChartAxis.offset].
+    val axisSpacing = chartData.axis.spacing
+    val axisOffset = chartData.axis.offset
+    val bottomAxisItemPlacer = remember(axisSpacing, axisOffset) {
+        HorizontalAxis.ItemPlacer.aligned(spacing = { axisSpacing }, offset = { axisOffset })
     }
     // Both series are shorter than the period whenever it hasn't finished: the current one stops at the
     // last elapsed bucket in LINE mode, and the comparison one stops wherever its own data ends. Vico
@@ -880,7 +890,8 @@ private fun ViewsStatsChart(
                     ),
                     startAxis = VerticalAxis.rememberStart(line = null),
                     bottomAxis = HorizontalAxis.rememberBottom(
-                        valueFormatter = bottomAxisValueFormatter
+                        valueFormatter = bottomAxisValueFormatter,
+                        itemPlacer = bottomAxisItemPlacer
                     ),
                     marker = marker,
                     decorations = listOf(averageLine)
@@ -950,7 +961,8 @@ private fun ViewsStatsChart(
                         line = null
                     ),
                     bottomAxis = HorizontalAxis.rememberBottom(
-                        valueFormatter = bottomAxisValueFormatter
+                        valueFormatter = bottomAxisValueFormatter,
+                        itemPlacer = bottomAxisItemPlacer
                     ),
                     marker = marker,
                     markerVisibilityListener = barTapListener,
