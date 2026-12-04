@@ -16,6 +16,22 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Reader → any post
   - **Notes:** The jitter started in 28.0 and only happened while the top bar was partly hidden, so a quick swipe that hid the bar fully scrolled smoothly.
 
+- **Post's Subscribe button keeps up with a subscription made from a liker profile**
+  Subscribing to a blog from a liker's profile card now leaves the post you came from showing "Subscribed", so the post's own Subscribe button no longer silently unsubscribes you the next time you tap it.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Reader → a post → its likes → a person whose blog is the post's blog → Subscribe, then back to the post
+  - **Notes:** It only looked wrong when the liker's blog was the same blog as the post's, which is the usual case for an author who liked their own post. Whenever the post comes back on screen the button now reads the same list of subscriptions its own tap reads, so the two can no longer disagree, and a subscription changed anywhere else -- on the web, say, once the Reader has synced it -- is picked up too.
+
+- **My Site no longer crashes when the app is restored on Android 13**
+  The app no longer crashes when Android 13 restores the My Site screen, for example when returning to the app after the system closed it in the background.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** My Site
+  - **Notes:** Only Android 13 devices were affected, starting with version 28.0.
+
 - **New block editor becomes the default for sites in the rollout**
   When the rollout reaches a user, sites that use the block editor open posts and pages in the new block editor (GutenbergKit) instead of the previous one. The first time this happens for a site, My Site shows a sheet titled "You're on the new editor", with "Got it" and "Switch back". Site Settings has a "Use the new editor" switch to change it per site. The earlier "A better block editor is coming" sheet with "Activate" and "Maybe later" is gone, and the Site Settings switch, previously "Try the new editor", is renamed.
   - **Apps:** Both
