@@ -731,6 +731,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     override fun onResume() {
         super.onResume()
         updateBackCallback()
+        // a subscription may have been made on top of this screen, by the liker profile the likes list opens
+        viewModel.refreshFollowState()
         // the page is back on screen: a host that pauses the web view when its page is left needn't resume it too
         resumeWebViewIfPaused()
         if (isNativeRenderPending) {
