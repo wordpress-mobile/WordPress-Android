@@ -402,11 +402,11 @@ class StatsDateFormatterTest {
      * nobody can see. The marker itself, its position and its script are the point.
      */
     private fun hourLabel(use24Hour: Boolean, locale: Locale) =
-        AFTERNOON.format(statsDateFormatter(StatsDateSkeleton.hour(use24Hour), locale))
+        AFTERNOON.format(hourFormatter(use24Hour, locale))
             .replace(NARROW_NO_BREAK_SPACE, ' ')
 
     private fun bucketLabel(use24Hour: Boolean, locale: Locale) =
-        AFTERNOON.format(statsDateFormatter(StatsDateSkeleton.dayMonthHourMinute(use24Hour), locale))
+        AFTERNOON.format(dayMonthHourMinuteFormatter(use24Hour, locale))
             .replace(NARROW_NO_BREAK_SPACE, ' ')
 
     @Test
@@ -448,7 +448,23 @@ class StatsDateFormatterTest {
         assertThat(bucketLabel(use24Hour = false, Locale.JAPAN)).isEqualTo("8月11日 午後2:00")
     }
 
+    @Test
+    fun `a 12-hour clock with no am-pm marker falls back to the 24-hour one`() {
+        // ICU answers fr-CM's hour skeletons with a bare "h" — the only locale in CLDR that does —
+        // so a 12-hour label there would read "4" for both 04:00 and 16:00. An hour on the clock the
+        // reader didn't ask for beats an hour that could be either half of the day (CMM-2870).
+        val cameroon = Locale.forLanguageTag("fr-CM")
+        val morning = MORNING.format(hourFormatter(use24Hour = false, cameroon))
+
+        assertThat(morning).isNotEqualTo(hourLabel(use24Hour = false, cameroon))
+        assertThat(hourLabel(use24Hour = false, cameroon)).isEqualTo(hourLabel(use24Hour = true, cameroon))
+        assertThat(bucketLabel(use24Hour = false, cameroon)).isEqualTo(bucketLabel(use24Hour = true, cameroon))
+        // A locale that does write a marker is untouched by the fallback.
+        assertThat(hourLabel(use24Hour = false, Locale.FRANCE)).isNotEqualTo(hourLabel(use24Hour = true, Locale.FRANCE))
+    }
+
     companion object {
+        private val MORNING = LocalDateTime.of(2026, 8, 11, 4, 0)
         private val AFTERNOON = LocalDateTime.of(2026, 8, 11, 14, 0)
         private const val NARROW_NO_BREAK_SPACE = '\u202f'
     }

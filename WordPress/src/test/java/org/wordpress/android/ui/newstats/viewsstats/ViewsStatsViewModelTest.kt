@@ -527,6 +527,29 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
     }
 
     @Test
+    fun `given the clock changes after a chart loads, when a bar is selected, then both labels agree`() = test {
+        val hourlyData = listOf(ViewsDataPoint(period = "2024-01-14 14:00:00", views = 100L))
+        whenever(statsRepository.fetchStatsForPeriod(any(), any(), any(), any()))
+            .thenReturn(createPeriodStatsResult(unit = StatsUnit.HOUR, currentPeriodData = hourlyData))
+
+        initViewModel()
+        advanceUntilIdle()
+        viewModel.onPeriodChanged(StatsPeriod.Today)
+        viewModel.loadData()
+        advanceUntilIdle()
+        // The reader flips "Use 24-hour format" with the app backgrounded. Nothing relabels the axis,
+        // which was formatted when the chart state was built, so the selected-bar label has to keep
+        // the chart's clock rather than read the device again (CMM-2870).
+        whenever(dateFormatWrapper.is24HourFormat()).thenReturn(false)
+        viewModel.onBarTapped(0)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.chartLoaded().chartData.currentPeriod.map { it.label })
+            .containsExactly("14:00")
+        assertThat(viewModel.uiState.value.selectedBar()?.label).isEqualTo("Jan 14, 14:00")
+    }
+
+    @Test
     fun `given an hourly window inside one day, then the axis labels every bucket's hour`() = test {
         val result = createPeriodStatsResult(
             unit = StatsUnit.HOUR,

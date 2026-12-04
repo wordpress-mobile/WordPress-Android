@@ -34,11 +34,13 @@ import org.wordpress.android.ui.newstats.repository.StatsRepository
 import org.wordpress.android.ui.newstats.repository.ViewsDataPoint
 import org.wordpress.android.ui.newstats.util.PresetRangeGranularity
 import org.wordpress.android.ui.newstats.util.StatsDateSkeleton
+import org.wordpress.android.ui.newstats.util.dayMonthHourMinuteFormatter
 import org.wordpress.android.ui.newstats.util.formatCustomDateRange
 import org.wordpress.android.ui.newstats.util.formatDayRangeWithYear
 import org.wordpress.android.ui.newstats.util.formatMonthRangeWithYear
 import org.wordpress.android.ui.newstats.util.formatPresetRange
 import org.wordpress.android.ui.newstats.util.formatYearRangeLabel
+import org.wordpress.android.ui.newstats.util.hourFormatter
 import org.wordpress.android.ui.newstats.util.statsDateFormatter
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.DateFormatWrapper
@@ -157,6 +159,14 @@ class ViewsStatsViewModel @Inject constructor(
     // The last successful chart result for the current period, cached so a metric switch can re-plot
     // the chart from data already in memory, without a new network call.
     private var lastChartResult: PeriodStatsResult.Success? = null
+
+    // The clock the chart's labels are written on, captured once per chart state and reused for the
+    // selected-bar label, which is formatted later when a bar is tapped. Reading the device at that
+    // point instead would let the two disagree: the axis and marker labels are formatted into
+    // [ChartDataPoint.label] when the state is built, and nothing relabels them if "Use 24-hour
+    // format" changes while the screen is open, so a tap could name the bar "2:00 PM" under an axis
+    // still reading "14:00" (CMM-2870).
+    private var chartUse24HourClock: Boolean = dateFormatWrapper.is24HourFormat()
 
     // The committed period's bottom-row state, tracked so a soft bar selection can overlay the bar's
     // own totals and then restore the whole-period row when the selection is cleared.
@@ -1382,6 +1392,7 @@ class ViewsStatsViewModel @Inject constructor(
         if (chartAvailableFor(chartedMetric())) buildChartLoaded(result) else ChartUiState.Unavailable
 
     private fun buildChartLoaded(result: PeriodStatsResult.Success): ChartUiState.Loaded {
+        chartUse24HourClock = dateFormatWrapper.is24HourFormat()
         val metric = chartedMetric()
         val currentStats = result.currentAggregates
         val previousStats = result.previousAggregates
@@ -1405,20 +1416,7 @@ class ViewsStatsViewModel @Inject constructor(
                 )
             }
 
-        // The average is per elapsed bucket: the placeholders an unfinished calendar period is padded
-        // with carry no data, so averaging over them would drag the line down as the period fills up.
-        val elapsedPointCount = currentDataPoints.count { !it.isUpcoming }
-        val average = if (elapsedPointCount > 0) {
-            currentValue / elapsedPointCount
-        } else {
-            if (currentValue > 0) {
-                AppLog.w(
-                    AppLog.T.STATS,
-                    "Data inconsistency: no data points but value=$currentValue"
-                )
-            }
-            0L
-        }
+        val average = averagePerElapsedBucket(currentValue, currentDataPoints)
 
         return ChartUiState.Loaded(
             currentPeriodTotal = currentValue,
@@ -1448,12 +1446,27 @@ class ViewsStatsViewModel @Inject constructor(
     }
 
     /**
+     * [total] spread over the buckets of [points] that have actually elapsed: the placeholders an
+     * unfinished calendar period is padded with carry no data, so averaging over them would drag the
+     * line down as the period fills up.
+     */
+    private fun averagePerElapsedBucket(total: Long, points: List<ChartDataPoint>): Long {
+        val elapsedPointCount = points.count { !it.isUpcoming }
+        if (elapsedPointCount > 0) return total / elapsedPointCount
+        if (total > 0) {
+            AppLog.w(AppLog.T.STATS, "Data inconsistency: no data points but value=$total")
+        }
+        return 0L
+    }
+
+    /**
      * How the axis should label [points] — see [ChartAxis]. Only an hourly window wider than a
      * single day needs anything other than the bucket labels themselves: there the ticks are pinned
      * one per day and each names its day, since the hours alone neither ascend nor say which day
      * they belong to (CMM-2870). The hour stays on the touch marker and the selected-bar label,
      * which name one bucket each and so can't be misread as a sequence.
      */
+    @Suppress("ReturnCount")
     private fun buildChartAxis(points: List<ChartDataPoint>, unit: StatsUnit): ChartAxis {
         if (unit != StatsUnit.HOUR) return ChartAxis()
         val days = points.map { runCatching { parseHourlyPeriod(it.rawPeriod).toLocalDate() }.getOrNull() }
@@ -1566,7 +1579,7 @@ class ViewsStatsViewModel @Inject constructor(
      * [StatsDateSkeleton.hour].
      */
     private fun formatHourlyLabel(period: String): String =
-        parseHourlyPeriod(period).format(statsDateFormatter(StatsDateSkeleton.hour(use24HourClock())))
+        parseHourlyPeriod(period).format(hourFormatter(chartUse24HourClock))
 
     /**
      * How a bucket is named where there is room to spell it out: the selected-bar label above the
@@ -1588,15 +1601,7 @@ class ViewsStatsViewModel @Inject constructor(
     }
 
     private fun formatHourlyLabelWithDate(period: String): String =
-        parseHourlyPeriod(period)
-            .format(statsDateFormatter(StatsDateSkeleton.dayMonthHourMinute(use24HourClock())))
-
-    /**
-     * Whether hours should be written on a 24-hour clock, read off the device each time rather than
-     * cached, for the same reason [statsDateFormatter] builds its formatters per call: the setting
-     * can change while the screen is open.
-     */
-    private fun use24HourClock(): Boolean = dateFormatWrapper.is24HourFormat()
+        parseHourlyPeriod(period).format(dayMonthHourMinuteFormatter(chartUse24HourClock))
 
     /**
      * An hourly bucket's start time. Parsed under [Locale.ROOT] because the period string is the

@@ -79,6 +79,53 @@ fun statsDateFormatter(
 private fun statsDatePattern(skeleton: String, locale: Locale): String =
     DateFormat.getBestDateTimePattern(locale, skeleton).withPlainYearFields()
 
+/** The formatter for an hourly chart-axis label — [StatsDateSkeleton.hour] on the reader's clock. */
+fun hourFormatter(
+    use24Hour: Boolean,
+    locale: Locale = Locale.getDefault()
+): DateTimeFormatter = clockFormatter(use24Hour, locale, StatsDateSkeleton::hour)
+
+/**
+ * The formatter for an hourly bucket named with its date — [StatsDateSkeleton.dayMonthHourMinute]
+ * on the reader's clock.
+ */
+fun dayMonthHourMinuteFormatter(
+    use24Hour: Boolean,
+    locale: Locale = Locale.getDefault()
+): DateTimeFormatter = clockFormatter(use24Hour, locale, StatsDateSkeleton::dayMonthHourMinute)
+
+/**
+ * [skeleton]'s formatter for the clock [use24Hour] asks for, falling back to its 24-hour form where
+ * [locale] writes a 12-hour hour without an am/pm marker.
+ *
+ * A bare 12-hour hour says nothing about which half of the day it is: ICU answers fr-CM's
+ * [StatsDateSkeleton.hour] with a bare "h" — the only locale in CLDR that does — so 04:00 and 16:00
+ * would both read "4". A 24-hour hour is the clock the reader didn't ask for, but it is at least
+ * unambiguous (CMM-2870).
+ */
+private fun clockFormatter(
+    use24Hour: Boolean,
+    locale: Locale,
+    skeleton: (Boolean) -> String
+): DateTimeFormatter {
+    if (!use24Hour) {
+        val pattern = statsDatePattern(skeleton(false), locale)
+        if (writesAmPm(pattern)) return DateTimeFormatter.ofPattern(pattern, locale)
+    }
+    return statsDateFormatter(skeleton(true), locale)
+}
+
+/**
+ * Whether [pattern] writes an am/pm marker, skipping quoted literals.
+ *
+ * Only CLDR's "a" counts. Its other day-period fields — "b" (noon/midnight) and "B" ("in the
+ * afternoon") — are not [java.time] pattern letters and would throw on formatter creation, so a
+ * locale resolving to one of those is better served by the 24-hour fallback as well. No locale
+ * answers these skeletons with one today.
+ */
+private fun writesAmPm(pattern: String): Boolean =
+    fieldRuns(pattern).any { pattern[it.first] == 'a' }
+
 /** The CLDR pattern letters that stand for a year, including the week-based and extended forms. */
 private const val YEAR_FIELD_LETTERS = "yYuUr"
 
