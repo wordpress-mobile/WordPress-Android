@@ -38,6 +38,7 @@ import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 
 private const val TEST_SITE_LOCAL_ID = 7
 
+@Suppress("LargeClass")
 @ExperimentalCoroutinesApi
 class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
     @Mock lateinit var siteStore: SiteStore
