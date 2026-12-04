@@ -84,7 +84,6 @@ import org.wordpress.android.ui.posts.editor.ImageEditorFileUtils
 import org.wordpress.android.ui.posts.editor.ImageEditorInitializer
 import org.wordpress.android.ui.posts.editor.ImageEditorTracker
 import org.wordpress.android.ui.prefs.AppPrefs
-import org.wordpress.android.ui.prefs.AppPrefs.UndeletablePrefKey
 import org.wordpress.android.ui.reader.ReaderAvailability
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
@@ -101,10 +100,10 @@ import org.wordpress.android.util.BuildConfigWrapper
 import org.wordpress.android.util.DateTimeUtils
 import org.wordpress.android.util.EncryptedLogging
 import org.wordpress.android.util.FluxCUtils
-import org.wordpress.android.util.LogFileProviderWrapper
 import org.wordpress.android.util.NetworkUtils
 import org.wordpress.android.util.PackageUtils
 import org.wordpress.android.util.PerAppLocaleManager
+import org.wordpress.android.util.PreCookieFixLogFilePurger
 import org.wordpress.android.util.ProfilingUtils
 import org.wordpress.android.util.RateLimitedTask
 import org.wordpress.android.util.SiteUtils
@@ -187,7 +186,7 @@ class AppInitializer @Inject constructor(
     lateinit var encryptedLogging: EncryptedLogging
 
     @Inject
-    lateinit var logFileProvider: LogFileProviderWrapper
+    lateinit var preCookieFixLogFilePurger: PreCookieFixLogFilePurger
 
     @Inject
     lateinit var appConfig: AppConfig
@@ -325,7 +324,7 @@ class AppInitializer @Inject constructor(
         dispatcher.register(this)
         appConfig.init(appScope)
         // Must run before the queued logs are uploaded, so a pre-fix file is never sent
-        purgeLogFilesWrittenBeforeCookieFix()
+        preCookieFixLogFilePurger.purgeIfNeeded()
         // Upload any encrypted logs that were queued but not yet uploaded
         encryptedLogging.start()
 
@@ -552,27 +551,6 @@ class AppInitializer @Inject constructor(
         } catch (e: Exception) {
             AppLog.enableRecording(false)
             AppLog.e(T.UTILS, "Error enabling log file persistence", e)
-        }
-    }
-
-    /**
-     * Deletes every retained log file once, on the first launch after upgrading from a build that
-     * wrote the raw WordPress.com `Set-Cookie` header into the log (CMM-2967).
-     *
-     * Log files are retained by count - the newest [MAX_LOG_COUNT] - and never by age, so a file
-     * holding the cookie can otherwise survive for months on a device whose app process is rarely
-     * recreated, and the support flow uploads every file it finds.
-     */
-    @Suppress("TooGenericExceptionCaught")
-    private fun purgeLogFilesWrittenBeforeCookieFix() {
-        if (AppPrefs.getBoolean(UndeletablePrefKey.PRE_COOKIE_FIX_LOG_FILES_PURGED, false)) {
-            return
-        }
-        try {
-            logFileProvider.getLogFiles().forEach { it.delete() }
-            AppPrefs.setBoolean(UndeletablePrefKey.PRE_COOKIE_FIX_LOG_FILES_PURGED, true)
-        } catch (e: Exception) {
-            AppLog.e(T.UTILS, "Error purging the log files written before the cookie fix", e)
         }
     }
 
