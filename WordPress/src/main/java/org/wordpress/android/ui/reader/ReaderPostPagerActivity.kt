@@ -329,7 +329,7 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
                     pagerAdapter?.getFragmentAtPosition(lastSelectedPosition)?.onPageLeft()
                 }
                 // unpause this web view if it was previously paused
-                pagerAdapter?.getFragmentAtPosition(position)?.resumeWebViewIfPaused()
+                pagerAdapter?.getFragmentAtPosition(position)?.onPageShown()
                 lastSelectedPosition = position
             }
         })

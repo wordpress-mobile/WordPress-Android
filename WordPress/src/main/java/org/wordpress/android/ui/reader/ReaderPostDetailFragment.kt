@@ -557,7 +557,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     /**
      * Called by the pager when the reader leaves this page: stops the web view's media, and makes a post the reader
-     * switched to the web view native again for their return. It's drawn then, in [onResume], rather than now,
+     * switched to the web view native again for their return. It's drawn then, in [onPageShown], rather than now,
      * offscreen, where a private Atomic post's cookie dialog would show over the page the reader moved to.
      */
     fun onPageLeft() {
@@ -565,6 +565,18 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         if (isWebViewChosen) {
             isWebViewChosen = false
             isNativeRenderPending = true
+        }
+    }
+
+    /**
+     * Called by the pager when this page is selected. Selection rather than [onResume], which the pager skips
+     * when a swipe away is reversed before it settles.
+     */
+    fun onPageShown() {
+        resumeWebViewIfPaused()
+        if (isNativeRenderPending && view != null) {
+            isNativeRenderPending = false
+            switchRenderer(useWebView = false)
         }
     }
 
@@ -733,12 +745,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         updateBackCallback()
         // a subscription may have been made on top of this screen, by the liker profile the likes list opens
         viewModel.refreshFollowState()
-        // the page is back on screen: a host that pauses the web view when its page is left needn't resume it too
-        resumeWebViewIfPaused()
-        if (isNativeRenderPending) {
-            isNativeRenderPending = false
-            switchRenderer(useWebView = false)
-        }
     }
 
     override fun onPause() {
