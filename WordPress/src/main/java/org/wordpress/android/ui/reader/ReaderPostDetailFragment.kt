@@ -705,6 +705,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     override fun onResume() {
         super.onResume()
         updateBackCallback()
+        // a subscription may have been made on top of this screen, by the liker profile the likes list opens
+        viewModel.refreshFollowState()
     }
 
     override fun onPause() {
