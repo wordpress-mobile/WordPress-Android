@@ -28,6 +28,7 @@ import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
+import org.wordpress.android.util.JSONUtils
 import org.wordpress.android.util.UrlUtils
 import org.wordpress.android.util.VolleyUtils
 import java.net.HttpURLConnection
@@ -82,8 +83,19 @@ class ReaderBlogRepository @Inject constructor(
                 AppLog.w(T.READER, "blog ${actionName(follow)} failed - ${result.json} - $path")
             }
             if (!succeeded && !result.isCancelled) setBlogFollowedLocal(blogId, !follow)
+            if (succeeded && follow) saveFollowedBlogIfMissing(blogId)
             succeeded
         }
+    }
+
+    /*
+     * Marking a site followed only updates a row it already has, and one followed without being previewed (a
+     * suggestion, say) has none, so it would be missing from the followed sites until they next sync. Saving its
+     * info adds it, marked followed in case the server's info lags behind the follow.
+     */
+    private suspend fun saveFollowedBlogIfMissing(blogId: Long) {
+        if (ReaderBlogTable.getBlogInfo(blogId) != null) return
+        if (fetchBlogInfo(blogId, null) != null) setBlogFollowedLocal(blogId, true)
     }
 
     /**
@@ -110,16 +122,16 @@ class ReaderBlogRepository @Inject constructor(
     }
 
     /**
-     * Follows the passed feed URL, using the [lookupFeedUrl] result if there is one, and returns whether it
-     * succeeded. This follows even if the lookup failed, since the lookup doesn't do feed discovery but the
-     * follow does.
+     * Follows (or with [follow] false, unfollows) the passed feed URL, using the [lookupFeedUrl] result if there is
+     * one, and returns whether it succeeded. This follows even if the lookup failed, since the lookup doesn't do feed
+     * discovery but the follow does.
      */
-    suspend fun followFeedUrl(feedUrl: String, blogInfo: ReaderBlog?, source: String): Boolean =
+    suspend fun followFeedUrl(feedUrl: String, blogInfo: ReaderBlog?, source: String, follow: Boolean = true): Boolean =
         feedUrl.isNotEmpty() && followFeed(
             blogId = blogInfo?.blogId ?: 0,
             feedId = blogInfo?.feedId ?: 0,
             feedUrl = blogInfo?.takeIf { it.hasFeedUrl() }?.feedUrl ?: feedUrl,
-            follow = true,
+            follow = follow,
             source = source
         )
 
@@ -348,6 +360,41 @@ class ReaderBlogRepository @Inject constructor(
         readerTracker.trackBlog(stat, blogId, feedId, source)
     }
 
+    /**
+     * Sites WordPress.com recommends to this user, leaving out ones they already follow. Empty if the request fails.
+     */
+    suspend fun fetchSuggestedSites(): List<ReaderSuggestedSite> {
+        val result = awaitRestRequest(cancelWithCaller = true) { listener, errorListener ->
+            WordPress.getRestClientUtilsV1_2().getWithLocale(
+                "read/recommendations/sites?number=$SUGGESTED_SITES_COUNT&posts_per_site=0",
+                listener,
+                errorListener
+            )
+        }
+        val sites = result.response?.optJSONArray("sites") ?: return emptyList()
+        return withContext(ioDispatcher) {
+            (0 until sites.length()).mapNotNull { index ->
+                val site = sites.optJSONObject(index) ?: return@mapNotNull null
+                val url = site.optString("URL").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                if (site.optBoolean("is_following")) return@mapNotNull null
+                val blogId = site.optLong("blog_id")
+                val feedId = site.optLong("feed_id")
+                // the response can lag behind a follow made a moment ago; a 0 id isn't checked, since followed feeds
+                // are stored with a 0 blog id (and sites can have a 0 feed id)
+                val isFollowedLocally = (blogId != 0L && ReaderBlogTable.isFollowedBlog(blogId)) ||
+                    (feedId != 0L && ReaderBlogTable.isFollowedFeed(feedId))
+                if (isFollowedLocally) return@mapNotNull null
+                ReaderSuggestedSite(
+                    blogId = blogId,
+                    feedId = feedId,
+                    name = JSONUtils.getStringDecoded(site, "name").takeIf { it.isNotEmpty() },
+                    url = url,
+                    iconUrl = site.optJSONObject("icon")?.optString("img")?.takeIf { it.isNotEmpty() },
+                )
+            }.distinctBy { it.url }
+        }
+    }
+
     private suspend fun post(path: String): RestResult = awaitRestRequest { listener, errorListener ->
         WordPress.getRestClientUtilsV1_1().post(path, listener, errorListener)
     }
@@ -396,3 +443,14 @@ data class BlockedUserResult(
     // key: (tag slug, tag type)
     val deletedRows: Map<Pair<String, ReaderTagType>, ReaderPostList>
 )
+
+/** A site WordPress.com recommends following */
+data class ReaderSuggestedSite(
+    val blogId: Long,
+    val feedId: Long,
+    val name: String?,
+    val url: String,
+    val iconUrl: String?,
+)
+
+private const val SUGGESTED_SITES_COUNT = 10

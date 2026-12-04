@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -33,6 +34,7 @@ import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.models.ReaderTagType
 import org.wordpress.android.ui.compose.components.FilterChipTabRow
 import org.wordpress.android.ui.compose.theme.AppThemeM3
+import org.wordpress.android.ui.compose.unit.Margin
 import org.wordpress.android.ui.main.WPMainActivity.OnScrollToTopListener
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.ui.reader.ReaderPostListFragment
@@ -129,7 +131,9 @@ class ReaderDiscoverTabsFragment : Fragment(), OnScrollToTopListener, ReaderScro
             FilterChipTabRow(
                 labels = tabs.map { stringResource(it.titleRes) },
                 selectedIndex = pagerState.settledPage,
-                onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } }
+                onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                // lined up with the Reader's feed menu above and the gallery's tiles below
+                contentPadding = PaddingValues(horizontal = Margin.ExtraLarge.value, vertical = Margin.Small.value),
             )
             HorizontalPager(
                 state = pagerState,
@@ -152,7 +156,8 @@ class ReaderDiscoverTabsFragment : Fragment(), OnScrollToTopListener, ReaderScro
                 tabs[page].tag,
                 ReaderTypes.ReaderPostListType.TAG_FOLLOWED,
                 isTopLevel = true,
-                isFilterable = false
+                isFilterable = false,
+                hasGalleryLayout = true
             )
         }
         AndroidFragment<ReaderPostListFragment>(

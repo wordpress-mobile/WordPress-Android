@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.main.BaseAppCompatActivity
@@ -25,7 +26,6 @@ import org.wordpress.android.ui.reader.viewmodels.ReaderSubsViewModel
 import org.wordpress.android.ui.reader.views.compose.subs.ReaderSubsActions
 import org.wordpress.android.ui.reader.views.compose.subs.ReaderSubsScreen
 import org.wordpress.android.util.extensions.setContent
-import javax.inject.Inject
 
 /**
  * Manage subscriptions: the user's followed tags and sites
@@ -60,6 +60,7 @@ class ReaderSubsActivity : BaseAppCompatActivity() {
             onTagFollowClicked = viewModel::onTagFollowClicked,
             onSiteClicked = viewModel::onSiteClicked,
             onSiteFollowClicked = viewModel::onSiteFollowClicked,
+            onSuggestedSiteFollowClicked = viewModel::onSuggestedSiteFollowClicked,
             onEntryChanged = viewModel::onEntryChanged,
             onAddClicked = viewModel::onAddClicked,
             onShowInterests = { interestsLauncher.launch(ReaderActivityLauncher.createReaderInterestsIntent(this)) }

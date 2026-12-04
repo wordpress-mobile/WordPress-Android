@@ -75,6 +75,7 @@ import org.wordpress.android.util.UriWrapper
 import org.wordpress.android.util.WPMediaUtils
 import org.wordpress.android.util.WPSwipeToRefreshHelper
 import org.wordpress.android.util.extensions.getColorFromAttribute
+import org.wordpress.android.util.extensions.getParcelableCompat
 import org.wordpress.android.util.extensions.setVisible
 import org.wordpress.android.util.helpers.SwipeToRefreshHelper
 import org.wordpress.android.util.image.ImageManager
@@ -304,15 +305,11 @@ class MySiteFragment : Fragment(R.layout.my_site_fragment),
     private fun MySiteFragmentBinding.setupContentViews(savedInstanceState: Bundle?) {
         val layoutManager = LinearLayoutManager(activity)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            savedInstanceState?.getParcelable(KEY_LIST_STATE, Parcelable::class.java)?.let {
-                layoutManager.onRestoreInstanceState(it)
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            savedInstanceState?.getParcelable<Parcelable>(KEY_LIST_STATE)?.let {
-                layoutManager.onRestoreInstanceState(it)
-            }
+        // Android 13's typed Bundle.getParcelable throws a NullPointerException when the CREATOR's
+        // enclosing class can't be resolved, which is the case for LinearLayoutManager's saved state in
+        // R8-optimized builds. The compat helper only uses the typed API from Android 14.
+        savedInstanceState?.getParcelableCompat<Parcelable>(KEY_LIST_STATE)?.let {
+            layoutManager.onRestoreInstanceState(it)
         }
 
         recyclerView.layoutManager = layoutManager

@@ -87,6 +87,7 @@ import org.wordpress.android.ui.prefs.AppPrefs
 import org.wordpress.android.ui.reader.ReaderAvailability
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
+import org.wordpress.android.ui.reader.repository.ReaderSuggestedSitesStore
 import org.wordpress.android.ui.rs.data.WpServiceProvider
 import org.wordpress.android.ui.stats.refresh.lists.widget.WidgetUpdater.StatsWidgetUpdaters
 import org.wordpress.android.ui.uploads.UploadService
@@ -237,6 +238,9 @@ class AppInitializer @Inject constructor(
 
     @Inject
     lateinit var readerSavedPostsRepository: ReaderSavedPostsRepository
+
+    @Inject
+    lateinit var readerSuggestedSitesStore: ReaderSuggestedSitesStore
 
     @Inject
     lateinit var readerAvailability: ReaderAvailability
@@ -781,6 +785,7 @@ class AppInitializer @Inject constructor(
         // reset the reader database, but retain bookmarked posts
         ReaderDatabase.reset(true)
         readerSavedPostsRepository.clear(userId, savesImported = savedPostsImported)
+        readerSuggestedSitesStore.clear()
 
         // Reset Stats Data
         statsStore.deleteAllData()

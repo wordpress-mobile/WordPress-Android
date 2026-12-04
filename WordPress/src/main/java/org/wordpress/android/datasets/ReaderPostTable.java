@@ -412,14 +412,16 @@ public class ReaderPostTable {
     }
 
     /*
-     * returns whether any of the passed posts are new or changed - used after posts are retrieved
+     * Compares the passed posts with those already stored. With a tag, only that tag's posts count as existing: a
+     * post stored under another tag (a list's post that's also in Subscriptions, say) is new to this one, and must
+     * be saved under it.
      */
-    public static ReaderActions.UpdateResult comparePosts(ReaderPostList posts) {
+    public static ReaderActions.UpdateResult comparePosts(ReaderPostList posts, @Nullable ReaderTag tag) {
         if (posts == null || posts.size() == 0) {
             return ReaderActions.UpdateResult.UNCHANGED;
         }
 
-        Map<String, ReaderPost> existing = loadExistingPostsForComparison(posts);
+        Map<String, ReaderPost> existing = loadExistingPostsForComparison(posts, tag);
 
         boolean hasChanges = false;
         for (ReaderPost post : posts) {
@@ -436,15 +438,20 @@ public class ReaderPostTable {
         return (hasChanges ? ReaderActions.UpdateResult.CHANGED : ReaderActions.UpdateResult.UNCHANGED);
     }
 
-    private static Map<String, ReaderPost> loadExistingPostsForComparison(ReaderPostList posts) {
+    private static Map<String, ReaderPost> loadExistingPostsForComparison(ReaderPostList posts,
+                                                                          @Nullable ReaderTag tag) {
         Map<String, ReaderPost> map = new LinkedHashMap<>(posts.size());
-        String where = String.join(" OR ", Collections.nCopies(posts.size(), "(blog_id=? AND post_id=?)"));
-        String[] args = new String[posts.size() * 2];
+        String where = "(" + String.join(" OR ", Collections.nCopies(posts.size(), "(blog_id=? AND post_id=?)")) + ")";
+        String[] args = new String[posts.size() * 2 + 2];
         int argIdx = 0;
         for (ReaderPost post : posts) {
             args[argIdx++] = Long.toString(post.blogId);
             args[argIdx++] = Long.toString(post.postId);
         }
+        // without a tag (a blog or feed preview), the untagged rows addOrUpdatePosts saves them as
+        where += " AND tag_name=? AND tag_type=?";
+        args[argIdx++] = tag != null ? tag.getTagSlug() : "";
+        args[argIdx] = Integer.toString(tag != null ? tag.tagType.toInt() : 0);
 
         String sql = "SELECT " + COLUMN_NAMES_NO_TEXT + " FROM tbl_posts WHERE " + where;
         Cursor c = ReaderDatabase.getReadableDb().rawQuery(sql, args);

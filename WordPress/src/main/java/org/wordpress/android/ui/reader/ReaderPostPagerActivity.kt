@@ -134,6 +134,9 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
     private var isFeed = false
     private var blogId: Long = 0
     private var postId: Long = 0
+
+    // where the reader was in the post on screen before a recreate, for its rebuilt page
+    private var pendingReadingPosition: Bundle? = null
     private var commentId = 0
     private var directOperation: DirectOperation? = null
     private var interceptedUri: String? = null
@@ -238,6 +241,7 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         }
 
         if (savedInstanceState != null) {
+            pendingReadingPosition = savedInstanceState.getBundle(KEY_READING_POSITION)
             isFeed = savedInstanceState.getBoolean(ReaderConstants.ARG_IS_FEED)
             blogId = savedInstanceState.getLong(ReaderConstants.ARG_BLOG_ID)
             postId = savedInstanceState.getLong(ReaderConstants.ARG_POST_ID)
@@ -744,10 +748,27 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
 
     private fun hasPagerAdapter() = viewPager.adapter is PostPagerAdapter
 
+    /**
+     * The post after [blogId]/[postId] in the pager, for the detail screen's "Next" card. Null for a single post, a
+     * related post, or the last page.
+     */
+    fun getNextPostIds(blogId: Long, postId: Long): ReaderBlogIdPostId? {
+        val adapter = pagerAdapter.takeUnless { isSinglePostView || isRelatedPostView }
+        val position = adapter?.indexOf(blogId, postId) ?: -1
+        return if (position >= 0) adapter?.getBlogIdPostIdAtPosition(position + 1) else null
+    }
+
+    /** Pages to the next post, as a swipe would */
+    fun showNextPost() {
+        viewPager.setCurrentItem(viewPager.currentItem + 1, true)
+    }
+
     private val pagerAdapter: PostPagerAdapter?
         get() = viewPager.adapter as? PostPagerAdapter
 
     override fun onSaveInstanceState(outState: Bundle) {
+        // read back in onCreate; without it a feed post is looked up as a blog post once recreated
+        outState.putBoolean(ReaderConstants.ARG_IS_FEED, isFeed)
         outState.putBoolean(ReaderConstants.ARG_IS_SINGLE_POST, isSinglePostView)
         outState.putBoolean(ReaderConstants.ARG_IS_RELATED_POST, isRelatedPostView)
         outState.putString(ReaderConstants.ARG_INTERCEPTED_URI, interceptedUri)
@@ -767,6 +788,10 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
             outState.putLong(ReaderConstants.ARG_BLOG_ID, id.blogId)
             outState.putLong(ReaderConstants.ARG_POST_ID, id.postId)
         }
+        // the pages are rebuilt rather than restored, so the one on screen hands its place over to the new one
+        val readingPosition = pagerAdapter?.getFragmentAtPosition(viewPager.currentItem)?.readingPosition()
+            ?: pendingReadingPosition
+        readingPosition?.let { outState.putBundle(KEY_READING_POSITION, it) }
 
         if (trackedPositions.size > 0) {
             outState.putSerializable(ReaderConstants.KEY_TRACKED_POSITIONS, trackedPositions)
@@ -1101,6 +1126,8 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
 
         fun isValidPosition(position: Int) = position in 0..< itemCount
 
+        fun indexOf(blogId: Long, postId: Long) = idList.indexOf(blogId, postId)
+
         override fun getItemCount() = idList.size
 
         override fun createFragment(position: Int): Fragment {
@@ -1118,7 +1145,16 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
                 interceptedUri = interceptedUri,
                 postListType = postListType,
                 slugFailureStatus = slugFailureStatus
-            )
+            ).also { fragment ->
+                // the page the reader was on before a recreate picks up where they were
+                val pageIds = idList[position]
+                val readingPosition = pendingReadingPosition
+                if (readingPosition != null && pageIds.blogId == blogId && pageIds.postId == postId) {
+                    fragment.requireArguments()
+                        .putBundle(ReaderPostDetailFragment.ARG_READING_POSITION, readingPosition)
+                    pendingReadingPosition = null
+                }
+            }
         }
 
         val currentBlogIdPostId: ReaderBlogIdPostId?
@@ -1145,5 +1181,6 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         private const val OFFSCREEN_PAGE_LIMIT = 1
         private const val GENERATION_OFFSET = 100_000L
         private const val KEY_PAGER_GENERATION = "pager_generation"
+        private const val KEY_READING_POSITION = "reading_position"
     }
 }
