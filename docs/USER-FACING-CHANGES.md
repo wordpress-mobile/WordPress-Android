@@ -94,7 +94,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Type:** Changed
   - **Availability:** Everyone
   - **Where:** Reader → any post; ⋮ → Show with the web view switches back, and ⋮ → Show natively switches forward
-  - **Notes:** The renderer choice applies to every post and is remembered. Excerpt-only posts show their excerpt. Private Atomic posts wait for the site's access cookie, as the web view did. "Share quote" in the web view's text selection menu shares the selection with the post's link.
+  - **Notes:** Switching renderers applies only while that post is open; it opens natively again next time. Excerpt-only posts show their excerpt. Private Atomic posts wait for the site's access cookie, as the web view did. "Share quote" in the web view's text selection menu shares the selection with the post's link.
 
 - **Reader comments in a sheet**
   A post's comments open in a tall bottom sheet over the post, with a new look: smaller avatars, a one-line name and time, Reply as a text link and likes as a small heart. Dragging the sheet down, tapping above it or pressing back closes it; back from a single comment returns to the list first.
