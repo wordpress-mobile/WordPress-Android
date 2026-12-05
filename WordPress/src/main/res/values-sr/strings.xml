@@ -229,14 +229,6 @@ Language: sr_RS
     <string name="stats_new_stats_suggestion_positive">Испробај</string>
     <string name="stats_new_stats_suggestion_message">Направили смо потпуно нову статистику. Желите ли да је испробате? Увек се можете вратити на стару из изборника статистике.</string>
     <string name="stats_new_stats_suggestion_title">Нова статистика</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Можда касније</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Прво пређите на уређивач блокова да бисте испробали нови уређивач.</string>
-    <string name="gutenberg_kit_announcement_title">Стиже бољи уређивач блокова</string>
-    <string name="gutenberg_kit_announcement_body_intro">Уређивач блокова нове генерације је спреман и доноси још нових могућности.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Укључите уређивач блокова нове генерације за овај сајт</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">До краја 2026. године постаће подразумевани уређивач за све. %1$s</string>
-    <string name="gutenberg_kit_announcement_activate">Укључи</string>
-    <string name="site_settings_gutenberg_kit_enabled">Испробај нови уређивач</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Ваш сајт не подржава учитавање блокова трећих страна у уређивачу.</string>
     <string name="site_connectivity_banner_text">Није могуће повезати се са вашим сајтом. Неке могућности могу бити ограничене.</string>
     <string name="site_settings_use_third_party_blocks_summary">Учитај блокове трећих страна из додатака постављених на вашем сајту.</string>

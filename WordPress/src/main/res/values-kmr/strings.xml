@@ -229,14 +229,6 @@ Language: ku_TR
     <string name="stats_new_stats_suggestion_message">Me ezmûneke nû ya Amaran çêkir. Tu dixwazî biceribînî? Tu her dem dikarî ji menuya Amaran vegerî ya kevin.</string>
     <string name="stats_new_stats_suggestion_title">Ezmûneke nû ya Amaran</string>
     <string name="gutenberg_kit_announcement_learn_more">Zêdetir fêr bibe</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Dûre</string>
-    <string name="gutenberg_kit_announcement_activate">Çalak bike</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">Heta dawiya 2026an, ew ê ji bo her kesî bibe edîtora bijarde. %1$s</string>
-    <string name="gutenberg_kit_announcement_body_intro">Edîtora blokan a nifşê nû amade ye û taybetiyên nû yên zêdetir tîne.</string>
-    <string name="gutenberg_kit_announcement_title">Edîtorek blokan a çêtir tê</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Ji bo ceribandina edîtora nû, pêşî derbasî edîtora blokan bibe.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Ji bo vê malperê têkeve edîtora blokan a nifşê nû</string>
-    <string name="site_settings_gutenberg_kit_enabled">Edîtora nû biceribîne</string>
     <string name="site_connectivity_banner_text">Bi malpera te re girêdan çênebû. Dibe ku hin taybetî sînordar bin.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Malpera te barkirina blokên alîyê sêyem di edîtorê de piştgirî nake.</string>
     <string name="site_settings_use_third_party_blocks_summary">Blokên alîyê sêyem ên ji pêvekên li ser malpera te sazkirî bar bike.</string>
