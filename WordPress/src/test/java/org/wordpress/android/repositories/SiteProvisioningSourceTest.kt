@@ -865,6 +865,31 @@ class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
     }
 
     @Test
+    fun `given the server blocked the Authorization header, when invalidated mid-run, then it still mints again`() =
+        test {
+            // Pull-to-refresh builds the card first, which starts a run, and only then invalidates. Here
+            // invalidate lands right after that run read the blocked verdict, so the run itself can't retry.
+            stubHasStoredCredentials(false)
+            stubNewlyIssuedMint()
+            stubAuthorizationHeaderBlocked(true)
+            source.await(site)
+            var invalidated = false
+            whenever(appLogWrapper.d(any(), any())).thenAnswer { invocation ->
+                if (!invalidated && invocation.getArgument<String>(1).contains("Authorization header is blocked")) {
+                    invalidated = true
+                    source.invalidate(site)
+                }
+                Unit
+            }
+
+            source.await(site)
+            testScheduler.advanceUntilIdle()
+
+            assertThat(invalidated).isTrue()
+            verify(siteStore, times(2)).createApplicationPassword(any())
+        }
+
+    @Test
     fun `given the server blocked the Authorization header, when a 401 arrives, then it never prompts re-auth`() =
         test {
             // Upgrading users may still hold a password the host blocks: validation 401s through the

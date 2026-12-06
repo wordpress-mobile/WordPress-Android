@@ -187,11 +187,34 @@ class SiteProvisioningSource @Inject constructor(
         // explicit retry lands, a run is already active for exactly the sites that need clearing.
         healBudgetSpent.remove(site.id)
         escalated.remove(site.id)
-        authorizationHeaderBlocked.remove(site.id)
+        val wasBlocked = authorizationHeaderBlocked.remove(site.id)
+        val active = jobs[site.id]
         // No-op while running — see KDoc: don't pre-empt an in-flight mint.
-        if (jobs[site.id]?.isActive == true) return
+        if (active?.isActive == true) {
+            // Unlike the sets above, the blocked verdict is read when a run starts, so the active run
+            // may already have read it and will settle without the retry this call asked for.
+            if (wasBlocked) {
+                active.invokeOnCompletion { cause ->
+                    if (cause == null) retryIfSettledOnClearedBlock(site.id)
+                }
+            }
+            return
+        }
         ready.remove(site.id)
         launchPipeline(site.id)
+    }
+
+    /**
+     * Relaunches a run that settled [SiteAuthState.AuthorizationHeaderBlocked] from a verdict [invalidate]
+     * has since cleared. A run that read the cleared set minted and settled on its own result, which
+     * either re-recorded the verdict or got past it, so it needs no retry.
+     */
+    @Synchronized
+    private fun retryIfSettledOnClearedBlock(siteLocalId: Int) {
+        val auth = (states[siteLocalId]?.value as? SiteReadiness.NeedsAuth)?.auth
+        if (auth != SiteAuthState.AuthorizationHeaderBlocked) return
+        if (siteLocalId in authorizationHeaderBlocked || jobs[siteLocalId]?.isActive == true) return
+        launchPipeline(siteLocalId)
     }
 
     /** Cancels all in-flight pipelines and drops all cached state (sign-out). */
