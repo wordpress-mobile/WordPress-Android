@@ -25,6 +25,7 @@ import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.WpApp
 import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
 import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.store.SiteStore.OnApplicationPasswordCreated
+import org.wordpress.android.fluxc.store.SiteStore.OnApplicationPasswordDeleted
 import org.wordpress.android.fluxc.utils.AppLogWrapper
 import org.wordpress.android.ui.accounts.login.ApplicationPasswordLoginHelper
 import org.wordpress.android.ui.accounts.login.ApplicationPasswordReauthNotifier
@@ -37,6 +38,7 @@ import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 
 private const val TEST_SITE_LOCAL_ID = 7
 
+@Suppress("LargeClass")
 @ExperimentalCoroutinesApi
 class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
     @Mock lateinit var siteStore: SiteStore
@@ -803,6 +805,135 @@ class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
         verify(applicationPasswordReauthNotifier, times(1)).notifyReauthRequired(site.url)
         // The run already made a terminal mint attempt; relaunching would only re-fail it.
         verify(siteStore, times(1)).createApplicationPassword(any())
+    }
+
+    // endregion
+
+    // region blocked Authorization header
+
+    private suspend fun stubNewlyIssuedMint() =
+        whenever(siteStore.createApplicationPassword(any())).thenReturn(
+            OnApplicationPasswordCreated(
+                site,
+                ApplicationPasswordCredentials("user", "pass", uuid = "u"),
+                isNewlyIssued = true,
+            )
+        )
+
+    private suspend fun stubAuthorizationHeaderBlocked(blocked: Boolean) {
+        whenever(applicationPasswordLoginHelper.isAuthorizationHeaderBlocked(any(), any())).thenReturn(blocked)
+        if (blocked) {
+            whenever(siteStore.revokeApplicationPassword(any(), any())).thenReturn(OnApplicationPasswordDeleted(site))
+        }
+    }
+
+    @Test
+    fun `given the server blocks the Authorization header, then the minted password is revoked`() = test {
+        stubHasStoredCredentials(false)
+        stubNewlyIssuedMint()
+        stubAuthorizationHeaderBlocked(true)
+
+        assertThat(source.await(site))
+            .isEqualTo(SiteReadiness.NeedsAuth(SiteAuthState.AuthorizationHeaderBlocked))
+        verify(siteStore).revokeApplicationPassword(site, "u")
+        verify(editorSettingsRepository, never()).fetchEditorCapabilitiesForSite(any())
+    }
+
+    @Test
+    fun `given the server blocks the Authorization header, then later runs do not mint again`() = test {
+        stubHasStoredCredentials(false)
+        stubNewlyIssuedMint()
+        stubAuthorizationHeaderBlocked(true)
+
+        source.await(site)
+        source.await(site)
+
+        verify(siteStore, times(1)).createApplicationPassword(any())
+    }
+
+    @Test
+    fun `given the server blocked the Authorization header, when invalidated, then it mints again`() = test {
+        stubHasStoredCredentials(false)
+        stubNewlyIssuedMint()
+        stubAuthorizationHeaderBlocked(true)
+
+        source.await(site)
+        source.invalidate(site)
+        source.await(site)
+
+        verify(siteStore, times(2)).createApplicationPassword(any())
+    }
+
+    @Test
+    fun `given the server blocked the Authorization header, when invalidated mid-run, then it still mints again`() =
+        test {
+            // Pull-to-refresh builds the card first, which starts a run, and only then invalidates. Here
+            // invalidate lands right after that run read the blocked verdict, so the run itself can't retry.
+            stubHasStoredCredentials(false)
+            stubNewlyIssuedMint()
+            stubAuthorizationHeaderBlocked(true)
+            source.await(site)
+            var invalidated = false
+            whenever(appLogWrapper.d(any(), any())).thenAnswer { invocation ->
+                if (!invalidated && invocation.getArgument<String>(1).contains("Authorization header is blocked")) {
+                    invalidated = true
+                    source.invalidate(site)
+                }
+                Unit
+            }
+
+            source.await(site)
+            testScheduler.advanceUntilIdle()
+
+            assertThat(invalidated).isTrue()
+            verify(siteStore, times(2)).createApplicationPassword(any())
+        }
+
+    @Test
+    fun `given the server blocked the Authorization header, when a 401 arrives, then it never prompts re-auth`() =
+        test {
+            // Upgrading users may still hold a password the host blocks: validation 401s through the
+            // notifier, the run re-mints and finds the header blocked. Re-authenticating would only mint
+            // another unusable password.
+            stubReauthListenerPresent()
+            stubHasStoredCredentials(true)
+            stubValidateFiringNotifierOn401(ApplicationPasswordValidator.Outcome.Invalid)
+            stubNewlyIssuedMint()
+            stubAuthorizationHeaderBlocked(true)
+
+            source.stateFor(site)
+            testScheduler.advanceUntilIdle()
+            source.onRequestedWithInvalidAuthentication(site)
+            testScheduler.advanceUntilIdle()
+
+            assertThat(source.stateFor(site).value)
+                .isEqualTo(SiteReadiness.NeedsAuth(SiteAuthState.AuthorizationHeaderBlocked))
+            verify(siteStore).revokeApplicationPassword(site, "u")
+            verify(applicationPasswordReauthNotifier, never()).notifyReauthRequired(any())
+            verify(siteStore, times(1)).createApplicationPassword(any())
+        }
+
+    @Test
+    fun `given the server passes the Authorization header, then the minted password is kept`() = test {
+        stubHasStoredCredentials(false)
+        stubNewlyIssuedMint()
+        stubAuthorizationHeaderBlocked(false)
+        stubCapabilityProbe(ok = true)
+
+        assertThat(source.await(site)).isEqualTo(SiteReadiness.Ready)
+        verify(siteStore, never()).revokeApplicationPassword(any(), any())
+    }
+
+    @Test
+    fun `given the mint returned stored credentials, then the Authorization header is not checked`() = test {
+        // A revoked password gets the same response as a blocked header, so only a password the site
+        // issued in this call can be checked.
+        stubHasStoredCredentials(false)
+        stubMintSuccess()
+        stubCapabilityProbe(ok = true)
+
+        assertThat(source.await(site)).isEqualTo(SiteReadiness.Ready)
+        verify(applicationPasswordLoginHelper, never()).isAuthorizationHeaderBlocked(any(), any())
     }
 
     // endregion

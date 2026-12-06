@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.model.SiteModel
+import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.ApplicationPasswordCredentials
 import org.wordpress.android.fluxc.network.rest.wpapi.applicationpasswords.WpAppNotifierHandler
 import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
 import org.wordpress.android.fluxc.store.SiteStore
@@ -90,6 +91,12 @@ class SiteProvisioningSource @Inject constructor(
     // latched, so every My Site visit retries; one event per site keeps the counts meaningful.
     private val trackedMintFailures = ConcurrentHashMap.newKeySet<Int>()
     private val jobs = ConcurrentHashMap<Int, Job>()
+
+    // Sites whose server kept the Authorization header from WordPress when a freshly minted password
+    // was tried. No password can work there, so minting again would only add another unusable one to
+    // the user's profile on every run. In memory only, so a fixed host is picked up after a relaunch.
+    // Reset by invalidate / clear.
+    private val authorizationHeaderBlocked = ConcurrentHashMap.newKeySet<Int>()
 
     // Sites whose pipeline reached Ready this process — the dedup gate. Only a fully-ready site
     // latches; auth-needed / unreachable / transient outcomes are left to re-run on the next
@@ -180,10 +187,34 @@ class SiteProvisioningSource @Inject constructor(
         // explicit retry lands, a run is already active for exactly the sites that need clearing.
         healBudgetSpent.remove(site.id)
         escalated.remove(site.id)
+        val wasBlocked = authorizationHeaderBlocked.remove(site.id)
+        val active = jobs[site.id]
         // No-op while running — see KDoc: don't pre-empt an in-flight mint.
-        if (jobs[site.id]?.isActive == true) return
+        if (active?.isActive == true) {
+            // Unlike the sets above, the blocked verdict is read just before the mint, so the active run
+            // may already have read it and will settle without the retry this call asked for.
+            if (wasBlocked) {
+                active.invokeOnCompletion { cause ->
+                    if (cause == null) retryIfSettledOnClearedBlock(site.id)
+                }
+            }
+            return
+        }
         ready.remove(site.id)
         launchPipeline(site.id)
+    }
+
+    /**
+     * Relaunches a run that settled [SiteAuthState.AuthorizationHeaderBlocked] from a verdict [invalidate]
+     * has since cleared. A run that read the cleared set minted and settled on its own result, which
+     * either re-recorded the verdict or got past it, so it needs no retry.
+     */
+    @Synchronized
+    private fun retryIfSettledOnClearedBlock(siteLocalId: Int) {
+        val auth = (states[siteLocalId]?.value as? SiteReadiness.NeedsAuth)?.auth
+        if (auth != SiteAuthState.AuthorizationHeaderBlocked) return
+        if (siteLocalId in authorizationHeaderBlocked || jobs[siteLocalId]?.isActive == true) return
+        launchPipeline(siteLocalId)
     }
 
     /** Cancels all in-flight pipelines and drops all cached state (sign-out). */
@@ -200,6 +231,7 @@ class SiteProvisioningSource @Inject constructor(
         escalated.clear()
         escalationPending.clear()
         trackedMintFailures.clear()
+        authorizationHeaderBlocked.clear()
     }
 
     /**
@@ -233,6 +265,8 @@ class SiteProvisioningSource @Inject constructor(
      *   heal.
      * - An already-[SiteAuthState.Unprovisionable] site has its re-auth pending the user; re-running
      *   would just re-fail the mint on every 401.
+     * - A [SiteAuthState.AuthorizationHeaderBlocked] site can't use any application password until its
+     *   host changes, so a heal has nothing to fix.
      * - A site that has spent its heal budget ([healBudgetSpent]) has already had attempts that
      *   changed nothing, so its 401s come from something re-provisioning can't fix.
      */
@@ -240,12 +274,14 @@ class SiteProvisioningSource @Inject constructor(
         !site.isWPComSimpleSite && hasHealBudget(site.id)
 
     /**
-     * Whether [siteLocalId] may still be healed: its re-auth isn't already pending the user, and it
-     * hasn't spent its heal budget on attempts that changed nothing.
+     * Whether [siteLocalId] may still be healed: its re-auth isn't already pending the user, its host
+     * isn't blocking application passwords, and it hasn't spent its heal budget on attempts that
+     * changed nothing.
      */
     private fun hasHealBudget(siteLocalId: Int): Boolean {
         val auth = (states[siteLocalId]?.value as? SiteReadiness.NeedsAuth)?.auth
         return auth !is SiteAuthState.Unprovisionable &&
+            auth != SiteAuthState.AuthorizationHeaderBlocked &&
             (healBudgetSpent[siteLocalId] ?: 0) < MAX_CONSECUTIVE_HEALS
     }
 
@@ -324,6 +360,12 @@ class SiteProvisioningSource @Inject constructor(
             // A routine run normally leaves the prompt to the card, but it must still deliver an
             // escalation that an earlier heal earned and couldn't hand to anyone.
             if (wasHeal || siteLocalId in escalationPending) escalateReauth(siteLocalId, auth)
+            return
+        }
+        if (auth == SiteAuthState.AuthorizationHeaderBlocked) {
+            // Re-authenticating would only mint another password the host blocks, so drop any prompt an
+            // earlier heal still owes.
+            escalationPending.remove(siteLocalId)
             return
         }
         // Not stuck on auth any more, so a future revocation should be able to prompt again.
@@ -500,11 +542,24 @@ class SiteProvisioningSource @Inject constructor(
                 }
             }
         }
+        if (siteLocalId in authorizationHeaderBlocked) {
+            appLogWrapper.d(AppLog.T.MAIN, "A_P: Not minting for ${site.url} - Authorization header is blocked")
+            return AuthStage.Stop(SiteAuthState.AuthorizationHeaderBlocked)
+        }
         // createApplicationPassword mints and persists the credentials; downstream stages read them
         // back from a fresh SiteModel.
         val createResult = siteStore.createApplicationPassword(site)
-        if (!createResult.isError && createResult.credentials != null) {
+        val credentials = createResult.credentials
+        if (!createResult.isError && credentials != null) {
             wpApiClientProvider.clearSelfHostedClient(site.id)
+            // Only a password the site issued in this call can tell a blocked header from a revoked
+            // password, so credentials that were already stored are not checked.
+            if (createResult.isNewlyIssued && isAuthorizationHeaderBlocked(siteLocalId, credentials)) {
+                discardUnusablePassword(siteLocalId, credentials)
+                authorizationHeaderBlocked.add(siteLocalId)
+                trackMintFailure(site, notSupported = false, hadCredentials)
+                return AuthStage.Stop(SiteAuthState.AuthorizationHeaderBlocked)
+            }
             appLogWrapper.d(AppLog.T.MAIN, "A_P: Headless mint succeeded for ${site.url}")
             // A fresh mint replaced the credentials, so a 401 that prompted this run may genuinely be
             // healed by it — this is the one path that marks the heal as having done something.
@@ -516,6 +571,53 @@ class SiteProvisioningSource @Inject constructor(
         )
         trackMintFailure(site, notSupported = createResult.error?.notSupported == true, hadCredentials)
         return AuthStage.Stop(SiteAuthState.Unprovisionable(hadCredentials = hadCredentials))
+    }
+
+    /**
+     * Whether the site's server keeps the Authorization header from WordPress, which makes the
+     * password that was just minted unusable. A failure to find out counts as not blocked, so the
+     * check cannot fail a mint that would have worked.
+     */
+    private suspend fun isAuthorizationHeaderBlocked(
+        siteLocalId: Int,
+        credentials: ApplicationPasswordCredentials,
+    ): Boolean {
+        // The check needs the REST root, which a mint through the Jetpack tunnel leaves empty.
+        recoverQuietly("REST root recovery") { recoverRestUrlIfNeeded(siteLocalId) }
+        val site = siteStore.getSiteByLocalId(siteLocalId) ?: return false
+        return try {
+            applicationPasswordLoginHelper.isAuthorizationHeaderBlocked(site, credentials)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            appLogWrapper.e(
+                AppLog.T.MAIN,
+                "A_P: Could not verify the minted password for ${site.url}: ${e::class.simpleName}: ${e.message}"
+            )
+            false
+        }
+    }
+
+    /**
+     * Removes a password the site's server will not accept, from the user's profile on the site and
+     * from the app. Keeping it stored would send requests that can only fail with a 401.
+     */
+    private suspend fun discardUnusablePassword(siteLocalId: Int, credentials: ApplicationPasswordCredentials) {
+        val site = siteStore.getSiteByLocalId(siteLocalId) ?: return
+        appLogWrapper.e(
+            AppLog.T.MAIN,
+            "A_P: ${site.url} does not pass the Authorization header to WordPress, discarding the minted password"
+        )
+        val uuid = credentials.uuid
+        if (uuid != null) {
+            val result = siteStore.revokeApplicationPassword(site, uuid)
+            if (result.isError) {
+                appLogWrapper.e(AppLog.T.MAIN, "A_P: Could not revoke the unusable password for ${site.url}")
+            }
+        } else {
+            siteStore.deleteStoredApplicationPasswordCredentials(site)
+        }
+        wpApiClientProvider.clearSelfHostedClient(siteLocalId)
     }
 
     /**
@@ -662,7 +764,7 @@ class SiteProvisioningSource @Inject constructor(
 
 /**
  * Why a site's application password isn't usable yet. Owned by [SiteProvisioningSource] and rendered
- * by the application-password card — these are the only two auth outcomes a consumer ever observes.
+ * by the application-password card — these are the only auth outcomes a consumer ever observes.
  * Everything else the auth stage can settle on (usable credentials, an unreachable site) stays inside
  * the pipeline as `AuthStage`, so a `when` over this type has no unreachable branches.
  */
@@ -674,6 +776,11 @@ sealed interface SiteAuthState {
     /** Terminal: the mint failed. [hadCredentials] distinguishes a re-authentication
      *  (creds went bad) from a first-time authentication prompt. */
     data class Unprovisionable(val hadCredentials: Boolean) : SiteAuthState
+
+    /** The site's server keeps the Authorization header from WordPress, so no application password can
+     *  work until the host changes. Signing in again would only mint another unusable password, so the
+     *  card shows a notice with no action and the app never prompts re-authentication for it. */
+    data object AuthorizationHeaderBlocked : SiteAuthState
 }
 
 /**

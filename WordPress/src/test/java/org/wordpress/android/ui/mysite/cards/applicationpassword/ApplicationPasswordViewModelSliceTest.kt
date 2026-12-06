@@ -26,6 +26,7 @@ import org.wordpress.android.repositories.SiteReadiness
 import org.wordpress.android.ui.accounts.login.ApplicationPasswordLoginHelper
 import org.wordpress.android.ui.accounts.login.DiscoverySource
 import org.wordpress.android.ui.mysite.MySiteCardAndItem
+import org.wordpress.android.ui.mysite.SiteNavigationAction
 
 private const val TEST_URL = "https://www.test.com"
 private const val TEST_SITE_ID = 1
@@ -105,6 +106,24 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
         slice.buildCard(siteTest)
 
         assertNull(card)
+    }
+
+    @Test
+    fun `given the Authorization header is blocked, then show a notice with no action`() = test {
+        stubReadiness(SiteReadiness.NeedsAuth(SiteAuthState.AuthorizationHeaderBlocked))
+        var navigation: SiteNavigationAction? = null
+        slice.onNavigation.observeForever { navigation = it.peekContent() }
+
+        slice.buildCard(siteTest)
+
+        val notice = card as MySiteCardAndItem.Item.SingleActionCard
+        assertThat(notice.textResource).isEqualTo(R.string.application_password_authorization_header_blocked)
+        assertThat(notice.centerText).isTrue()
+        assertThat(notice.showLearnMore).isFalse()
+        notice.onActionClick()
+        assertNull(navigation)
+        // Signing in again would mint another password the host blocks, so no sign-in link is looked up.
+        verify(applicationPasswordLoginHelper, never()).getAuthorizationUrlComplete(any(), any())
     }
 
     @Test
