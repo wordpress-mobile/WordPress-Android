@@ -191,7 +191,7 @@ class SiteProvisioningSource @Inject constructor(
         val active = jobs[site.id]
         // No-op while running — see KDoc: don't pre-empt an in-flight mint.
         if (active?.isActive == true) {
-            // Unlike the sets above, the blocked verdict is read when a run starts, so the active run
+            // Unlike the sets above, the blocked verdict is read just before the mint, so the active run
             // may already have read it and will settle without the retry this call asked for.
             if (wasBlocked) {
                 active.invokeOnCompletion { cause ->

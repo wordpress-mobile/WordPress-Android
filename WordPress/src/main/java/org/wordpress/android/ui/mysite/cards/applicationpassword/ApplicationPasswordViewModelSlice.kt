@@ -80,7 +80,6 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
             is SiteReadiness.NeedsAuth -> when (val auth = readiness.auth) {
                 is SiteAuthState.Unprovisionable ->
                     if (auth.hadCredentials) buildReauthenticationBanner(site) else buildAuthenticationCard(site)
-                // No action: signing in again would mint another password the host blocks.
                 SiteAuthState.AuthorizationHeaderBlocked -> {
                     showNoticeCard(R.string.application_password_authorization_header_blocked)
                     appLogWrapper.d(AppLog.T.MAIN, "A_P: Showing Authorization-header-blocked card for ${site.url}")
