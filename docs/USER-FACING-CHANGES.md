@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Notice on My Site when a server blocks application passwords**
+  When a site's server strips the Authorization header, so no application password can work, My Site shows "Your server is blocking sign-in with application passwords. Contact your hosting provider for help." The notice has no button. The app no longer leaves a new, unusable application password in the user's profile on the site each time it tries to set one up in the background.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Everyone
+  - **Where:** My Site
+  - **Notes:** Mostly affects Jetpack-connected sites, whose application passwords the app creates without asking. After the host is fixed, the notice goes away after a pull-to-refresh on My Site or an app restart.
+
 - **My Site no longer crashes when the app is restored on Android 13**
   The app no longer crashes when Android 13 restores the My Site screen, for example when returning to the app after the system closed it in the background.
   - **Apps:** Both
