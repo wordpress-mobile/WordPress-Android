@@ -27,6 +27,7 @@ import org.wordpress.android.ui.newstats.repository.StatsCardsConfigurationRepos
 import org.wordpress.android.ui.newstats.repository.StatsRepository
 import org.wordpress.android.ui.newstats.repository.ViewsDataPoint
 import org.wordpress.android.ui.newstats.util.StatsDateUnitTest
+import org.wordpress.android.util.DateFormatWrapper
 import org.wordpress.android.viewmodel.ResourceProvider
 import java.time.LocalDate
 
@@ -56,6 +57,9 @@ class ViewsStatsViewModelTrackingTest : StatsDateUnitTest() {
     @Mock
     private lateinit var newStatsTracker: NewStatsTracker
 
+    @Mock
+    private lateinit var dateFormatWrapper: DateFormatWrapper
+
     private lateinit var viewModel: ViewsStatsViewModel
 
     private val testSite = SiteModel().apply {
@@ -72,6 +76,10 @@ class ViewsStatsViewModelTrackingTest : StatsDateUnitTest() {
             invocation.getArgument<ChartInterval>(1).unit ?: StatsUnit.DAY
         }
         whenever(statsRepository.offeredUnits(any())).thenReturn(StatsUnit.entries)
+        // Hour labels follow the device's clock setting, so the tests that assert one have to fix it.
+        // 24-hour is the default here only because it is what the hourly assertions below are written
+        // against; `an hourly axis label follows the device's 12-hour setting` flips it.
+        whenever(dateFormatWrapper.is24HourFormat()).thenReturn(true)
         // The selector's date line resolves a preset's window through the repository. These tests
         // assert what is tracked, not that line, so one fixed window stands in for every period.
         whenever(statsRepository.periodWindow(any()))
@@ -253,7 +261,8 @@ class ViewsStatsViewModelTrackingTest : StatsDateUnitTest() {
             resourceProvider,
             SavedStateHandle(),
             cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         viewModel.loadDataIfNeeded()
         advanceUntilIdle()

@@ -35,11 +35,34 @@ class ReaderTopBarScrollConnection(private val canScroll: () -> Boolean) : Neste
 
     internal var topBarHeight = 0f
 
+    /** The offset [ReaderShellLayout] last placed the content at */
+    private var placedOffset = 0
+
+    /**
+     * Moves the content at once by its distance from where it was last placed, as a drag moves the bar, so a scrolling
+     * View in it sees the move during the nested scroll rather than counting it as part of the next drag; the next
+     * layout clears it. Only drags: a fling's scrolls arrive while the content is drawn, after the bar is placed.
+     */
+    var translateContent: ((Float) -> Unit)? = null
+
+    /** Where the content goes, rounded to pixels, and not above the top while the bar isn't composed */
+    internal fun placementOffset() = offset.roundToInt().coerceAtLeast(-topBarHeight.roundToInt())
+
+    internal fun onContentPlaced(offset: Int) {
+        placedOffset = offset
+        moveContent()
+    }
+
+    private fun moveContent() {
+        translateContent?.invoke((placementOffset() - placedOffset).toFloat())
+    }
+
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         if (offset == 0f && !canScroll()) return Offset.Zero
         val newOffset = (offset + available.y).coerceIn(-topBarHeight, 0f)
         val consumed = newOffset - offset
         offset = newOffset
+        if (source == NestedScrollSource.UserInput) moveContent()
         return Offset(0f, consumed)
     }
 
@@ -81,8 +104,9 @@ fun ReaderShellLayout(
         val contentConstraints = Constraints.fixed(constraints.maxWidth, constraints.maxHeight)
         val contentPlaceables = contentMeasurables.map { it.measure(contentConstraints) }
         layout(constraints.maxWidth, constraints.maxHeight) {
-            val offset = scrollConnection.offset.roundToInt().coerceAtLeast(-topBarHeight)
+            val offset = scrollConnection.placementOffset()
             contentPlaceables.forEach { it.place(0, topBarHeight + offset) }
+            scrollConnection.onContentPlaced(offset)
             // placed last so it's drawn above the content, and its shadow falls on it
             topBarPlaceables.forEach { it.place(0, offset) }
         }

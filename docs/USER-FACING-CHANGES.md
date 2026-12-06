@@ -16,6 +16,30 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** My Site
   - **Notes:** Mostly affects Jetpack-connected sites, whose application passwords the app creates without asking. After the host is fixed, the notice goes away after a pull-to-refresh on My Site or an app restart.
 
+- **Smooth slow scrolling in Reader posts**
+  Scrolling a Reader post slowly no longer makes the post jitter up and down while the top bar slides away or back.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Reader → any post
+  - **Notes:** The jitter started in 28.0 and only happened while the top bar was partly hidden, so a quick swipe that hid the bar fully scrolled smoothly.
+
+- **Stats hourly times follow your device's 12- or 24-hour setting**
+  Hours in the redesigned Stats Traffic chart are now written on the clock the device is set to. The Views chart's hourly axis showed 24-hour times such as "14:00" whatever the device was set to; it now reads "2 PM" for anyone on a 12-hour clock, and selecting an hourly bar names it "Nov 9, 2:00 PM" rather than "Nov 9, 14:00". A 12-hour hour is written the way the language writes it, so it is "2 pm" in British English, "午後2時" in Japanese and "du. 2" in Hungarian, not an English "2pm" everywhere. Readers on a 24-hour clock keep 24-hour times, now also written the way their language writes them: most languages are unchanged at "14:00", while some drop the leading zero on single-digit hours ("9:00" rather than "09:00" in Japanese, Spanish, Hebrew, Czech, Hungarian, Slovak and Vietnamese), use their own separator ("09.00" in Danish and Indonesian) or add their own hour marker ("09:00 ч." in Bulgarian, "09 h 00" in Canadian French). Separately, when the chart is set to Hours over a window longer than a day, its axis now labels one tick per day with that day's date ("Nov 9", "Nov 10") instead of labelling hours; the hour is still shown when a bar is touched or selected.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: android_new_stats
+  - **Where:** My Site → Stats → Traffic → Views card (chart axis, and the label above the chart when a bar is selected)
+  - **Notes:** The clock comes from the device's "Use 24-hour format" setting, and from the language's own habit when that setting has never been touched — the same source the Stats "Most popular time" card already used, so the two now agree. The old (non-redesigned) Stats screen is unchanged and still prints "2pm" for everyone, including readers on a 24-hour clock, so for as long as both screens exist they can disagree about the same hour; it was left alone because it is being replaced. The day labels on an hourly multi-day axis replaced hour labels that counted *down* left to right ("00:00 23:00 22:00 21:00"), because the spacing between labels was not a whole number of days and no day was named anywhere. Which hours are available to chart is unchanged.
+
+- **Post's Subscribe button keeps up with a subscription made from a liker profile**
+  Subscribing to a blog from a liker's profile card now leaves the post you came from showing "Subscribed", so the post's own Subscribe button no longer silently unsubscribes you the next time you tap it.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Reader → a post → its likes → a person whose blog is the post's blog → Subscribe, then back to the post
+  - **Notes:** It only looked wrong when the liker's blog was the same blog as the post's, which is the usual case for an author who liked their own post. Whenever the post comes back on screen the button now reads the same list of subscriptions its own tap reads, so the two can no longer disagree, and a subscription changed anywhere else -- on the web, say, once the Reader has synced it -- is picked up too.
+
 - **My Site no longer crashes when the app is restored on Android 13**
   The app no longer crashes when Android 13 restores the My Site screen, for example when returning to the app after the system closed it in the background.
   - **Apps:** Both
@@ -86,7 +110,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Type:** Changed
   - **Availability:** Everyone
   - **Where:** Reader → any post; ⋮ → Show with the web view switches back, and ⋮ → Show natively switches forward
-  - **Notes:** The renderer choice applies to every post and is remembered. Excerpt-only posts show their excerpt. Private Atomic posts wait for the site's access cookie, as the web view did. "Share quote" in the web view's text selection menu shares the selection with the post's link.
+  - **Notes:** Switching renderers applies only while that post is open; it opens natively again next time. Excerpt-only posts show their excerpt. Private Atomic posts wait for the site's access cookie, as the web view did. "Share quote" in the web view's text selection menu shares the selection with the post's link.
 
 - **Reader comments in a sheet**
   A post's comments open in a tall bottom sheet over the post, with a new look: smaller avatars, a one-line name and time, Reply as a text link and likes as a small heart. Dragging the sheet down, tapping above it or pressing back closes it; back from a single comment returns to the list first.

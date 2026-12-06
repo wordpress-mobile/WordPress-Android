@@ -108,6 +108,7 @@ public class NotificationsDetailActivity extends BaseAppCompatActivity implement
     private boolean mIsTappedOnNotification;
 
     @Nullable private ViewPager2.OnPageChangeCallback mOnPageChangeListener;
+    private int mLastSelectedPosition = -1;
     @Nullable private NotificationDetailFragmentAdapter mAdapter;
 
     @Nullable private NotificationsDetailActivityBinding mBinding = null;
@@ -247,6 +248,18 @@ public class NotificationsDetailActivity extends BaseAppCompatActivity implement
                 @Override
                 public void onPageSelected(int position) {
                     if (mBinding != null && mAdapter != null) {
+                        // the post left behind stops its media, and is native again if it was switched to the web view
+                        if (mLastSelectedPosition > -1 && mLastSelectedPosition != position) {
+                            ReaderPostDetailFragment left = readerPostFragmentAt(mLastSelectedPosition);
+                            if (left != null) {
+                                left.onPageLeft();
+                            }
+                        }
+                        mLastSelectedPosition = position;
+                        ReaderPostDetailFragment shown = readerPostFragmentAt(position);
+                        if (shown != null) {
+                            shown.onPageShown();
+                        }
                         Fragment fragment = mAdapter.createFragment(mBinding.viewpager.getCurrentItem());
                         boolean hideToolbar = (fragment instanceof ReaderPostDetailFragment);
                         showHideToolbar(hideToolbar);
@@ -271,8 +284,19 @@ public class NotificationsDetailActivity extends BaseAppCompatActivity implement
             };
         }
         if (mBinding != null) {
+            // the page already selected, whose onPageSelected went out before this callback was registered
+            mLastSelectedPosition = mBinding.viewpager.getCurrentItem();
             mBinding.viewpager.registerOnPageChangeCallback(mOnPageChangeListener);
         }
+    }
+
+    @Nullable
+    private ReaderPostDetailFragment readerPostFragmentAt(int position) {
+        if (mAdapter == null) {
+            return null;
+        }
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag("f" + mAdapter.getItemId(position));
+        return fragment instanceof ReaderPostDetailFragment ? (ReaderPostDetailFragment) fragment : null;
     }
 
     private void trackCommentNote(@NonNull Note note) {

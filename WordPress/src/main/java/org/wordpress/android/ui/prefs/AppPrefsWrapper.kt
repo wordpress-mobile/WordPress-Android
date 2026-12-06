@@ -534,6 +534,10 @@ class AppPrefsWrapper @Inject constructor(val buildConfigWrapper: BuildConfigWra
         get() = getBoolean(AppPrefs.DeletablePrefKey.HAS_SAVED_PRIVACY_SETTINGS, false)
         set(value) = AppPrefs.setBoolean(AppPrefs.DeletablePrefKey.HAS_SAVED_PRIVACY_SETTINGS, value)
 
+    var preCookieFixLogFilesPurged: Boolean
+        get() = getBoolean(AppPrefs.UndeletablePrefKey.PRE_COOKIE_FIX_LOG_FILES_PURGED, false)
+        set(value) = AppPrefs.setBoolean(AppPrefs.UndeletablePrefKey.PRE_COOKIE_FIX_LOG_FILES_PURGED, value)
+
     var hasFetchedSites: Boolean
         get() = getBoolean(AppPrefs.DeletablePrefKey.HAS_FETCHED_SITES, false)
         set(value) = AppPrefs.setBoolean(AppPrefs.DeletablePrefKey.HAS_FETCHED_SITES, value)

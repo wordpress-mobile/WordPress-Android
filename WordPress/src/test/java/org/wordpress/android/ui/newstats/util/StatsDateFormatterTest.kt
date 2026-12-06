@@ -10,6 +10,7 @@ import org.robolectric.annotation.Config
 import org.wordpress.android.ui.newstats.StatsPeriod
 import org.wordpress.android.viewmodel.ResourceProvider
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.Locale
 
 /**
@@ -389,5 +390,114 @@ class StatsDateFormatterTest {
 
         assertThat(label.primary).isEqualTo(RangeLine.Split("30 Dec", "2 Jan"))
         assertThat(label.secondary).isEqualTo(RangeLine.Split("2025", "2026"))
+    }
+
+    /**
+     * [time]'s hour as the axis writes it, with CLDR's narrow no-break space (U+202F) — between the
+     * hour and its am/pm marker, or inside a separator that is itself a word — folded to an ordinary
+     * one.
+     *
+     * Which of the two spaces a locale uses is ICU's business and it is not consistent about it — in
+     * this CLDR, en-GB, Hungarian and Arabic take U+202F where en-US and Hebrew take U+0020 — so
+     * pinning it would only make these assertions turn over on the next ICU bump, over a character
+     * nobody can see. The marker itself, its position and its script are the point.
+     */
+    private fun hourLabel(use24Hour: Boolean, locale: Locale, time: LocalDateTime = AFTERNOON) =
+        time.format(hourFormatter(use24Hour, locale))
+            .replace(NARROW_NO_BREAK_SPACE, ' ')
+
+    private fun bucketLabel(use24Hour: Boolean, locale: Locale) =
+        AFTERNOON.format(dayMonthHourMinuteFormatter(use24Hour, locale))
+            .replace(NARROW_NO_BREAK_SPACE, ' ')
+
+    /** [MORNING_NINE] on a 24-hour clock in [tag]'s locale — see [hourLabel]. */
+    private fun nineOn24HourClock(tag: String) =
+        hourLabel(use24Hour = true, Locale.forLanguageTag(tag), MORNING_NINE)
+
+    @Test
+    fun `a two-digit 24-hour hour is written much the same way everywhere`() {
+        // Which is most of why a hardcoded "HH:mm" axis went unnoticed for so long: at an hour that
+        // fills both its digits it is only ever wrong for the reader who wants the other clock, and
+        // all but a handful of locales write it exactly this way (CMM-2870).
+        assertThat(hourLabel(use24Hour = true, Locale.US)).isEqualTo("14:00")
+        assertThat(hourLabel(use24Hour = true, Locale.JAPAN)).isEqualTo("14:00")
+        assertThat(hourLabel(use24Hour = true, Locale.forLanguageTag("ar-EG"))).isEqualTo("14:00")
+        // Not quite all of them, though: a locale's own separator shows up even here.
+        assertThat(hourLabel(use24Hour = true, Locale.forLanguageTag("da-DK"))).isEqualTo("14.00")
+        assertThat(hourLabel(use24Hour = true, Locale.forLanguageTag("fr-CA"))).isEqualTo("14 h 00")
+    }
+
+    @Test
+    fun `a single-digit 24-hour hour is written each locale's own way`() {
+        // The rest of why it went unnoticed, and the reason the changelog says 24-hour readers see a
+        // change: "HH:mm" also padded the hour and fixed the separator for everyone, so these are the
+        // locales it was wrong for whichever clock the reader had asked for.
+        assertThat(nineOn24HourClock("en-US")).isEqualTo("09:00")
+        assertThat(nineOn24HourClock("ja-JP")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("es-ES")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("he-IL")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("cs-CZ")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("hu-HU")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("sk-SK")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("vi-VN")).isEqualTo("9:00")
+        assertThat(nineOn24HourClock("da-DK")).isEqualTo("09.00")
+        assertThat(nineOn24HourClock("fi-FI")).isEqualTo("9.00")
+        assertThat(nineOn24HourClock("id-ID")).isEqualTo("09.00")
+        // Some write the hour as a unit rather than a reading, marker and all.
+        assertThat(nineOn24HourClock("bg-BG")).isEqualTo("09:00 ч.")
+        assertThat(nineOn24HourClock("th-TH")).isEqualTo("09:00 น.")
+        assertThat(nineOn24HourClock("fr-CA")).isEqualTo("09 h 00")
+    }
+
+    @Test
+    fun `the 12-hour clock is written each locale's own way`() {
+        // The old hardcoded "ha" spelled every one of these "2pm".
+        assertThat(hourLabel(use24Hour = false, Locale.US)).isEqualTo("2 PM")
+        assertThat(hourLabel(use24Hour = false, Locale.UK)).isEqualTo("2 pm")
+        assertThat(hourLabel(use24Hour = false, Locale.JAPAN)).isEqualTo("午後2時")
+        // Hungarian leads with the marker, so an axis label can't assume the digits come first.
+        assertThat(hourLabel(use24Hour = false, Locale.forLanguageTag("hu-HU"))).isEqualTo("du. 2")
+    }
+
+    @Test
+    fun `an RTL locale's 12-hour label keeps its marker and its bidi mark`() {
+        assertThat(hourLabel(use24Hour = false, Locale.forLanguageTag("ar-EG"))).isEqualTo("2 م")
+
+        // ICU prefixes Hebrew with a right-to-left mark so the hour and the marker lay out in the
+        // reader's own direction. It is invisible but load-bearing, so the label has to carry it.
+        val hebrew = hourLabel(use24Hour = false, Locale.forLanguageTag("he-IL"))
+        assertThat(hebrew).isEqualTo("\u200f2 אחה״צ")
+    }
+
+    @Test
+    fun `a bucket named with its date keeps its minutes on either clock`() {
+        // Unlike the axis this label has the room, and it is the only place an hourly bucket says
+        // which day it belongs to.
+        assertThat(bucketLabel(use24Hour = true, Locale.US)).isEqualTo("Aug 11, 14:00")
+        assertThat(bucketLabel(use24Hour = false, Locale.US)).isEqualTo("Aug 11, 2:00 PM")
+        assertThat(bucketLabel(use24Hour = false, Locale.UK)).isEqualTo("11 Aug, 2:00 pm")
+        assertThat(bucketLabel(use24Hour = false, Locale.JAPAN)).isEqualTo("8月11日 午後2:00")
+    }
+
+    @Test
+    fun `a 12-hour clock with no am-pm marker falls back to the 24-hour one`() {
+        // ICU answers fr-CM's hour skeletons with a bare "h" — the only locale in CLDR that does —
+        // so a 12-hour label there would read "4" for both 04:00 and 16:00. An hour on the clock the
+        // reader didn't ask for beats an hour that could be either half of the day (CMM-2870).
+        val cameroon = Locale.forLanguageTag("fr-CM")
+        val morning = MORNING.format(hourFormatter(use24Hour = false, cameroon))
+
+        assertThat(morning).isNotEqualTo(hourLabel(use24Hour = false, cameroon))
+        assertThat(hourLabel(use24Hour = false, cameroon)).isEqualTo(hourLabel(use24Hour = true, cameroon))
+        assertThat(bucketLabel(use24Hour = false, cameroon)).isEqualTo(bucketLabel(use24Hour = true, cameroon))
+        // A locale that does write a marker is untouched by the fallback.
+        assertThat(hourLabel(use24Hour = false, Locale.FRANCE)).isNotEqualTo(hourLabel(use24Hour = true, Locale.FRANCE))
+    }
+
+    companion object {
+        private val MORNING = LocalDateTime.of(2026, 8, 11, 4, 0)
+        private val MORNING_NINE = LocalDateTime.of(2026, 8, 11, 9, 0)
+        private val AFTERNOON = LocalDateTime.of(2026, 8, 11, 14, 0)
+        private const val NARROW_NO_BREAK_SPACE = '\u202f'
     }
 }

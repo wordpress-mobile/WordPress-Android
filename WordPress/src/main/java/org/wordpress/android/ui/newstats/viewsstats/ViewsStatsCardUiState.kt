@@ -155,7 +155,35 @@ enum class StatsMetric(
  */
 data class ViewsStatsChartData(
     val currentPeriod: List<ChartDataPoint>,
-    val previousPeriod: List<ChartDataPoint>
+    val previousPeriod: List<ChartDataPoint>,
+    val axis: ChartAxis = ChartAxis()
+)
+
+/**
+ * How the x axis labels its ticks, for the windows where that can't just be each bucket's own
+ * [ChartDataPoint.label].
+ *
+ * The axis only ever draws every n-th slot — the stride is picked at draw time from how many labels
+ * fit — while the touch marker names whichever single bucket is under the finger. Those two wants
+ * come apart on an hourly window spanning several days: a stride that isn't a whole number of days
+ * lands on a different hour each time, so the axis read "00:00 23:00 22:00 21:00" left to right,
+ * like a clock running backwards, and named no day anywhere (CMM-2870).
+ *
+ * @param labels one per current-period slot, or null when each slot's own [ChartDataPoint.label] is
+ * what the axis should say. Every slot needs an entry, not just the ones drawn, because which ones
+ * those are isn't known until the labels have been measured.
+ * @param spacing the tick stride, which the axis may scale up by a whole multiple but never off: 1
+ * lets it choose freely, which is right wherever consecutive labels read as a sequence, and 24 pins
+ * the ticks one per day so an hourly axis ascends.
+ * @param offset the first slot a tick lands on, which the ticks then step away from in [spacing]s.
+ * A stride is only half of pinning the ticks to days: 24 guarantees they stay a whole day apart,
+ * and this is what decides they land on midnight rather than a whole day apart from whatever hour
+ * the window happens to open on.
+ */
+data class ChartAxis(
+    val labels: List<String>? = null,
+    val spacing: Int = 1,
+    val offset: Int = 0
 )
 
 /**

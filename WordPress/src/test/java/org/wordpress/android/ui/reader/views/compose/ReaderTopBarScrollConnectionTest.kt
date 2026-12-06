@@ -77,6 +77,29 @@ class ReaderTopBarScrollConnectionTest {
         assertThat(connection.offset).isEqualTo(0f)
     }
 
+    @Test
+    fun `WHEN bar moves THEN content moves at once by its distance from where it was last placed`() {
+        val translations = mutableListOf<Float>()
+        connection.translateContent = { translations += it }
+
+        scroll(-40f)
+        scroll(-10f)
+        connection.onContentPlaced(connection.placementOffset())
+        scroll(-10f)
+
+        assertThat(translations).containsExactly(-40f, -50f, 0f, -10f)
+    }
+
+    @Test
+    fun `WHEN a fling moves the bar THEN content waits for the layout`() {
+        val translations = mutableListOf<Float>()
+        connection.translateContent = { translations += it }
+
+        connection.onPreScroll(Offset(0f, -40f), NestedScrollSource.SideEffect)
+
+        assertThat(translations).isEmpty()
+    }
+
     private fun scroll(deltaY: Float): Float =
         connection.onPreScroll(Offset(0f, deltaY), NestedScrollSource.UserInput).y
 
