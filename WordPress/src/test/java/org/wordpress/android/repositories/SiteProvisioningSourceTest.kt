@@ -834,7 +834,7 @@ class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
         stubAuthorizationHeaderBlocked(true)
 
         assertThat(source.await(site))
-            .isEqualTo(SiteReadiness.NeedsAuth(SiteAuthState.Unprovisionable(hadCredentials = false)))
+            .isEqualTo(SiteReadiness.NeedsAuth(SiteAuthState.AuthorizationHeaderBlocked))
         verify(siteStore).revokeApplicationPassword(site, "u")
         verify(editorSettingsRepository, never()).fetchEditorCapabilitiesForSite(any())
     }
@@ -863,6 +863,30 @@ class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
 
         verify(siteStore, times(2)).createApplicationPassword(any())
     }
+
+    @Test
+    fun `given the server blocked the Authorization header, when a 401 arrives, then it never prompts re-auth`() =
+        test {
+            // Upgrading users may still hold a password the host blocks: validation 401s through the
+            // notifier, the run re-mints and finds the header blocked. Re-authenticating would only mint
+            // another unusable password.
+            stubReauthListenerPresent()
+            stubHasStoredCredentials(true)
+            stubValidateFiringNotifierOn401(ApplicationPasswordValidator.Outcome.Invalid)
+            stubNewlyIssuedMint()
+            stubAuthorizationHeaderBlocked(true)
+
+            source.stateFor(site)
+            testScheduler.advanceUntilIdle()
+            source.onRequestedWithInvalidAuthentication(site)
+            testScheduler.advanceUntilIdle()
+
+            assertThat(source.stateFor(site).value)
+                .isEqualTo(SiteReadiness.NeedsAuth(SiteAuthState.AuthorizationHeaderBlocked))
+            verify(siteStore).revokeApplicationPassword(site, "u")
+            verify(applicationPasswordReauthNotifier, never()).notifyReauthRequired(any())
+            verify(siteStore, times(1)).createApplicationPassword(any())
+        }
 
     @Test
     fun `given the server passes the Authorization header, then the minted password is kept`() = test {
