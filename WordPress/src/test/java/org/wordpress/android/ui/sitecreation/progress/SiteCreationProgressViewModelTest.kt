@@ -127,7 +127,7 @@ class SiteCreationProgressViewModelTest : BaseUnitTest() {
     @Test
     fun `on start shows first loading text without animation`() = test {
         startViewModel()
-        verify(uiStateObserver).onChanged(check<Loading> { !it.animate })
+        verify(uiStateObserver).onChanged(check<Loading> { assertThat(it.animate).isFalse() })
     }
 
     @Test

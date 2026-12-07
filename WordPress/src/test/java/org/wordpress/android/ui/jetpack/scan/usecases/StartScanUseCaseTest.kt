@@ -89,14 +89,14 @@ class StartScanUseCaseTest : BaseUnitTest() {
             assertThat(result).contains(StartScanState.Failure.RemoteRequestFailure)
         }
 
-    private fun <T> testWithSuccessResponse(block: suspend CoroutineScope.() -> T) {
+    private fun testWithSuccessResponse(block: suspend CoroutineScope.() -> Unit) {
         test {
             whenever(scanStore.startScan(any())).thenReturn(OnScanStarted(START_SCAN))
             block()
         }
     }
 
-    private fun <T> testWithErrorResponse(block: suspend CoroutineScope.() -> T) {
+    private fun testWithErrorResponse(block: suspend CoroutineScope.() -> Unit) {
         test {
             whenever(scanStore.startScan(any())).thenReturn(
                 OnScanStarted(ScanStartError(ScanStartErrorType.GENERIC_ERROR), START_SCAN)

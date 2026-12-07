@@ -79,6 +79,7 @@ class PageListEventListener(
         // However, we want to perform the body of the method on a background thread.
         launch {
             when (event.causeOfChange) {
+                null -> Unit
                 // Fetched post list event will be handled by OnListChanged
                 is CauseOfOnPostChanged.RemoteAutoSavePost -> {
                     if (event.isError) {

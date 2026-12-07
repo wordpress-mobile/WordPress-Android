@@ -662,7 +662,7 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         // check for the "#comment-xyz" fragment to jump to a specific comment
         val commentIdMatcher = fragmentCommentIdPattern.matcher(fragment)
         if (commentIdMatcher.find() && commentIdMatcher.groupCount() > 0) {
-            commentIdMatcher.group(1)?.toInt() ?: 0
+            commentId = commentIdMatcher.group(1)?.toIntOrNull() ?: 0
             directOperation = DirectOperation.COMMENT_JUMP
         }
     }

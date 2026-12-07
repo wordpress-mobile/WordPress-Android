@@ -280,7 +280,7 @@ class DomainRegistrationDetailsFragment : Fragment() {
                     @Suppress("DEPRECATION")
                     showFieldError(it, StringEscapeUtils.unescapeHtml4(error.message))
                 }
-                affectedInputFields.firstOrNull { it.requestFocus() }
+                val _ = affectedInputFields.firstOrNull { it.requestFocus() }
             })
     }
 

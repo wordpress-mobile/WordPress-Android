@@ -90,7 +90,7 @@ class EditPostPublishSettingsViewModelTest : BaseUnitTest() {
         whenever(editPostRepository.updateAsync(any(), any())).then {
             val action: (PostModel) -> Boolean = it.getArgument(0)
             val onCompleted: (PostImmutableModel, UpdatePostResult) -> Unit = it.getArgument(1)
-            action(post)
+            val _ = action(post)
             onCompleted(post, UpdatePostResult.Updated)
             null
         }

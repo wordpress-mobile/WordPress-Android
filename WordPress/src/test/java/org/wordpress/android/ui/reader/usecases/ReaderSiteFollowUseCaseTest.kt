@@ -258,7 +258,7 @@ class ReaderSiteFollowUseCaseTest : BaseUnitTest() {
             )
         }
 
-    private fun <T> testWithFollowedSitePost(block: suspend CoroutineScope.() -> T) {
+    private fun testWithFollowedSitePost(block: suspend CoroutineScope.() -> Unit) {
         test {
             whenever(readerBlogTableWrapper.isSiteFollowed(useCaseParam.blogId, useCaseParam.feedId)).thenReturn(true)
             whenever(readerBlogRepository.followSite(anyLong(), anyLong(), anyBoolean(), anyString()))
@@ -268,7 +268,7 @@ class ReaderSiteFollowUseCaseTest : BaseUnitTest() {
         }
     }
 
-    private fun <T> testWithUnFollowedSitePost(block: suspend CoroutineScope.() -> T) {
+    private fun testWithUnFollowedSitePost(block: suspend CoroutineScope.() -> Unit) {
         test {
             whenever(readerBlogTableWrapper.isSiteFollowed(useCaseParam.blogId, useCaseParam.feedId)).thenReturn(false)
             whenever(readerBlogRepository.followSite(anyLong(), anyLong(), anyBoolean(), anyString()))
@@ -278,7 +278,7 @@ class ReaderSiteFollowUseCaseTest : BaseUnitTest() {
         }
     }
 
-    private fun <T> testWithFailedResponseForFollowedSitePost(block: suspend CoroutineScope.() -> T) {
+    private fun testWithFailedResponseForFollowedSitePost(block: suspend CoroutineScope.() -> Unit) {
         test {
             whenever(readerBlogTableWrapper.isSiteFollowed(useCaseParam.blogId, useCaseParam.feedId)).thenReturn(true)
             whenever(readerBlogRepository.followSite(anyLong(), anyLong(), anyBoolean(), anyString()))
@@ -288,7 +288,7 @@ class ReaderSiteFollowUseCaseTest : BaseUnitTest() {
         }
     }
 
-    private fun <T> testWithFailedResponseForUnFollowedSitePost(block: suspend CoroutineScope.() -> T) {
+    private fun testWithFailedResponseForUnFollowedSitePost(block: suspend CoroutineScope.() -> Unit) {
         test {
             whenever(readerBlogTableWrapper.isSiteFollowed(useCaseParam.blogId, useCaseParam.feedId)).thenReturn(false)
             whenever(readerBlogRepository.followSite(anyLong(), anyLong(), anyBoolean(), anyString()))

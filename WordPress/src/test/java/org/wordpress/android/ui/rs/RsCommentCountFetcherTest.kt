@@ -62,7 +62,7 @@ class RsCommentCountFetcherTest {
         wpApiClient.stub {
             on { request<Any>(any()) } doSuspendableAnswer { invocation ->
                 val builder = invocation.getArgument<suspend (UniffiWpApiClient) -> Any>(0)
-                builder(uniffiClient)
+                val _ = builder(uniffiClient)
                 cannedResults.removeFirst()
             }
         }

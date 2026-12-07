@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Links to a specific comment open that comment**
+  Opening a WordPress.com post link that ends in `#comment-123` now jumps to and highlights that comment. Before, the app opened the post's comments without going to the linked comment.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Opening a WordPress.com post link in the app → Comments
+  - **Notes:** Only links with a `#comment-` fragment are affected. `#comments` and `#respond` links already worked.
+
 - **Notice on My Site when a server blocks application passwords**
   When a site's server strips the Authorization header, so no application password can work, My Site shows "Your server is blocking sign-in with application passwords. Contact your hosting provider for help." The notice has no button. The app no longer leaves a new, unusable application password in the user's profile on the site each time it tries to set one up in the background.
   - **Apps:** Both

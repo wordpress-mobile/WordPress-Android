@@ -153,6 +153,7 @@ class UserProfileBottomSheetFragment : BottomSheetDialogFragment() {
         }
     }
 
+    @Suppress("LongMethod")
     private fun initObservers(view: View) {
         val userAvatar = view.findViewById<ImageView>(R.id.user_avatar)
         val blavatar = view.findViewById<ImageView>(R.id.user_site_blavatar)
@@ -166,6 +167,7 @@ class UserProfileBottomSheetFragment : BottomSheetDialogFragment() {
 
         viewModel.bottomSheetUiState.observe(viewLifecycleOwner, { state ->
             when (state) {
+                null -> Unit
                 is UserProfileUiState -> {
                     val avatarSz = resourceProvider.getDimensionPixelSize(R.dimen.user_profile_bottom_sheet_avatar_sz)
                     val blavatarSz = resourceProvider.getDimensionPixelSize(R.dimen.avatar_sz_medium)

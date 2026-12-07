@@ -112,10 +112,10 @@ class ModalLayoutPickerViewModelTest : BaseUnitTest() {
         )
     }
 
-    private fun <T> mockFetchingSelectedSite(
+    private fun mockFetchingSelectedSite(
         isError: Boolean = false,
         isSiteUnavailable: Boolean = false,
-        block: suspend CoroutineScope.() -> T
+        block: suspend CoroutineScope.() -> Unit
     ) = test {
         val site = SiteModel().apply {
             id = 1

@@ -330,7 +330,7 @@ class AccountSettingsFragment : PreferenceFragmentLifeCycleOwner(),
     @Deprecated("Deprecated")
     override fun onPreferenceClick(preference: Preference?): Boolean {
         if (preference == usernamePreference) {
-            val onUserNameConfirmed = { result: Bundle? ->
+            val onUserNameConfirmed: (Bundle?) -> Unit = { result ->
                 result?.getString(BaseUsernameChangerFullScreenDialogFragment.RESULT_USERNAME)?.let {
                     viewModel.onUsernameChangeConfirmedFromServer(it)
                     analyticsTracker.track(USERNAME_CHANGED)

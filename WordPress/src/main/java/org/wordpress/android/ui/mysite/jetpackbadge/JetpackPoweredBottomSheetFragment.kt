@@ -127,6 +127,7 @@ class JetpackPoweredBottomSheetFragment : BottomSheetDialogFragment() {
     private fun setupObservers() {
         viewModel.action.observe(viewLifecycleOwner) { action ->
             when (action) {
+                null -> Unit
                 is OpenPlayStore -> {
                     dismiss()
                     activity?.let {

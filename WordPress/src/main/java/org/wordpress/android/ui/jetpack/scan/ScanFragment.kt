@@ -100,6 +100,7 @@ class ScanFragment : Fragment(R.layout.scan_fragment) {
             uiHelpers.updateVisibility(actionableEmptyView, uiState.errorVisible)
 
             when (uiState) {
+                null -> Unit
                 is ContentUiState -> updateContentLayout(uiState)
 
                 is FullScreenLoadingUiState -> { // Do Nothing

@@ -99,7 +99,7 @@ class CommentsRsDataSourceTest {
             on { request<Any>(any()) } doSuspendableAnswer { invocation ->
                 // Run the builder lambda so the executor stub above records what was requested.
                 val executor = invocation.getArgument<suspend (UniffiWpApiClient) -> Any>(0)
-                executor(uniffiClient)
+                val _ = executor(uniffiClient)
                 val result = cannedResults.removeFirst()
                 afterRequest?.invoke()
                 result

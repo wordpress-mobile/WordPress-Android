@@ -73,7 +73,7 @@ class FeatureFlagConfig
     }
 
     private fun insertRemoteConfigDefaultsInDatabase() {
-        RemoteFeatureConfigDefaults.remoteFeatureConfigDefaults.mapNotNull { remoteField ->
+        RemoteFeatureConfigDefaults.remoteFeatureConfigDefaults.forEach { remoteField ->
             val defaultValue = when (remoteField.value.toString()) {
                 "true" -> true
                 "false" -> false

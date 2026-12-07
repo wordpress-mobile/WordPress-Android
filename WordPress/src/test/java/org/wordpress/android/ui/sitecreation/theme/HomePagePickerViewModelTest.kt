@@ -103,7 +103,7 @@ class HomePagePickerViewModelTest : BaseUnitTest() {
         viewModel.previewMode.observeForever(previewModeObserver)
     }
 
-    private fun <T> mockResponse(isError: Boolean = false, block: suspend CoroutineScope.() -> T) = test {
+    private fun mockResponse(isError: Boolean = false, block: suspend CoroutineScope.() -> Unit) = test {
         val response = if (isError) OnStarterDesignsFetched(
             emptyList(),
             emptyList(),

@@ -71,6 +71,7 @@ class JetpackFeatureFullScreenOverlayFragment : BottomSheetDialogFragment() {
 
         viewModel.action.observe(viewLifecycleOwner) { action ->
             when (action) {
+                null -> Unit
                 is OpenPlayStore -> {
                     dismiss()
                     activity?.let {
