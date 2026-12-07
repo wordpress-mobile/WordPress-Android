@@ -298,6 +298,7 @@ class PrepublishingBottomSheetFragment : WPBottomSheetDialogFragment(),
                     // let's also handle the action events
                     it.actionEvents.observe(viewLifecycleOwner) { actionEvent ->
                         when (actionEvent) {
+                            null -> Unit
                             is OpenEditShareMessage -> {
                                 val intent = createIntent(
                                     requireActivity(),

@@ -27,7 +27,7 @@ class FeatureAnnouncementProvider @Inject constructor(
                 if (buildConfigWrapper.isJetpackApp) JP_ANDROID else WP_ANDROID
             )
         }
-        onWhatsNewFetched.whatsNewItems?.map { featureAnnouncements.add(it.build()) }?.toList()
+        onWhatsNewFetched.whatsNewItems?.forEach { featureAnnouncements.add(it.build()) }
         return featureAnnouncements
     }
 

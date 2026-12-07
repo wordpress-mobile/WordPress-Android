@@ -521,7 +521,7 @@ object ReaderActivityLauncher {
     }
 
     private fun reportNullOrEmptyUrlToSentry(context: Context, message: String) {
-        runCatching {
+        val _ = runCatching {
             EntryPointAccessors.fromApplication(
                 context.applicationContext,
                 ReaderActivityLauncherEntryPoint::class.java

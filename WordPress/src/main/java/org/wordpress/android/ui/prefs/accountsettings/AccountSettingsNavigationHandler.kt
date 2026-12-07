@@ -36,7 +36,7 @@ class AccountSettingsNavigationHandler @Inject constructor() {
 data class UserNameChangeScreenRequest(
     val userName: String,
     val displayName: String,
-    val onConfirm: (Bundle?) -> Unit?,
+    val onConfirm: (Bundle?) -> Unit,
     val onDismiss: () -> Unit,
     val onShown: () -> Unit
 )

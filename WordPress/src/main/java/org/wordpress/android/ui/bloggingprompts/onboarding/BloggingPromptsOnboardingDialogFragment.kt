@@ -159,6 +159,7 @@ class BloggingPromptsOnboardingDialogFragment : FeatureIntroductionDialogFragmen
     private fun setupUiStateObserver() {
         viewModel.uiState.observe(this) { uiState ->
             when (uiState) {
+                null -> Unit
                 is Ready -> {
                     setupContent(uiState)
                 }
@@ -169,6 +170,7 @@ class BloggingPromptsOnboardingDialogFragment : FeatureIntroductionDialogFragmen
     private fun setupActionObserver() {
         viewModel.action.observe(this) { action ->
             when (action) {
+                null -> Unit
                 is OpenEditor -> {
                     activity?.let {
                         startActivity(

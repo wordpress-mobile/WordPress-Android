@@ -822,7 +822,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
     fun `when tag is clicked, then posts for tag are shown`() = test {
         val observers = init()
         // trigger mapping and header action callback capture
-        (observers.uiStates.last() as ReaderPostDetailsUiState)
+        val _ = observers.uiStates.last() as ReaderPostDetailsUiState
 
         capturedOnHeaderAction.invoke(ReaderPostDetailsHeaderAction.TagItemClicked("t"))
 
@@ -832,7 +832,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
     @Test
     fun `when header blog section is clicked, then selected blog's header click action is invoked`() = test {
         // trigger mapping and header action callback capture
-        (init().uiStates.last() as ReaderPostDetailsUiState)
+        val _ = init().uiStates.last() as ReaderPostDetailsUiState
 
         capturedOnHeaderAction.invoke(ReaderPostDetailsHeaderAction.BlogSectionClicked)
 
@@ -846,7 +846,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
     @Test
     fun `when header follow button is clicked, then follow action is invoked`() = test {
         // trigger mapping and header action callback capture
-        (init().uiStates.last() as ReaderPostDetailsUiState)
+        val _ = init().uiStates.last() as ReaderPostDetailsUiState
 
         capturedOnHeaderAction.invoke(ReaderPostDetailsHeaderAction.FollowClicked)
 
@@ -1535,7 +1535,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
             .thenReturn(isFollowed)
     }
 
-    private fun <T> testWithoutLocalPost(block: suspend CoroutineScope.() -> T) {
+    private fun testWithoutLocalPost(block: suspend CoroutineScope.() -> Unit) {
         test {
             whenever(readerGetPostUseCase.get(any(), any(), any())).thenReturn(Pair(null, false))
             block()

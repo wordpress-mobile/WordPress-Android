@@ -207,7 +207,7 @@ class GBKMediaProcessorTest : BaseUnitTest() {
         whenever(mediaUtilsWrapper.getOptimizedMedia(missing.absolutePath, false)).thenReturn(null)
         whenever(appPrefsWrapper.isStripImageLocation).thenReturn(true)
 
-        runCatching { createProcessor(wpComSite()).processFile(missing, "image/jpeg", "vanished.jpg") }
+        val _ = runCatching { createProcessor(wpComSite()).processFile(missing, "image/jpeg", "vanished.jpg") }
 
         assertThat(cacheDir.walk().filter { it.isFile }.toList()).isEmpty()
         assertThat(File(cacheDir, "processed-media").listFiles().orEmpty()).isEmpty()

@@ -49,7 +49,7 @@ class ThreatContextLineViewHolder(
         with(itemState) {
             spannableText = SpannableString(line.contents)
 
-            line.highlights?.map {
+            line.highlights?.forEach {
                 val (startIndex, lastIndex) = it
                 val context = itemView.context
 

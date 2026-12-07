@@ -158,7 +158,7 @@ sealed class PageItemViewHolder(internal val parent: ViewGroup, @LayoutRes layou
                     singleItemAction.title
                 )
                 menuItem.setOnMenuItemClickListener {
-                    onMenuAction(singleItemAction, pageItem)
+                    val _ = onMenuAction(singleItemAction, pageItem)
                     true
                 }
                 setIconAndIconColorIfNeeded(v.context, menuItem, singleItemAction)

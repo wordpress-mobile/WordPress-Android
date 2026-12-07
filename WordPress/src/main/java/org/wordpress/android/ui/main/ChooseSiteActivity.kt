@@ -292,7 +292,9 @@ class ChooseSiteActivity : BaseAppCompatActivity() {
             contentAccessibilityImportance.clear()
         } else {
             covered.forEach { view ->
-                contentAccessibilityImportance.getOrPut(view.id) { view.importantForAccessibility }
+                if (view.id !in contentAccessibilityImportance) {
+                    contentAccessibilityImportance[view.id] = view.importantForAccessibility
+                }
                 view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             }
         }

@@ -189,6 +189,7 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener 
     private fun observeActionEvents() {
         viewModel.actionEvents.observe(viewLifecycleOwner) {
             when (it) {
+                null -> Unit
                 is ActionEvent.FilterTagPostsFeed -> {
                     subFilterViewModel.setSubfilterFromTag(it.readerTag)
                 }

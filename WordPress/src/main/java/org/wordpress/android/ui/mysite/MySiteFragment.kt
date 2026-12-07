@@ -373,6 +373,7 @@ class MySiteFragment : Fragment(R.layout.my_site_fragment),
             viewLifecycleOwner.lifecycleScope, SETTLE_QUIET_MS, SETTLE_MAX_HOLD_MS
         ).observe(viewLifecycleOwner) { uiModel ->
             when (uiModel) {
+                null -> Unit
                 is State.SiteSelected -> loadData(uiModel)
                 is State.NoSites -> loadEmptyView(uiModel)
             }

@@ -76,6 +76,7 @@ class ScanHistoryFragment : Fragment(R.layout.scan_history_fragment), MenuProvid
             uiHelpers.updateVisibility(viewPager, uiState.contentVisible)
             uiHelpers.updateVisibility(fullscreenErrorWithRetry.errorLayout, uiState.errorVisible)
             when (uiState) {
+                null -> Unit
                 is ContentUiState -> {
                     updateTabs(uiState.tabs)
                 }

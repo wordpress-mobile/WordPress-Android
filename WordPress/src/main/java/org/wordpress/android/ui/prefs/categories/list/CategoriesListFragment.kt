@@ -87,6 +87,7 @@ class CategoriesListFragment : Fragment(R.layout.site_settings_categories_list_f
             fabButton.updateVisibility(it.contentVisible)
             actionableEmptyView.updateVisibility(it.errorVisible)
             when (it) {
+                null -> Unit
                 is Content -> updateContentLayout(it.list)
                 is UiState.Error -> updateErrorContent(it)
                 is Loading -> {
