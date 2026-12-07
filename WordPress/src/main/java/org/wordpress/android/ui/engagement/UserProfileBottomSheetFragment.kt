@@ -153,6 +153,7 @@ class UserProfileBottomSheetFragment : BottomSheetDialogFragment() {
         }
     }
 
+    @Suppress("LongMethod")
     private fun initObservers(view: View) {
         val userAvatar = view.findViewById<ImageView>(R.id.user_avatar)
         val blavatar = view.findViewById<ImageView>(R.id.user_site_blavatar)
