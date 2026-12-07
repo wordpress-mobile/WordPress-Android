@@ -45,6 +45,8 @@ updates:
       - dependency-name: "rs.wordpress.api:android"
       - dependency-name: "com.gravatar:gravatar"
       - dependency-name: "com.automattic:encryptedlogging"
+      # Sentry's Gradle plugin runs in release CI next to signing secrets, so bump it by hand after a review. See AINFRA-3637.
+      - dependency-name: "io.sentry.android.gradle"
       # Ignore dependencies that were added only to address security vulnerabilities of transitive WireMock dependencies
       - dependency-name: "org.eclipse.jetty:jetty-webapp"
       - dependency-name: "com.fasterxml.jackson.core:jackson-databind"
