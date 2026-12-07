@@ -52,6 +52,18 @@ measureBuilds {
 }
 
 allprojects {
+    // Gutenberg Mobile's bridge asks for the `v6` build of Reanimated, whose native library is
+    // aligned to 4 KB pages. This is the same version, rebuilt aligned to 16 KB pages.
+    configurations.configureEach {
+        resolutionStrategy.eachDependency { details ->
+            if (details.requested.group == 'org.wordpress.react-native-libraries.v6' &&
+                    details.requested.name == 'react-native-reanimated') {
+                details.useTarget(group: 'org.wordpress.react-native-libraries.v7-pr40-da1b752',
+                        name: details.requested.name, version: details.requested.version)
+            }
+        }
+    }
+
     apply plugin: libs.plugins.checkstyle.get().pluginId
     apply plugin: libs.plugins.detekt.get().pluginId
 
