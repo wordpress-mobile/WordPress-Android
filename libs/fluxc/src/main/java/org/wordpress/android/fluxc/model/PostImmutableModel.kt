@@ -20,6 +20,8 @@ interface PostImmutableModel {
     val excerpt: String
     val tagNames: String
     val tagNameList: List<String>
+    val unresolvedTagIds: String
+    val unresolvedTagIdList: List<Long>
     val status: String
     val sticky: Boolean
     val password: String
@@ -55,6 +57,8 @@ interface PostImmutableModel {
     val dbTimestamp: Long
 
     fun hasFeaturedImage(): Boolean
+
+    fun hasUnresolvedTags(): Boolean
 
     fun hasUnpublishedRevision(): Boolean
 

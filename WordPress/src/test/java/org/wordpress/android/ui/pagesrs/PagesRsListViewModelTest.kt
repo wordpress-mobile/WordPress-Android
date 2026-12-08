@@ -10,6 +10,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
@@ -316,6 +317,23 @@ internal class PagesRsListViewModelTest : BaseUnitTest(StandardTestDispatcher())
             any<SiteModel>(),
             any<Map<String, *>>()
         )
+    }
+
+    @Test
+    fun `openPage offline still bridges the page, handing it the list's cached copy`() = test {
+        lenient().whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(false)
+        val page = PostModel().apply { setIsPage(true) }
+        whenever(fluxCBridge.fetchAndBridgePage(eq(42L), eq(site), anyOrNull(), anyOrNull()))
+            .thenReturn(page)
+        val viewModel = createViewModel()
+
+        viewModel.events.test {
+            viewModel.openPage(42L, PageRsListTab.PUBLISHED)
+
+            assertThat((awaitItem() as PageRsListEvent.EditPage).page).isEqualTo(page)
+            cancelAndIgnoreRemainingEvents()
+        }
+        verifyBlocking(fluxCBridge) { fetchAndBridgePage(eq(42L), eq(site), anyOrNull(), any()) }
     }
 
     @Test

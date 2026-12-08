@@ -75,6 +75,7 @@ import org.wordpress.android.util.AppLog.T;
 import org.wordpress.android.util.DateTimeUtils;
 import org.wordpress.android.util.NetworkUtilsWrapper;
 import org.wordpress.android.util.StringUtils;
+import org.wordpress.android.util.ToastUtils;
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper;
 import org.wordpress.android.util.image.ImageManager;
 import org.wordpress.android.util.image.ImageManager.RequestListener;
@@ -686,6 +687,12 @@ public class EditPostSettingsFragment extends Fragment {
         if (!isAdded()) {
             return;
         }
+        PostImmutableModel post = getEditPostRepository().getPost();
+        if (post != null && post.hasUnresolvedTags()) {
+            ToastUtils.showToast(getActivity(), R.string.post_settings_tags_unavailable_offline,
+                    ToastUtils.Duration.SHORT);
+            return;
+        }
         // Fetch/refresh the tags in preparation for the PostSettingsTagsActivity
         SiteModel siteModel = getSite();
         mDispatcher.dispatch(TaxonomyActionBuilder.newFetchTagsAction(siteModel));
@@ -1044,6 +1051,10 @@ public class EditPostSettingsFragment extends Fragment {
     }
 
     private void updateTagsTextView(PostImmutableModel postModel) {
+        if (postModel.hasUnresolvedTags()) {
+            mTagsTextView.setText(R.string.post_settings_tags_unavailable_offline);
+            return;
+        }
         String tags = TextUtils.join(",", postModel.getTagNameList());
         // If `tags` is empty, the hint "Not Set" will be shown instead
         tags = StringEscapeUtils.unescapeHtml4(tags);

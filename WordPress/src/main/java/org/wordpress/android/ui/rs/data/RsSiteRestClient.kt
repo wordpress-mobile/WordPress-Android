@@ -295,6 +295,17 @@ class RsSiteRestClient @Inject constructor(
         return result
     }
 
+    fun cachedTermNames(
+        site: SiteModel,
+        termIds: List<Long>,
+        endpointType: TermEndpointType,
+    ): Map<Long, String> {
+        val cache = termCache(endpointType)
+        return termIds.mapNotNull { id ->
+            cache[termCacheKey(site, id)]?.let { id to it }
+        }.toMap()
+    }
+
     /**
      * Fetches term names for the given [termIds] in a single network
      * call using the `include` parameter, returning a map of term ID

@@ -78,7 +78,7 @@ internal object RsErrorUtils {
      * out: the request got through and the site was too slow to answer, which the user's
      * connection has nothing to do with.
      */
-    private fun isConnectionFailure(reason: RequestExecutionErrorReason?): Boolean =
+    fun isConnectionFailure(reason: RequestExecutionErrorReason?): Boolean =
         reason is RequestExecutionErrorReason.DeviceIsOfflineError ||
             reason is RequestExecutionErrorReason.NonExistentSiteError ||
             reason is RequestExecutionErrorReason.ConnectionError

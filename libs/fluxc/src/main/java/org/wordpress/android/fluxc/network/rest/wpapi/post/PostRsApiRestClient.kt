@@ -185,7 +185,8 @@ class PostRsApiRestClient @Inject constructor(
             // The author's own tag names, kept before the response overwrites the model: they are
             // what the resolved ids were created from, so there is no need to read them back.
             val authoredTagNames = post.tagNameList
-            val tagResolution = if (post.isPage) {
+            val hasUnresolvedTags = post.hasUnresolvedTags()
+            val tagResolution = if (post.isPage || hasUnresolvedTags) {
                 null
             } else {
                 taxonomyRsApiRestClient.resolveTagIds(site, authoredTagNames)
@@ -239,6 +240,9 @@ class PostRsApiRestClient @Inject constructor(
                     tagNames = authoredTagNames,
                     isPage = post.isPage
                 )
+                if (hasUnresolvedTags) {
+                    resolveSavedTags(post, savedPost, site)
+                }
                 post.setIsLocalDraft(false)
                 post.setIsLocallyChanged(false)
                 dispatchPushResult(post, site, isRestoringPost, isFirstTimePublish, error = null)
@@ -246,6 +250,17 @@ class PostRsApiRestClient @Inject constructor(
                 val error = parsePostError(response, "Pushing post ${post.remotePostId}")
                 dispatchPushResult(post, site, isRestoringPost, isFirstTimePublish, error)
             }
+        }
+    }
+
+    private suspend fun resolveSavedTags(post: PostModel, savedPost: AnyPostWithEditContext, site: SiteModel) {
+        val tagIds = savedPost.tags.orEmpty()
+        val names = taxonomyRsApiRestClient.resolveTagNames(site, tagIds)
+        if (names != null) {
+            post.setResolvedTagNameList(names)
+        } else {
+            post.setTagNameList(emptyList())
+            post.setUnresolvedTagIdList(tagIds)
         }
     }
 
@@ -284,7 +299,9 @@ class PostRsApiRestClient @Inject constructor(
             site = site,
             postDeleteActionType = PostDeleteActionType.TRASH,
             trashedPost = (response as? WpRequestResult.Success)?.let {
-                toPostModel(it.response.data, site, post, post.tagNameList)
+                toPostModel(it.response.data, site, post, post.tagNameList).apply {
+                    if (post.hasUnresolvedTags()) setUnresolvedTagIdList(it.response.data.tags.orEmpty())
+                }
             },
             response = response
         )
@@ -419,7 +436,7 @@ class PostRsApiRestClient @Inject constructor(
             // lookup failed would delete server-side data the author never asked to remove. This
             // is also what keeps an incomplete resolution harmless - the names are still there, so
             // nothing is cleared, and `updateTagIds` omits the field instead.
-            if (post.tagNameList.isEmpty()) add(FIELD_TAGS)
+            if (post.tagNameList.isEmpty() && !post.hasUnresolvedTags()) add(FIELD_TAGS)
         }
         return if (clearedKeys.isEmpty()) null else additionalFieldsBuilder.emptyArrays(clearedKeys)
     }

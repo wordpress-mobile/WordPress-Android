@@ -688,15 +688,17 @@ public class PostRestClient extends BaseWPComRestClient {
         // categories are transmitted via the `term_by_id.categories` field
         params.put("terms_by_id", termsById);
 
-        // construct a json object with a `post_tag` field holding a json array with the tags
-        JsonArray tags = new JsonArray();
-        for (String tag : post.getTagNameList()) {
-            tags.add(tag);
+        if (!post.hasUnresolvedTags()) {
+            // construct a json object with a `post_tag` field holding a json array with the tags
+            JsonArray tags = new JsonArray();
+            for (String tag : post.getTagNameList()) {
+                tags.add(tag);
+            }
+            JsonObject terms = new JsonObject();
+            terms.add("post_tag", tags);
+            // categories are transmitted via the `terms.post_tag` field
+            params.put("terms", terms);
         }
-        JsonObject terms = new JsonObject();
-        terms.add("post_tag", tags);
-        // categories are transmitted via the `terms.post_tag` field
-        params.put("terms", terms);
 
         if (post.hasFeaturedImage()) {
             params.put("featured_image", post.getFeaturedImageId());

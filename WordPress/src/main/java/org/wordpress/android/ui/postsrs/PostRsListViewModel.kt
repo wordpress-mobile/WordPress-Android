@@ -29,6 +29,7 @@ import org.wordpress.android.ui.mysite.SelectedSiteRepository
 import org.wordpress.android.ui.newstats.datasource.StatsDataSource
 import org.wordpress.android.ui.posts.AuthorFilterSelection
 import org.wordpress.android.ui.rs.RsAuthorNames
+import org.wordpress.android.ui.rs.RsCachedCopy
 import org.wordpress.android.ui.rs.RsCollectionScope
 import org.wordpress.android.ui.rs.RsCommentCountFetcher
 import org.wordpress.android.ui.rs.RsErrorUtils
@@ -49,6 +50,7 @@ import org.wordpress.android.ui.rs.checkNetwork
 import org.wordpress.android.ui.rs.contentlist.ContentListDefaults.MIN_SEARCH_QUERY_LENGTH
 import org.wordpress.android.ui.rs.contentlist.ContentListDefaults.SEARCH_DEBOUNCE_MS
 import org.wordpress.android.ui.rs.contentlist.ContentListDensity
+import org.wordpress.android.ui.rs.contentlist.cachedCopyOf
 import org.wordpress.android.ui.rs.contentlist.toContentItemUiModel
 import org.wordpress.android.ui.rs.data.FeaturedImageUrls
 import org.wordpress.android.ui.rs.data.RsSiteRestClient
@@ -606,14 +608,14 @@ class PostRsListViewModel @Inject constructor(
      */
     @Suppress("TooGenericExceptionCaught")
     private fun duplicatePost(remotePostId: Long) {
-        if (!checkNetwork()) return
         _isOpeningPost.value = true
         openingJob = viewModelScope.launch {
             try {
                 val lastModified = findPost(remotePostId)?.lastModified
+                val cached = cachedCopy(remotePostId)
                 val postToCopy = withContext(Dispatchers.IO) {
                     fluxCBridge.fetchAndBridgePost(
-                        remotePostId, site, lastModified
+                        remotePostId, site, lastModified, cached
                     )
                 }
                 val newPost = postStore.instantiatePostModel(
@@ -685,6 +687,9 @@ class PostRsListViewModel @Inject constructor(
         }
     }
 
+    private fun cachedCopy(remotePostId: Long): RsCachedCopy =
+        cachedCopyOf(remotePostId, collections.values.toList())
+
     /** Searches all tab states for a [PostRsUiModel] matching [remotePostId]. */
     private fun findPost(remotePostId: Long): PostRsUiModel? {
         for (state in _tabStates.value.values) {
@@ -705,14 +710,15 @@ class PostRsListViewModel @Inject constructor(
         remotePostId: Long,
         blaze: Boolean = false
     ) {
-        if (!checkNetwork()) return
+        if (blaze && !checkNetwork()) return
         _isOpeningPost.value = true
         openingJob = viewModelScope.launch {
             try {
                 val lastModified = findPost(remotePostId)?.lastModified
+                val cached = cachedCopy(remotePostId)
                 val post = withContext(Dispatchers.IO) {
                     fluxCBridge.fetchAndBridgePost(
-                        remotePostId, site, lastModified
+                        remotePostId, site, lastModified, cached
                     )
                 }
                 if (blaze) {

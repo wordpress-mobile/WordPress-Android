@@ -497,7 +497,8 @@ public class PostXMLRPCClient extends BaseXMLRPCClient {
         return post;
     }
 
-    private static Map<String, Object> postModelToContentStruct(
+    @VisibleForTesting
+    static Map<String, Object> postModelToContentStruct(
             PostModel post,
             boolean shouldSkipConflictResolutionCheck,
             @Nullable String lastModifiedForConflictResolution
@@ -582,7 +583,9 @@ public class PostXMLRPCClient extends BaseXMLRPCClient {
                     terms.put("category", post.getCategoryIdList().toArray());
                 }
 
-                if (!post.getTagNameList().isEmpty()) {
+                if (post.hasUnresolvedTags()) {
+                    AppLog.d(T.POSTS, "Leaving unresolved tags out of the update");
+                } else if (!post.getTagNameList().isEmpty()) {
                     // Add tags by name to the 'terms_names' param
                     Map<Object, Object> termsNames = new HashMap<>();
                     termsNames.put("post_tag", post.getTagNameList().toArray());

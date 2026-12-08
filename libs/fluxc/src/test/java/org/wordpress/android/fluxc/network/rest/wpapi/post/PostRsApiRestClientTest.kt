@@ -246,6 +246,49 @@ class PostRsApiRestClientTest {
         verify(additionalFieldsBuilder, never()).emptyArrays(any())
     }
 
+    @Test
+    fun `a post whose tags are unresolved leaves the ones on the site alone`() = runTest {
+        val executor = executor(remoteTags = listOf(7L, 3L))
+        stubRequests(executor)
+        val post = existingPost().apply {
+            setCategoryIdList(listOf(5L))
+            setUnresolvedTagIdList(listOf(7L, 3L))
+        }
+
+        restClient.pushPost(post, site, false, true, null)
+
+        assertThat(captureUpdateParams(executor).tags).isEmpty()
+        verify(additionalFieldsBuilder, never()).emptyArrays(any())
+        verifyBlocking(taxonomyRsApiRestClient, never()) { resolveTagIds(any(), any()) }
+    }
+
+    @Test
+    fun `a saved post with unresolved tags picks up their names from the site`() = runTest {
+        stubRequests(executor(remoteTags = listOf(7L, 3L)))
+        whenever(taxonomyRsApiRestClient.resolveTagNames(site, listOf(7L, 3L)))
+            .thenReturn(listOf("first", "second"))
+        val post = existingPost().apply { setUnresolvedTagIdList(listOf(7L, 3L)) }
+
+        restClient.pushPost(post, site, false, true, null)
+
+        val saved = dispatchedPayload<RemotePostPayload>(UploadAction.PUSHED_POST).post
+        assertThat(saved.tagNameList).containsExactly("first", "second")
+        assertThat(saved.hasUnresolvedTags()).isFalse()
+    }
+
+    @Test
+    fun `a saved post keeps its tags unresolved when their names still cannot be read`() = runTest {
+        stubRequests(executor(remoteTags = listOf(7L, 3L)))
+        whenever(taxonomyRsApiRestClient.resolveTagNames(site, listOf(7L, 3L))).thenReturn(null)
+        val post = existingPost().apply { setUnresolvedTagIdList(listOf(7L, 3L)) }
+
+        restClient.pushPost(post, site, false, true, null)
+
+        val saved = dispatchedPayload<RemotePostPayload>(UploadAction.PUSHED_POST).post
+        assertThat(saved.tagNameList).isEmpty()
+        assertThat(saved.unresolvedTagIdList).containsExactly(7L, 3L)
+    }
+
     /**
      * A post being created has no tags to lose, so a partial resolution is still worth sending:
      * dropping them would publish the post with no tags at all.

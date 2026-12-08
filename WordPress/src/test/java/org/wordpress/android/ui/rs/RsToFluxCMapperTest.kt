@@ -4,13 +4,17 @@ import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.wordpress.android.fluxc.model.SiteModel
+import org.wordpress.android.fluxc.model.TermModel
 import org.wordpress.android.fluxc.network.rest.wpapi.post.RsPostMapper
+import org.wordpress.android.fluxc.store.TaxonomyStore
 import org.wordpress.android.ui.rs.data.RsSiteRestClient
 import uniffi.wp_api.AnyPostWithEditContext
 import uniffi.wp_api.PostContentWithEditContext
@@ -23,7 +27,8 @@ import uniffi.wp_api.TermEndpointType
 @Config(application = android.app.Application::class)
 class RsToFluxCMapperTest {
     private val restClient: RsSiteRestClient = mock()
-    private val mapper = RsToFluxCMapper(restClient, RsPostMapper())
+    private val taxonomyStore: TaxonomyStore = mock()
+    private val mapper = RsToFluxCMapper(restClient, RsPostMapper(), taxonomyStore)
     private val site = SiteModel()
 
     /**
@@ -107,6 +112,59 @@ class RsToFluxCMapperTest {
         assertThat(mapped.isLocalDraft).isFalse()
         assertThat(mapped.isLocallyChanged).isFalse()
     }
+
+    @Test
+    fun `offline, tag names come from the in-memory cache and FluxC's stored tags`() = runTest {
+        val post = rsPost(tags = listOf(7L, 3L))
+        whenever(restClient.cachedTermNames(site, listOf(7L, 3L), TermEndpointType.Tags))
+            .thenReturn(mapOf(7L to "AT&amp;T"))
+        whenever(taxonomyStore.getTagByRemoteId(site, 3L)).thenReturn(tag("stored"))
+
+        val mapped = mapper.mapFromCache(post, site, isPage = false)
+
+        assertThat(mapped.tagNameList).containsExactly("AT&T", "stored")
+        assertThat(mapped.hasUnresolvedTags()).isFalse()
+        verify(restClient, never()).fetchTermNames(any(), any(), any())
+    }
+
+    @Test
+    fun `offline, a tag name missing from the device leaves the ids unresolved`() = runTest {
+        val post = rsPost(tags = listOf(7L, 3L))
+        whenever(restClient.cachedTermNames(site, listOf(7L, 3L), TermEndpointType.Tags))
+            .thenReturn(mapOf(7L to "first"))
+
+        val mapped = mapper.mapFromCache(post, site, isPage = false)
+
+        assertThat(mapped.tagNameList).isEmpty()
+        assertThat(mapped.hasUnresolvedTags()).isTrue()
+        assertThat(mapped.unresolvedTagIdList).containsExactly(7L, 3L)
+    }
+
+    @Test
+    fun `offline, a post without tags has nothing unresolved`() = runTest {
+        val mapped = mapper.mapFromCache(rsPost(tags = emptyList()), site, isPage = false)
+
+        assertThat(mapped.hasUnresolvedTags()).isFalse()
+        assertThat(mapped.isLocalDraft).isFalse()
+        assertThat(mapped.isLocallyChanged).isFalse()
+    }
+
+    @Test
+    fun `resolveTagNamesOrNull returns null when the lookup fails`() = runTest {
+        whenever(restClient.fetchTermNames(site, listOf(7L), TermEndpointType.Tags)).thenReturn(null)
+
+        assertThat(mapper.resolveTagNamesOrNull(listOf(7L), site)).isNull()
+    }
+
+    @Test
+    fun `resolveTagNamesOrNull returns decoded names when the lookup succeeds`() = runTest {
+        whenever(restClient.fetchTermNames(site, listOf(7L), TermEndpointType.Tags))
+            .thenReturn(mapOf(7L to "AT&amp;T"))
+
+        assertThat(mapper.resolveTagNamesOrNull(listOf(7L), site)).containsExactly("AT&T")
+    }
+
+    private fun tag(name: String) = TermModel("post_tag").apply { this.name = name }
 
     // Only a few fields are read in these tests; mocking avoids building the ~29-field data class
     // by hand.
