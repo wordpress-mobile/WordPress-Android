@@ -138,6 +138,7 @@ class ModalLayoutPickerFragment : FullscreenBottomSheetDialogFragment() {
             setButtonsVisibility(uiState.buttonsUiState)
             setContentVisibility(uiState.loadingSkeletonVisible, uiState.errorViewVisible)
             when (uiState) {
+                null -> Unit
                 is Loading -> {
                 }
                 is Content -> {
@@ -158,6 +159,7 @@ class ModalLayoutPickerFragment : FullscreenBottomSheetDialogFragment() {
         viewModel.onPreviewActionPressed.observe(viewLifecycleOwner) { action ->
             activity?.supportFragmentManager?.let { fm ->
                 when (action) {
+                    null -> Unit
                     is Show -> {
                         val previewFragment = BlockLayoutPreviewFragment.newInstance()
                         previewFragment.show(fm, BLOCK_LAYOUT_PREVIEW_TAG)

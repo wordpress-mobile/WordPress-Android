@@ -115,6 +115,7 @@ class HomePagePickerFragment : Fragment() {
             setHeaderVisibility(uiState.isHeaderVisible)
             setContentVisibility(uiState.loadingSkeletonVisible, uiState.errorViewVisible)
             when (uiState) {
+                null -> Unit
                 is LayoutPickerUiState.Loading -> { // Nothing more to do here
                 }
                 is LayoutPickerUiState.Content -> {
@@ -129,6 +130,7 @@ class HomePagePickerFragment : Fragment() {
         viewModel.onPreviewActionPressed.observe(viewLifecycleOwner) { action ->
             activity?.supportFragmentManager?.let { fm ->
                 when (action) {
+                    null -> Unit
                     is Show -> {
                         val previewFragment = DesignPreviewFragment.newInstance()
                         previewFragment.show(fm, DESIGN_PREVIEW_TAG)

@@ -71,6 +71,7 @@ class CropFragment : Fragment(), MenuProvider, UCropFragmentCallback {
     private fun setupObservers() {
         viewModel.uiState.observe(viewLifecycleOwner) { uiState ->
             when (uiState) {
+                null -> Unit
                 is UiStartLoadingWithBundleState -> {
                     showThirdPartyCropFragmentWithBundle(uiState.bundle)
                 }

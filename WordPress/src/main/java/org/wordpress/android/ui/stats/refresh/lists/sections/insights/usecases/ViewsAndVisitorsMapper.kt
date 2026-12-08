@@ -184,7 +184,7 @@ class ViewsAndVisitorsMapper
     fun buildInformation(
         dates: List<PeriodData>,
         selectedPosition: Int,
-        navigationAction: (() -> Unit?)? = null
+        navigationAction: (() -> Unit)? = null
     ): Text {
         val (thisWeekCount, prevWeekCount) = mapDatesToWeeks(dates, selectedPosition)
 
@@ -235,7 +235,7 @@ class ViewsAndVisitorsMapper
     fun buildWeeksDetailInformation(
         dates: List<PeriodData>,
         selectedPosition: Int,
-        navigationAction: (() -> Unit?)? = null
+        navigationAction: (() -> Unit)? = null
     ): Text {
         val (thisWeekCount, prevWeekCount) = mapDatesToWeeksDetail(dates, selectedPosition)
 

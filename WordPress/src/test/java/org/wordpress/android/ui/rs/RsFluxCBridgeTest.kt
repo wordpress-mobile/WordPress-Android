@@ -76,7 +76,7 @@ class RsFluxCBridgeTest {
         whenever(wpApiClientProvider.getWpApiClient(any(), anyOrNull()))
             .thenThrow(IllegalStateException("network not stubbed"))
 
-        runCatching { bridge.fetchAndBridgePage(REMOTE_ID, site) }
+        val _ = runCatching { bridge.fetchAndBridgePage(REMOTE_ID, site) }
 
         verify(wpApiClientProvider).getWpApiClient(eq(site), anyOrNull())
     }
@@ -93,7 +93,7 @@ class RsFluxCBridgeTest {
         whenever(wpApiClientProvider.getWpApiClient(any(), anyOrNull()))
             .thenThrow(IllegalStateException("network not stubbed"))
 
-        runCatching { bridge.fetchAndBridgePost(REMOTE_ID, site) }
+        val _ = runCatching { bridge.fetchAndBridgePost(REMOTE_ID, site) }
 
         verify(wpApiClientProvider).getWpApiClient(eq(site), anyOrNull())
     }

@@ -103,6 +103,7 @@ class ActivityLogTypeFilterFragment : DialogFragment() {
             uiHelpers.updateVisibility(progress.root, uiState.loadingVisibility)
             refreshMenuItems(uiState)
             when (uiState) {
+                null -> Unit
                 is FullscreenLoading -> progress.refreshLoadingScreen(uiState)
                 is Error -> refreshErrorScreen(uiState)
                 is Content -> refreshContentScreen(uiState)

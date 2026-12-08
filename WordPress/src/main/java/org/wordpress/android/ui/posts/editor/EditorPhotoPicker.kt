@@ -179,7 +179,7 @@ class EditorPhotoPicker(
             return
         }
 
-        val updatePickerContainerHeight = { newHeight: Int ->
+        val updatePickerContainerHeight: (Int) -> Unit = { newHeight ->
             photoPickerContainer?.let {
                 it.layoutParams.height = newHeight
             }

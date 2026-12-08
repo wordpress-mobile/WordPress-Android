@@ -992,6 +992,7 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
 
         editPostAuthViewModel.wpComCookieAuthState.distinctUntilChanged().observe(this) { authState ->
             when (authState) {
+                null -> Unit
                 is EditPostAuthViewModel.WpComCookieAuthState.Loading -> {
                     showIfNecessary(supportFragmentManager)
                 }

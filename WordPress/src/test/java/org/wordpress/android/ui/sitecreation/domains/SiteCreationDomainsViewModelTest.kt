@@ -98,10 +98,10 @@ class SiteCreationDomainsViewModelTest : BaseUnitTest() {
         whenever(networkUtils.isNetworkAvailable()).thenReturn(true)
     }
 
-    private fun <T> testWithSuccessResponse(
+    private fun testWithSuccessResponse(
         queryResultSizePair: Pair<String, Int> = MULTI_RESULT_DOMAIN_FETCH_QUERY,
         isDomainAvailableInSuggestions: Boolean = true,
-        block: suspend CoroutineScope.() -> T
+        block: suspend CoroutineScope.() -> Unit
     ) {
         test {
             whenever(mSiteCreationDomainSanitizer.getName(any())).thenReturn(
@@ -357,9 +357,9 @@ class SiteCreationDomainsViewModelTest : BaseUnitTest() {
         block()
     }
 
-    private fun <T> testWithSuccessResultNewUi(
+    private fun testWithSuccessResultNewUi(
         queryToSize: Pair<String, Int> = MULTI_RESULT_DOMAIN_FETCH_QUERY,
-        block: suspend CoroutineScope.(List<DomainSuggestion>) -> T
+        block: suspend CoroutineScope.(List<DomainSuggestion>) -> Unit
     ) = testNewUi {
         val (query, size) = queryToSize
 

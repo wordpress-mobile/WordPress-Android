@@ -742,7 +742,7 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
         viewModel.onBackFromTagDetails()
 
         // Then
-        actionEvents.isEmpty()
+        assertThat(actionEvents).isEmpty()
     }
 
     @Test

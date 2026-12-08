@@ -16,6 +16,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** My Site → Posts → tap a post, or ⋯ → Duplicate; My Site → Pages → tap a page, or ⋯ → Duplicate
   - **Notes:** The editor opens the copy the list last loaded. If the post changed on the site since then, the usual conflict prompt appears when the edits upload. Tag names aren't stored with that copy. If the app can't find them on the device, the post's Tags setting (in Post settings and the publish sheet) reads "Tags can be edited once you're back online" and can't be changed. The tags stay on the post when it's saved. Tags unlock after the edits upload, or the next time the post is opened with a connection. Promote with Blaze still needs a connection.
 
+- **Links to a specific comment open that comment**
+  Opening a WordPress.com post link that ends in `#comment-123` now jumps to and highlights that comment. Before, the app opened the post's comments without going to the linked comment.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Opening a WordPress.com post link in the app → Comments
+  - **Notes:** Only links with a `#comment-` fragment are affected. `#comments` and `#respond` links already worked.
+
 - **Notice on My Site when a server blocks application passwords**
   When a site's server strips the Authorization header, so no application password can work, My Site shows "Your server is blocking sign-in with application passwords. Contact your hosting provider for help." The notice has no button. The app no longer leaves a new, unusable application password in the user's profile on the site each time it tries to set one up in the background.
   - **Apps:** Both

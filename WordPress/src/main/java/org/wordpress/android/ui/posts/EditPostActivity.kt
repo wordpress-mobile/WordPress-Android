@@ -1012,6 +1012,7 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
 
         editPostAuthViewModel.wpComCookieAuthState.distinctUntilChanged().observe(this) { authState ->
             when (authState) {
+                null -> Unit
                 is EditPostAuthViewModel.WpComCookieAuthState.Loading -> {
                     showIfNecessary(supportFragmentManager)
                 }

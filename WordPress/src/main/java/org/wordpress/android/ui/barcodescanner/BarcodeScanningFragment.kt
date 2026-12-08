@@ -63,6 +63,7 @@ class BarcodeScanningFragment : Fragment() {
     private fun observeViewModelEvents() {
         viewModel.event.observe(viewLifecycleOwner) { event ->
             when (event) {
+                null -> Unit
                 is BarcodeScanningViewModel.ScanningEvents.LaunchCameraPermission -> {
                     event.cameraLauncher.launch(KEY_CAMERA_PERMISSION)
                 }

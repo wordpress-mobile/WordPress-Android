@@ -130,6 +130,7 @@ class VoiceToContentDialogFragment : BottomSheetDialogFragment() {
     private fun observeViewModel() {
         viewModel.actionEvent.observe(viewLifecycleOwner) { actionEvent ->
             when(actionEvent) {
+                null -> Unit
                 is LaunchEditPost -> launchEditPost(actionEvent)
                 is LaunchExternalBrowser -> launchIneligibleForVoiceToContent(actionEvent)
                 is RequestPermission -> requestAllPermissionsForRecording()
