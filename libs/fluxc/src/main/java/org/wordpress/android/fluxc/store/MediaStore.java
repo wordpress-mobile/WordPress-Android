@@ -516,10 +516,11 @@ public class MediaStore extends Store {
 
         /**
          * Whether an upload that failed with this error is worth retrying automatically. Only transient network
-         * and server failures qualify; unknown errors may be permanent, so they aren't retried.
+         * failures qualify. Server errors aren't retried, because a response usually means the server received
+         * the whole file and may have saved it, and unknown errors may be permanent.
          */
         public boolean isRetryable() {
-            return this == TIMEOUT || this == CONNECTION_ERROR || this == SERVER_ERROR;
+            return this == TIMEOUT || this == CONNECTION_ERROR;
         }
 
         @NonNull

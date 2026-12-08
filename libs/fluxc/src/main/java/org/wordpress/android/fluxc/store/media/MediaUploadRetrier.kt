@@ -16,7 +16,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Retries media uploads that fail with a transient network or server error.
+ * Retries media uploads that fail with a transient network error.
  *
  * [org.wordpress.android.fluxc.store.UploadStore] consults this before it records a failure, so a failure that
  * is about to be retried never reaches the stores or the app: the media stays UPLOADING, the parent post isn't

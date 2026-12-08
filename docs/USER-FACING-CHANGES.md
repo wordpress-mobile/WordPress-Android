@@ -9,12 +9,12 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 <!-- Add new entries directly below this line. -->
 
 - **Media uploads retry on their own after a dropped connection**
-  When a media upload fails because the connection dropped, timed out or the server returned a temporary error, the app now tries it again automatically, up to twice more, after 5 and then 20 seconds. While it waits the item keeps showing as uploading, and an error is shown only if every attempt fails.
+  When a media upload fails because the connection dropped or timed out, the app now tries it again automatically, up to twice more, after 5 and then 20 seconds. While it waits the item keeps showing as uploading, and an error is shown only if every attempt fails.
   - **Apps:** Both
   - **Type:** Changed
   - **Availability:** Everyone
   - **Where:** Media library uploads; images and videos added in the block editor (except the new GutenbergKit editor) and the classic editor; media attached to a post being published
-  - **Notes:** Errors that won't go away on their own, such as a file that's too large, a full site or a permissions problem, still fail straight away. An upload isn't retried if the whole file had already been sent, because the site may have saved it and a retry would create a duplicate. Uploads in the GutenbergKit editor are handled by the editor itself and don't retry. Also, when Android stops a long-running upload because of its background time limit, media uploaded straight to the library now shows the failed-upload notification with a Retry button; previously it failed with no notification.
+  - **Notes:** Errors that won't go away on their own, such as a file that's too large, a full site or a permissions problem, still fail straight away, as do errors the site itself returns, because it may already have saved the file. An upload isn't retried if the whole file had already been sent, because the site may have saved it and a retry would create a duplicate. Uploads in the GutenbergKit editor are handled by the editor itself and don't retry. Also, when Android stops a long-running upload because of its background time limit, media uploaded straight to the library now shows the failed-upload notification with a Retry button; previously it failed with no notification.
 
 - **Self-hosted sites with an application password refresh over the REST API**
   When the app refreshes a self-hosted site it holds an application password for — on launch, when you switch to the site, when you save a site setting, and when the media library reloads — it now asks the site's REST API instead of XML-RPC. The site's timezone also comes from the REST API now, which reports a named zone such as "Europe/Madrid" rather than a fixed offset, so Stats day boundaries follow daylight saving.

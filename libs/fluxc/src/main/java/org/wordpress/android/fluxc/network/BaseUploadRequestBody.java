@@ -105,9 +105,15 @@ public abstract class BaseUploadRequestBody extends RequestBody {
         public void write(@NonNull Buffer source, long byteCount) throws IOException {
             super.write(source, byteCount);
             mBytesWritten += byteCount;
+            long contentLength = contentLength();
+            boolean isComplete = contentLength > 0 && mBytesWritten >= contentLength;
             long currentTimeMillis = System.currentTimeMillis();
-            // Call the mListener.onProgress callback at maximum every 100ms.
-            if ((currentTimeMillis - mLastTimeOnProgressCalled) > ON_PROGRESS_THROTTLE_RATE
+            // Call the mListener.onProgress callback at maximum every 100ms, but always once the whole body has
+            // been written, so a failure after that point is known to have happened after the file was sent
+            if (isComplete) {
+                mLastTimeOnProgressCalled = currentTimeMillis;
+                mListener.onProgress(mMedia, 1f);
+            } else if ((currentTimeMillis - mLastTimeOnProgressCalled) > ON_PROGRESS_THROTTLE_RATE
                 || mLastTimeOnProgressCalled == 0) {
                 mLastTimeOnProgressCalled = currentTimeMillis;
                 mListener.onProgress(mMedia, getProgress(mBytesWritten));
