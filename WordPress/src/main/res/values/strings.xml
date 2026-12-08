@@ -2098,6 +2098,7 @@
     <string name="post_settings_parent">Parent Page</string>
     <string name="post_settings_slug">Slug</string>
     <string name="post_settings_tags">Tags</string>
+    <string name="post_settings_tags_unavailable_offline">Tags can be edited once you\'re back online</string>
     <string name="post_settings_post_format">Post Format</string>
     <string name="post_settings_post_sticky">Stick post to the front page</string>
     <string name="post_settings_featured_image">Featured Image</string>

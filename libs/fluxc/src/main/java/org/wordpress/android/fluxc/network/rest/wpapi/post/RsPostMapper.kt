@@ -63,7 +63,7 @@ class RsPostMapper @Inject constructor() {
         setRemoteLastModified(modified)
 
         setCategoryIdList(post.categories ?: emptyList())
-        setTagNameList(tagNames)
+        setResolvedTagNameList(tagNames)
 
         setIsPage(isPage)
         if (isPage) {

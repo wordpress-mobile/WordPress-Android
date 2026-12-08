@@ -5,12 +5,17 @@ import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
 import org.wordpress.android.fluxc.persistence.PostSqlUtils
 import org.wordpress.android.fluxc.store.PostStore
+import org.wordpress.android.util.AppLog
+import org.wordpress.android.util.NetworkUtilsWrapper
 import rs.wordpress.api.kotlin.WpRequestResult
+import uniffi.wp_api.AnyPostWithEditContext
 import uniffi.wp_api.PostEndpointType
 import uniffi.wp_api.PostRetrieveParams
 import uniffi.wp_api.RequestExecutionErrorReason
 import uniffi.wp_api.WpErrorCode
 import javax.inject.Inject
+
+typealias RsCachedCopy = suspend () -> AnyPostWithEditContext?
 
 /**
  * Bridges a wordpress-rs post or page into FluxC's database so the editor, which reads from FluxC,
@@ -21,20 +26,23 @@ class RsFluxCBridge @Inject constructor(
     private val postStore: PostStore,
     private val postSqlUtils: PostSqlUtils,
     private val mapper: RsToFluxCMapper,
+    private val networkUtilsWrapper: NetworkUtilsWrapper,
 ) {
     /** @throws IllegalStateException if the post cannot be fetched or inserted. */
     suspend fun fetchAndBridgePost(
         remoteId: Long,
         site: SiteModel,
-        lastModified: String? = null
-    ): PostModel = bridge(remoteId, site, lastModified, isPage = false)
+        lastModified: String? = null,
+        cachedCopy: RsCachedCopy? = null
+    ): PostModel = bridge(remoteId, site, lastModified, cachedCopy, isPage = false)
 
     /** @throws IllegalStateException if the page cannot be fetched or inserted. */
     suspend fun fetchAndBridgePage(
         remoteId: Long,
         site: SiteModel,
-        lastModified: String? = null
-    ): PostModel = bridge(remoteId, site, lastModified, isPage = true)
+        lastModified: String? = null,
+        cachedCopy: RsCachedCopy? = null
+    ): PostModel = bridge(remoteId, site, lastModified, cachedCopy, isPage = true)
 
     /**
      * A row whose [lastModified] differs is re-fetched, unless it holds unsynced local edits:
@@ -44,16 +52,26 @@ class RsFluxCBridge @Inject constructor(
         remoteId: Long,
         site: SiteModel,
         lastModified: String?,
+        cachedCopy: RsCachedCopy?,
         isPage: Boolean
     ): PostModel {
         val kind = if (isPage) "page" else "post"
+        val isOnline = networkUtilsWrapper.isNetworkAvailable()
 
-        postStore.getPostByRemotePostId(remoteId, site)?.let { cached ->
-            val fresh = lastModified == null || lastModified == cached.remoteLastModified
-            // A row cached as the other type would open in the wrong editor.
-            if (cached.isPage == isPage && (fresh || cached.isLocallyChanged)) {
-                return cached
+        // A row cached as the other type would open in the wrong editor.
+        val stored = postStore.getPostByRemotePostId(remoteId, site)?.takeIf { it.isPage == isPage }
+        if (stored != null) {
+            val fresh = lastModified == null || lastModified == stored.remoteLastModified
+            val needsTags = stored.hasUnresolvedTags() && !stored.isLocallyChanged
+            if (stored.isLocallyChanged || (fresh && !(isOnline && needsTags))) {
+                return if (isOnline) resolveStoredTags(stored, site) else stored
             }
+        }
+
+        if (!isOnline) {
+            return bridgeFromCache(remoteId, site, cachedCopy, isPage)
+                ?: stored
+                ?: throw RsBridgeException("No connection and no cached copy of $kind $remoteId")
         }
 
         val client = wpApiClientProvider.getWpApiClient(site)
@@ -65,6 +83,11 @@ class RsFluxCBridge @Inject constructor(
             )
         }
         if (response !is WpRequestResult.Success) {
+            if (response is WpRequestResult.RequestExecutionFailed &&
+                RsErrorUtils.isConnectionFailure(response.reason)
+            ) {
+                (bridgeFromCache(remoteId, site, cachedCopy, isPage) ?: stored)?.let { return it }
+            }
             throw when (response) {
                 is WpRequestResult.WpError ->
                     RsBridgeException(response.errorMessage, errorCode = response.errorCode)
@@ -75,6 +98,30 @@ class RsFluxCBridge @Inject constructor(
         }
 
         val model = mapper.map(response.response.data, site, isPage)
+        return insertAndReRead(model, remoteId, site, kind)
+    }
+
+    private suspend fun bridgeFromCache(
+        remoteId: Long,
+        site: SiteModel,
+        cachedCopy: RsCachedCopy?,
+        isPage: Boolean
+    ): PostModel? {
+        val cached = cachedCopy?.invoke()?.takeIf { it.id == remoteId } ?: return null
+        val kind = if (isPage) "page" else "post"
+        AppLog.i(AppLog.T.POSTS, "Bridging $kind $remoteId from the list's cached copy")
+        return insertAndReRead(mapper.mapFromCache(cached, site, isPage), remoteId, site, kind)
+    }
+
+    private suspend fun resolveStoredTags(stored: PostModel, site: SiteModel): PostModel {
+        if (!stored.hasUnresolvedTags()) return stored
+        val names = mapper.resolveTagNamesOrNull(stored.unresolvedTagIdList, site) ?: return stored
+        stored.setResolvedTagNameList(names)
+        postSqlUtils.insertOrUpdatePostOverwritingLocalChanges(stored)
+        return stored
+    }
+
+    private fun insertAndReRead(model: PostModel, remoteId: Long, site: SiteModel, kind: String): PostModel {
         postSqlUtils.insertOrUpdatePost(model, false)
 
         // Re-read to get the auto-assigned local ID

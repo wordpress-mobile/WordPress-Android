@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
 
 @RunWith(RobolectricTestRunner::class)
@@ -98,5 +99,37 @@ class PostXMLRPCClientTest {
             "post_thumbnail" to emptyMap<String, Any>(),
             "post_format" to ""
         )
+    }
+
+    @Test
+    fun `an update with unresolved tags leaves post_tag out of both term params`() {
+        val post = remotePost().apply {
+            setCategoryIdList(listOf(5L))
+            setUnresolvedTagIdList(listOf(7L, 3L))
+        }
+
+        val struct = PostXMLRPCClient.postModelToContentStruct(post, true, null)
+
+        @Suppress("UNCHECKED_CAST")
+        val terms = struct["terms"] as Map<Any, Any>
+        assertFalse(terms.containsKey("post_tag"))
+        assertTrue(terms.containsKey("category"))
+        assertFalse(struct.containsKey("terms_names"))
+    }
+
+    @Test
+    fun `an update whose tags were cleared still sends an empty post_tag array`() {
+        val struct = PostXMLRPCClient.postModelToContentStruct(remotePost(), true, null)
+
+        @Suppress("UNCHECKED_CAST")
+        val terms = struct["terms"] as Map<Any, Any>
+        assertTrue(terms.containsKey("post_tag"))
+    }
+
+    private fun remotePost() = PostModel().apply {
+        setRemotePostId(42L)
+        setIsLocalDraft(false)
+        setTitle("Title")
+        setContent("Content")
     }
 }

@@ -180,16 +180,29 @@ class PrepublishingHomeViewModel @Inject constructor(
         editPostRepository: EditPostRepository,
         site: SiteModel
     ) {
-        add(
-            HomeUiState(
-                navigationAction = PrepublishingScreenNavigation.Tags,
-                actionResult = getPostTagsUseCase.getTags(editPostRepository)
-                    ?.let { UiStringText(it) }
-                    ?: run { UiStringRes(R.string.prepublishing_nudges_home_tags_not_set) },
-                actionClickable = true,
-                onNavigationActionClicked = ::onActionClicked
+        if (editPostRepository.getPost()?.hasUnresolvedTags() == true) {
+            add(
+                HomeUiState(
+                    navigationAction = PrepublishingScreenNavigation.Tags,
+                    actionResult = UiStringRes(R.string.post_settings_tags_unavailable_offline),
+                    actionTypeColor = R.color.prepublishing_action_type_disabled_color,
+                    actionResultColor = R.color.prepublishing_action_result_disabled_color,
+                    actionClickable = false,
+                    onNavigationActionClicked = null
+                )
             )
-        )
+        } else {
+            add(
+                HomeUiState(
+                    navigationAction = PrepublishingScreenNavigation.Tags,
+                    actionResult = getPostTagsUseCase.getTags(editPostRepository)
+                        ?.let { UiStringText(it) }
+                        ?: run { UiStringRes(R.string.prepublishing_nudges_home_tags_not_set) },
+                    actionClickable = true,
+                    onNavigationActionClicked = ::onActionClicked
+                )
+            )
+        }
 
         val categoryString: String = getCategoriesUseCase.getPostCategoriesString(
             editPostRepository,

@@ -137,6 +137,22 @@ class PrepublishingHomeViewModelTest : BaseUnitTest() {
     }
 
     @Test
+    fun `verify that tags action is locked while the post's tags are unresolved`() {
+        whenever(editPostRepository.isPage).thenReturn(false)
+        val post: PostModel = mock()
+        whenever(post.hasUnresolvedTags()).thenReturn(true)
+        whenever(editPostRepository.getPost()).thenReturn(post)
+
+        viewModel.start(editPostRepository, site)
+
+        val tags = getHomeUiState(PrepublishingScreenNavigation.Tags)
+        assertThat(tags?.actionClickable).isFalse()
+        assertThat(tags?.onNavigationActionClicked).isNull()
+        assertThat(tags?.actionResult)
+            .isEqualTo(UiStringRes(R.string.post_settings_tags_unavailable_offline))
+    }
+
+    @Test
     fun `verify that tags actions is not propagated to prepublishingHomeUiState once post is a page`() {
         // arrange
         whenever(editPostRepository.isPage).thenReturn(true)

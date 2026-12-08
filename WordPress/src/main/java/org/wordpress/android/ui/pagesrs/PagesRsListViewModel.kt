@@ -41,6 +41,7 @@ import org.wordpress.android.ui.pages.PageItem
 import org.wordpress.android.ui.posts.AuthorFilterSelection
 import org.wordpress.android.ui.rs.RsAuthorNames
 import org.wordpress.android.ui.rs.RsCollectionPrefetch
+import org.wordpress.android.ui.rs.RsCachedCopy
 import org.wordpress.android.ui.rs.RsCollectionScope
 import org.wordpress.android.ui.rs.RsErrorUtils
 import org.wordpress.android.ui.rs.RsFeaturedImages
@@ -58,6 +59,7 @@ import org.wordpress.android.ui.rs.checkNetwork
 import org.wordpress.android.ui.rs.contentlist.ContentListDefaults.MIN_SEARCH_QUERY_LENGTH
 import org.wordpress.android.ui.rs.contentlist.ContentListDefaults.SEARCH_DEBOUNCE_MS
 import org.wordpress.android.ui.rs.contentlist.ContentListDensity
+import org.wordpress.android.ui.rs.contentlist.cachedCopyOf
 import org.wordpress.android.ui.rs.contentlist.toContentItemUiModel
 import org.wordpress.android.ui.rs.data.FeaturedImageUrls
 import org.wordpress.android.ui.rs.data.RsSiteRestClient
@@ -778,7 +780,8 @@ internal class PagesRsListViewModel @Inject constructor(
         when {
             page?.isTrashed ?: (tab == PageRsListTab.TRASHED) ->
                 _pendingConfirmation.value = PageRsListConfirmation.MoveToDraft(remotePageId)
-            checkNetwork() -> proceedOpenPage(site, remotePageId, page?.lastModified)
+
+            else -> proceedOpenPage(site, remotePageId, page?.lastModified)
         }
     }
 
@@ -817,8 +820,9 @@ internal class PagesRsListViewModel @Inject constructor(
         openingJob = viewModelScope.launch {
             @Suppress("TooGenericExceptionCaught")
             try {
+                val cached = cachedCopy(remotePageId)
                 val page = withContext(Dispatchers.IO) {
-                    fluxCBridge.fetchAndBridgePage(remotePageId, site, lastModified)
+                    fluxCBridge.fetchAndBridgePage(remotePageId, site, lastModified, cached)
                 }
                 _events.trySend(PageRsListEvent.EditPage(site, page))
             } catch (e: CancellationException) {
@@ -1304,13 +1308,13 @@ internal class PagesRsListViewModel @Inject constructor(
      */
     @Suppress("TooGenericExceptionCaught")
     private fun duplicatePage(site: SiteModel, remotePageId: Long) {
-        if (!checkNetwork()) return
         _isOpeningPage.value = true
         openingJob = viewModelScope.launch {
             try {
                 val lastModified = findPage(remotePageId)?.lastModified
+                val cached = cachedCopy(remotePageId)
                 val pageToCopy = withContext(Dispatchers.IO) {
-                    fluxCBridge.fetchAndBridgePage(remotePageId, site, lastModified)
+                    fluxCBridge.fetchAndBridgePage(remotePageId, site, lastModified, cached)
                 }
                 val newPage = postStore.instantiatePostModel(
                     site,
@@ -1422,6 +1426,9 @@ internal class PagesRsListViewModel @Inject constructor(
 
     private fun checkNetwork(): Boolean =
         _snackbarMessages.checkNetwork(networkUtilsWrapper, resourceProvider)
+
+    private fun cachedCopy(remotePageId: Long): RsCachedCopy =
+        cachedCopyOf(remotePageId, collections.values.toList())
 
     private fun friendlyErrorMessage(
         e: Exception?,

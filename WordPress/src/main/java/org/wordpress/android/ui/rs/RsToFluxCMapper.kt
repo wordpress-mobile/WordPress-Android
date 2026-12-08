@@ -4,7 +4,9 @@ import org.apache.commons.text.StringEscapeUtils
 import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.post.RsPostMapper
+import org.wordpress.android.fluxc.store.TaxonomyStore
 import org.wordpress.android.ui.rs.data.RsSiteRestClient
+import org.wordpress.android.util.AppLog
 import uniffi.wp_api.AnyPostWithEditContext
 import uniffi.wp_api.TermEndpointType
 import javax.inject.Inject
@@ -20,6 +22,7 @@ import javax.inject.Inject
 class RsToFluxCMapper @Inject constructor(
     private val restClient: RsSiteRestClient,
     private val postMapper: RsPostMapper,
+    private val taxonomyStore: TaxonomyStore,
 ) {
     /**
      * [isPage] has to be known here rather than set on the result: [RsPostMapper.applyTo] only
@@ -41,6 +44,42 @@ class RsToFluxCMapper @Inject constructor(
     ).apply {
         setIsLocalDraft(false)
         setIsLocallyChanged(false)
+    }
+
+    fun mapFromCache(
+        post: AnyPostWithEditContext,
+        site: SiteModel,
+        isPage: Boolean
+    ): PostModel {
+        val tagIds = post.tags.orEmpty()
+        val tagNames = localTagNames(tagIds, site)
+        return postMapper.applyTo(
+            target = PostModel(),
+            post = post,
+            site = site,
+            tagNames = tagNames.orEmpty(),
+            isPage = isPage
+        ).apply {
+            if (tagNames == null) setUnresolvedTagIdList(tagIds)
+            setIsLocalDraft(false)
+            setIsLocallyChanged(false)
+        }
+    }
+
+    suspend fun resolveTagNamesOrNull(tagIds: List<Long>, site: SiteModel): List<String>? = try {
+        resolveTagNames(tagIds, site)
+    } catch (e: RsBridgeException) {
+        AppLog.w(AppLog.T.POSTS, "Unresolved tags stay unresolved: ${e.message}")
+        null
+    }
+
+    private fun localTagNames(tagIds: List<Long>, site: SiteModel): List<String>? {
+        if (tagIds.isEmpty()) return emptyList()
+        val cached = restClient.cachedTermNames(site, tagIds, TermEndpointType.Tags)
+        return tagIds.map { id ->
+            val name = cached[id] ?: taxonomyStore.getTagByRemoteId(site, id)?.name ?: return null
+            StringEscapeUtils.unescapeHtml4(name)
+        }
     }
 
     /**

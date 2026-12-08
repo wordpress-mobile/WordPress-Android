@@ -51,7 +51,7 @@ open class WellSqlConfig : DefaultWellConfig {
     annotation class AddOn
 
     override fun getDbVersion(): Int {
-        return 213
+        return 214
     }
 
     override fun getDbName(): String {
@@ -2111,6 +2111,10 @@ open class WellSqlConfig : DefaultWellConfig {
                 // repopulate a real REST root.
                 212 -> {
                     db.execSQL(CLEAR_WPCOM_PROXY_REST_ROOTS)
+                }
+
+                213 -> {
+                    db.execSQL("ALTER TABLE PostModel ADD UNRESOLVED_TAG_IDS TEXT")
                 }
             }
         }

@@ -112,6 +112,8 @@ public class PostModel extends Payload<BaseNetworkError> implements Cloneable, I
     // keeps a timestamp that represents when this post was added in the db
     @Column private long mDbTimestamp;
 
+    @Column private String mUnresolvedTagIds;
+
     public PostModel() {}
 
     @Override
@@ -257,6 +259,34 @@ public class PostModel extends Payload<BaseNetworkError> implements Cloneable, I
 
     public void setTagNameList(List<String> tags) {
         mTagNames = termNameListToString(tags);
+    }
+
+    @Override
+    public @NonNull String getUnresolvedTagIds() {
+        return StringUtils.notNullStr(mUnresolvedTagIds);
+    }
+
+    public void setUnresolvedTagIds(String unresolvedTagIds) {
+        mUnresolvedTagIds = unresolvedTagIds;
+    }
+
+    @Override
+    public @NonNull List<Long> getUnresolvedTagIdList() {
+        return termIdStringToList(mUnresolvedTagIds);
+    }
+
+    public void setUnresolvedTagIdList(List<Long> tagIds) {
+        mUnresolvedTagIds = termIdListToString(tagIds);
+    }
+
+    @Override
+    public boolean hasUnresolvedTags() {
+        return !getUnresolvedTagIds().isEmpty();
+    }
+
+    public void setResolvedTagNameList(List<String> tags) {
+        setTagNameList(tags);
+        mUnresolvedTagIds = null;
     }
 
     @Override
@@ -633,6 +663,7 @@ public class PostModel extends Payload<BaseNetworkError> implements Cloneable, I
                 && StringUtils.equals(getLink(), otherPost.getLink())
                 && StringUtils.equals(getExcerpt(), otherPost.getExcerpt())
                 && StringUtils.equals(getTagNames(), otherPost.getTagNames())
+                && StringUtils.equals(getUnresolvedTagIds(), otherPost.getUnresolvedTagIds())
                 && StringUtils.equals(getStatus(), otherPost.getStatus())
                 && StringUtils.equals(getPassword(), otherPost.getPassword())
                 && StringUtils.equals(getPostFormat(), otherPost.getPostFormat())

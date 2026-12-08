@@ -10,6 +10,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
@@ -405,7 +406,7 @@ class PostRsListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
     @Test
     fun `openPost emits EditPost when bridge succeeds`() = test {
         val postModel = PostModel()
-        whenever(fluxCBridge.fetchAndBridgePost(42L, site))
+        whenever(fluxCBridge.fetchAndBridgePost(eq(42L), eq(site), anyOrNull(), anyOrNull()))
             .thenReturn(postModel)
         val viewModel = createViewModel()
 
@@ -424,8 +425,39 @@ class PostRsListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
     }
 
     @Test
+    fun `openPost offline still bridges the post, handing it the list's cached copy`() = test {
+        lenient().whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(false)
+        val postModel = PostModel()
+        whenever(fluxCBridge.fetchAndBridgePost(eq(42L), eq(site), anyOrNull(), anyOrNull()))
+            .thenReturn(postModel)
+        val viewModel = createViewModel()
+
+        viewModel.events.test {
+            viewModel.openPost(42L, PostRsListTab.PUBLISHED)
+            advanceUntilIdle()
+
+            assertThat((awaitItem() as PostRsListEvent.EditPost).post).isEqualTo(postModel)
+            cancelAndIgnoreRemainingEvents()
+        }
+        verifyBlocking(fluxCBridge) { fetchAndBridgePost(eq(42L), eq(site), anyOrNull(), any()) }
+    }
+
+    @Test
+    fun `duplicate offline still bridges the source post`() = test {
+        whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(false)
+        whenever(fluxCBridge.fetchAndBridgePost(eq(42L), eq(site), anyOrNull(), anyOrNull()))
+            .thenReturn(PostModel())
+        val viewModel = createViewModel()
+
+        viewModel.onPostMenuAction(42L, PostRsMenuAction.DUPLICATE)
+        advanceUntilIdle()
+
+        verifyBlocking(fluxCBridge) { fetchAndBridgePost(eq(42L), eq(site), anyOrNull(), any()) }
+    }
+
+    @Test
     fun `openPost shows snackbar when bridge fails`() = test {
-        whenever(fluxCBridge.fetchAndBridgePost(42L, site))
+        whenever(fluxCBridge.fetchAndBridgePost(eq(42L), eq(site), anyOrNull(), anyOrNull()))
             .thenAnswer { throw IllegalStateException("not found") }
         val viewModel = createViewModel()
 
@@ -918,7 +950,7 @@ class PostRsListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
         viewModel.openPost(42L, PostRsListTab.PUBLISHED)
         advanceUntilIdle()
 
-        verifyBlocking(fluxCBridge, never()) { fetchAndBridgePost(any(), any(), anyOrNull()) }
+        verifyBlocking(fluxCBridge, never()) { fetchAndBridgePost(any(), any(), anyOrNull(), anyOrNull()) }
     }
 
     private fun localDraft() = RsLocalDraftUiModel(
