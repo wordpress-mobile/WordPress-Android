@@ -601,6 +601,37 @@ class MediaRsApiRestClientTest {
     }
 
     @Test
+    fun `uploadMedia with non-existent site error dispatches retryable connection error`() = runTest {
+        val testSite = createTestSite()
+        val testMedia = createTestMedia().apply {
+            filePath = "/valid/path/file.jpg"
+        }
+
+        whenever(fileCheckWrapper.canReadFile(any())).thenReturn(true)
+        whenever(wpApiClient.request<Any>(any())).thenReturn(
+            WpRequestResult.RequestExecutionFailed(
+                statusCode = null,
+                redirects = null,
+                reason = RequestExecutionErrorReason.NonExistentSiteError(
+                    errorMessage = "Unable to resolve host",
+                    suggestedAction = null
+                ),
+                requestUrl = "",
+                requestMethod = RequestMethod.POST
+            )
+        )
+
+        restClient.uploadMedia(testSite, testMedia)
+
+        val actionCaptor = ArgumentCaptor.forClass(Action::class.java)
+        verify(dispatcher).dispatch(actionCaptor.capture())
+
+        val payload = actionCaptor.value.payload as ProgressPayload
+        assertEquals(MediaErrorType.CONNECTION_ERROR, payload.error?.type)
+        assertTrue(payload.error!!.type.isRetryable)
+    }
+
+    @Test
     fun `uploadMedia with cloudflare error maps the status code it carries`() = runTest {
         val testSite = createTestSite()
         val testMedia = createTestMedia().apply {
