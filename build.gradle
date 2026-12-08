@@ -52,14 +52,25 @@ measureBuilds {
 }
 
 allprojects {
-    // Gutenberg Mobile's bridge asks for the `v6` build of Reanimated, whose native library is
-    // aligned to 4 KB pages. This is the same version, rebuilt aligned to 16 KB pages.
+    // The legacy editor's native libraries are published aligned to 4 KB pages, and Google Play
+    // requires 16 KB. These are the same versions with the 64-bit libraries rebuilt aligned to
+    // 16 KB pages. Gutenberg Mobile's bridge asks for the `v6` build of Reanimated by name.
+    def rebuiltFor16KbPages = 'org.wordpress.react-native-libraries.v7-pr40-6f4a373'
+    def publishedFor4KbPages = [
+            'org.wordpress.react-native-libraries.v6:react-native-reanimated',
+            'com.facebook.react:react-android',
+            'com.facebook.react:hermes-android',
+            'com.facebook.fbjni:fbjni',
+            'com.facebook.fresco:imagepipeline-native',
+            'com.facebook.fresco:nativeimagefilters',
+            'com.facebook.fresco:nativeimagetranscoder',
+            'com.facebook.fresco:animated-gif',
+    ]
     configurations.configureEach {
         resolutionStrategy.eachDependency { details ->
-            if (details.requested.group == 'org.wordpress.react-native-libraries.v6' &&
-                    details.requested.name == 'react-native-reanimated') {
-                details.useTarget(group: 'org.wordpress.react-native-libraries.v7-pr40-da1b752',
-                        name: details.requested.name, version: details.requested.version)
+            def requested = details.requested
+            if ("${requested.group}:${requested.name}".toString() in publishedFor4KbPages) {
+                details.useTarget(group: rebuiltFor16KbPages, name: requested.name, version: requested.version)
             }
         }
     }
