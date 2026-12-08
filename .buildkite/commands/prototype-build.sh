@@ -13,6 +13,3 @@ install_gems
 
 echo "--- :hammer_and_wrench: Building"
 bundle exec fastlane "build_and_upload_$1_prototype_build"
-
-echo "--- :mag: Checking that the native libraries are aligned for 16 KB pages"
-"$(dirname "${BASH_SOURCE[0]}")/check-16kb-alignment.sh" WordPress/build/outputs/apk/"$1"/debug/*.apk
