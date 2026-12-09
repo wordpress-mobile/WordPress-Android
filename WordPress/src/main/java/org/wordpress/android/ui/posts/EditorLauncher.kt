@@ -15,6 +15,7 @@ import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.store.PostStore
 import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
+import org.wordpress.android.util.config.AppConfig
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,7 +30,8 @@ class EditorLauncher @Inject constructor(
     private val gutenbergKitFeatureChecker: GutenbergKitFeatureChecker,
     private val analyticsTrackerWrapper: AnalyticsTrackerWrapper,
     private val siteStore: SiteStore,
-    private val postStore: PostStore
+    private val postStore: PostStore,
+    private val appConfig: AppConfig
 ) {
     companion object {
         /**
@@ -90,7 +92,7 @@ class EditorLauncher @Inject constructor(
         site: SiteModel,
         currentEditor: Class<out Activity>
     ): Intent? {
-        if (!isUnroutedQuickPressLaunch(intent)) return null
+        if (!isUnroutedQuickPressLaunch(intent) || !haveStoredFeatureFlagsLoaded()) return null
 
         val params = EditorLauncherParams(
             siteSource = EditorLauncherSiteSource.DirectSite(site),
@@ -100,9 +102,13 @@ class EditorLauncher @Inject constructor(
         return if (targetEditor == currentEditor) {
             null
         } else {
-            Intent(intent)
-                .setClass(context, targetEditor)
-                .putExtra(EXTRA_QUICKPRESS_ROUTED, true)
+            // Without CLEAR_TOP, an editor of the target class already open in the task stays open underneath, as
+            // it did when this shortcut opened the other editor class.
+            Intent(intent).apply {
+                setClass(context, targetEditor)
+                removeFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra(EXTRA_QUICKPRESS_ROUTED, true)
+            }
         }
     }
 
@@ -110,6 +116,15 @@ class EditorLauncher @Inject constructor(
         intent.getBooleanExtra(EditorConstants.EXTRA_IS_QUICKPRESS, false) &&
             !intent.hasExtra(EditorConstants.EXTRA_POST_LOCAL_ID) &&
             !intent.getBooleanExtra(EXTRA_QUICKPRESS_ROUTED, false)
+
+    // At cold start the stored flags may still be loading, and routing on their defaults would send a GutenbergKit
+    // user to the previous editor. Keeping the pinned editor then is no worse than before launches were re-routed.
+    private fun haveStoredFeatureFlagsLoaded(): Boolean =
+        appConfig.hasLoadedStoredFeatureFlags().also { loaded ->
+            if (!loaded) {
+                AppLog.d(AppLog.T.EDITOR, "QuickPress launch kept its pinned editor because flags aren't loaded yet")
+            }
+        }
 
     private fun resolveEditorActivity(params: EditorLauncherParams, site: SiteModel?): Class<out Activity> {
         val choice = chooseEditor(params, site)

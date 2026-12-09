@@ -22,6 +22,7 @@ import org.wordpress.android.fluxc.store.PostStore
 import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.util.SiteUtils
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
+import org.wordpress.android.util.config.AppConfig
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -31,6 +32,7 @@ class EditorLauncherQuickPressTest {
     private val analyticsTrackerWrapper: AnalyticsTrackerWrapper = mock()
     private val siteStore: SiteStore = mock()
     private val postStore: PostStore = mock()
+    private val appConfig: AppConfig = mock()
 
     private val site = SiteModel().apply {
         id = SITE_LOCAL_ID
@@ -42,7 +44,10 @@ class EditorLauncherQuickPressTest {
 
     @Before
     fun setUp() {
-        editorLauncher = EditorLauncher(gutenbergKitFeatureChecker, analyticsTrackerWrapper, siteStore, postStore)
+        editorLauncher = EditorLauncher(
+            gutenbergKitFeatureChecker, analyticsTrackerWrapper, siteStore, postStore, appConfig
+        )
+        whenever(appConfig.hasLoadedStoredFeatureFlags()).thenReturn(true)
         setGutenbergKitEnabled(true)
     }
 
@@ -87,7 +92,22 @@ class EditorLauncherQuickPressTest {
     }
 
     @Test
-    fun `redirect keeps the shortcut extras, action and flags`() {
+    fun `keeps the pinned editor while stored feature flags are still loading`() {
+        val intent = quickPressIntent()
+        clearInvocations(analyticsTrackerWrapper)
+        whenever(appConfig.hasLoadedStoredFeatureFlags()).thenReturn(false)
+        setGutenbergKitEnabled(false)
+
+        val redirect = editorLauncher.createQuickPressRedirectIntent(
+            context, intent, site, GutenbergKitActivity::class.java
+        )
+
+        assertThat(redirect).isNull()
+        verifyNoInteractions(analyticsTrackerWrapper)
+    }
+
+    @Test
+    fun `redirect keeps the shortcut extras and action`() {
         val original = quickPressIntent()
 
         val redirect = editorLauncher.createQuickPressRedirectIntent(
@@ -95,10 +115,19 @@ class EditorLauncherQuickPressTest {
         )!!
 
         assertThat(redirect.action).isEqualTo(Intent.ACTION_MAIN)
-        assertThat(redirect.flags).isEqualTo(original.flags)
         assertThat(redirect.getBooleanExtra(EditorConstants.EXTRA_IS_QUICKPRESS, false)).isTrue()
         assertThat(redirect.getIntExtra(EditorConstants.EXTRA_QUICKPRESS_BLOG_ID, -1)).isEqualTo(SITE_LOCAL_ID)
         assertThat(redirect.getBooleanExtra(EditorLauncher.EXTRA_LAUNCHED_VIA_EDITOR_LAUNCHER, false)).isTrue()
+    }
+
+    @Test
+    fun `redirect drops CLEAR_TOP so an editor already open in the task stays open`() {
+        val redirect = editorLauncher.createQuickPressRedirectIntent(
+            context, quickPressIntent(), site, EditPostActivity::class.java
+        )!!
+
+        assertThat(redirect.flags and Intent.FLAG_ACTIVITY_CLEAR_TOP).isZero()
+        assertThat(redirect.flags and Intent.FLAG_ACTIVITY_NEW_TASK).isEqualTo(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     @Test
