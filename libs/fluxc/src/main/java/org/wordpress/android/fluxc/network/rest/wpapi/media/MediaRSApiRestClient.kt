@@ -266,10 +266,12 @@ class MediaRSApiRestClient @Inject constructor(
     private fun mediaErrorTypeFromExecutionReason(reason: RequestExecutionErrorReason): MediaErrorType =
         when (reason) {
             is RequestExecutionErrorReason.HttpTimeoutError -> MediaErrorType.TIMEOUT
+            // A DNS failure for a site the app already uses is almost always the network dropping, often while
+            // Android still reports it as connected, so it's treated as a connection error that can be retried.
+            // The OkHttp media clients map UnknownHostException the same way (MediaError.fromIOException).
             is RequestExecutionErrorReason.DeviceIsOfflineError,
             is RequestExecutionErrorReason.ConnectionError,
-            is RequestExecutionErrorReason.InvalidSslError -> MediaErrorType.CONNECTION_ERROR
-            is RequestExecutionErrorReason.NonExistentSiteError -> MediaErrorType.NOT_FOUND
+            is RequestExecutionErrorReason.NonExistentSiteError -> MediaErrorType.CONNECTION_ERROR
             // A Cloudflare edge failure still carries the HTTP status the request came back with
             // (413 for a too-large upload, 5xx for an origin problem, and so on), so map on that
             // rather than on the Cloudflare-specific kind.
@@ -283,6 +285,9 @@ class MediaRSApiRestClient @Inject constructor(
             is RequestExecutionErrorReason.HttpAuthenticationRejectedError,
             is RequestExecutionErrorReason.MisconfiguredHttpAuthenticationError ->
                 MediaErrorType.AUTHORIZATION_REQUIRED
+            // A certificate problem won't clear on its own, so it isn't a (retryable) connection error. The OkHttp
+            // media clients treat handshake and peer-verification failures the same way.
+            is RequestExecutionErrorReason.InvalidSslError,
             is RequestExecutionErrorReason.MisconfiguredRateLimitError,
             is RequestExecutionErrorReason.CancellationError,
             is RequestExecutionErrorReason.HttpError,

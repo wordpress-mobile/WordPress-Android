@@ -4,7 +4,6 @@ import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
 
 import com.wellsql.generated.MediaModelTable;
 
@@ -39,7 +38,7 @@ import org.wordpress.android.util.AppLog;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.ConnectException;
+import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
@@ -48,6 +47,9 @@ import java.util.Locale;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import javax.net.ssl.SSLException;
+import javax.net.ssl.SSLHandshakeException;
+import javax.net.ssl.SSLPeerUnverifiedException;
 
 @Singleton
 public class MediaStore extends Store {
@@ -200,6 +202,7 @@ public class MediaStore extends Store {
         public float progress;
         public boolean completed;
         public boolean canceled;
+        public int attempt = 1;
 
         public ProgressPayload(
                 @NonNull MediaModel media,
@@ -314,7 +317,7 @@ public class MediaStore extends Store {
                 mediaError.type = MediaErrorType.TIMEOUT;
             }
 
-            if (e instanceof ConnectException || e instanceof UnknownHostException) {
+            if (e instanceof SocketException || e instanceof UnknownHostException || isDroppedSslConnection(e)) {
                 mediaError.type = MediaErrorType.CONNECTION_ERROR;
             }
 
@@ -330,6 +333,16 @@ public class MediaStore extends Store {
             }
 
             return mediaError;
+        }
+
+        /**
+         * An {@link SSLException} raised after the handshake means the connection dropped mid-transfer. Handshake
+         * and peer-verification failures are certificate problems, so they aren't treated as connection errors.
+         */
+        private static boolean isDroppedSslConnection(@NonNull IOException e) {
+            return e instanceof SSLException
+                   && !(e instanceof SSLHandshakeException)
+                   && !(e instanceof SSLPeerUnverifiedException);
         }
 
         @NonNull
@@ -434,6 +447,11 @@ public class MediaStore extends Store {
         public float progress;
         public boolean completed;
         public boolean canceled;
+        /**
+         * 1-based number of the upload attempt this event belongs to. Greater than 1 when a transient failure
+         * was retried automatically.
+         */
+        public int attempt = 1;
 
         public OnMediaUploaded(
                 @Nullable MediaModel media,
@@ -497,6 +515,15 @@ public class MediaStore extends Store {
 
         // unknown/unspecified
         GENERIC_ERROR;
+
+        /**
+         * Whether an upload that failed with this error is worth retrying automatically. Only transient network
+         * failures qualify. Server errors aren't retried, because a response usually means the server received
+         * the whole file and may have saved it, and unknown errors may be permanent.
+         */
+        public boolean isRetryable() {
+            return this == TIMEOUT || this == CONNECTION_ERROR;
+        }
 
         @NonNull
         public static MediaErrorType fromBaseNetworkError(@NonNull BaseNetworkError baseError) {
@@ -919,7 +946,6 @@ public class MediaStore extends Store {
      * directly, otherwise uploads and the Media Library fail on sites that have Application Passwords
      * disabled (see CMM-2114).
      */
-    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     public MediaRestClientType getMediaRestClientType(@NonNull SiteModel site) {
         if (site.isUsingWpComRestApi()) {
             return MediaRestClientType.WPCOM_REST;
@@ -1186,6 +1212,7 @@ public class MediaStore extends Store {
                 payload.canceled
         );
         onMediaUploaded.error = payload.error;
+        onMediaUploaded.attempt = payload.attempt;
         emitChange(onMediaUploaded);
     }
 
@@ -1197,6 +1224,7 @@ public class MediaStore extends Store {
                 payload.canceled
         );
         onMediaUploaded.error = payload.error;
+        onMediaUploaded.attempt = payload.attempt;
 
         emitChange(onMediaUploaded);
     }

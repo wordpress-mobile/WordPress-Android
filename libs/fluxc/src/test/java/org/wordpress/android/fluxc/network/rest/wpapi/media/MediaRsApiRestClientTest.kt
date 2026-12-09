@@ -42,6 +42,7 @@ import rs.wordpress.api.kotlin.WpApiClient
 import rs.wordpress.api.kotlin.WpRequestResult
 import uniffi.wp_api.CloudflareErrorKind
 import uniffi.wp_api.MediaCaptionWithEditContext
+import uniffi.wp_api.InvalidSslErrorReason
 import uniffi.wp_api.RequestExecutionErrorReason
 import uniffi.wp_api.RequestMethod
 import uniffi.wp_api.WpErrorCode
@@ -598,6 +599,65 @@ class MediaRsApiRestClientTest {
         val payload = actionCaptor.value.payload as ProgressPayload
         assertNotNull(payload.error)
         assertEquals(MediaErrorType.NOT_AUTHENTICATED, payload.error?.type)
+    }
+
+    @Test
+    fun `uploadMedia with non-existent site error dispatches connection error`() = runTest {
+        val testSite = createTestSite()
+        val testMedia = createTestMedia().apply {
+            filePath = "/valid/path/file.jpg"
+        }
+
+        whenever(fileCheckWrapper.canReadFile(any())).thenReturn(true)
+        whenever(wpApiClient.request<Any>(any())).thenReturn(
+            WpRequestResult.RequestExecutionFailed(
+                statusCode = null,
+                redirects = null,
+                reason = RequestExecutionErrorReason.NonExistentSiteError(
+                    errorMessage = "Unable to resolve host",
+                    suggestedAction = null
+                ),
+                requestUrl = "",
+                requestMethod = RequestMethod.POST
+            )
+        )
+
+        restClient.uploadMedia(testSite, testMedia)
+
+        val actionCaptor = ArgumentCaptor.forClass(Action::class.java)
+        verify(dispatcher).dispatch(actionCaptor.capture())
+
+        val payload = actionCaptor.value.payload as ProgressPayload
+        assertEquals(MediaErrorType.CONNECTION_ERROR, payload.error?.type)
+    }
+
+    @Test
+    fun `uploadMedia with invalid SSL error dispatches generic error`() = runTest {
+        val testSite = createTestSite()
+        val testMedia = createTestMedia().apply {
+            filePath = "/valid/path/file.jpg"
+        }
+
+        whenever(fileCheckWrapper.canReadFile(any())).thenReturn(true)
+        whenever(wpApiClient.request<Any>(any())).thenReturn(
+            WpRequestResult.RequestExecutionFailed(
+                statusCode = null,
+                redirects = null,
+                reason = RequestExecutionErrorReason.InvalidSslError(
+                    InvalidSslErrorReason.CertificateNotValidForName(hostname = "", presentedHostnames = emptyList())
+                ),
+                requestUrl = "",
+                requestMethod = RequestMethod.POST
+            )
+        )
+
+        restClient.uploadMedia(testSite, testMedia)
+
+        val actionCaptor = ArgumentCaptor.forClass(Action::class.java)
+        verify(dispatcher).dispatch(actionCaptor.capture())
+
+        val payload = actionCaptor.value.payload as ProgressPayload
+        assertEquals(MediaErrorType.GENERIC_ERROR, payload.error?.type)
     }
 
     @Test
