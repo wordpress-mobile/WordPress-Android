@@ -309,6 +309,9 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
 
     @Inject lateinit var editorLauncher: EditorLauncher
 
+    // Set when this screen hands a QuickPress launch to the other editor, which then owns the open-post marker.
+    private var hasHandedOffQuickPressLaunch = false
+
     @Inject lateinit var postStore: PostStore
 
     @Inject lateinit var mediaStore: MediaStore
@@ -678,6 +681,7 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
         val redirectIntent = editorLauncher.createQuickPressRedirectIntent(
             this, intent, siteModel, GutenbergKitActivity::class.java
         ) ?: return false
+        hasHandedOffQuickPressLaunch = true
         startActivity(redirectIntent)
         finish()
         return true
@@ -1299,7 +1303,10 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
         }
         dispatcher.unregister(this)
         editorMedia.cancelAddMediaToEditorActions()
-        removePostOpenInEditorStickyEvent()
+        // The editor that took over is usually created before this runs, so clearing would remove its marker.
+        if (!hasHandedOffQuickPressLaunch) {
+            removePostOpenInEditorStickyEvent()
+        }
         reactNativeRequestHandler.destroy()
         editorCrashLoggingTags.onEditorClosed(this)
         super.onDestroy()

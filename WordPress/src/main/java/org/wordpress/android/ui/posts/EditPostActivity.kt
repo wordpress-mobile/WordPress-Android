@@ -334,6 +334,9 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
 
     @Inject lateinit var editorLauncher: EditorLauncher
 
+    // Set when this screen hands a QuickPress launch to the other editor, which then owns the open-post marker.
+    private var hasHandedOffQuickPressLaunch = false
+
     @Inject lateinit var postStore: PostStore
 
     @Inject lateinit var mediaStore: MediaStore
@@ -677,6 +680,7 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
         val redirectIntent = editorLauncher.createQuickPressRedirectIntent(
             this, intent, siteModel, EditPostActivity::class.java
         ) ?: return false
+        hasHandedOffQuickPressLaunch = true
         startActivity(redirectIntent)
         finish()
         return true
@@ -1359,7 +1363,10 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
         }
         dispatcher.unregister(this)
         editorMedia.cancelAddMediaToEditorActions()
-        removePostOpenInEditorStickyEvent()
+        // The editor that took over is usually created before this runs, so clearing would remove its marker.
+        if (!hasHandedOffQuickPressLaunch) {
+            removePostOpenInEditorStickyEvent()
+        }
         if (editorFragment is AztecEditorFragment) {
             (editorFragment as AztecEditorFragment).disableContentLogOnCrashes()
         }
