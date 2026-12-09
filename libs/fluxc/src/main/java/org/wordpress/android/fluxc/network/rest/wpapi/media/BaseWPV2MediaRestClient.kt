@@ -91,10 +91,11 @@ abstract class BaseWPV2MediaRestClient constructor(
         number: Int,
         offset: Int,
         mimeType: MimeType.Type?,
+        mimeTypeGroups: List<String>,
         searchTerm: String? = null
     ) {
         coroutineEngine.launch(MEDIA, this, "Fetching Media using WPCom's v2 API") {
-            val payload = syncFetchMediaList(site, number, offset, mimeType, searchTerm)
+            val payload = syncFetchMediaList(site, number, offset, mimeType, mimeTypeGroups, searchTerm)
             dispatcher.dispatch(MediaActionBuilder.newFetchedMediaListAction(payload))
         }
     }
@@ -237,6 +238,7 @@ abstract class BaseWPV2MediaRestClient constructor(
         perPage: Int,
         offset: Int,
         mimeType: MimeType.Type?,
+        mimeTypeGroups: List<String>,
         searchTerm: String? = null
     ): FetchMediaListResponsePayload {
         val params = mutableMapOf(
@@ -245,8 +247,9 @@ abstract class BaseWPV2MediaRestClient constructor(
         if (offset > 0) {
             params["offset"] = offset.toString()
         }
-        if (mimeType != null) {
-            params["mime_type"] = mimeType.value
+        if (mimeTypeGroups.isNotEmpty()) {
+            // mime_type only accepts full types such as image/jpeg, so a bare group there is silently ignored
+            params["media_type"] = mimeTypeGroups.joinToString(",")
         }
         if (!searchTerm.isNullOrEmpty()) {
             params["search"] = searchTerm

@@ -1,13 +1,10 @@
 package org.wordpress.android.fluxc.persistence;
 
-import android.text.TextUtils;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.wellsql.generated.MediaModelTable;
 import com.yarolegovich.wellsql.ConditionClauseBuilder;
-import com.yarolegovich.wellsql.DeleteQuery;
 import com.yarolegovich.wellsql.SelectQuery;
 import com.yarolegovich.wellsql.WellCursor;
 import com.yarolegovich.wellsql.WellSql;
@@ -19,6 +16,7 @@ import org.wordpress.android.fluxc.utils.MimeType.Type;
 import org.wordpress.android.fluxc.utils.MimeTypes;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -26,6 +24,13 @@ public class MediaSqlUtils {
     // Matched exactly, since a "text" substring would also match application/vnd.oasis.opendocument.text
     private static final List<String> NON_APPLICATION_DOCUMENT_TYPES =
             new MimeTypes().getNonApplicationDocumentTypes();
+
+    /**
+     * The MIME type groups a Documents fetch asks the server for. The load-more offset and the prune after a refresh
+     * use the same groups, so they count and delete exactly what the server was asked for.
+     */
+    public static final List<String> DOCUMENT_MIME_TYPE_GROUPS =
+            Collections.unmodifiableList(Arrays.asList(Type.APPLICATION.getValue(), Type.TEXT.getValue()));
 
     @NonNull
     public static List<MediaModel> getAllSiteMedia(@NonNull SiteModel siteModel) {
@@ -50,12 +55,11 @@ public class MediaSqlUtils {
     public static List<MediaModel> getMediaWithStatesAndMimeType(
             @NonNull SiteModel site,
             @NonNull List<String> uploadStates,
-            @NonNull String mimeType) {
-        return WellSql.select(MediaModel.class)
+            @NonNull List<String> mimeTypeGroups) {
+        return withMimeTypeGroups(WellSql.select(MediaModel.class)
                 .where().beginGroup()
                 .equals(MediaModelTable.LOCAL_SITE_ID, site.getId())
-                .contains(MediaModelTable.MIME_TYPE, mimeType)
-                .isIn(MediaModelTable.UPLOAD_STATE, uploadStates)
+                .isIn(MediaModelTable.UPLOAD_STATE, uploadStates), mimeTypeGroups)
                 .endGroup().endWhere()
                 .orderBy(MediaModelTable.UPLOAD_DATE, SelectQuery.ORDER_DESCENDING)
                 .getAsModel();
@@ -326,6 +330,28 @@ public class MediaSqlUtils {
         return builder.endGroup();
     }
 
+    /**
+     * Adds a condition matching MIME types in any of [mimeTypeGroups] ("text" matches text/plain), or nothing when
+     * the list is empty. The trailing slash keeps "text" from matching application/vnd.oasis.opendocument.text.
+     */
+    @NonNull
+    private static <B extends ConditionClauseBuilder<?>> B withMimeTypeGroups(
+            @NonNull B builder,
+            @NonNull List<String> mimeTypeGroups) {
+        if (mimeTypeGroups.isEmpty()) {
+            return builder;
+        }
+        builder.beginGroup();
+        for (int i = 0; i < mimeTypeGroups.size(); i++) {
+            if (i > 0) {
+                builder.or();
+            }
+            builder.contains(MediaModelTable.MIME_TYPE, mimeTypeGroups.get(i) + "/");
+        }
+        builder.endGroup();
+        return builder;
+    }
+
     @NonNull
     public static List<MediaModel> getSiteMediaExcluding(
             @NonNull SiteModel site,
@@ -474,22 +500,13 @@ public class MediaSqlUtils {
                 .endGroup().endWhere().execute();
     }
 
-    public static void deleteAllUploadedSiteMedia(@NonNull SiteModel siteModel) {
-        WellSql.delete(MediaModel.class)
-               .where().beginGroup()
-               .equals(MediaModelTable.LOCAL_SITE_ID, siteModel.getId())
-               .equals(MediaModelTable.UPLOAD_STATE, MediaUploadState.UPLOADED.toString())
-               .endGroup().endWhere().execute();
-    }
-
     public static void deleteAllUploadedSiteMediaWithMimeType(
             @NonNull SiteModel siteModel,
-            @NonNull String mimeType) {
-        WellSql.delete(MediaModel.class)
+            @NonNull List<String> mimeTypeGroups) {
+        withMimeTypeGroups(WellSql.delete(MediaModel.class)
                .where().beginGroup()
                .equals(MediaModelTable.LOCAL_SITE_ID, siteModel.getId())
-               .equals(MediaModelTable.UPLOAD_STATE, MediaUploadState.UPLOADED.toString())
-               .contains(MediaModelTable.MIME_TYPE, mimeType)
+               .equals(MediaModelTable.UPLOAD_STATE, MediaUploadState.UPLOADED.toString()), mimeTypeGroups)
                .endGroup().endWhere().execute();
     }
 
@@ -500,13 +517,9 @@ public class MediaSqlUtils {
     public static void deleteUploadedSiteMediaNotInList(
             @NonNull SiteModel site,
             @NonNull List<MediaModel> mediaList,
-            @NonNull String mimeType) {
+            @NonNull List<String> mimeTypeGroups) {
         if (mediaList.isEmpty()) {
-            if (!TextUtils.isEmpty(mimeType)) {
-                MediaSqlUtils.deleteAllUploadedSiteMediaWithMimeType(site, mimeType);
-            } else {
-                MediaSqlUtils.deleteAllUploadedSiteMedia(site);
-            }
+            MediaSqlUtils.deleteAllUploadedSiteMediaWithMimeType(site, mimeTypeGroups);
             return;
         }
 
@@ -515,17 +528,12 @@ public class MediaSqlUtils {
             idList.add(media.getId());
         }
 
-        ConditionClauseBuilder<DeleteQuery<MediaModel>> builder = WellSql.delete(MediaModel.class)
+        withMimeTypeGroups(WellSql.delete(MediaModel.class)
                 .where().beginGroup()
                 .isNotIn(MediaModelTable.ID, idList)
                 .equals(MediaModelTable.LOCAL_SITE_ID, site.getId())
-                .equals(MediaModelTable.UPLOAD_STATE, MediaUploadState.UPLOADED.toString());
-
-        if (!TextUtils.isEmpty(mimeType)) {
-            builder.contains(MediaModelTable.MIME_TYPE, mimeType);
-        }
-
-        builder.endGroup().endWhere().execute();
+                .equals(MediaModelTable.UPLOAD_STATE, MediaUploadState.UPLOADED.toString()), mimeTypeGroups)
+                .endGroup().endWhere().execute();
     }
 
     @NonNull

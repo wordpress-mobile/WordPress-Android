@@ -25,6 +25,7 @@ import rs.wordpress.api.kotlin.WpRequestResult
 import uniffi.wp_api.MediaCreateParams
 import uniffi.wp_api.MediaDetailsPayload
 import uniffi.wp_api.MediaListParams
+import uniffi.wp_api.MediaTypeParam
 import uniffi.wp_api.MediaUpdateParams
 import uniffi.wp_api.MediaWithEditContext
 import uniffi.wp_api.RequestExecutionErrorReason
@@ -59,6 +60,7 @@ class MediaRSApiRestClient @Inject constructor(
         number: Int,
         offset: Int,
         mimeType: MimeType.Type?,
+        mimeTypeGroups: List<String>,
         searchTerm: String? = null
     ) {
         scope.launch {
@@ -69,7 +71,9 @@ class MediaRSApiRestClient @Inject constructor(
                     MediaListParams(
                         perPage = number.toUInt(),
                         offset = offset.toUInt(),
-                        mimeType = mimeType?.name,
+                        // mime_type only accepts full types such as image/jpeg, so filter by media_type
+                        mediaType = mimeTypeGroups.takeIf { it.isNotEmpty() }
+                            ?.let { MediaTypeParam.Custom(it.joinToString(",")) },
                         search = searchTerm
                     )
                 )

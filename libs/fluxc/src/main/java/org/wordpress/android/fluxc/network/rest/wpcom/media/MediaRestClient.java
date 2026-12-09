@@ -298,14 +298,16 @@ public class MediaRestClient extends BaseWPComRestClient implements ProgressList
             final int number,
             final int offset,
             @Nullable final MimeType.Type mimeType,
+            @NonNull final List<String> mimeTypeGroups,
             @Nullable final String searchTerm) {
         final Map<String, String> params = new HashMap<>();
         params.put("number", String.valueOf(number));
         if (offset > 0) {
             params.put("offset", String.valueOf(offset));
         }
-        if (mimeType != null) {
-            params.put("mime_type", mimeType.getValue());
+        if (!mimeTypeGroups.isEmpty()) {
+            // WP_Query matches a bare group ("text") as text/*, and accepts a comma-separated list
+            params.put("mime_type", String.join(",", mimeTypeGroups));
         }
         if (searchTerm != null && !searchTerm.isEmpty()) {
             params.put("search", searchTerm);

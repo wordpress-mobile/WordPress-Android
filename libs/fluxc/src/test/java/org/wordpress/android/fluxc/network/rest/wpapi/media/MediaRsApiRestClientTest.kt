@@ -206,7 +206,7 @@ class MediaRsApiRestClientTest {
 
         whenever(wpApiClient.request<MediaRequestListWithEditContextResponse>(any())).thenReturn(mediaRequestResult)
 
-        restClient.fetchMediaList(testSite, 10, 0, MimeType.Type.IMAGE)
+        restClient.fetchMediaList(testSite, 10, 0, MimeType.Type.IMAGE, listOf("image"))
 
         // Verify dispatcher was called - the actual implementation will handle the response parsing
         val actionCaptor = ArgumentCaptor.forClass(Action::class.java)
@@ -235,7 +235,7 @@ class MediaRsApiRestClientTest {
 
         whenever(wpApiClient.request<MediaRequestListWithEditContextResponse>(any())).thenReturn(errorResponse)
 
-        restClient.fetchMediaList(testSite, 10, 0, MimeType.Type.IMAGE)
+        restClient.fetchMediaList(testSite, 10, 0, MimeType.Type.IMAGE, listOf("image"))
 
         // Verify dispatcher was called with empty list
         val actionCaptor = ArgumentCaptor.forClass(Action::class.java)

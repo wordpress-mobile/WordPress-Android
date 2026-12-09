@@ -290,15 +290,17 @@ public class MediaXMLRPCClient extends BaseXMLRPCClient implements ProgressListe
             @NonNull final SiteModel site,
             final int number,
             final int offset,
-            @Nullable final MimeType.Type mimeType) {
+            @Nullable final MimeType.Type mimeType,
+            @NonNull final List<String> mimeTypeGroups) {
         List<Object> params = getBasicParams(site, null);
         Map<String, Object> queryParams = new HashMap<>();
         queryParams.put("number", number);
         if (offset > 0) {
             queryParams.put("offset", offset);
         }
-        if (mimeType != null) {
-            queryParams.put("mime_type", mimeType.getValue());
+        if (!mimeTypeGroups.isEmpty()) {
+            // WP_Query matches a bare group ("text") as text/*, and accepts a comma-separated list
+            queryParams.put("mime_type", String.join(",", mimeTypeGroups));
         }
         params.add(queryParams);
 

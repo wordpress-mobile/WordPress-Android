@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Media type filters stay in sync with the site**
+  Refreshing Documents now picks up .txt files uploaded elsewhere and removes ones deleted on the site, without loading All first. On self-hosted sites signed in with an application password, the Images, Videos, Audio and Documents filters now load only that type, and loading more no longer repeats or skips items.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** My Site → Media → Documents (and the other type filters); the File block's media library picker
+  - **Notes:** On self-hosted sites running WordPress older than 6.9 that the app reaches through the REST API, Documents still fetches only `application/*` files, so text files there only appear after All has loaded them.
+
 - **Links to a specific comment open that comment**
   Opening a WordPress.com post link that ends in `#comment-123` now jumps to and highlights that comment. Before, the app opened the post's comments without going to the linked comment.
   - **Apps:** Both

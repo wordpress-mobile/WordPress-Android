@@ -47,7 +47,7 @@ class MediaRestClientTest {
         val site = SiteModel().apply { siteId = 123L }
         val searchTerm = "test query"
 
-        mediaRestClient.fetchMediaList(site, 20, 0, MimeType.Type.IMAGE, searchTerm)
+        mediaRestClient.fetchMediaList(site, 20, 0, MimeType.Type.IMAGE, listOf("image"), searchTerm)
 
         verify(requestQueue).add(argThat<WPComGsonRequest<*>> { request ->
             request.url.contains("search=test%20query") ||
@@ -59,7 +59,7 @@ class MediaRestClientTest {
     fun `fetchMediaList does not include search parameter when searchTerm is null`() {
         val site = SiteModel().apply { siteId = 123L }
 
-        mediaRestClient.fetchMediaList(site, 20, 0, MimeType.Type.IMAGE, null)
+        mediaRestClient.fetchMediaList(site, 20, 0, MimeType.Type.IMAGE, listOf("image"), null)
 
         verify(requestQueue).add(argThat<WPComGsonRequest<*>> { request ->
             !request.url.contains("search=")
@@ -70,7 +70,7 @@ class MediaRestClientTest {
     fun `fetchMediaList does not include search parameter when searchTerm is empty`() {
         val site = SiteModel().apply { siteId = 123L }
 
-        mediaRestClient.fetchMediaList(site, 20, 0, MimeType.Type.IMAGE, "")
+        mediaRestClient.fetchMediaList(site, 20, 0, MimeType.Type.IMAGE, listOf("image"), "")
 
         verify(requestQueue).add(argThat<WPComGsonRequest<*>> { request ->
             !request.url.contains("search=")
@@ -82,7 +82,7 @@ class MediaRestClientTest {
         val site = SiteModel().apply { siteId = 123L }
         val searchTerm = "photo"
 
-        mediaRestClient.fetchMediaList(site, 20, 0, MimeType.Type.IMAGE, searchTerm)
+        mediaRestClient.fetchMediaList(site, 20, 0, MimeType.Type.IMAGE, listOf("image"), searchTerm)
 
         verify(requestQueue).add(argThat<WPComGsonRequest<*>> { request ->
             request.url.contains("mime_type=image") &&
