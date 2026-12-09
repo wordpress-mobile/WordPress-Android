@@ -1,6 +1,7 @@
 #!/bin/bash -eu
 
-# Fails unless Google's alignment check passes for every 64-bit native library in an APK.
+# Fails unless Google's alignment check passes for every 64-bit native library in an APK, and every
+# one of those libraries' RELRO range ends inside the library.
 
 APK="$1"
 
@@ -28,3 +29,31 @@ if [ "$EXPECTED" -eq 0 ] || [ "$ALIGNED" -ne "$EXPECTED" ] || [ "$STORED_ALIGNED
     exit 1
 fi
 echo "All $EXPECTED 64-bit libraries are aligned for 16 KB pages."
+
+# Google's check doesn't look at RELRO, the range the loader makes read-only once a library is
+# loaded. Android 14 and earlier refuse to load a library whose RELRO range ends past its last
+# 4 KB page. Linkers older than LLD 18 produce one when given `-z common-page-size=16384`.
+LIBRARIES="$(mktemp -d)"
+unzip -q "$APK" "lib/arm64-v8a/*.so" "lib/x86_64/*.so" -d "$LIBRARIES"
+PAST_THE_END=0
+while read -r library; do
+    LOAD_END=0
+    RELRO_END=0
+    while read -r type _ _ _ address _ && read -r _ _ _ size _; do
+        end=$((address + size))
+        if [ "$type" = "RELRO" ]; then
+            RELRO_END=$end
+        elif [ "$end" -gt "$LOAD_END" ]; then
+            LOAD_END=$end
+        fi
+    done < <(objdump -p "$library" | grep -A 1 -E "^ +(LOAD|RELRO) off" | grep -v "^--")
+    if [ $(((RELRO_END + 4095) / 4096)) -gt $(((LOAD_END + 4095) / 4096)) ]; then
+        echo "${library#"$LIBRARIES"/}: the RELRO range ends past the library's last 4 KB page."
+        PAST_THE_END=$((PAST_THE_END + 1))
+    fi
+done < <(find "$LIBRARIES" -type f -name "*.so")
+if [ "$PAST_THE_END" -ne 0 ]; then
+    echo "$PAST_THE_END libraries would not load on Android 14 and earlier."
+    exit 1
+fi
+echo "Every 64-bit library's RELRO range ends inside the library."
