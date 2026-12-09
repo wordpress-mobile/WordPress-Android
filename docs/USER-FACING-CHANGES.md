@@ -16,6 +16,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Home screen → add a widget or shortcut → the app's QuickPress shortcut
   - **Notes:** Fixes shortcuts that are already pinned; deleting and recreating the shortcut is no longer needed. The app's built-in "New post" launcher shortcut was not affected. The experimental block editor setting caused the same problem without the flag. With the flag on, a shortcut for a site the app has no application password for opens the previous editor instead of the Application Password Required screen, as creating a post in the app does.
 
+- **Media uploads retry on their own after a dropped connection**
+  When a media upload fails because the connection dropped or timed out, the app now tries it again automatically, up to twice more, after 5 and then 20 seconds. While it waits the item keeps showing as uploading, and an error is shown only if every attempt fails.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Media library uploads; images and videos added in the block editor (except the new GutenbergKit editor) and the classic editor; media attached to a post being published
+  - **Notes:** Errors that won't go away on their own, such as a file that's too large, a full site or a permissions problem, still fail straight away, as do errors the site itself returns and failures after the whole file was sent, because the site may already have saved it and a retry could create a duplicate. Uploads in the GutenbergKit editor are handled by the editor itself and don't retry. Also, when Android stops a long-running upload because of its background time limit, media uploaded straight to the library now shows the failed-upload notification with a Retry button; previously it failed with no notification.
+
 - **Media uploads leave out where a photo was taken**
   "Remove location from media" is now on by default, so photos uploaded from the app no longer publish the GPS coordinates where they were taken. It was off by default, and anyone who downloaded the original file from the site could read the location, often the user's home. The setting also now works when "Optimize images" is off: it used to silently leave the location in the uploaded photo on Android 10 and later, and on Android 9 and earlier it removed the location from the user's own copy of the photo in their gallery, which it no longer touches. Anyone who had already turned the setting off keeps it off across an app upgrade, though signing out of WordPress.com resets it along with the other app settings.
   - **Apps:** Both
