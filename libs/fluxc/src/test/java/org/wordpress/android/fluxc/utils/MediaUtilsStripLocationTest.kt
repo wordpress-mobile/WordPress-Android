@@ -53,6 +53,32 @@ class MediaUtilsStripLocationTest {
     }
 
     @Test
+    fun `stripLocationOnCopy strips a copy and leaves the original alone`() {
+        val path = seedGpsFixture()
+
+        val copy = MediaUtils.stripLocationOnCopy(path)
+
+        assertThat(copy).isNotNull
+        assertThat(copy!!.path).isNotEqualTo(path)
+        assertThat(ExifInterface(copy.path).latLong).isNull()
+        // The original is the user's own file, so it keeps its location
+        assertThat(ExifInterface(path).latLong).isNotNull
+        copy.delete()
+    }
+
+    @Test
+    fun `stripLocationOnCopy reports a file it can't rewrite`() {
+        val path = tempFolder.newFile("not-an-image-either.jpg").apply { writeText("not an image") }.absolutePath
+
+        assertThat(MediaUtils.stripLocationOnCopy(path)).isNull()
+    }
+
+    @Test
+    fun `stripLocationOnCopy reports a missing path`() {
+        assertThat(MediaUtils.stripLocationOnCopy(null)).isNull()
+    }
+
+    @Test
     fun `canStripLocation covers the formats ExifInterface can save`() {
         assertThat(MediaUtils.canStripLocation("image/jpeg")).isTrue()
         assertThat(MediaUtils.canStripLocation("image/png")).isTrue()
@@ -68,6 +94,16 @@ class MediaUtilsStripLocationTest {
         assertThat(MediaUtils.canStripLocation("video/mp4")).isFalse()
         assertThat(MediaUtils.canStripLocation("image/gif")).isFalse()
         assertThat(MediaUtils.canStripLocation(null)).isFalse()
+    }
+
+    /** @return the path of a fixture carrying a location, so that removing it is observable */
+    private fun seedGpsFixture(): String {
+        val path = copyFixture()
+        ExifInterface(path).apply {
+            GPS_TAG_VALUES.forEach { (tag, value) -> setAttribute(tag, value) }
+            saveAttributes()
+        }
+        return path
     }
 
     private fun copyFixture(): String {

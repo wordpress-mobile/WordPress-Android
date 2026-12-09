@@ -69,10 +69,11 @@ public class WPMediaUtils {
     public static final int OPTIMIZE_VIDEO_MAX_WIDTH = 1280;
     public static final int OPTIMIZE_VIDEO_ENCODER_BITRATE_KB = 3000;
 
+    private static final int COPY_BUFFER_SIZE = 8192;
+    private static final String DEFAULT_MIME_TYPE = "image/jpeg";
+
     // Directory holding the images produced by optimization/rotation, one sub directory per image so that every
     // image can keep the name of the file it was created from.
-    private static final int COPY_BUFFER_SIZE = 8192;
-
     private static final String PROCESSED_MEDIA_CACHE_DIR = "processed-media";
     private static final int MAX_PROCESSED_MEDIA_DIR_ATTEMPTS = 10;
     private static final AtomicLong PROCESSED_MEDIA_DIR_COUNTER = new AtomicLong(System.currentTimeMillis());
@@ -150,10 +151,7 @@ public class WPMediaUtils {
             return mediaUri;
         }
 
-        String extension = org.wordpress.android.fluxc.utils.MediaUtils.getExtension(path);
-        String mimeType = extension == null
-                ? null
-                : MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.toLowerCase(Locale.ROOT));
+        String mimeType = resolveMimeType(context, mediaUri, path);
         if (!org.wordpress.android.fluxc.utils.MediaUtils.canStripLocation(mimeType)) {
             // A HEIC photo or a video keeps a location ExifInterface can't remove. See CMM-2985.
             AppLog.w(T.MEDIA, "Can't remove the location of a " + mimeType + " file");
@@ -179,6 +177,26 @@ public class WPMediaUtils {
         }
 
         return Uri.fromFile(copy);
+    }
+
+    /**
+     * Resolves the mime type of a file that is about to be uploaded the same way the uploaded
+     * {@link MediaModel}'s own mime type is resolved, so that this check and the one
+     * {@code MediaStore.stripLocation} makes can't disagree about the same file. See
+     * {@code FluxCUtils#mediaModelFromLocalUri}.
+     *
+     * @return the mime type, defaulting to {@code image/jpeg} like the MediaModel does when nothing else names one
+     */
+    @NonNull
+    private static String resolveMimeType(@NonNull Context context, @NonNull Uri mediaUri, @NonNull String path) {
+        String mimeType = context.getContentResolver().getType(mediaUri);
+        if (mimeType == null || mimeType.isEmpty()) {
+            String extension = org.wordpress.android.fluxc.utils.MediaUtils.getExtension(path);
+            mimeType = extension == null
+                    ? null
+                    : MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.toLowerCase(Locale.ROOT));
+        }
+        return mimeType == null || mimeType.isEmpty() ? DEFAULT_MIME_TYPE : mimeType;
     }
 
     private static void copyFile(@NonNull File from, @NonNull File to) throws IOException {

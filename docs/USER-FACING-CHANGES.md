@@ -14,7 +14,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Type:** Changed
   - **Availability:** Everyone
   - **Where:** Me → App Settings → Media → Remove location from media
-  - **Notes:** HEIC/HEIF photos and videos can still carry their location when "Optimize images" is off, since the app can't rewrite those formats yet. A photo whose location can't be removed is no longer uploaded: the upload fails with "Couldn't remove the location from this media, so it was not uploaded" rather than publishing the location. Matches the iOS app, which has always removed location by default.
+  - **Notes:** HEIC/HEIF photos and videos can still carry their location when "Optimize images" is off, since the app can't rewrite those formats yet. A photo whose location can't be removed is no longer uploaded: it fails with an error rather than publishing the location. Picking it as a featured image or uploading it to the media library says "Couldn't remove the location from this media, so it was not uploaded"; inserting it in a post shows the editor's generic media error instead. Matches the iOS app, which has always removed location by default.
 
 - **Links to a specific comment open that comment**
   Opening a WordPress.com post link that ends in `#comment-123` now jumps to and highlights that comment. Before, the app opened the post's comments without going to the linked comment.

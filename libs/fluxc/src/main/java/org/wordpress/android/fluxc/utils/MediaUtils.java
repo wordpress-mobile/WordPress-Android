@@ -13,7 +13,11 @@ import org.wordpress.android.util.AppLog;
 import org.wordpress.android.util.AppLog.T;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -21,6 +25,7 @@ import java.util.Locale;
 
 public class MediaUtils {
     private static final MimeTypes MIME_TYPES = new MimeTypes();
+    private static final int COPY_BUFFER_SIZE = 8192;
     public static final double MEMORY_LIMIT_FILESIZE_MULTIPLIER = 0.75D;
 
     /**
@@ -162,5 +167,58 @@ public class MediaUtils {
             AppLog.e(T.MEDIA, "Removing of GPS info from image failed [Null Image Path]");
         }
         return false;
+    }
+
+    /**
+     * Copies the file and removes the location from the copy, for a file {@link #stripLocation} couldn't rewrite
+     * in place because the app doesn't own it - the user's own file in their gallery, which the app can't write to
+     * on Android 10 and later.
+     *
+     * <p>The copy is written to the app's temporary directory, like the files
+     * {@code ImageUtils#optimizeImage} produces.
+     *
+     * @param imagePath the path of the file to copy
+     * @return the copy without its location, or null when the copy or its rewrite failed, in which case the media
+     * must not be uploaded
+     */
+    @Nullable
+    public static File stripLocationOnCopy(@Nullable String imagePath) {
+        if (imagePath == null) {
+            return null;
+        }
+
+        File copy = null;
+        try {
+            File original = new File(imagePath);
+            String extension = getExtension(imagePath);
+            copy = File.createTempFile("stripped-", extension == null ? null : "." + extension);
+            copyFile(original, copy);
+        } catch (IOException e) {
+            AppLog.e(T.MEDIA, "Couldn't copy the media to remove its location", e);
+            deleteQuietly(copy);
+            return null;
+        }
+
+        if (!stripLocation(copy.getPath())) {
+            deleteQuietly(copy);
+            return null;
+        }
+        return copy;
+    }
+
+    private static void copyFile(@NonNull File from, @NonNull File to) throws IOException {
+        try (InputStream input = new FileInputStream(from); OutputStream output = new FileOutputStream(to)) {
+            byte[] buffer = new byte[COPY_BUFFER_SIZE];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                output.write(buffer, 0, read);
+            }
+        }
+    }
+
+    private static void deleteQuietly(@Nullable File file) {
+        if (file != null && !file.delete()) {
+            AppLog.w(T.MEDIA, "Couldn't delete " + file.getPath());
+        }
     }
 }
