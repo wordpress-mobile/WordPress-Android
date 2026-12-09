@@ -63,11 +63,12 @@ class UriToFileMapper @Inject constructor(
         if (!appPrefsWrapper.isStripImageLocation) return true
 
         val mimeType = appContext.contentResolver.getType(uri)
-        if (!MediaUtils.canStripLocation(mimeType)) {
+        return if (MediaUtils.canStripLocation(mimeType)) {
+            MediaUtils.stripLocation(file.path)
+        } else {
             AppLog.w(AppLog.T.MEDIA, "Can't remove the location of a $mimeType file")
-            return true
+            true
         }
-        return MediaUtils.stripLocation(file.path)
     }
 
     @Suppress("Recycle") // cursor is closed by .use {}
