@@ -706,8 +706,13 @@ public class AppPrefs {
         setBoolean(DeletablePrefKey.IMAGE_OPTIMIZE_ENABLED, optimize);
     }
 
+    /**
+     * Defaults to true so that media doesn't publish where it was taken unless the user asks for it, matching
+     * the iOS app. The preference is only written when the user toggles it, so anyone who turned it off keeps
+     * that choice.
+     */
     public static boolean isStripImageLocation() {
-        return getBoolean(DeletablePrefKey.STRIP_IMAGE_LOCATION, false);
+        return getBoolean(DeletablePrefKey.STRIP_IMAGE_LOCATION, true);
     }
 
     public static void setStripImageLocation(boolean stripImageLocation) {

@@ -14,10 +14,29 @@ import org.wordpress.android.util.AppLog.T;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
 
 public class MediaUtils {
     private static final MimeTypes MIME_TYPES = new MimeTypes();
     public static final double MEMORY_LIMIT_FILESIZE_MULTIPLIER = 0.75D;
+
+    /**
+     * The mime types androidx ExifInterface can save, and so the only ones {@link #stripLocation} can remove the
+     * location from. HEIC/HEIF and the raw formats can be read but not written, and no video format is supported.
+     */
+    public static final List<String> EXIF_WRITABLE_MIME_TYPES =
+            Collections.unmodifiableList(Arrays.asList("image/jpeg", "image/png", "image/webp"));
+
+    /**
+     * @return whether {@link #stripLocation} can remove the location of a file of this type. False doesn't mean the
+     * file has no location: HEIC photos and videos carry one that ExifInterface can't remove.
+     */
+    public static boolean canStripLocation(@Nullable String mimeType) {
+        return mimeType != null && EXIF_WRITABLE_MIME_TYPES.contains(mimeType.toLowerCase(Locale.ROOT));
+    }
 
     public static boolean isImageMimeType(@Nullable String type) {
         return MIME_TYPES.isImageType(type);
@@ -116,11 +135,16 @@ public class MediaUtils {
     }
 
     /**
-     * Removes location from the Exif information from an image
+     * Removes location from the Exif information from an image.
+     *
+     * <p>The file is rewritten in place, so only call this on a copy the app owns. The picked file is usually the
+     * user's own file in their gallery, which the app can't write to on Android 10 and later and mustn't rewrite on
+     * older releases.
      *
      * @param imagePath image file path
      * @return whether the location was removed. False when the file couldn't be rewritten, e.g. a format
-     * ExifInterface can't save or a full disk, in which case the file keeps its location.
+     * ExifInterface can't save ({@link #canStripLocation}), a file the app can't write, or a full disk, in which
+     * case the file keeps its location.
      */
     public static boolean stripLocation(@Nullable String imagePath) {
         if (imagePath != null) {

@@ -41,7 +41,11 @@ import org.wordpress.android.ui.utils.UiHelpers;
 import org.wordpress.android.util.AppLog.T;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -67,6 +71,8 @@ public class WPMediaUtils {
 
     // Directory holding the images produced by optimization/rotation, one sub directory per image so that every
     // image can keep the name of the file it was created from.
+    private static final int COPY_BUFFER_SIZE = 8192;
+
     private static final String PROCESSED_MEDIA_CACHE_DIR = "processed-media";
     private static final int MAX_PROCESSED_MEDIA_DIR_ATTEMPTS = 10;
     private static final AtomicLong PROCESSED_MEDIA_DIR_COUNTER = new AtomicLong(System.currentTimeMillis());
@@ -79,8 +85,9 @@ public class WPMediaUtils {
             return null;
         }
 
-        // Read EXIF data from the original image
-        final Map<String, String> exifData = ExifUtils.readExifData(path);
+        // Read EXIF data from the original image, leaving out the location when the user asked to remove it so
+        // that it is never written onto the file we upload in the first place
+        final Map<String, String> exifData = ExifUtils.readExifData(path, !AppPrefs.isStripImageLocation());
 
         int resizeDimension =
                 AppPrefs.getImageOptimizeMaxSize() > 1 ? AppPrefs.getImageOptimizeMaxSize() : Integer.MAX_VALUE;
@@ -118,6 +125,79 @@ public class WPMediaUtils {
         }
 
         return null;
+    }
+
+    /**
+     * Removes the location of a file that is about to be uploaded as it is, when the user asked for it, by
+     * stripping a copy of it.
+     *
+     * <p>The file at {@code path} is never edited: for media picked from the device that is the user's own file,
+     * which the app can't write to on Android 10 and later, and rewriting it on older releases would remove the
+     * location from the user's own copy of their photo.
+     *
+     * <p>A file that {@link #getOptimizedMedia} or {@link #fixOrientationIssue} produced needs none of this: it
+     * never had the location copied onto it, since {@link ExifUtils#readExifData} leaves the location out when the
+     * setting is on.
+     *
+     * @param mediaUri the media that is going to be uploaded
+     * @param path     the local path of {@code mediaUri}
+     * @return the media to upload: {@code mediaUri} when it carries no location to remove, a stripped copy when it
+     * did, or null when the location couldn't be removed, in which case the media must not be uploaded
+     */
+    @Nullable
+    public static Uri stripMediaLocation(@NonNull Context context, @NonNull Uri mediaUri, @NonNull String path) {
+        if (!AppPrefs.isStripImageLocation()) {
+            return mediaUri;
+        }
+
+        String extension = org.wordpress.android.fluxc.utils.MediaUtils.getExtension(path);
+        String mimeType = extension == null
+                ? null
+                : MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.toLowerCase(Locale.ROOT));
+        if (!org.wordpress.android.fluxc.utils.MediaUtils.canStripLocation(mimeType)) {
+            // A HEIC photo or a video keeps a location ExifInterface can't remove. See CMM-2985.
+            AppLog.w(T.MEDIA, "Can't remove the location of a " + mimeType + " file");
+            return mediaUri;
+        }
+
+        File copy = createProcessedMediaFile(context, new File(path).getName());
+        if (copy == null) {
+            return null;
+        }
+
+        try {
+            copyFile(new File(path), copy);
+        } catch (IOException e) {
+            AppLog.e(T.MEDIA, "Couldn't copy the media to remove its location", e);
+            deleteWithDir(copy);
+            return null;
+        }
+
+        if (!org.wordpress.android.fluxc.utils.MediaUtils.stripLocation(copy.getPath())) {
+            deleteWithDir(copy);
+            return null;
+        }
+
+        return Uri.fromFile(copy);
+    }
+
+    private static void copyFile(@NonNull File from, @NonNull File to) throws IOException {
+        try (InputStream input = new FileInputStream(from); OutputStream output = new FileOutputStream(to)) {
+            byte[] buffer = new byte[COPY_BUFFER_SIZE];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                output.write(buffer, 0, read);
+            }
+        }
+    }
+
+    /** Also drops the directory {@link #createProcessedMediaFile} made for this file alone. */
+    private static void deleteWithDir(@NonNull File file) {
+        file.delete();
+        File dir = file.getParentFile();
+        if (dir != null) {
+            dir.delete();
+        }
     }
 
     /**
@@ -283,6 +363,8 @@ public class WPMediaUtils {
                 return context.getString(R.string.error_generic_error);
             case EXCEEDS_SITE_SPACE_QUOTA_LIMIT:
                 return context.getString(R.string.error_media_not_enough_storage);
+            case LOCATION_STRIP_FAILED:
+                return context.getString(R.string.error_media_location_not_removed);
             case XMLRPC_OPERATION_NOT_ALLOWED:
                 return context.getString(R.string.error_media_xmlrpc_not_allowed);
             case XMLRPC_UPLOAD_ERROR:

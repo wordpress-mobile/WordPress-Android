@@ -52,6 +52,24 @@ class MediaUtilsStripLocationTest {
         assertThat(MediaUtils.stripLocation(null)).isFalse()
     }
 
+    @Test
+    fun `canStripLocation covers the formats ExifInterface can save`() {
+        assertThat(MediaUtils.canStripLocation("image/jpeg")).isTrue()
+        assertThat(MediaUtils.canStripLocation("image/png")).isTrue()
+        assertThat(MediaUtils.canStripLocation("image/webp")).isTrue()
+        assertThat(MediaUtils.canStripLocation("IMAGE/JPEG")).isTrue()
+    }
+
+    @Test
+    fun `canStripLocation rejects the formats whose location stays`() {
+        // These carry a location ExifInterface can read but can't remove
+        assertThat(MediaUtils.canStripLocation("image/heic")).isFalse()
+        assertThat(MediaUtils.canStripLocation("image/heif")).isFalse()
+        assertThat(MediaUtils.canStripLocation("video/mp4")).isFalse()
+        assertThat(MediaUtils.canStripLocation("image/gif")).isFalse()
+        assertThat(MediaUtils.canStripLocation(null)).isFalse()
+    }
+
     private fun copyFixture(): String {
         val file = tempFolder.newFile("image.jpg")
         javaClass.classLoader!!.getResourceAsStream("media/strip-location.jpg")!!.use { input ->

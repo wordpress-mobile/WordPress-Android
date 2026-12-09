@@ -39,6 +39,10 @@ class MediaUtilsWrapper @Inject constructor(private val appContext: Context) {
     fun stripImageLocation(imagePath: String): Boolean =
         org.wordpress.android.fluxc.utils.MediaUtils.stripLocation(imagePath)
 
+    /** @return the media to upload, or null when its location couldn't be removed. */
+    fun stripMediaLocation(mediaUri: Uri, path: String): Uri? =
+        WPMediaUtils.stripMediaLocation(appContext, mediaUri, path)
+
     fun isInMediaStore(mediaUri: Uri?): Boolean =
         MediaUtils.isInMediaStore(mediaUri)
 

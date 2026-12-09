@@ -17,6 +17,7 @@ import org.m4m.MediaComposer
 import org.wordpress.android.R
 import org.wordpress.android.analytics.AnalyticsTracker
 import org.wordpress.android.fluxc.model.SiteModel
+import org.wordpress.android.fluxc.utils.MediaUtils
 import org.wordpress.android.modules.IO_THREAD
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.util.AppLog
@@ -423,7 +424,7 @@ class GBKMediaProcessor @AssistedInject constructor(
         private val UNPROCESSED_IMAGE_TYPES = setOf(MIME_GIF, MIME_SVG)
 
         /** Formats androidx ExifInterface can rewrite; HEIC/HEIF would fail and keep their GPS. */
-        private val EXIF_MIME_TYPES = setOf(MIME_JPEG, MIME_PNG, "image/webp")
+        private val EXIF_MIME_TYPES = MediaUtils.EXIF_WRITABLE_MIME_TYPES.toSet()
     }
 }
 

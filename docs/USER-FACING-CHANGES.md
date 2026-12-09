@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Media uploads leave out where a photo was taken**
+  "Remove location from media" is now on by default, so photos uploaded from the app no longer publish the GPS coordinates where they were taken. It was off by default, and anyone who downloaded the original file from the site could read the location, often the user's home. The setting also now works when "Optimize images" is off: it used to silently leave the location in the uploaded photo on Android 10 and later, and on Android 9 and earlier it removed the location from the user's own copy of the photo in their gallery, which it no longer touches. Anyone who had already turned the setting off keeps it off.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Me → App Settings → Media → Remove location from media
+  - **Notes:** HEIC/HEIF photos and videos can still carry their location when "Optimize images" is off, since the app can't rewrite those formats yet. A photo whose location can't be removed is no longer uploaded: the upload fails with "Couldn't remove the location from this media, so it was not uploaded" rather than publishing the location. Matches the iOS app, which has always removed location by default.
+
 - **Links to a specific comment open that comment**
   Opening a WordPress.com post link that ends in `#comment-123` now jumps to and highlights that comment. Before, the app opened the post's comments without going to the linked comment.
   - **Apps:** Both
