@@ -307,6 +307,8 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
 
     @Inject lateinit var siteStore: SiteStore
 
+    @Inject lateinit var editorLauncher: EditorLauncher
+
     @Inject lateinit var postStore: PostStore
 
     @Inject lateinit var mediaStore: MediaStore
@@ -510,6 +512,10 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
             return
         }
 
+        if (savedInstanceState == null && redirectQuickPressLaunchIfNeeded()) {
+            return
+        }
+
         // Track if this editor launch came via EditorLauncher (only on initial creation). Tracked after the site
         // is resolved so the event carries the site it was launched for.
         if (savedInstanceState == null
@@ -664,6 +670,16 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
         }
         tempSiteModel?.let { siteModel = it }?: return false
 
+        return true
+    }
+
+    /** Hands a QuickPress shortcut launch to the editor the current routing picks, when that isn't this one. */
+    private fun redirectQuickPressLaunchIfNeeded(): Boolean {
+        val redirectIntent = editorLauncher.createQuickPressRedirectIntent(
+            this, intent, siteModel, GutenbergKitActivity::class.java
+        ) ?: return false
+        startActivity(redirectIntent)
+        finish()
         return true
     }
 
