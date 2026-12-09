@@ -30,7 +30,7 @@ class ReaderPostLocalSource @Inject constructor(
         updateAction: UpdateAction,
         requestedTag: ReaderTag?,
     ): ReaderActions.UpdateResult {
-        val updateResult = readerPostTableWrapper.comparePosts(serverPosts)
+        val updateResult = readerPostTableWrapper.comparePosts(serverPosts, requestedTag)
         if (updateResult.isNewOrChanged) {
             // gap detection - only applies to posts with a specific tag
             var postWithGap: ReaderPost? = null

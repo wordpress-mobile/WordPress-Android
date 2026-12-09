@@ -83,7 +83,7 @@ class GutenbergEditorPreloaderTest :
 
     private fun enablePreloading(site: SiteModel) {
         whenever(
-            gutenbergKitFeatureChecker.isGutenbergKitEnabled()
+            gutenbergKitFeatureChecker.isGutenbergKitEnabled(any())
         ).thenReturn(true)
         whenever(
             siteSettingsProvider.isBlockEditorDefault(site)
@@ -141,7 +141,7 @@ class GutenbergEditorPreloaderTest :
     fun `skips preload when feature is disabled`() = test {
         val site = createSite()
         whenever(
-            gutenbergKitFeatureChecker.isGutenbergKitEnabled()
+            gutenbergKitFeatureChecker.isGutenbergKitEnabled(any())
         ).thenReturn(false)
 
         preloader.preloadIfNeeded(site, this)
@@ -159,7 +159,7 @@ class GutenbergEditorPreloaderTest :
     fun `skips preload when block editor is not default`() = test {
         val site = createSite()
         whenever(
-            gutenbergKitFeatureChecker.isGutenbergKitEnabled()
+            gutenbergKitFeatureChecker.isGutenbergKitEnabled(any())
         ).thenReturn(true)
         whenever(
             siteSettingsProvider.isBlockEditorDefault(site)

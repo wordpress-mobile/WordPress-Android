@@ -535,20 +535,20 @@ private fun TodaysStatsCardLoadedPreview() {
                 comments = 12,
                 chartData = ChartData(
                     currentPeriod = listOf(
-                        ViewsDataPoint("12am", 100),
-                        ViewsDataPoint("4am", 50),
-                        ViewsDataPoint("8am", 150),
-                        ViewsDataPoint("12pm", 200),
-                        ViewsDataPoint("4pm", 180),
-                        ViewsDataPoint("8pm", 250)
+                        ViewsDataPoint(100),
+                        ViewsDataPoint(50),
+                        ViewsDataPoint(150),
+                        ViewsDataPoint(200),
+                        ViewsDataPoint(180),
+                        ViewsDataPoint(250)
                     ),
                     previousPeriod = listOf(
-                        ViewsDataPoint("12am", 80),
-                        ViewsDataPoint("4am", 40),
-                        ViewsDataPoint("8am", 120),
-                        ViewsDataPoint("12pm", 160),
-                        ViewsDataPoint("4pm", 140),
-                        ViewsDataPoint("8pm", 200)
+                        ViewsDataPoint(80),
+                        ViewsDataPoint(40),
+                        ViewsDataPoint(120),
+                        ViewsDataPoint(160),
+                        ViewsDataPoint(140),
+                        ViewsDataPoint(200)
                     )
                 )
             ),
@@ -583,20 +583,20 @@ private fun TodaysStatsCardLoadedDarkPreview() {
                 comments = 12,
                 chartData = ChartData(
                     currentPeriod = listOf(
-                        ViewsDataPoint("12am", 100),
-                        ViewsDataPoint("4am", 50),
-                        ViewsDataPoint("8am", 150),
-                        ViewsDataPoint("12pm", 200),
-                        ViewsDataPoint("4pm", 180),
-                        ViewsDataPoint("8pm", 250)
+                        ViewsDataPoint(100),
+                        ViewsDataPoint(50),
+                        ViewsDataPoint(150),
+                        ViewsDataPoint(200),
+                        ViewsDataPoint(180),
+                        ViewsDataPoint(250)
                     ),
                     previousPeriod = listOf(
-                        ViewsDataPoint("12am", 80),
-                        ViewsDataPoint("4am", 40),
-                        ViewsDataPoint("8am", 120),
-                        ViewsDataPoint("12pm", 160),
-                        ViewsDataPoint("4pm", 140),
-                        ViewsDataPoint("8pm", 200)
+                        ViewsDataPoint(80),
+                        ViewsDataPoint(40),
+                        ViewsDataPoint(120),
+                        ViewsDataPoint(160),
+                        ViewsDataPoint(140),
+                        ViewsDataPoint(200)
                     )
                 )
             ),

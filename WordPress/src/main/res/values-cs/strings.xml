@@ -206,14 +206,6 @@ Language: cs_CZ
     <string name="stats_new_stats_suggestion_message">Připravili jsme pro vás zcela nové rozhraní statistik. Chcete si ho vyzkoušet? V nabídce „Statistiky“ se můžete kdykoli vrátit ke starému rozhraní.</string>
     <string name="stats_new_stats_suggestion_title">Nové prostředí pro statistiky</string>
     <string name="gutenberg_kit_announcement_learn_more">Další informace</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Možná později</string>
-    <string name="gutenberg_kit_announcement_activate">Aktivovat</string>
-    <string name="gutenberg_kit_announcement_body_intro">Blokový editor nové generace je připraven a přináší řadu nových funkcí.</string>
-    <string name="gutenberg_kit_announcement_title">Připravuje se vylepšený blokový editor</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Nejprve přepněte do blokového editoru, abyste si nový editor vyzkoušeli.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Zapněte si na tomto webu blokový editor nové generace</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">Do konce roku 2026 se stane výchozím editorem pro všechny. %1$s</string>
-    <string name="site_settings_gutenberg_kit_enabled">Vyzkoušejte nový editor</string>
     <string name="site_connectivity_banner_text">Nelze se připojit k vašemu webu. Některé funkce mohou být omezené.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Vaše stránka nepodporuje načítání bloků třetích stran v editoru.</string>
     <string name="site_settings_use_third_party_blocks_summary">Načíst bloky třetích stran z pluginů nainstalovaných na vašem webu.</string>

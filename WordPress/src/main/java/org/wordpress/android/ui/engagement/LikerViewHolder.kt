@@ -42,6 +42,7 @@ class LikerViewHolder(
             likerRootView.setOnClickListener {
                 liker.onClick.invoke(
                     UserProfile(
+                        userId = liker.userId,
                         userAvatarUrl = liker.userAvatarUrl,
                         blavatarUrl = liker.preferredBlogBlavatar,
                         userName = liker.name,

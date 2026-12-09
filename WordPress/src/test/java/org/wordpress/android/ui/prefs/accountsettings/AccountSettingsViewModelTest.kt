@@ -441,8 +441,8 @@ class AccountSettingsViewModelTest : BaseUnitTest() {
     }
 
     // Helper Methods
-    private fun <T> testUiStateChanges(
-        block: suspend CoroutineScope.() -> T
+    private fun testUiStateChanges(
+        block: suspend CoroutineScope.() -> Unit
     ) {
         test {
             uiStateChanges.clear()

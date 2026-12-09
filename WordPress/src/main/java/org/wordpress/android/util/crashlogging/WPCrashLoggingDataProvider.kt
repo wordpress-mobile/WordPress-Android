@@ -8,7 +8,8 @@ import com.automattic.android.tracks.crashlogging.ExtraKnownKey
 import com.automattic.android.tracks.crashlogging.ReleaseName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -19,6 +20,7 @@ import org.wordpress.android.fluxc.model.AccountModel
 import org.wordpress.android.fluxc.store.AccountStore
 import org.wordpress.android.fluxc.store.AccountStore.OnAccountChanged
 import org.wordpress.android.modules.APPLICATION_SCOPE
+import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.BuildConfigWrapper
 import org.wordpress.android.util.EncryptedLogging
 import org.wordpress.android.util.LocaleManagerWrapper
@@ -35,10 +37,11 @@ class WPCrashLoggingDataProvider @Inject constructor(
     private val localeManager: LocaleManagerWrapper,
     private val encryptedLogging: EncryptedLogging,
     private val logFileProvider: LogFileProviderWrapper,
-    private val webviewVersionProvider: WebviewVersionProvider,
+    webviewVersionProvider: WebviewVersionProvider,
     private val buildConfig: BuildConfigWrapper,
     @Named(APPLICATION_SCOPE) private val appScope: CoroutineScope,
     wpPerformanceMonitoringConfig: WPPerformanceMonitoringConfig,
+    editorCrashLoggingTags: EditorCrashLoggingTags,
     dispatcher: Dispatcher,
 ) : CrashLoggingDataProvider {
     init {
@@ -56,7 +59,11 @@ class WPCrashLoggingDataProvider @Inject constructor(
     }
     override val sentryDSN: String = BuildConfig.SENTRY_DSN
 
-    override val applicationContextProvider = flowOf(mapOf(WEBVIEW_VERSION to webviewVersionProvider.getVersion()))
+    private val webviewVersion = webviewVersionProvider.getVersion()
+
+    override val applicationContextProvider = editorCrashLoggingTags.tags
+        .onEach { AppLog.d(AppLog.T.UTILS, "Crash logging editor tags: $it") }
+        .map { mapOf(WEBVIEW_VERSION to webviewVersion) + it }
 
     override fun crashLoggingEnabled(): Boolean {
         if (buildConfig.isDebug()) {

@@ -88,6 +88,16 @@ allprojects {
             )
         }
     }
+
+    // Dagger pulls in an older kotlin-metadata-jvm that can't read metadata from newer Kotlin
+    // compilers, which breaks Hilt. Keep it in step with the Kotlin version we compile with.
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+                useVersion(libs.versions.kotlin.main.get())
+            }
+        }
+    }
 }
 
 subprojects {

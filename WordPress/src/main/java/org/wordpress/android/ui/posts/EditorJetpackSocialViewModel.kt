@@ -216,7 +216,7 @@ class EditorJetpackSocialViewModel @Inject constructor(
 
     private fun updateInitialConnectionListSharingStatus() {
         if (isPostPublished()) {
-            connections.map { it.isSharingEnabled = false }
+            connections.forEach { it.isSharingEnabled = false }
             return
         }
         val shareLimitValue = shareLimit
@@ -234,9 +234,9 @@ class EditorJetpackSocialViewModel @Inject constructor(
         skipConnections: List<PublicizeSkipConnection>
     ) {
         if (shareLimitValue.sharesRemaining < connections.size) {
-            connections.map { it.isSharingEnabled = false }
+            connections.forEach { it.isSharingEnabled = false }
         } else {
-            connections.take(shareLimitValue.sharesRemaining).map {
+            connections.take(shareLimitValue.sharesRemaining).forEach {
                 it.isSharingEnabled = true
             }
             connections.forEach { connection ->
@@ -250,7 +250,7 @@ class EditorJetpackSocialViewModel @Inject constructor(
     private fun updateInitialConnectionListShareLimitDisabled(skipConnections: List<PublicizeSkipConnection>) {
         // With share limit disabled we can enable all connections but still considering the skip
         // connections metadata
-        connections.map { it.isSharingEnabled = true }
+        connections.forEach { it.isSharingEnabled = true }
         connections.forEach { connection ->
             // Use metadata to verify if this connection was previously disabled by the user
             skipConnections.firstOrNull { it.connectionId() == connection.connectionId.toString() }

@@ -241,12 +241,7 @@ class TodaysStatsViewModel @Inject constructor(
                 } else {
                     result.dataPoints
                 }
-                dataPoints.map { dataPoint ->
-                    ViewsDataPoint(
-                        label = formatHourlyLabel(dataPoint.period),
-                        views = dataPoint.views
-                    )
-                }
+                dataPoints.map { dataPoint -> ViewsDataPoint(views = dataPoint.views) }
             }
             is HourlyViewsResult.Error -> null
         }
@@ -274,26 +269,6 @@ class TodaysStatsViewModel @Inject constructor(
         }
     }
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
-    private fun formatHourlyLabel(period: String): String {
-        return try {
-            val dateTime = LocalDateTime.parse(
-                period, HOURLY_PERIOD_FORMAT
-            )
-            dateTime.format(HOURLY_LABEL_FORMAT).lowercase()
-        } catch (e: Exception) {
-            // Fallback: try parsing without seconds
-            try {
-                val dateTime = LocalDateTime.parse(
-                    period, HOURLY_PERIOD_SHORT_FORMAT
-                )
-                dateTime.format(HOURLY_LABEL_FORMAT).lowercase()
-            } catch (e2: Exception) {
-                period
-            }
-        }
-    }
-
     fun onRetry() {
         loadData()
     }
@@ -310,11 +285,5 @@ class TodaysStatsViewModel @Inject constructor(
             DateTimeFormatter.ofPattern(
                 "yyyy-MM-dd HH:mm:ss", Locale.US
             )
-        private val HOURLY_PERIOD_SHORT_FORMAT =
-            DateTimeFormatter.ofPattern(
-                "yyyy-MM-dd HH:mm", Locale.US
-            )
-        private val HOURLY_LABEL_FORMAT =
-            DateTimeFormatter.ofPattern("ha", Locale.US)
     }
 }

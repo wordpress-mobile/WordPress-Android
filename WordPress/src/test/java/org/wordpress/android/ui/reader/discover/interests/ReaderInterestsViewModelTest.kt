@@ -597,14 +597,14 @@ class ReaderInterestsViewModelTest : BaseUnitTest() {
         parentViewModel = parentViewModel
     )
 
-    private fun <T> testWithEmptyUserTags(block: suspend CoroutineScope.() -> T) {
+    private fun testWithEmptyUserTags(block: suspend CoroutineScope.() -> Unit) {
         test {
             whenever(readerTagRepository.getUserTags()).thenReturn(SuccessWithData(ReaderTagList()))
             block()
         }
     }
 
-    private fun <T> testWithDailyPromptUserTag(block: suspend CoroutineScope.() -> T) {
+    private fun testWithDailyPromptUserTag(block: suspend CoroutineScope.() -> Unit) {
         test {
             val tagsWithDailyPrompt = ReaderTagList().apply {
                 add(
@@ -623,14 +623,14 @@ class ReaderInterestsViewModelTest : BaseUnitTest() {
         }
     }
 
-    private fun <T> testWithFailedUserTags(block: suspend CoroutineScope.() -> T) {
+    private fun testWithFailedUserTags(block: suspend CoroutineScope.() -> Unit) {
         test {
             whenever(readerTagRepository.getUserTags()).thenReturn(NetworkUnavailable)
             block()
         }
     }
 
-    private fun <T> testWithNonEmptyUserTags(block: suspend CoroutineScope.() -> T) {
+    private fun testWithNonEmptyUserTags(block: suspend CoroutineScope.() -> Unit) {
         test {
             val nonEmptyUserTags = ReaderTagList().apply {
                 this.add(mock())

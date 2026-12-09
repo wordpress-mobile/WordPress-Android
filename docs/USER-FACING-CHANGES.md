@@ -16,6 +16,86 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Media library uploads; images and videos added in the block editor (except the new GutenbergKit editor) and the classic editor; media attached to a post being published
   - **Notes:** Errors that won't go away on their own, such as a file that's too large, a full site or a permissions problem, still fail straight away, as do errors the site itself returns and failures after the whole file was sent, because the site may already have saved it and a retry could create a duplicate. Uploads in the GutenbergKit editor are handled by the editor itself and don't retry. Also, when Android stops a long-running upload because of its background time limit, media uploaded straight to the library now shows the failed-upload notification with a Retry button; previously it failed with no notification.
 
+- **Links to a specific comment open that comment**
+  Opening a WordPress.com post link that ends in `#comment-123` now jumps to and highlights that comment. Before, the app opened the post's comments without going to the linked comment.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Opening a WordPress.com post link in the app → Comments
+  - **Notes:** Only links with a `#comment-` fragment are affected. `#comments` and `#respond` links already worked.
+
+- **Notice on My Site when a server blocks application passwords**
+  When a site's server strips the Authorization header, so no application password can work, My Site shows "Your server is blocking sign-in with application passwords. Contact your hosting provider for help." The notice has no button. The app no longer leaves a new, unusable application password in the user's profile on the site each time it tries to set one up in the background.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Everyone
+  - **Where:** My Site
+  - **Notes:** Mostly affects Jetpack-connected sites, whose application passwords the app creates without asking. After the host is fixed, the notice goes away after a pull-to-refresh on My Site or an app restart.
+
+- **Smooth slow scrolling in Reader posts**
+  Scrolling a Reader post slowly no longer makes the post jitter up and down while the top bar slides away or back.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Reader → any post
+  - **Notes:** The jitter started in 28.0 and only happened while the top bar was partly hidden, so a quick swipe that hid the bar fully scrolled smoothly.
+
+- **Stats hourly times follow your device's 12- or 24-hour setting**
+  Hours in the redesigned Stats Traffic chart are now written on the clock the device is set to. The Views chart's hourly axis showed 24-hour times such as "14:00" whatever the device was set to; it now reads "2 PM" for anyone on a 12-hour clock, and selecting an hourly bar names it "Nov 9, 2:00 PM" rather than "Nov 9, 14:00". A 12-hour hour is written the way the language writes it, so it is "2 pm" in British English, "午後2時" in Japanese and "du. 2" in Hungarian, not an English "2pm" everywhere. Readers on a 24-hour clock keep 24-hour times, now also written the way their language writes them: most languages are unchanged at "14:00", while some drop the leading zero on single-digit hours ("9:00" rather than "09:00" in Japanese, Spanish, Hebrew, Czech, Hungarian, Slovak and Vietnamese), use their own separator ("09.00" in Danish and Indonesian) or add their own hour marker ("09:00 ч." in Bulgarian, "09 h 00" in Canadian French). Separately, when the chart is set to Hours over a window longer than a day, its axis now labels one tick per day with that day's date ("Nov 9", "Nov 10") instead of labelling hours; the hour is still shown when a bar is touched or selected.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: android_new_stats
+  - **Where:** My Site → Stats → Traffic → Views card (chart axis, and the label above the chart when a bar is selected)
+  - **Notes:** The clock comes from the device's "Use 24-hour format" setting, and from the language's own habit when that setting has never been touched — the same source the Stats "Most popular time" card already used, so the two now agree. The old (non-redesigned) Stats screen is unchanged and still prints "2pm" for everyone, including readers on a 24-hour clock, so for as long as both screens exist they can disagree about the same hour; it was left alone because it is being replaced. The day labels on an hourly multi-day axis replaced hour labels that counted *down* left to right ("00:00 23:00 22:00 21:00"), because the spacing between labels was not a whole number of days and no day was named anywhere. Which hours are available to chart is unchanged.
+
+- **Post's Subscribe button keeps up with a subscription made from a liker profile**
+  Subscribing to a blog from a liker's profile card now leaves the post you came from showing "Subscribed", so the post's own Subscribe button no longer silently unsubscribes you the next time you tap it.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Reader → a post → its likes → a person whose blog is the post's blog → Subscribe, then back to the post
+  - **Notes:** It only looked wrong when the liker's blog was the same blog as the post's, which is the usual case for an author who liked their own post. Whenever the post comes back on screen the button now reads the same list of subscriptions its own tap reads, so the two can no longer disagree, and a subscription changed anywhere else -- on the web, say, once the Reader has synced it -- is picked up too.
+
+- **My Site no longer crashes when the app is restored on Android 13**
+  The app no longer crashes when Android 13 restores the My Site screen, for example when returning to the app after the system closed it in the background.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** My Site
+  - **Notes:** Only Android 13 devices were affected, starting with version 28.0.
+
+- **New block editor becomes the default for sites in the rollout**
+  When the rollout reaches a user, sites that use the block editor open posts and pages in the new block editor (GutenbergKit) instead of the previous one. The first time this happens for a site, My Site shows a sheet titled "You're on the new editor", with "Got it" and "Switch back". Site Settings has a "Use the new editor" switch to change it per site. The earlier "A better block editor is coming" sheet with "Activate" and "Maybe later" is gone, and the Site Settings switch, previously "Try the new editor", is renamed.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** My Site (one-time sheet); My Site → Site Settings → Editor → Use the new editor; Me → App Settings → Experimental features
+  - **Notes:** Choices made with the old "Try the new editor" switch or the old sheet are not kept: a site someone opted out of before moves to the new editor once the flag reaches them, and the new sheet appears even if they saw the old one. Sites that use the classic editor keep it for new posts and get no sheet, but their existing posts that contain blocks now open in the new block editor instead of the previous one, and the Site Settings switch is greyed out for them. While the flag is on, the "Experimental block editor" toggle in Experimental features is hidden, because the flag decides the editor. When the flag is off, the toggle is back, every site uses the previous block editor whatever was chosen unless that toggle is on, and neither the sheet nor the switch appears; turning the flag back on restores each site's latest choice. The sheet shows once per site, and dismissing it any way, including swiping it away, counts. Users who can't open Site Settings for a site, such as authors and editors on WordPress.com sites, can only switch back from the sheet, so its text tells them to tap "Switch back" now instead of pointing to Site Settings. Sites other than Simple WordPress.com sites (self-hosted, Jetpack-connected and Atomic) need an application password for the new editor, which the app normally creates without asking. While the app has none for a site, usually because the site blocks creating one, that site stays on the previous editor and gets no sheet; it moves to the new editor once the app has a password for it.
+
+- **VideoPress blocks kept intact in the experimental block editor**
+  Opening a post with a VideoPress video in the experimental block editor no longer converts the video to a plain Video block. The block shows the video with a notice that its settings can be edited on the web; the first tap selects it and the next plays it. If the preview can't load, it shows "Sorry, this content could not be embedded." with a Try again button.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: experimental_block_editor, gutenberg_kit_plugins
+  - **Where:** Experimental block editor → a post containing a VideoPress video
+  - **Notes:** Applies only when the site's plugin blocks load (My Site → Site Settings → Editor → Use Third-Party Blocks (Beta)). Previously the conversion dropped the video's VideoPress settings and saved the post on close even when nothing was edited. A private video's preview shows "This video is private". Also applies on sites opted in to the new editor from the announcement sheet or Site Settings → Editor → Try the new editor, which appear only when the remote `gutenberg_kit` flag is on; that flag is currently off for everyone.
+
+- **Unedited posts stay unchanged in the experimental block editor**
+  Closing a post in the experimental block editor without editing it no longer saves a changed copy when the post has blocks the editor updates on open, such as headings or paragraphs aligned with an older format.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: experimental_block_editor
+  - **Where:** Experimental block editor → open an existing post, then close it without editing
+  - **Notes:** Also applies on sites opted in to the new editor from the announcement sheet or Site Settings → Editor → Try the new editor, which appear only when the remote `gutenberg_kit` flag is on; that flag is currently off for everyone.
+
+- **Subscribe to someone from their liker profile**
+  The profile card you get by tapping a person in a post's Likes list now has a Subscribe button next to their site, so you can subscribe to their blog without leaving the list and finding them in the Reader. The button reads "Subscribe" or "Subscribed" depending on whether you already follow that blog, and tapping it toggles the subscription.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Everyone
+  - **Where:** Reader → a post → its likes → a person in the list (both apps); Notifications → a "likes" notification → a person in the list (Jetpack only); Stats → a post → the likes row → a person in the list (Jetpack only, and only where the new Stats screens are enabled)
+  - **Notes:** The same profile card is reached from the Reader, Notifications and Stats, so the button appears wherever that card does — but the three routes are not equally available. Notifications and Stats are Jetpack-only, the Stats route additionally needs the new Stats screens turned on, and in the WordPress app the Reader route depends on the Reader being enabled there. It subscribes to the blog the person's WordPress.com account points at, not to the person, which is why it sits in the card's "Site" section. A liker with no blog has nothing to subscribe to and gets no button; so does one whose blog has no WordPress.com account behind it, in which case the "Site" section is still shown for them. Your own profile, which the list shows like anyone else's once you have liked the post yourself, gets no button either, since WordPress.com does not let you subscribe to a blog of your own. Whether you already follow the blog is read from the subscriptions the app has synced for the Reader, the same source the Reader's own Subscribe buttons use. A subscribe that fails shows an error inside the card and the button goes back to its previous state. The button stays disabled until the subscription has been recorded locally, which is briefly longer than the request itself.
+
 - **Self-hosted sites with an application password refresh over the REST API**
   When the app refreshes a self-hosted site it holds an application password for — on launch, when you switch to the site, when you save a site setting, and when the media library reloads — it now asks the site's REST API instead of XML-RPC. The site's timezone also comes from the REST API now, which reports a named zone such as "Europe/Madrid" rather than a fixed offset, so Stats day boundaries follow daylight saving.
   - **Apps:** Both
@@ -31,6 +111,53 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Availability:** Everyone
   - **Where:** My Site → "Work on a draft post" card; My Site → "Upcoming scheduled posts" card; My Site → Pages card → a draft or scheduled page
   - **Notes:** These shortcuts are My Site dashboard cards, which only the Jetpack app shows, and only for sites it reaches over the WordPress.com REST API — so the sites that can see this change are WordPress.com, Jetpack-connected and Atomic ones, not sites added through the self-hosted login. Which sites get the new screens is unchanged by this: a site with an application password always does, and the rest do only when the android_wp_rs_wpcom flag is on. The app provisions an application password for every site except simple WordPress.com ones, so in practice the sites that see this change today are Jetpack-connected and Atomic ones; simple WordPress.com sites keep the old screens until that flag is on. Upload notifications, blogging reminders, the Stats "schedule a post" prompt and pages deep links that name a site you have added still open the old screens for every site.
+
+- **Reader feeds as a gallery**
+  Reader feeds show posts as a staggered image grid by default: the newest post with an image as a large tile, the rest as tiles at their images' own shapes, and posts without an image as colored quote cards. Each tile's ⋯ button (or a long press) offers Save, Like and Share. A toggle in the Reader's top bar switches between the gallery and the list, and a one-time tip points it out. Tag previews use the gallery too, and site previews get a full-width cover of the site's latest images under the status bar. List cards also show featured images at their own shape on an accent color.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → Subscriptions, Discover, Saved or Liked → grid/list toggle in the top bar; Reader → a site or tag preview
+  - **Notes:** The layout choice applies to every feed and is remembered. P2s, Automattic and lists stay as lists. In the WordPress app this applies only where the Reader is available (flag `wordpress_android_reader`).
+
+- **Reader posts drawn natively**
+  Posts open in a new reading view: the featured image at the top under a rounded sheet, the site and byline with read time, a large title, the body in the app's reading fonts, galleries as grids, tables and code that scroll sideways, footnotes in a sheet, videos that play on tap, a reading progress bar and a pill of save, like, comments and share that hides while scrolling. Posts with content it can't show yet (audio, social and other embeds, links in headings, merged table cells) open in the previous web view instead.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → any post; ⋮ → Show with the web view switches back, and ⋮ → Show natively switches forward
+  - **Notes:** Switching renderers applies only while that post is open; it opens natively again next time. Excerpt-only posts show their excerpt. Private Atomic posts wait for the site's access cookie, as the web view did. "Share quote" in the web view's text selection menu shares the selection with the post's link.
+
+- **Reader comments in a sheet**
+  A post's comments open in a tall bottom sheet over the post, with a new look: smaller avatars, a one-line name and time, Reply as a text link and likes as a small heart. Dragging the sheet down, tapping above it or pressing back closes it; back from a single comment returns to the list first.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → a post → Comments
+  - **Notes:** Replying still opens the reply sheet, with mentions and drafts.
+
+- **Suggested sites and following by URL in the Reader**
+  Sites WordPress.com recommends show as a row of cards with a Subscribe button in the empty Subscriptions feed, at the end of every post and in a site preview right after subscribing to it, as well as in Manage subscriptions. Searching the Reader for a site or feed address (with or without https://) shows that site or RSS/Atom feed at the top of the Sites results, where it can be followed.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Everyone
+  - **Where:** Reader → Subscriptions (empty); Reader → a post → end of the post; Reader → a site preview → Subscribe; Reader → Search → Sites
+  - **Notes:** Suggestions need a WordPress.com account. Only a query with a scheme or "www." switches search to the Sites tab on its own; a bare domain such as example.com adds its row to the Sites tab without switching.
+
+- **Manage subscriptions: sites sorted by latest post**
+  In Manage subscriptions, sites are listed by their most recent post on the device, then by name, below the suggested sites.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → Manage subscriptions → Sites
+
+- **Smaller Reader changes**
+  On tablets, Reader feeds, posts, comments, search and Manage subscriptions keep a readable width instead of stretching. Posts already seen in Subscriptions show dimmed titles. The end of a post has a Next card that pages to the following post.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader feeds; Reader → a post → end of the post
+  - **Notes:** The Next card doesn't show on the last post or for posts opened on their own, such as from a notification.
 
 - **Replying from a comment notification no longer needs XML-RPC**
   Replying to a comment from a push notification now uses the same REST API as the comment screens. On a self-hosted site added with an application password, Reply previously went over XML-RPC, so it failed on a site with XML-RPC disabled while the in-app comment screens worked.

@@ -310,6 +310,12 @@ public final class AnalyticsTracker {
         EDITOR_AZTEC_ENABLED, // Aztec editor only
         EDITOR_GUTENBERG_ENABLED("gutenberg_enabled"), // Gutenberg editor only
         EDITOR_GUTENBERG_DISABLED("gutenberg_disabled"), // Gutenberg editor only
+        GUTENBERG_KIT_ENABLED,
+        GUTENBERG_KIT_DISABLED,
+        GUTENBERG_KIT_DEFAULT_NOTICE_SHOWN,
+        GUTENBERG_KIT_DEFAULT_NOTICE_GOT_IT_TAPPED,
+        POST_UPLOAD_SUCCEEDED,
+        POST_UPLOAD_FAILED,
         EDITOR_HELP_SHOWN,
         EDITOR_SETTINGS_FETCHED,
         LANDING_EDITOR_SHOWN,
@@ -863,6 +869,7 @@ public final class AnalyticsTracker {
         READER_FILTER_SHEET_ITEM_SELECTED,
         READER_FILTER_SHEET_TAB_SELECTED,
         READER_SEARCH_HISTORY_CLEARED,
+        READER_LAYOUT_CHANGED,
         READER_MANAGE_VIEW_DISMISSED,
         READER_MANAGE_VIEW_DISPLAYED,
         READER_ARTICLE_IMAGE_TAPPED,
@@ -1050,7 +1057,8 @@ public final class AnalyticsTracker {
         APPLICATION_PASSWORD_STORING_FAILED,
         APPLICATION_PASSWORD_MIGRATION_PROMPTED,
         APPLICATION_PASSWORD_CREATED,
-        APPLICATION_PASSWORD_REAUTH_PROMPTED;
+        APPLICATION_PASSWORD_REAUTH_PROMPTED,
+        APPLICATION_PASSWORD_BACKGROUND_CREATION_FAILED;
         /*
          * Please set the event name in the enum only if the new Stat's name in lower case does not match it.
          * In that case you also need to add the event in the `AnalyticsTrackerNosaraTest.specialNames` map.

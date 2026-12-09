@@ -66,6 +66,7 @@ class ScanHistoryListFragment : ViewPagerFragment(R.layout.scan_history_list_fra
             uiHelpers.updateVisibility(recyclerView, it.contentVisibility)
             uiHelpers.updateVisibility(actionableEmptyView.button, false)
             when (it) {
+                null -> Unit
                 EmptyHistory -> { // no-op
                 }
                 is ContentUiState -> refreshContentScreen(it.items)

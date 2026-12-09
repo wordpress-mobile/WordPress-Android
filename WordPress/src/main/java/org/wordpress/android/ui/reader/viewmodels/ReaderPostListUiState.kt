@@ -68,7 +68,7 @@ sealed class ReaderPostListItem {
     }
 
     companion object {
-        private const val KEY_HEADER = "header"
+        internal const val KEY_HEADER = "header"
         private const val KEY_GAP_MARKER = "gap"
 
         // pseudo_id is part of the posts table's primary key, and every list query fixes the rest of it, so it's
@@ -86,7 +86,9 @@ data class ReaderSiteHeaderUiState(
     val subscriberCount: Int?,
     val isFollowed: Boolean,
     val isFollowInProgress: Boolean,
-    val showSettings: Boolean
+    val showSettings: Boolean,
+    // "subscribed, now what?": only once the reader subscribed from this header, not for a site already followed
+    val showSuggestedSites: Boolean = false
 )
 
 sealed class ReaderPostListEmptyState {

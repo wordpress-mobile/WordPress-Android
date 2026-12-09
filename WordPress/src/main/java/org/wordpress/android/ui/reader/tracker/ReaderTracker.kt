@@ -367,6 +367,20 @@ class ReaderTracker @Inject constructor(
         track(stat, properties)
     }
 
+    /**
+     * The reader switched the feeds' layout with the top bar toggle: [isGallery] is the layout they switched to,
+     * so `layout=list` counts readers leaving the gallery for the classic list
+     */
+    fun trackLayoutChanged(isGallery: Boolean, source: String) {
+        track(
+            AnalyticsTracker.Stat.READER_LAYOUT_CHANGED,
+            mutableMapOf<String, Any>(
+                LAYOUT_KEY to if (isGallery) LAYOUT_GALLERY else LAYOUT_LIST,
+                SOURCE_KEY to source
+            )
+        )
+    }
+
     fun trackQuery(
         stat: AnalyticsTracker.Stat,
         query: String
@@ -455,6 +469,9 @@ class ReaderTracker @Inject constructor(
         private const val QUANTITY_KEY = "quantity"
         private const val INTERCEPTED_URI_KEY = "intercepted_uri"
         private const val QUERY_KEY = "query"
+        private const val LAYOUT_KEY = "layout"
+        private const val LAYOUT_GALLERY = "gallery"
+        private const val LAYOUT_LIST = "list"
         private const val READING_PREFERENCES_KEYS_PREFIX = "reading_preferences"
 
         private const val SOURCE_KEY = "source"
@@ -469,6 +486,7 @@ class ReaderTracker @Inject constructor(
         const val SOURCE_SEARCH = "search"
         const val SOURCE_SITE_PREVIEW = "site_preview"
         const val SOURCE_TAG_PREVIEW = "tag_preview"
+        const val SOURCE_SUGGESTED_SITES = "suggested_sites"
         const val SOURCE_TAGS_FEED = "tags_feed"
         const val SOURCE_POST_DETAIL = "post_detail"
         const val SOURCE_POST_DETAIL_TOOLBAR = "post_detail_toolbar"

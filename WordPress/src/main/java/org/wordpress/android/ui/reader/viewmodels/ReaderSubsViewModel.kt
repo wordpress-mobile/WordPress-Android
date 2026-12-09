@@ -18,8 +18,10 @@ import org.wordpress.android.models.ReaderBlog
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.modules.UI_THREAD
 import org.wordpress.android.ui.reader.ReaderConstants
+import org.wordpress.android.ui.reader.repository.LatestPostDates
 import org.wordpress.android.ui.reader.repository.ReaderSubsEvent
 import org.wordpress.android.ui.reader.repository.ReaderSubsRepository
+import org.wordpress.android.ui.reader.repository.ReaderSuggestedSitesStore
 import org.wordpress.android.ui.reader.repository.UpdateTask
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.util.NetworkUtilsWrapper
@@ -39,10 +41,11 @@ import javax.inject.Named
 class ReaderSubsViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val repository: ReaderSubsRepository,
+    private val suggestedSitesStore: ReaderSuggestedSitesStore,
     private val networkUtilsWrapper: NetworkUtilsWrapper,
     private val readerTracker: ReaderTracker,
     private val resourceProvider: ResourceProvider,
-    @Named(UI_THREAD) mainDispatcher: CoroutineDispatcher
+    @Named(UI_THREAD) mainDispatcher: CoroutineDispatcher,
 ) : ScopedViewModel(mainDispatcher) {
     private val _uiState = MutableStateFlow(
         ReaderSubsUiState(
@@ -66,6 +69,9 @@ class ReaderSubsViewModel @Inject constructor(
     private val pendingTagFollows = mutableMapOf<String, Boolean>()
     private val pendingSiteFollows = mutableMapOf<String, Boolean>()
 
+    // read once, since following or unfollowing doesn't change when sites last posted
+    private var latestPostDates: LatestPostDates? = null
+
     // false until the tags and followed sites have been synced, which waits for a connection
     private var hasRequestedUpdate = false
 
@@ -76,6 +82,7 @@ class ReaderSubsViewModel @Inject constructor(
         readerTracker.track(Stat.READER_MANAGE_VIEW_DISPLAYED)
         requestInitialUpdate()
         loadTags()
+        observeSuggestedSites()
         launch {
             repository.events.collect { event ->
                 when (event) {
@@ -158,6 +165,26 @@ class ReaderSubsViewModel @Inject constructor(
                         R.string.reader_toast_err_unable_to_unfollow_blog
                     }
                 )
+            }
+        }
+    }
+
+    /*
+     * follows through the shared suggestions, so the site shows as followed wherever else it's suggested; once
+     * followed it leaves the suggestions here and joins the subscribed sites
+     */
+    fun onSuggestedSiteFollowClicked(site: ReaderSubsSite) {
+        if (!checkConnection()) return
+        val item = suggestedSitesStore.sites.value.firstOrNull {
+            it.site.blogId == site.blogId && it.site.feedId == site.feedId
+        } ?: return
+        val follow = suggestedSitesStore.toggleFollow(item, ReaderTracker.SOURCE_SETTINGS)
+        launch {
+            if (follow.await()) {
+                showMessage(R.string.reader_label_blog_subscribed)
+                loadSites()
+            } else {
+                showMessage(R.string.reader_toast_err_unable_to_follow_blog)
             }
         }
     }
@@ -278,13 +305,46 @@ class ReaderSubsViewModel @Inject constructor(
     private fun loadSites() {
         sitesJob?.cancel()
         sitesJob = launch {
+            val dates = latestPostDates ?: repository.getLatestPostDates().also { latestPostDates = it }
             followedSites = repository.getFollowedBlogs()
                 .map { blog ->
                     val site = blog.toSubsSite()
-                    pendingSiteFollows[site.key]?.let { site.copy(isFollowing = it, isFollowEnabled = false) } ?: site
+                    val pending = pendingSiteFollows[site.key]
+                    val shown = pending?.let { site.copy(isFollowing = it, isFollowEnabled = false) } ?: site
+                    shown to (dates.of(site.blogId, site.feedId) ?: 0L)
                 }
-                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+                // the sites that posted most recently first, then the rest by name
+                .sortedWith(
+                    compareByDescending<Pair<ReaderSubsSite, Long>> { it.second }
+                        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.first.title }
+                )
+                .map { it.first }
             applySiteSearch()
+        }
+    }
+
+    /*
+     * the shared suggestions, less any already followed, which show among the subscribed sites instead
+     */
+    private fun observeSuggestedSites() {
+        suggestedSitesStore.onShown()
+        launch {
+            suggestedSitesStore.sites.collect { items ->
+                val suggestions = items.filterNot { it.isFollowing && it.isFollowEnabled }.map { item ->
+                    val suggestion = item.site
+                    val host = repository.getHost(suggestion.url)
+                    ReaderSubsSite(
+                        blogId = suggestion.blogId,
+                        feedId = suggestion.feedId,
+                        title = suggestion.name ?: host,
+                        subtitle = host,
+                        iconUrl = suggestion.iconUrl.orEmpty(),
+                        isFollowing = item.isFollowing,
+                        isFollowEnabled = item.isFollowEnabled
+                    )
+                }
+                _uiState.update { it.copy(suggestedSites = suggestions) }
+            }
         }
     }
 
@@ -389,6 +449,8 @@ data class ReaderSubsUiState(
     val selectedTab: ReaderSubsTab,
     val tags: List<ReaderSubsTag>? = null,
     val sites: List<ReaderSubsSite>? = null,
+    // sites WordPress.com recommends following, empty until they've loaded
+    val suggestedSites: List<ReaderSubsSite> = emptyList(),
     val siteSearchQuery: String? = null,
     val entry: String = "",
     val isAdding: Boolean = false

@@ -69,7 +69,7 @@ class DashboardItemsViewModelSlice @Inject constructor(
             sotw2023NudgeCard?.let { add(it) }
             siteItems?.let { addAll(siteItems) }
             jetpackFeatureCard?.let { add(0, it) }
-        }.toList()
+        }
         if(dasbhboardSiteItems.isNotEmpty()) trackShown(dasbhboardSiteItems)
         return dasbhboardSiteItems
     }

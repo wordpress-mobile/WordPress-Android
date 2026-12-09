@@ -87,6 +87,7 @@ import org.wordpress.android.ui.prefs.AppPrefs
 import org.wordpress.android.ui.reader.ReaderAvailability
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
+import org.wordpress.android.ui.reader.repository.ReaderSuggestedSitesStore
 import org.wordpress.android.ui.rs.data.WpServiceProvider
 import org.wordpress.android.ui.stats.refresh.lists.widget.WidgetUpdater.StatsWidgetUpdaters
 import org.wordpress.android.ui.uploads.UploadService
@@ -102,6 +103,7 @@ import org.wordpress.android.util.FluxCUtils
 import org.wordpress.android.util.NetworkUtils
 import org.wordpress.android.util.PackageUtils
 import org.wordpress.android.util.PerAppLocaleManager
+import org.wordpress.android.util.PreCookieFixLogFilePurger
 import org.wordpress.android.util.ProfilingUtils
 import org.wordpress.android.util.RateLimitedTask
 import org.wordpress.android.util.SiteUtils
@@ -184,6 +186,9 @@ class AppInitializer @Inject constructor(
     lateinit var encryptedLogging: EncryptedLogging
 
     @Inject
+    lateinit var preCookieFixLogFilePurger: PreCookieFixLogFilePurger
+
+    @Inject
     lateinit var appConfig: AppConfig
 
     @Inject
@@ -237,6 +242,9 @@ class AppInitializer @Inject constructor(
 
     @Inject
     lateinit var readerSavedPostsRepository: ReaderSavedPostsRepository
+
+    @Inject
+    lateinit var readerSuggestedSitesStore: ReaderSuggestedSitesStore
 
     @Inject
     lateinit var readerAvailability: ReaderAvailability
@@ -315,6 +323,8 @@ class AppInitializer @Inject constructor(
         crashLogging.initialize()
         dispatcher.register(this)
         appConfig.init(appScope)
+        // Must run before the queued logs are uploaded, so a pre-fix file is never sent
+        preCookieFixLogFilePurger.purgeIfNeeded()
         // Upload any encrypted logs that were queued but not yet uploaded
         encryptedLogging.start()
 
@@ -781,6 +791,7 @@ class AppInitializer @Inject constructor(
         // reset the reader database, but retain bookmarked posts
         ReaderDatabase.reset(true)
         readerSavedPostsRepository.clear(userId, savesImported = savedPostsImported)
+        readerSuggestedSitesStore.clear()
 
         // Reset Stats Data
         statsStore.deleteAllData()

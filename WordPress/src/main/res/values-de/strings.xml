@@ -229,14 +229,6 @@ Language: de
     <string name="stats_new_stats_suggestion_message">Wir haben eine brandneue Statistikansicht entwickelt. Möchtest du sie ausprobieren? Über das Statistikmenü kannst du jederzeit zur alten Ansicht zurückkehren.</string>
     <string name="stats_new_stats_suggestion_title">Eine neue Statistikerfahrung</string>
     <string name="gutenberg_kit_announcement_learn_more">Mehr erfahren</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Vielleicht später</string>
-    <string name="gutenberg_kit_announcement_activate">Aktivieren</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">Bis Ende 2026 wird er für alle zum Standard-Editor. %1$s</string>
-    <string name="gutenberg_kit_announcement_body_intro">Der Block-Editor der nächsten Generation ist verfügbar und bietet zahlreiche neue Funktionen.</string>
-    <string name="gutenberg_kit_announcement_title">Ein besserer Block-Editor ist in Vorbereitung</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Wechsle zunächst zum Block-Editor, um den neuen Editor auszuprobieren.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Aktiviere für diese Website den Block-Editor der nächsten Generation</string>
-    <string name="site_settings_gutenberg_kit_enabled">Den neuen Editor ausprobieren</string>
     <string name="site_connectivity_banner_text">Es konnte keine Verbindung zu deiner Website hergestellt werden. Einige Funktionen sind möglicherweise eingeschränkt.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Deine Website unterstützt das Laden von Drittanbieter-Blöcken im Editor nicht.</string>
     <string name="site_settings_use_third_party_blocks_summary">Blöcke von Drittanbietern aus Plugins laden, die auf deiner Website installiert sind.</string>

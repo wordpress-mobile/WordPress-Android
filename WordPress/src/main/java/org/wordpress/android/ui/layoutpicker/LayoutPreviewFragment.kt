@@ -81,6 +81,7 @@ abstract class LayoutPreviewFragment : FullscreenBottomSheetDialogFragment() {
 
         viewModel.previewState.observe(viewLifecycleOwner) { state ->
             when (state) {
+                null -> Unit
                 is Loading -> {
                     binding?.desktopPreviewHint?.setVisible(false)
                     binding?.progressBar?.setVisible(true)

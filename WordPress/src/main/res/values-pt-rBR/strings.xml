@@ -33,10 +33,6 @@ Language: pt_BR
     <string name="stats_new_stats_suggestion_negative">Talvez depois</string>
     <string name="stats_new_stats_suggestion_message">Criamos uma experiência totalmente nova com as Estatísticas. Quer testar? Você pode voltar para a versão antiga no menu Estatísticas.</string>
     <string name="stats_new_stats_suggestion_title">Uma nova experiência com o menu Estatísticas</string>
-    <string name="gutenberg_kit_announcement_body_intro">O editor de blocos de última geração está pronto e traz mais funcionalidades novas.</string>
-    <string name="gutenberg_kit_announcement_title">Um editor de blocos melhor está chegando</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Mude para o novo editor de blocos para experimentar.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Aceite o editor de blocos de última geração para este site</string>
     <string name="site_connectivity_banner_text">Não foi possível conectar o site. Algumas funcionalidades podem ser limitadas.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Seu site não é compatível com o carregamento de blocos de terceiros no editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Carregue blocos de terceiros de plugins instalados no seu site.</string>

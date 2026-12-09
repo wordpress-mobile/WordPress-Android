@@ -78,7 +78,7 @@ class EventItemViewHolder(
         popup.isModal = true
         popup.setOnItemClickListener { _, _, _, id ->
             popup.dismiss()
-            secondaryActionClickListener(SecondaryAction.values()[id.toInt()], event)
+            val _ = secondaryActionClickListener(SecondaryAction.values()[id.toInt()], event)
         }
         popup.show()
     }

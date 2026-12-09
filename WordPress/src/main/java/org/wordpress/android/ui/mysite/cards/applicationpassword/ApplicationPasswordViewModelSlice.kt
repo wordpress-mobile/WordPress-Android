@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.mysite.cards.applicationpassword
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,7 @@ import javax.inject.Inject
  *
  * - [SiteAuthState.Unprovisionable] → a re-authentication banner (creds went
  *   bad) or a first-time "authenticate" card, looked up lazily.
+ * - [SiteAuthState.AuthorizationHeaderBlocked] → a notice with no action.
  * - provisioned (any non-[SiteReadiness.NeedsAuth] terminal state) → hidden,
  *   except true self-hosted sites whose XML-RPC endpoint the pipeline couldn't
  *   recover, which get the XML-RPC-disabled card.
@@ -78,6 +80,10 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
             is SiteReadiness.NeedsAuth -> when (val auth = readiness.auth) {
                 is SiteAuthState.Unprovisionable ->
                     if (auth.hadCredentials) buildReauthenticationBanner(site) else buildAuthenticationCard(site)
+                SiteAuthState.AuthorizationHeaderBlocked -> {
+                    showNoticeCard(R.string.application_password_authorization_header_blocked)
+                    appLogWrapper.d(AppLog.T.MAIN, "A_P: Showing Authorization-header-blocked card for ${site.url}")
+                }
                 SiteAuthState.Provisioning -> {
                     // Mint in flight / transient validation error — hide and let the next run retry.
                     uiModelMutable.postValue(null)
@@ -160,16 +166,7 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
         result: ApplicationPasswordLoginHelper.DiscoveryResult.Failed,
     ) {
         if (result.reason == ApplicationPasswordLoginHelper.DiscoveryResult.FailureReason.PrivateSite) {
-            uiModelMutable.postValue(
-                MySiteCardAndItem.Item.SingleActionCard(
-                    textResource = R.string.application_password_private_site_card,
-                    // Hidden by centerText — the card is a notice with nothing to tap.
-                    imageResource = R.drawable.ic_notice_white_24dp,
-                    onActionClick = { },
-                    showLearnMore = false,
-                    centerText = true,
-                )
-            )
+            showNoticeCard(R.string.application_password_private_site_card)
             appLogWrapper.d(AppLog.T.MAIN, "A_P: Showing private-site card for ${site.url}")
             return
         }
@@ -178,6 +175,19 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
         appLogWrapper.d(
             AppLog.T.MAIN,
             "A_P: Hiding card for ${site.url} - bad discovery: ${result.userFacingMessage}"
+        )
+    }
+
+    private fun showNoticeCard(@StringRes textResource: Int) {
+        uiModelMutable.postValue(
+            MySiteCardAndItem.Item.SingleActionCard(
+                textResource = textResource,
+                // Hidden by centerText — the card is a notice with nothing to tap.
+                imageResource = R.drawable.ic_notice_white_24dp,
+                onActionClick = { },
+                showLearnMore = false,
+                centerText = true,
+            )
         )
     }
 

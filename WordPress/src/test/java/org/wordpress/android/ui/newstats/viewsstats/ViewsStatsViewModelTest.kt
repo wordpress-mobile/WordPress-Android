@@ -34,6 +34,7 @@ import org.wordpress.android.ui.newstats.repository.BottomStatsResult
 import org.wordpress.android.ui.newstats.repository.PeriodAggregates
 import org.wordpress.android.ui.newstats.repository.PeriodStatsResult
 import org.wordpress.android.ui.newstats.util.StatsDateUnitTest
+import org.wordpress.android.util.DateFormatWrapper
 import org.wordpress.android.viewmodel.ResourceProvider
 import java.time.LocalDate
 
@@ -57,6 +58,9 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
 
     @Mock
     private lateinit var newStatsTracker: NewStatsTracker
+
+    @Mock
+    private lateinit var dateFormatWrapper: DateFormatWrapper
 
     private lateinit var viewModel: ViewsStatsViewModel
 
@@ -100,6 +104,10 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
         }
         // Every interval on offer unless a test narrows it, so the reset rule stays out of the way.
         whenever(statsRepository.offeredUnits(any())).thenReturn(StatsUnit.entries)
+        // Hour labels follow the device's clock setting, so the tests that assert one have to fix it.
+        // 24-hour is the default here only because it is what the hourly assertions below are written
+        // against; `an hourly axis label follows the device's 12-hour setting` flips it.
+        whenever(dateFormatWrapper.is24HourFormat()).thenReturn(true)
     }
 
     private suspend fun initViewModel(periodType: String? = null) {
@@ -115,7 +123,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
             resourceProvider,
             savedState,
             cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         viewModel.loadDataIfNeeded()
     }
@@ -457,6 +466,195 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
 
         val labels = viewModel.uiState.value.chartLoaded().chartData.currentPeriod.map { it.label }
         assertThat(labels).containsExactly("14:00", "15:00")
+    }
+
+    @Test
+    fun `given a 12-hour device, when an hourly chart loads, then labels use that clock`() = test {
+        whenever(dateFormatWrapper.is24HourFormat()).thenReturn(false)
+        val result = createPeriodStatsResult(
+            unit = StatsUnit.HOUR,
+            currentPeriodData = listOf(
+                ViewsDataPoint(period = "2024-01-14 14:00:00", views = 10L),
+                ViewsDataPoint(period = "2024-01-14 00:00:00", views = 20L)
+            ),
+            previousPeriodData = emptyList()
+        )
+        whenever(statsRepository.fetchStatsForPeriod(any(), any(), any(), any())).thenReturn(result)
+
+        initViewModel()
+        advanceUntilIdle()
+
+        // The am/pm marker already says these are times, so the axis drops the minutes it needs on a
+        // 24-hour clock to read as an o'clock rather than a bare number (CMM-2870).
+        val labels = viewModel.uiState.value.chartLoaded().chartData.currentPeriod.map { it.label }
+        assertThat(labels).containsExactly("2 PM", "12 AM")
+    }
+
+    @Test
+    fun `given a 12-hour device, when an hourly bar is selected, then its label uses that clock`() = test {
+        whenever(dateFormatWrapper.is24HourFormat()).thenReturn(false)
+        val hourlyData = listOf(ViewsDataPoint(period = "2024-01-14 14:00:00", views = 100L))
+        whenever(statsRepository.fetchStatsForPeriod(any(), any(), any(), any()))
+            .thenReturn(createPeriodStatsResult(unit = StatsUnit.HOUR, currentPeriodData = hourlyData))
+
+        initViewModel()
+        advanceUntilIdle()
+        viewModel.onPeriodChanged(StatsPeriod.Today)
+        viewModel.loadData()
+        advanceUntilIdle()
+        viewModel.onBarTapped(0)
+        advanceUntilIdle()
+
+        // Unlike the axis, the free-standing label has room for the minutes on either clock.
+        assertThat(viewModel.uiState.value.selectedBar()?.label).isEqualTo("Jan 14, 2:00 PM")
+    }
+
+    @Test
+    fun `given a 24-hour device, when an hourly bar is selected, then its label uses that clock`() = test {
+        val hourlyData = listOf(ViewsDataPoint(period = "2024-01-14 14:00:00", views = 100L))
+        whenever(statsRepository.fetchStatsForPeriod(any(), any(), any(), any()))
+            .thenReturn(createPeriodStatsResult(unit = StatsUnit.HOUR, currentPeriodData = hourlyData))
+
+        initViewModel()
+        advanceUntilIdle()
+        viewModel.onPeriodChanged(StatsPeriod.Today)
+        viewModel.loadData()
+        advanceUntilIdle()
+        viewModel.onBarTapped(0)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.selectedBar()?.label).isEqualTo("Jan 14, 14:00")
+    }
+
+    @Test
+    fun `given the clock changes after a chart loads, when a bar is selected, then both labels agree`() = test {
+        val hourlyData = listOf(ViewsDataPoint(period = "2024-01-14 14:00:00", views = 100L))
+        whenever(statsRepository.fetchStatsForPeriod(any(), any(), any(), any()))
+            .thenReturn(createPeriodStatsResult(unit = StatsUnit.HOUR, currentPeriodData = hourlyData))
+
+        initViewModel()
+        advanceUntilIdle()
+        viewModel.onPeriodChanged(StatsPeriod.Today)
+        viewModel.loadData()
+        advanceUntilIdle()
+        // The reader flips "Use 24-hour format" with the app backgrounded. Nothing relabels the axis,
+        // which was formatted when the chart state was built, so the selected-bar label has to keep
+        // the chart's clock rather than read the device again (CMM-2870).
+        whenever(dateFormatWrapper.is24HourFormat()).thenReturn(false)
+        viewModel.onBarTapped(0)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.chartLoaded().chartData.currentPeriod.map { it.label })
+            .containsExactly("14:00")
+        assertThat(viewModel.uiState.value.selectedBar()?.label).isEqualTo("Jan 14, 14:00")
+    }
+
+    @Test
+    fun `given an hourly window inside one day, then the axis labels every bucket's hour`() = test {
+        val result = createPeriodStatsResult(
+            unit = StatsUnit.HOUR,
+            currentPeriodData = listOf(
+                ViewsDataPoint(period = "2024-01-14 00:00:00", views = 10L),
+                ViewsDataPoint(period = "2024-01-14 01:00:00", views = 20L)
+            ),
+            previousPeriodData = emptyList()
+        )
+        whenever(statsRepository.fetchStatsForPeriod(any(), any(), any(), any())).thenReturn(result)
+
+        initViewModel()
+        advanceUntilIdle()
+
+        // Consecutive hours of one day ascend on their own, so the axis is left to label them itself.
+        val axis = viewModel.uiState.value.chartLoaded().chartData.axis
+        assertThat(axis.labels).isNull()
+        assertThat(axis.spacing).isEqualTo(1)
+    }
+
+    @Test
+    fun `given an hourly window spanning days, then the axis names days one tick apiece`() = test {
+        val hours = (0..47).map {
+            val day = if (it < 24) 14 else 15
+            ViewsDataPoint(period = "2024-01-%02d %02d:00:00".format(day, it % 24), views = it.toLong())
+        }
+        val result = createPeriodStatsResult(
+            unit = StatsUnit.HOUR,
+            currentPeriodData = hours,
+            previousPeriodData = emptyList()
+        )
+        whenever(statsRepository.fetchStatsForPeriod(any(), any(), any(), any())).thenReturn(result)
+
+        initViewModel()
+        advanceUntilIdle()
+
+        // A stride that isn't a whole number of days lands on a different hour each tick, which read
+        // "00:00 23:00 22:00 ..." -- a clock running backwards, naming no day at all (CMM-2870).
+        val axis = viewModel.uiState.value.chartLoaded().chartData.axis
+        assertThat(axis.spacing).isEqualTo(24)
+        // A window opening on a midnight needs no phase shift, which is the only case that held
+        // before the ticks were pinned to a located midnight rather than to slot 0.
+        assertThat(axis.offset).isEqualTo(0)
+        val axisLabels = requireNotNull(axis.labels)
+        assertThat(axisLabels).hasSize(48)
+        assertThat(axisLabels[0]).isEqualTo("Jan 14")
+        assertThat(axisLabels[24]).isEqualTo("Jan 15")
+        // The hour itself stays on the marker, which names a single bucket and can't read as a run.
+        assertThat(viewModel.uiState.value.chartLoaded().chartData.currentPeriod[5].label)
+            .isEqualTo("05:00")
+    }
+
+    @Test
+    fun `given an hourly window opening mid-day, then the day ticks start at the first midnight`() = test {
+        // The API clips the series to a site's own first day, so the window can open at any hour.
+        // Ticking every 24th slot from slot 0 would then land each one at 13:00 and label it with the
+        // day the following midnight starts, naming Jan 15 over hours that belong to Jan 14.
+        val hours = (13..47).map {
+            val day = if (it < 24) 14 else 15
+            ViewsDataPoint(period = "2024-01-%02d %02d:00:00".format(day, it % 24), views = it.toLong())
+        }
+        val result = createPeriodStatsResult(
+            unit = StatsUnit.HOUR,
+            currentPeriodData = hours,
+            previousPeriodData = emptyList()
+        )
+        whenever(statsRepository.fetchStatsForPeriod(any(), any(), any(), any())).thenReturn(result)
+
+        initViewModel()
+        advanceUntilIdle()
+
+        val axis = viewModel.uiState.value.chartLoaded().chartData.axis
+        assertThat(axis.spacing).isEqualTo(24)
+        // Jan 15's midnight is the 12th slot of a window that opens at 13:00, and the only tick the
+        // 35 slots have room for: the partial first day goes unlabelled rather than mislabelled.
+        assertThat(axis.offset).isEqualTo(11)
+        assertThat(requireNotNull(axis.labels)[11]).isEqualTo("Jan 15")
+    }
+
+    @Test
+    fun `given an hourly day short of 24 buckets, then the axis falls back to hours`() = test {
+        // What a spring-forward would look like if the API reported it: Jan 15 arrives without an
+        // 02:00 and so with 23 buckets, which leaves Jan 16's midnight on slot 47 while the third
+        // tick counts to slot 48 and lands on 01:00. Every later tick drifts another hour, and each
+        // one names the day of the midnight it overshot. Day labels are dropped rather than made to
+        // lie; the backwards-reading hours are the lesser of the two evils.
+        val days = listOf(14, 15, 16).flatMap { day ->
+            (0..23).filter { day != 15 || it != 2 }.map { hour ->
+                ViewsDataPoint(period = "2024-01-%02d %02d:00:00".format(day, hour), views = hour.toLong())
+            }
+        }
+        val result = createPeriodStatsResult(
+            unit = StatsUnit.HOUR,
+            currentPeriodData = days,
+            previousPeriodData = emptyList()
+        )
+        whenever(statsRepository.fetchStatsForPeriod(any(), any(), any(), any())).thenReturn(result)
+
+        initViewModel()
+        advanceUntilIdle()
+
+        val axis = viewModel.uiState.value.chartLoaded().chartData.axis
+        assertThat(axis.labels).isNull()
+        assertThat(axis.spacing).isEqualTo(1)
+        assertThat(axis.offset).isEqualTo(0)
     }
 
     @Test
@@ -938,7 +1136,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
             selectedSiteRepository, accountStore, statsRepository,
             resourceProvider, SavedStateHandle(),
             cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         viewModel.loadDataIfNeeded()
         advanceUntilIdle()
@@ -961,7 +1160,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
         viewModel = ViewsStatsViewModel(
             selectedSiteRepository, accountStore, statsRepository,
             resourceProvider, savedState, cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         viewModel.loadDataIfNeeded()
         advanceUntilIdle()
@@ -984,7 +1184,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
             selectedSiteRepository, accountStore, statsRepository,
             resourceProvider, SavedStateHandle(),
             cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         viewModel.loadDataIfNeeded()
         advanceUntilIdle()
@@ -2222,7 +2423,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
         viewModel = ViewsStatsViewModel(
             selectedSiteRepository, accountStore, statsRepository,
             resourceProvider, SavedStateHandle(), cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         viewModel.loadDataIfNeeded()
         advanceUntilIdle()
@@ -2249,7 +2451,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
         viewModel = ViewsStatsViewModel(
             selectedSiteRepository, accountStore, statsRepository,
             resourceProvider, SavedStateHandle(), cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         viewModel.loadDataIfNeeded()
         advanceUntilIdle()
@@ -2278,7 +2481,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
         viewModel = ViewsStatsViewModel(
             selectedSiteRepository, accountStore, statsRepository,
             resourceProvider, savedState, cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         viewModel.loadDataIfNeeded()
         advanceUntilIdle()
@@ -2387,7 +2591,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
             resourceProvider,
             SavedStateHandle(),
             cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         // Let the async preference restore complete before the first load.
         advanceUntilIdle()
@@ -2414,7 +2619,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
             resourceProvider,
             SavedStateHandle(mapOf("period_type" to "today")),
             cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         advanceUntilIdle()
         viewModel.loadDataIfNeeded()
@@ -2481,7 +2687,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
             resourceProvider,
             SavedStateHandle(mapOf("period_type" to "today")),
             cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         advanceUntilIdle()
         viewModel.loadDataIfNeeded()
@@ -2515,7 +2722,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
             resourceProvider,
             SavedStateHandle(mapOf("period_type" to "today")),
             cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         advanceUntilIdle()
         viewModel.loadDataIfNeeded()
@@ -2596,7 +2804,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
             resourceProvider,
             SavedStateHandle(mapOf("period_type" to "today")),
             cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         advanceUntilIdle()
         viewModel.loadDataIfNeeded()
@@ -2743,7 +2952,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
             resourceProvider,
             SavedStateHandle(),
             cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         advanceUntilIdle()
         viewModel.loadDataIfNeeded()
@@ -2770,7 +2980,8 @@ class ViewsStatsViewModelTest : StatsDateUnitTest() {
             resourceProvider,
             SavedStateHandle(),
             cardsConfigurationRepository,
-            newStatsTracker
+            newStatsTracker,
+            dateFormatWrapper
         )
         advanceUntilIdle()
         viewModel.loadDataIfNeeded()

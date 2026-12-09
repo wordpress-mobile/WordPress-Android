@@ -117,7 +117,7 @@ private fun CardDropDownMenu(
             expanded = isExpanded,
             onDismissRequest = { isExpanded = false }
         ) {
-            contextMenuItems.map { item ->
+            contextMenuItems.forEach { item ->
                 when (item) {
                     is MySiteCardToolbarContextMenuItem.Option -> {
                         DropdownMenuItem(
