@@ -87,6 +87,7 @@ kotlin-main = '2.5.0'
 kotlinx-coroutines = '1.11.0'
 kotlinx-kover = '0.9.11'
 ksp = '2.3.15'
+lustro = '0.1.0'
 mockito-android = '5.25.0'
 mockito-kotlin = '6.4.0'
 mpandroidchart = 'v3.1.0'
@@ -244,6 +245,11 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 ksp-api = { group = "com.google.devtools.ksp", name = "symbol-processing-api", version.ref = "ksp" }
+lustro = { group = "io.github.twinsen81", name = "lustro", version.ref = "lustro" }
+lustro-logs = { group = "io.github.twinsen81", name = "lustro-logs", version.ref = "lustro" }
+lustro-prefs = { group = "io.github.twinsen81", name = "lustro-prefs", version.ref = "lustro" }
+lustro-screen = { group = "io.github.twinsen81", name = "lustro-screen", version.ref = "lustro" }
+lustro-sqlite = { group = "io.github.twinsen81", name = "lustro-sqlite", version.ref = "lustro" }
 mockito-android = { group = "org.mockito", name = "mockito-android", version.ref = "mockito-android" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito-android" }
 mockito-kotlin = { group = "org.mockito.kotlin", name = "mockito-kotlin", version.ref = "mockito-kotlin" }

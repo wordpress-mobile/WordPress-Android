@@ -542,6 +542,13 @@ dependencies {
     implementation(platform(libs.google.firebase.bom))
     // Firebase - Main
     implementation(libs.google.firebase.messaging)
+    // Lustro - debug-only in-app inspector (network, logs, prefs, SQLite, screen), see LustroModule
+    debugImplementation(libs.lustro)
+    debugImplementation(libs.lustro.logs)
+    debugImplementation(libs.lustro.prefs)
+    debugImplementation(libs.lustro.screen)
+    debugImplementation(libs.lustro.sqlite)
+
     // Firebase - Deprecated
     implementation(libs.google.firebase.iid)
 
