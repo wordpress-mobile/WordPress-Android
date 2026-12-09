@@ -51,14 +51,23 @@ class OptimizeMediaUseCase @Inject constructor(
          * If the user haven't enabled it, WPCom server takes care of rotating the image, however we need to rotate it
          * manually on self-hosted sites. (https://github.com/wordpress-mobile/WordPress-Android/issues/5737)
          */
-        val updatedMediaUri: Uri = mediaUtilsWrapper.getOptimizedMedia(path, isVideo)
-            ?: if (!site.isWPCom) {
-                mediaUtilsWrapper.fixOrientationIssue(path, isVideo) ?: mediaUri
-            } else {
-                mediaUri
-            }
+        val optimizedOrRotatedUri: Uri? = mediaUtilsWrapper.getOptimizedMedia(path, isVideo)
+            ?: if (!site.isWPCom) mediaUtilsWrapper.fixOrientationIssue(path, isVideo) else null
 
-        if (trackEvent) {
+        /**
+         * Either step can hand the input path straight back without making a copy, so the result goes through
+         * the guard before it counts as one. See [MediaUtilsWrapper.takeDistinctExistingFile].
+         */
+        val processedMediaUri: Uri? = mediaUtilsWrapper.takeDistinctExistingFile(optimizedOrRotatedUri, path)
+
+        /**
+         * Neither step produced a copy, so the file we are about to upload is the user's own. Remove its location
+         * from a copy of it when the user asked to. A null means the location couldn't be removed, which drops the
+         * media: uploading it anyway would publish the location.
+         */
+        val updatedMediaUri: Uri? = processedMediaUri ?: mediaUtilsWrapper.stripMediaLocation(mediaUri, path)
+
+        if (trackEvent && updatedMediaUri != null) {
             editorTracker.trackAddMediaFromDevice(site, freshlyTaken, isVideo, updatedMediaUri)
         }
 

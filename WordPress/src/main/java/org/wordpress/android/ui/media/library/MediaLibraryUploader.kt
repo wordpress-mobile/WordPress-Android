@@ -68,8 +68,12 @@ class MediaLibraryUploader @Inject constructor(
         val prepared = withContext(bgDispatcher) {
             WPMediaUtils.scanMediaFile(appContext, capturePath)
             val uri = getOptimizedPictureIfNecessary(site, capturePath.toUri())
-            trackAddedMedia(isNewMedia = true, isVideo = false, uri = uri)
-            prepare(site, uri, appContext.contentResolver.getType(uri))
+            if (uri == null) {
+                Prepared.Failed(R.string.error_media_location_not_removed)
+            } else {
+                trackAddedMedia(isNewMedia = true, isVideo = false, uri = uri)
+                prepare(site, uri, appContext.contentResolver.getType(uri))
+            }
         }
         queue(prepared)
     }
@@ -118,8 +122,9 @@ class MediaLibraryUploader @Inject constructor(
     private fun downloadAndPrepare(site: SiteModel, uri: Uri, mimeType: String?): Prepared {
         val downloadedUri = WPMediaUtils.fetchMedia(appContext, uri)
             ?: return Prepared.Failed(R.string.error_downloading_image)
-        val optimizedUri = getOptimizedPictureIfNecessary(site, downloadedUri)
-        return prepare(site, optimizedUri, mimeType ?: appContext.contentResolver.getType(downloadedUri))
+        return getOptimizedPictureIfNecessary(site, downloadedUri)
+            ?.let { prepare(site, it, mimeType ?: appContext.contentResolver.getType(downloadedUri)) }
+            ?: Prepared.Failed(R.string.error_media_location_not_removed)
     }
 
     private fun prepare(site: SiteModel, uri: Uri, mimeType: String?): Prepared =
@@ -136,14 +141,19 @@ class MediaLibraryUploader @Inject constructor(
         }
     }
 
-    private fun getOptimizedPictureIfNecessary(site: SiteModel, originalUri: Uri): Uri {
+    /** @return the picture to upload, or null when its location couldn't be removed and it must not be uploaded */
+    private fun getOptimizedPictureIfNecessary(site: SiteModel, originalUri: Uri): Uri? {
         val filePath = MediaUtils.getRealPathFromURI(appContext, originalUri)?.takeIf { it.isNotEmpty() }
             ?: return originalUri
         // when optimization is off, make sure the picture is in portrait for a self-hosted site
         // https://github.com/wordpress-mobile/WordPress-Android/issues/5737
-        return WPMediaUtils.getOptimizedMedia(appContext, filePath, false)
+        val optimizedOrRotatedUri = WPMediaUtils.getOptimizedMedia(appContext, filePath, false)
             ?: (if (site.isWPCom) null else WPMediaUtils.fixOrientationIssue(appContext, filePath, false))
-            ?: originalUri
+
+        // Neither step produced a copy, so the file to upload is the user's own: strip its location on a copy.
+        // Either of them can hand the input path straight back, which the guard tells apart from a real copy.
+        return mediaUtilsWrapper.takeDistinctExistingFile(optimizedOrRotatedUri, filePath)
+            ?: WPMediaUtils.stripMediaLocation(appContext, originalUri, filePath)
     }
 
     private fun trackAddedMedia(isNewMedia: Boolean, isVideo: Boolean, uri: Uri) {

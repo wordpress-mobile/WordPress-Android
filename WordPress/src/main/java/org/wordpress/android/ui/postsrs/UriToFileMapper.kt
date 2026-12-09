@@ -7,11 +7,14 @@ import android.webkit.MimeTypeMap
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
+import org.wordpress.android.fluxc.utils.MediaUtils
+import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.util.AppLog
 import javax.inject.Inject
 
 class UriToFileMapper @Inject constructor(
     @ApplicationContext private val appContext: Context,
+    private val appPrefsWrapper: AppPrefsWrapper,
 ) {
     @Suppress("Recycle") // stream is closed by .use {}
     fun copyUriToTempFile(uri: Uri): File {
@@ -44,6 +47,28 @@ class UriToFileMapper @Inject constructor(
             throw e
         }
         return tempFile
+    }
+
+    /**
+     * Removes the location of a file [copyUriToTempFile] made, when the user asked for it. The copy is the app's
+     * own, so it is rewritten in place rather than copied again. See CMM-2985.
+     *
+     * @param file the copy that is about to be uploaded
+     * @param uri  the media [file] was copied from, read for its mime type
+     * @return whether [file] can be uploaded without publishing a location the user asked to remove. A file whose
+     * format carries a location ExifInterface can't remove, such as a HEIC photo or a video, is reported as fine:
+     * it keeps its location, as it does everywhere else the app uploads media.
+     */
+    fun stripLocationIfRequested(file: File, uri: Uri): Boolean {
+        if (!appPrefsWrapper.isStripImageLocation) return true
+
+        val mimeType = appContext.contentResolver.getType(uri)
+        return if (MediaUtils.canStripLocation(mimeType)) {
+            MediaUtils.stripLocation(file.path)
+        } else {
+            AppLog.w(AppLog.T.MEDIA, "Can't remove the location of a $mimeType file")
+            true
+        }
     }
 
     @Suppress("Recycle") // cursor is closed by .use {}

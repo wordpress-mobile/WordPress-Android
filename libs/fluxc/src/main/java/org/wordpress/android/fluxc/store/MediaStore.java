@@ -36,6 +36,7 @@ import org.wordpress.android.fluxc.utils.MediaUtils;
 import org.wordpress.android.fluxc.utils.MimeType;
 import org.wordpress.android.util.AppLog;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
@@ -494,6 +495,7 @@ public class MediaStore extends Store {
         EXCEEDS_FILESIZE_LIMIT,
         EXCEEDS_MEMORY_LIMIT,
         EXCEEDS_SITE_SPACE_QUOTA_LIMIT,
+        LOCATION_STRIP_FAILED,
 
         // network errors, occur in response to network requests
         AUTHORIZATION_REQUIRED,
@@ -983,18 +985,49 @@ public class MediaStore extends Store {
         }
     }
 
-    @SuppressWarnings("SameParameterValue")
     private void notifyMediaUploadError(
             @NonNull MediaErrorType errorType,
             @Nullable String errorMessage,
             @Nullable MediaModel media,
             @NonNull String logMessage,
-            @NonNull MalformedMediaArgSubType argErrorType) {
+            @Nullable MalformedMediaArgSubType argErrorType) {
         OnMediaUploaded onMediaUploaded = new OnMediaUploaded(media, 1, false, false);
-        MediaError mediaError = new MediaError(errorType, errorMessage, argErrorType);
+        MediaError mediaError = argErrorType == null
+                ? new MediaError(errorType, errorMessage)
+                : new MediaError(errorType, errorMessage, argErrorType);
         mediaError.logMessage = logMessage;
         onMediaUploaded.error = mediaError;
         emitChange(onMediaUploaded);
+    }
+
+    /**
+     * Removes the location of the file that is about to be uploaded, when the caller asked for it.
+     *
+     * <p>A file the app can't rewrite is uploaded as a stripped copy instead, which repoints
+     * {@link MediaModel#getFilePath()} at that copy.
+     *
+     * @return whether the file can be uploaded without publishing a location the user asked to remove. A file
+     * whose format carries a location ExifInterface can't remove, such as a HEIC photo or a video, is reported as
+     * fine: the app is expected to have dealt with it before queueing the upload.
+     */
+    private boolean stripLocation(@NonNull MediaModel media) {
+        if (!MediaUtils.canStripLocation(media.getMimeType())) {
+            AppLog.w(AppLog.T.MEDIA, "Can't remove the location of a " + media.getMimeType() + " file");
+            return true;
+        }
+
+        if (MediaUtils.stripLocation(media.getFilePath())) {
+            return true;
+        }
+
+        // The app hands us a copy it owns, but media queued before the app removed the location itself can still
+        // point at the user's own file, which the app can't rewrite on Android 10 and later. Upload a copy of it.
+        File copy = MediaUtils.stripLocationOnCopy(media.getFilePath());
+        if (copy == null) {
+            return false;
+        }
+        media.setFilePath(copy.getPath());
+        return true;
     }
 
     private void performUploadMedia(@NonNull UploadMediaPayload payload) {
@@ -1020,12 +1053,19 @@ public class MediaStore extends Store {
             return;
         }
 
+        // Fails the upload rather than publishing a location the user asked to remove. A failure here means the
+        // file couldn't be rewritten and no copy of it could be either, not that the original is read-only.
+        if (payload.stripLocation && !stripLocation(payload.media)) {
+            String message = "Couldn't remove the location of " + payload.media.getFilePath();
+            AppLog.e(AppLog.T.MEDIA, message);
+            payload.media.setUploadState(MediaUploadState.FAILED);
+            MediaSqlUtils.insertOrUpdateMedia(payload.media);
+            notifyMediaUploadError(MediaErrorType.LOCATION_STRIP_FAILED, null, payload.media, message, null);
+            return;
+        }
+
         payload.media.setUploadState(MediaUploadState.UPLOADING);
         MediaSqlUtils.insertOrUpdateMedia(payload.media);
-
-        if (payload.stripLocation) {
-            MediaUtils.stripLocation(payload.media.getFilePath());
-        }
 
         switch (getMediaRestClientType(payload.site)) {
             case WPCOM_REST:

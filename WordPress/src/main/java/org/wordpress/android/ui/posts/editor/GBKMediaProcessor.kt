@@ -17,6 +17,7 @@ import org.m4m.MediaComposer
 import org.wordpress.android.R
 import org.wordpress.android.analytics.AnalyticsTracker
 import org.wordpress.android.fluxc.model.SiteModel
+import org.wordpress.android.fluxc.utils.MediaUtils
 import org.wordpress.android.modules.IO_THREAD
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.util.AppLog
@@ -26,6 +27,7 @@ import org.wordpress.android.util.WPMediaUtils
 import org.wordpress.android.util.WPVideoUtils
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 import org.wordpress.android.util.analytics.AnalyticsUtilsWrapper
+import org.wordpress.android.util.distinctExistingFile
 import org.wordpress.gutenberg.MediaProcessor
 import org.wordpress.gutenberg.ProcessedProxyFile
 import java.io.File
@@ -337,24 +339,8 @@ class GBKMediaProcessor @AssistedInject constructor(
         }
     }
 
-    /**
-     * Resolves an optimize/rotate result to its output file, or null when the step was a no-op
-     * (it returns the input path) or the output is missing. The path goes through
-     * `getRealPathFromURI` because these URIs come from `Uri.parse`, whose `getPath()` truncates
-     * a file name at a `#` or `?`.
-     */
-    @Suppress("ReturnCount")
-    private fun Uri?.toDistinctExistingFile(input: File): File? {
-        val resolvedPath = this?.let { mediaUtilsWrapper.getRealPathFromURI(it) } ?: return null
-        if (resolvedPath == input.absolutePath) return null
-
-        val output = File(resolvedPath)
-        if (!output.exists()) {
-            AppLog.w(AppLog.T.MEDIA, "GBKMediaProcessor > processed image is missing, using the original")
-            return null
-        }
-        return output
-    }
+    private fun Uri?.toDistinctExistingFile(input: File): File? =
+        distinctExistingFile(this?.let { mediaUtilsWrapper.getRealPathFromURI(it) }, input.absolutePath)
 
     /**
      * Strips location when enabled and labels the output by its encoded format. ImageUtils writes
@@ -423,7 +409,7 @@ class GBKMediaProcessor @AssistedInject constructor(
         private val UNPROCESSED_IMAGE_TYPES = setOf(MIME_GIF, MIME_SVG)
 
         /** Formats androidx ExifInterface can rewrite; HEIC/HEIF would fail and keep their GPS. */
-        private val EXIF_MIME_TYPES = setOf(MIME_JPEG, MIME_PNG, "image/webp")
+        private val EXIF_MIME_TYPES = MediaUtils.EXIF_WRITABLE_MIME_TYPES.toSet()
     }
 }
 
