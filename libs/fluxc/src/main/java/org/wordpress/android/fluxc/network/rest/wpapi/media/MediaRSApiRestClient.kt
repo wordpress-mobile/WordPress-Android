@@ -271,8 +271,7 @@ class MediaRSApiRestClient @Inject constructor(
             // The OkHttp media clients map UnknownHostException the same way (MediaError.fromIOException).
             is RequestExecutionErrorReason.DeviceIsOfflineError,
             is RequestExecutionErrorReason.ConnectionError,
-            is RequestExecutionErrorReason.NonExistentSiteError,
-            is RequestExecutionErrorReason.InvalidSslError -> MediaErrorType.CONNECTION_ERROR
+            is RequestExecutionErrorReason.NonExistentSiteError -> MediaErrorType.CONNECTION_ERROR
             // A Cloudflare edge failure still carries the HTTP status the request came back with
             // (413 for a too-large upload, 5xx for an origin problem, and so on), so map on that
             // rather than on the Cloudflare-specific kind.
@@ -286,6 +285,9 @@ class MediaRSApiRestClient @Inject constructor(
             is RequestExecutionErrorReason.HttpAuthenticationRejectedError,
             is RequestExecutionErrorReason.MisconfiguredHttpAuthenticationError ->
                 MediaErrorType.AUTHORIZATION_REQUIRED
+            // A certificate problem won't clear on its own, so it isn't a (retryable) connection error. The OkHttp
+            // media clients treat handshake and peer-verification failures the same way.
+            is RequestExecutionErrorReason.InvalidSslError,
             is RequestExecutionErrorReason.MisconfiguredRateLimitError,
             is RequestExecutionErrorReason.CancellationError,
             is RequestExecutionErrorReason.HttpError,
