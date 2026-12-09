@@ -1,0 +1,43 @@
+#!/bin/bash
+
+# Downloads the project's Gradle distributions through Reposilite, unless they are preinstalled on the agent.
+
+MIRROR="http\://10.0.2.215\:8080/gradle-distributions"
+
+read_property() {
+  grep "^$2=" "$1" | cut -d '=' -f 2-
+}
+
+set_property() {
+  sed -i "/^$2=/d" "$1"
+  printf '\n%s=%s\n' "$2" "$3" >> "$1"
+}
+
+reposilite_has() {
+  curl --silent --fail --head --output /dev/null --connect-timeout 2 --max-time 30 "http://10.0.2.215:8080/gradle-distributions/$1"
+}
+
+use_reposilite_for_gradle_wrapper() {
+  local wrapper_properties="$1"
+
+  local zip_name
+  zip_name="$(basename "$(read_property "${wrapper_properties}" distributionUrl)")"
+
+  # Already preinstalled on the agent.
+  [[ ! -d "${HOME}/.gradle/wrapper/dists/${zip_name%.zip}" ]] || return 0
+
+  reposilite_has "${zip_name}" || return 0
+
+  echo "Downloading ${zip_name} through Reposilite (${wrapper_properties})"
+  set_property "${wrapper_properties}" distributionUrl "${MIRROR}/${zip_name}"
+  set_property "${wrapper_properties}" networkTimeout 30000
+  set_property "${wrapper_properties}" retries 2
+  set_property "${wrapper_properties}" retryBackOffMs 5000
+
+  # Keep the edit out of `git status`, for jobs that require a clean checkout.
+  git update-index --skip-worktree "${wrapper_properties}"
+}
+
+while read -r wrapper_properties; do
+  use_reposilite_for_gradle_wrapper "${wrapper_properties}"
+done < <(git ls-files '*gradle-wrapper.properties')
