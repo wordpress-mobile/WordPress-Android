@@ -307,6 +307,11 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
 
     @Inject lateinit var siteStore: SiteStore
 
+    @Inject lateinit var editorLauncher: EditorLauncher
+
+    // Set when this screen hands a QuickPress launch to the other editor, which then owns the open-post marker.
+    private var hasHandedOffQuickPressLaunch = false
+
     @Inject lateinit var postStore: PostStore
 
     @Inject lateinit var mediaStore: MediaStore
@@ -510,6 +515,10 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
             return
         }
 
+        if (savedInstanceState == null && redirectQuickPressLaunchIfNeeded()) {
+            return
+        }
+
         // Track if this editor launch came via EditorLauncher (only on initial creation). Tracked after the site
         // is resolved so the event carries the site it was launched for.
         if (savedInstanceState == null
@@ -664,6 +673,17 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
         }
         tempSiteModel?.let { siteModel = it }?: return false
 
+        return true
+    }
+
+    /** Hands a QuickPress shortcut launch to the editor the current routing picks, when that isn't this one. */
+    private fun redirectQuickPressLaunchIfNeeded(): Boolean {
+        val redirectIntent = editorLauncher.createQuickPressRedirectIntent(
+            this, intent, siteModel, GutenbergKitActivity::class.java
+        ) ?: return false
+        hasHandedOffQuickPressLaunch = true
+        startActivity(redirectIntent)
+        finish()
         return true
     }
 
@@ -1283,7 +1303,10 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
         }
         dispatcher.unregister(this)
         editorMedia.cancelAddMediaToEditorActions()
-        removePostOpenInEditorStickyEvent()
+        // The editor that took over is usually created before this runs, so clearing would remove its marker.
+        if (!hasHandedOffQuickPressLaunch) {
+            removePostOpenInEditorStickyEvent()
+        }
         reactNativeRequestHandler.destroy()
         editorCrashLoggingTags.onEditorClosed(this)
         super.onDestroy()

@@ -332,6 +332,11 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
 
     @Inject lateinit var siteStore: SiteStore
 
+    @Inject lateinit var editorLauncher: EditorLauncher
+
+    // Set when this screen hands a QuickPress launch to the other editor, which then owns the open-post marker.
+    private var hasHandedOffQuickPressLaunch = false
+
     @Inject lateinit var postStore: PostStore
 
     @Inject lateinit var mediaStore: MediaStore
@@ -507,7 +512,7 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
         }
     }
 
-    @Suppress("LongMethod", "ComplexMethod")
+    @Suppress("LongMethod", "ComplexMethod", "ReturnCount")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         (application as WordPress).component().inject(this)
@@ -530,6 +535,10 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
         if (!initializeSiteModel(savedInstanceState)) {
             ToastUtils.showToast(this, R.string.blog_not_found, ToastUtils.Duration.SHORT)
             finish()
+            return
+        }
+
+        if (savedInstanceState == null && redirectQuickPressLaunchIfNeeded()) {
             return
         }
 
@@ -663,6 +672,17 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
         }
         tempSiteModel?.let { siteModel = it }?: return false
 
+        return true
+    }
+
+    /** Hands a QuickPress shortcut launch to the editor the current routing picks, when that isn't this one. */
+    private fun redirectQuickPressLaunchIfNeeded(): Boolean {
+        val redirectIntent = editorLauncher.createQuickPressRedirectIntent(
+            this, intent, siteModel, EditPostActivity::class.java
+        ) ?: return false
+        hasHandedOffQuickPressLaunch = true
+        startActivity(redirectIntent)
+        finish()
         return true
     }
 
@@ -1343,7 +1363,10 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
         }
         dispatcher.unregister(this)
         editorMedia.cancelAddMediaToEditorActions()
-        removePostOpenInEditorStickyEvent()
+        // The editor that took over is usually created before this runs, so clearing would remove its marker.
+        if (!hasHandedOffQuickPressLaunch) {
+            removePostOpenInEditorStickyEvent()
+        }
         if (editorFragment is AztecEditorFragment) {
             (editorFragment as AztecEditorFragment).disableContentLogOnCrashes()
         }

@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **QuickPress shortcuts open the current editor**
+  A QuickPress home screen shortcut now opens the same editor as creating a post from inside the app. Before, it kept the editor chosen when the shortcut was pinned: a shortcut made while the new block editor was on kept opening it after the user switched back, turned off Use the new editor or Use Block Editor, and a shortcut made before the new editor was on never opened it.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** Home screen → add a widget or shortcut → the app's QuickPress shortcut
+  - **Notes:** Fixes shortcuts that are already pinned; deleting and recreating the shortcut is no longer needed. The app's built-in "New post" launcher shortcut was not affected. The experimental block editor setting caused the same problem without the flag. With the flag on, a shortcut for a site the app has no application password for opens the previous editor instead of the Application Password Required screen, as creating a post in the app does.
+
 - **Media uploads retry on their own after a dropped connection**
   When a media upload fails because the connection dropped or timed out, the app now tries it again automatically, up to twice more, after 5 and then 20 seconds. While it waits the item keeps showing as uploading, and an error is shown only if every attempt fails.
   - **Apps:** Both

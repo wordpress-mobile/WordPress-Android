@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.posts
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import org.wordpress.android.WordPress.Companion.getContext
@@ -14,6 +15,7 @@ import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.store.PostStore
 import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
+import org.wordpress.android.util.config.AppConfig
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,7 +30,8 @@ class EditorLauncher @Inject constructor(
     private val gutenbergKitFeatureChecker: GutenbergKitFeatureChecker,
     private val analyticsTrackerWrapper: AnalyticsTrackerWrapper,
     private val siteStore: SiteStore,
-    private val postStore: PostStore
+    private val postStore: PostStore,
+    private val appConfig: AppConfig
 ) {
     companion object {
         /**
@@ -36,6 +39,9 @@ class EditorLauncher @Inject constructor(
          * Used for analytics to distinguish between EditorLauncher and direct Intent creation.
          */
         const val EXTRA_LAUNCHED_VIA_EDITOR_LAUNCHER = "launched_via_editor_launcher"
+
+        /** Marks a QuickPress launch already re-routed, so the receiving editor doesn't route it again. */
+        private const val EXTRA_QUICKPRESS_ROUTED = "quickpress_routed"
 
         /** `fallback_reason` for a site the rollout keeps on the previous editor until it has an app password. */
         private const val FALLBACK_NO_APPLICATION_PASSWORD = "no_application_password"
@@ -71,13 +77,56 @@ class EditorLauncher @Inject constructor(
      */
     fun createEditorIntent(context: Context, params: EditorLauncherParams): Intent {
         val site = params.siteSource.getSite(siteStore)
-        val choice = chooseEditor(params, site)
-
-        val targetActivity = if (choice.useGutenbergKit) {
-            GutenbergKitActivity::class.java
-        } else {
-            EditPostActivity::class.java
+        return Intent(context, resolveEditorActivity(params, site)).apply {
+            addEditorExtras(params)
         }
+    }
+
+    /**
+     * QuickPress shortcuts keep the editor intent built when they were pinned, so a fresh QuickPress launch re-runs
+     * the routing. Returns an intent for the editor chosen now, or null when [currentEditor] is already that editor.
+     */
+    fun createQuickPressRedirectIntent(
+        context: Context,
+        intent: Intent,
+        site: SiteModel,
+        currentEditor: Class<out Activity>
+    ): Intent? {
+        if (!isUnroutedQuickPressLaunch(intent) || !haveStoredFeatureFlagsLoaded()) return null
+
+        val params = EditorLauncherParams(
+            siteSource = EditorLauncherSiteSource.DirectSite(site),
+            isQuickPress = true
+        )
+        val targetEditor = resolveEditorActivity(params, site)
+        return if (targetEditor == currentEditor) {
+            null
+        } else {
+            // Keeps the shortcut's flags, CLEAR_TOP included, so a repeat tap replaces the editor this shortcut
+            // opened last time instead of stacking another one, as a freshly pinned shortcut does.
+            Intent(intent).apply {
+                setClass(context, targetEditor)
+                putExtra(EXTRA_QUICKPRESS_ROUTED, true)
+            }
+        }
+    }
+
+    private fun isUnroutedQuickPressLaunch(intent: Intent): Boolean =
+        intent.getBooleanExtra(EditorConstants.EXTRA_IS_QUICKPRESS, false) &&
+            !intent.hasExtra(EditorConstants.EXTRA_POST_LOCAL_ID) &&
+            !intent.getBooleanExtra(EXTRA_QUICKPRESS_ROUTED, false)
+
+    // At cold start the stored flags may still be loading, and routing on their defaults would send a GutenbergKit
+    // user to the previous editor. Keeping the pinned editor then is no worse than before launches were re-routed.
+    private fun haveStoredFeatureFlagsLoaded(): Boolean =
+        appConfig.hasLoadedStoredFeatureFlags().also { loaded ->
+            if (!loaded) {
+                AppLog.d(AppLog.T.EDITOR, "QuickPress launch kept its pinned editor because flags aren't loaded yet")
+            }
+        }
+
+    private fun resolveEditorActivity(params: EditorLauncherParams, site: SiteModel?): Class<out Activity> {
+        val choice = chooseEditor(params, site)
 
         val properties = mutableMapOf<String, Any?>(
             "will_use_gutenberg_kit" to choice.useGutenbergKit
@@ -89,8 +138,10 @@ class EditorLauncher @Inject constructor(
             properties = properties
         )
 
-        return Intent(context, targetActivity).apply {
-            addEditorExtras(params)
+        return if (choice.useGutenbergKit) {
+            GutenbergKitActivity::class.java
+        } else {
+            EditPostActivity::class.java
         }
     }
 
