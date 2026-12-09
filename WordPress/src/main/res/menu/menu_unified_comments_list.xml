@@ -21,13 +21,13 @@
         app:showAsAction="always" />
     <item
         android:id="@+id/menu_spam"
-        android:icon="@drawable/ic_spam_white_24dp"
+        android:icon="@drawable/ic_block_white_24dp"
         android:title="@string/mnu_comment_spam"
         app:iconTint="?attr/wpColorActionModeIcon"
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/menu_unspam"
-        android:icon="@drawable/ic_spam_white_24dp"
+        android:icon="@drawable/ic_block_white_24dp"
         android:title="@string/mnu_comment_unspam"
         app:iconTint="?attr/wpColorActionModeIcon"
         app:showAsAction="ifRoom" />
