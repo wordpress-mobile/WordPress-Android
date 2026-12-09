@@ -14,7 +14,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Type:** Fixed
   - **Availability:** Flag: gutenberg_kit
   - **Where:** Home screen → add a widget or shortcut → the app's QuickPress shortcut
-  - **Notes:** Fixes shortcuts that are already pinned; deleting and recreating the shortcut is no longer needed. The app's built-in "New post" launcher shortcut was not affected. The experimental block editor setting caused the same problem without the flag.
+  - **Notes:** Fixes shortcuts that are already pinned; deleting and recreating the shortcut is no longer needed. The app's built-in "New post" launcher shortcut was not affected. The experimental block editor setting caused the same problem without the flag. With the flag on, a shortcut for a site the app has no application password for opens the previous editor instead of the Application Password Required screen, as creating a post in the app does.
 
 - **Media uploads leave out where a photo was taken**
   "Remove location from media" is now on by default, so photos uploaded from the app no longer publish the GPS coordinates where they were taken. It was off by default, and anyone who downloaded the original file from the site could read the location, often the user's home. The setting also now works when "Optimize images" is off: it used to silently leave the location in the uploaded photo on Android 10 and later, and on Android 9 and earlier it removed the location from the user's own copy of the photo in their gallery, which it no longer touches. Anyone who had already turned the setting off keeps it off across an app upgrade, though signing out of WordPress.com resets it along with the other app settings.
