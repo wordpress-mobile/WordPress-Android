@@ -55,7 +55,7 @@ allprojects {
     // The legacy editor's native libraries are published aligned to 4 KB pages, and Google Play
     // requires 16 KB. These are the same versions with the 64-bit libraries rebuilt aligned to
     // 16 KB pages. Gutenberg Mobile's bridge asks for the `v6` build of Reanimated by name.
-    def rebuiltFor16KbPages = 'org.wordpress.react-native-libraries.v7-pr40-304eb9b'
+    def rebuiltFor16KbPages = 'org.wordpress.react-native-libraries.v7-pr40-0f2307e'
     def publishedFor4KbPages = [
             'org.wordpress.react-native-libraries.v6:react-native-reanimated',
             'com.facebook.react:react-android',
