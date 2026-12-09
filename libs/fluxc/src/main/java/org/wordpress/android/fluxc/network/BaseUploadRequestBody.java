@@ -109,9 +109,10 @@ public abstract class BaseUploadRequestBody extends RequestBody {
             boolean isComplete = contentLength > 0 && mBytesWritten >= contentLength;
             long currentTimeMillis = System.currentTimeMillis();
             // Call the mListener.onProgress callback at maximum every 100ms, but always once the whole body has
-            // been written, so a failure after that point is known to have happened after the file was sent
+            // been written, so a failure after that point is known to have happened after the file was sent.
+            // That report is 1f rather than getProgress(), which never reaches 1 for XML-RPC (it divides the raw
+            // media bytes by the base64-encoded body length).
             if (isComplete) {
-                mLastTimeOnProgressCalled = currentTimeMillis;
                 mListener.onProgress(mMedia, 1f);
             } else if ((currentTimeMillis - mLastTimeOnProgressCalled) > ON_PROGRESS_THROTTLE_RATE
                 || mLastTimeOnProgressCalled == 0) {

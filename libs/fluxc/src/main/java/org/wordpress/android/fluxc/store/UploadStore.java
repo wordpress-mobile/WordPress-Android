@@ -111,12 +111,13 @@ public class UploadStore extends Store {
     private void onUploadAction(UploadAction actionType, Object payload) {
         switch (actionType) {
             case UPLOADED_MEDIA:
-                if (mMediaUploadRetrier.onUploadedMedia((ProgressPayload) payload)) {
+                ProgressPayload progressPayload = (ProgressPayload) payload;
+                if (mMediaUploadRetrier.onUploadedMedia(progressPayload, getSentProgress(progressPayload))) {
                     // A transient failure that will be retried, so it isn't recorded or reported
                     break;
                 }
-                handleMediaUploaded((ProgressPayload) payload);
-                mDispatcher.dispatch(MediaActionBuilder.newUploadedMediaAction((ProgressPayload) payload));
+                handleMediaUploaded(progressPayload);
+                mDispatcher.dispatch(MediaActionBuilder.newUploadedMediaAction(progressPayload));
                 break;
             case PUSHED_POST:
                 handlePostUploaded((RemotePostPayload) payload);
@@ -276,6 +277,14 @@ public class UploadStore extends Store {
             postUploadModel.setPostError(null);
             UploadSqlUtils.insertOrUpdatePost(postUploadModel);
         }
+    }
+
+    /**
+     * The highest progress recorded for the current attempt of a failed upload. A new attempt starts at 0, because
+     * every UPLOAD_MEDIA action creates a fresh MediaUploadModel.
+     */
+    private float getSentProgress(@NonNull ProgressPayload payload) {
+        return payload.isError() && payload.media != null ? getUploadProgressForMedia(payload.media) : 0f;
     }
 
     public float getUploadProgressForMedia(MediaModel mediaModel) {

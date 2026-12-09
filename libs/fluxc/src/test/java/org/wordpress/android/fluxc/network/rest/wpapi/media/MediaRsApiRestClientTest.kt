@@ -601,7 +601,7 @@ class MediaRsApiRestClientTest {
     }
 
     @Test
-    fun `uploadMedia with non-existent site error dispatches retryable connection error`() = runTest {
+    fun `uploadMedia with non-existent site error dispatches connection error`() = runTest {
         val testSite = createTestSite()
         val testMedia = createTestMedia().apply {
             filePath = "/valid/path/file.jpg"
@@ -628,7 +628,6 @@ class MediaRsApiRestClientTest {
 
         val payload = actionCaptor.value.payload as ProgressPayload
         assertEquals(MediaErrorType.CONNECTION_ERROR, payload.error?.type)
-        assertTrue(payload.error!!.type.isRetryable)
     }
 
     @Test

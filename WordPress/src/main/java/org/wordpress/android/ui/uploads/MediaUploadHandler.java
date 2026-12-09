@@ -56,12 +56,6 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
 
     void unregister() {
         sOptimizationProgressByMediaId.clear();
-        // The service cancels in-progress uploads just before this, but the cancellations are reported after
-        // we've stopped listening, so they'd otherwise stay "in progress" and block a retry of the same media
-        synchronized (sInProgressUploads) {
-            sInProgressUploads.clear();
-        }
-        sUploadStartTimeByMediaId.clear();
         mDispatcher.unregister(this);
         EventBus.getDefault().unregister(this);
     }
@@ -89,8 +83,11 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
 
     @Override
     public void cancelInProgressUploads() {
-        for (MediaModel oneUpload : sInProgressUploads) {
+        // The service stops listening right after this, so the cancellations are never handled here. Finish each
+        // upload now, or it stays "in progress" and a retry of the same media is dropped as a duplicate.
+        for (MediaModel oneUpload : new ArrayList<>(sInProgressUploads)) {
             cancelUpload(oneUpload, false);
+            completeUploadWithId(oneUpload.getId());
         }
     }
 

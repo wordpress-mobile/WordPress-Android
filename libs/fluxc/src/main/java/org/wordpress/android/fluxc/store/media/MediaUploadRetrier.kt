@@ -26,7 +26,6 @@ import javax.inject.Singleton
 class MediaUploadRetrier @Inject constructor(private val dispatcher: Dispatcher) {
     private class Upload(val site: SiteModel, val media: MediaModel) {
         var attempt = 1
-        var progress = 0f
         /** Set while a retry is waiting to be dispatched */
         var pendingRetry: Runnable? = null
         /** The payload of the last retry dispatched, so its UPLOAD_MEDIA action isn't mistaken for a new upload */
@@ -51,20 +50,17 @@ class MediaUploadRetrier @Inject constructor(private val dispatcher: Dispatcher)
     }
 
     /**
-     * Called for every UPLOADED_MEDIA action before it's processed. Returns true if the payload is a failure that
-     * will be retried, in which case the caller must drop it. Otherwise, a final result has its attempt set.
+     * Called for every UPLOADED_MEDIA action before it's processed, with the highest progress recorded for the
+     * current attempt. Returns true if the payload is a failure that will be retried, in which case the caller must
+     * drop it. Otherwise, a final result has its attempt set.
      */
     @Synchronized
-    fun onUploadedMedia(payload: ProgressPayload): Boolean {
+    fun onUploadedMedia(payload: ProgressPayload, sentProgress: Float): Boolean {
         val upload = payload.media?.let { uploads[it.id] }
         val error = payload.error
         return when {
-            upload == null -> false
-            error == null && !payload.completed && !payload.canceled -> {
-                upload.progress = maxOf(upload.progress, payload.progress)
-                false
-            }
-            error != null && shouldRetry(error.type, upload.attempt, upload.progress) -> {
+            upload == null || (error == null && !payload.completed && !payload.canceled) -> false
+            error != null && shouldRetry(error.type, upload.attempt, sentProgress) -> {
                 scheduleRetry(upload, error.type)
                 true
             }
@@ -91,7 +87,6 @@ class MediaUploadRetrier @Inject constructor(private val dispatcher: Dispatcher)
         val delay = RETRY_DELAYS_MS[upload.attempt - 1]
         AppLog.i(T.MEDIA, "MediaUploadRetrier > Retrying media ${upload.media.id} in ${delay}ms after $errorType")
         upload.attempt++
-        upload.progress = 0f
         // The network client marked the shared model FAILED before reporting the error
         upload.media.setUploadState(MediaUploadState.UPLOADING)
         val retry = Runnable { dispatchRetry(upload) }
