@@ -41,12 +41,16 @@ import androidx.fragment.app.FragmentPagerAdapter
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.distinctUntilChanged
+import androidx.lifecycle.lifecycleScope
 import com.automattic.android.tracks.crashlogging.CrashLogging
 import com.automattic.android.tracks.crashlogging.JsException
 import com.automattic.android.tracks.crashlogging.JsExceptionCallback
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.parcelize.parcelableCreator
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
@@ -2710,26 +2714,36 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
                 FeaturedImageHelper.TrackableEvent.IMAGE_PICKED_POST_SETTINGS,
                 postId
             )
-            for (mediaUri: Uri in uris) {
-                val mimeType: String? = contentResolver.getType(mediaUri)
-                val queueImageResult: EnqueueFeaturedImageResult = featuredImageHelper
-                    .queueFeaturedImageForUpload(
-                        postId, site, mediaUri,
-                        mimeType
-                    )
-                if (queueImageResult === EnqueueFeaturedImageResult.FILE_NOT_FOUND) {
-                    Toast.makeText(
-                        this,
-                        R.string.file_not_found, Toast.LENGTH_SHORT
-                    ).show()
-                } else if (queueImageResult === EnqueueFeaturedImageResult.INVALID_POST_ID) {
-                    Toast.makeText(
-                        this,
-                        R.string.error_generic, Toast.LENGTH_SHORT
-                    ).show()
+            lifecycleScope.launch {
+                for (mediaUri: Uri in uris) {
+                    val mimeType: String? = contentResolver.getType(mediaUri)
+                    // Copies the image and rewrites its EXIF to remove the location, so it stays off the
+                    // main thread. See CMM-2985.
+                    val queueImageResult: EnqueueFeaturedImageResult = withContext(Dispatchers.IO) {
+                        featuredImageHelper.queueFeaturedImageForUpload(
+                            postId, site, mediaUri,
+                            mimeType
+                        )
+                    }
+                    if (queueImageResult === EnqueueFeaturedImageResult.FILE_NOT_FOUND) {
+                        Toast.makeText(
+                            this@GutenbergKitActivity,
+                            R.string.file_not_found, Toast.LENGTH_SHORT
+                        ).show()
+                    } else if (queueImageResult === EnqueueFeaturedImageResult.INVALID_POST_ID) {
+                        Toast.makeText(
+                            this@GutenbergKitActivity,
+                            R.string.error_generic, Toast.LENGTH_SHORT
+                        ).show()
+                    } else if (queueImageResult === EnqueueFeaturedImageResult.LOCATION_STRIP_FAILED) {
+                        Toast.makeText(
+                            this@GutenbergKitActivity,
+                            R.string.error_media_location_not_removed, Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
+                editPostSettingsFragment?.refreshViews()
             }
-            editPostSettingsFragment?.refreshViews()
         } else if (data?.hasExtra(MediaPickerConstants.EXTRA_MEDIA_URIS) == true) {
             val uris: List<Uri> = EditorUnitFunctions.convertStringArrayIntoUrisList(
                 data.getStringArrayExtra(MediaPickerConstants.EXTRA_MEDIA_URIS)
