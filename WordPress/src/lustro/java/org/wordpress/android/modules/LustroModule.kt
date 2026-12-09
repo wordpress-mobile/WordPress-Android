@@ -13,13 +13,14 @@ import io.github.twinsen81.lustro.prefs.PrefsDebugTab
 import io.github.twinsen81.lustro.screen.ScreenDebugTab
 import io.github.twinsen81.lustro.sqlite.SqliteDebugTab
 import okhttp3.Interceptor
+import org.wordpress.android.DebugAppStartHook
 import org.wordpress.android.fluxc.module.OkHttpClientQualifiers
 import javax.inject.Named
 import javax.inject.Singleton
 
 /**
- * Debug-only Lustro inspector (https://twinsen81.github.io/Lustro/), started from WordPressDebug.
- * Databases and shared prefs are discovered read-only.
+ * Lustro inspector (https://twinsen81.github.io/Lustro/), compiled into debug builds only when `enable_lustro=true`
+ * is set in developer.properties. Databases and shared prefs are discovered read-only.
  */
 @InstallIn(SingletonComponent::class)
 @Module
@@ -39,4 +40,8 @@ class LustroModule {
     @IntoSet
     @Named(OkHttpClientQualifiers.INTERCEPTORS)
     fun provideLustroInterceptor(lustro: Lustro): Interceptor = lustro.networkInterceptor()
+
+    @Provides
+    @IntoSet
+    fun provideLustroStartHook(lustro: Lustro): DebugAppStartHook = DebugAppStartHook { lustro.start() }
 }

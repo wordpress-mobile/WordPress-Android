@@ -112,6 +112,10 @@ base {
     archivesName = "org.wordpress.android"
 }
 
+// Lustro (debug inspector) is opt-in per developer via `enable_lustro=true` in developer.properties, so it never
+// reaches CI, lint or prototype builds
+def lustroEnabled = gradle.ext.developerProperties["enable_lustro"]?.toBoolean() == true
+
 def uploadKeystore = new File(gradle.ext.a8cSecretsDir, "upload.jks")
 def uploadCredentials = ["uploadStorePassword", "uploadKeyAlias", "uploadKeyPassword"]
 def uploadKeyAvailable = uploadKeystore.exists() &&
@@ -353,6 +357,10 @@ tasks.matching { it.name ==~ /package\w+Release(Bundle|UniversalApk)?/ }.configu
     }
 }
 
+if (lustroEnabled) {
+    android.sourceSets.debug.kotlin.srcDir("src/lustro/java")
+}
+
 /// Dynamically add `buildConfigFields` on a given variant/flavor from prefixed properties
 /// (This is used to e.g. add every property prefixed `wp.` in `secrets.properties` as a BuildConfigField in the `wordpress` flavor)
 ///
@@ -542,12 +550,14 @@ dependencies {
     implementation(platform(libs.google.firebase.bom))
     // Firebase - Main
     implementation(libs.google.firebase.messaging)
-    // Lustro - debug-only in-app inspector (network, logs, prefs, SQLite, screen), see LustroModule
-    debugImplementation(libs.lustro)
-    debugImplementation(libs.lustro.logs)
-    debugImplementation(libs.lustro.prefs)
-    debugImplementation(libs.lustro.screen)
-    debugImplementation(libs.lustro.sqlite)
+    // Lustro - opt-in debug inspector (network, logs, prefs, SQLite, screen), see src/lustro
+    if (lustroEnabled) {
+        debugImplementation(libs.lustro)
+        debugImplementation(libs.lustro.logs)
+        debugImplementation(libs.lustro.prefs)
+        debugImplementation(libs.lustro.screen)
+        debugImplementation(libs.lustro.sqlite)
+    }
 
     // Firebase - Deprecated
     implementation(libs.google.firebase.iid)

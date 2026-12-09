@@ -5,17 +5,16 @@ import android.os.StrictMode
 import android.os.StrictMode.ThreadPolicy
 import android.os.StrictMode.VmPolicy
 import dagger.hilt.android.HiltAndroidApp
-import io.github.twinsen81.lustro.Lustro
 import org.wordpress.android.util.AppLog
 import javax.inject.Inject
 
 @HiltAndroidApp
 class WordPressDebug : WordPressApp() {
-    @Inject lateinit var lustro: Lustro
+    @Inject lateinit var startHooks: Set<@JvmSuppressWildcards DebugAppStartHook>
 
     override fun onCreate() {
         super.onCreate()
-        lustro.start()
+        startHooks.forEach { it.onAppCreate() }
         // enableStrictMode()
     }
 

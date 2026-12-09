@@ -1,1 +1,3 @@
 use_remote_build_cache_locally=true
+# Set to true to add the Lustro debug inspector (https://twinsen81.github.io/Lustro/) to debug builds
+# enable_lustro=true
