@@ -27,6 +27,7 @@ import org.wordpress.android.util.WPMediaUtils
 import org.wordpress.android.util.WPVideoUtils
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 import org.wordpress.android.util.analytics.AnalyticsUtilsWrapper
+import org.wordpress.android.util.distinctExistingFile
 import org.wordpress.gutenberg.MediaProcessor
 import org.wordpress.gutenberg.ProcessedProxyFile
 import java.io.File
@@ -338,24 +339,8 @@ class GBKMediaProcessor @AssistedInject constructor(
         }
     }
 
-    /**
-     * Resolves an optimize/rotate result to its output file, or null when the step was a no-op
-     * (it returns the input path) or the output is missing. The path goes through
-     * `getRealPathFromURI` because these URIs come from `Uri.parse`, whose `getPath()` truncates
-     * a file name at a `#` or `?`.
-     */
-    @Suppress("ReturnCount")
-    private fun Uri?.toDistinctExistingFile(input: File): File? {
-        val resolvedPath = this?.let { mediaUtilsWrapper.getRealPathFromURI(it) } ?: return null
-        if (resolvedPath == input.absolutePath) return null
-
-        val output = File(resolvedPath)
-        if (!output.exists()) {
-            AppLog.w(AppLog.T.MEDIA, "GBKMediaProcessor > processed image is missing, using the original")
-            return null
-        }
-        return output
-    }
+    private fun Uri?.toDistinctExistingFile(input: File): File? =
+        distinctExistingFile(this?.let { mediaUtilsWrapper.getRealPathFromURI(it) }, input.absolutePath)
 
     /**
      * Strips location when enabled and labels the output by its encoded format. ImageUtils writes

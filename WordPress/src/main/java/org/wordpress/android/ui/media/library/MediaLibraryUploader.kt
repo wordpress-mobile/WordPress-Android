@@ -122,9 +122,9 @@ class MediaLibraryUploader @Inject constructor(
     private fun downloadAndPrepare(site: SiteModel, uri: Uri, mimeType: String?): Prepared {
         val downloadedUri = WPMediaUtils.fetchMedia(appContext, uri)
             ?: return Prepared.Failed(R.string.error_downloading_image)
-        val optimizedUri = getOptimizedPictureIfNecessary(site, downloadedUri)
-            ?: return Prepared.Failed(R.string.error_media_location_not_removed)
-        return prepare(site, optimizedUri, mimeType ?: appContext.contentResolver.getType(downloadedUri))
+        return getOptimizedPictureIfNecessary(site, downloadedUri)
+            ?.let { prepare(site, it, mimeType ?: appContext.contentResolver.getType(downloadedUri)) }
+            ?: Prepared.Failed(R.string.error_media_location_not_removed)
     }
 
     private fun prepare(site: SiteModel, uri: Uri, mimeType: String?): Prepared =
@@ -147,11 +147,13 @@ class MediaLibraryUploader @Inject constructor(
             ?: return originalUri
         // when optimization is off, make sure the picture is in portrait for a self-hosted site
         // https://github.com/wordpress-mobile/WordPress-Android/issues/5737
-        val processedUri = WPMediaUtils.getOptimizedMedia(appContext, filePath, false)
+        val optimizedOrRotatedUri = WPMediaUtils.getOptimizedMedia(appContext, filePath, false)
             ?: (if (site.isWPCom) null else WPMediaUtils.fixOrientationIssue(appContext, filePath, false))
 
-        // Neither step produced a copy, so the file to upload is the user's own: strip its location on a copy
-        return processedUri ?: WPMediaUtils.stripMediaLocation(appContext, originalUri, filePath)
+        // Neither step produced a copy, so the file to upload is the user's own: strip its location on a copy.
+        // Either of them can hand the input path straight back, which the guard tells apart from a real copy.
+        return mediaUtilsWrapper.takeDistinctExistingFile(optimizedOrRotatedUri, filePath)
+            ?: WPMediaUtils.stripMediaLocation(appContext, originalUri, filePath)
     }
 
     private fun trackAddedMedia(isNewMedia: Boolean, isVideo: Boolean, uri: Uri) {

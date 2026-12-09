@@ -3023,6 +3023,11 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
                         this,
                         R.string.error_generic, Toast.LENGTH_SHORT
                     ).show()
+                } else if (queueImageResult === EnqueueFeaturedImageResult.LOCATION_STRIP_FAILED) {
+                    Toast.makeText(
+                        this,
+                        R.string.error_media_location_not_removed, Toast.LENGTH_LONG
+                    ).show()
                 }
             }
             editPostSettingsFragment?.refreshViews()

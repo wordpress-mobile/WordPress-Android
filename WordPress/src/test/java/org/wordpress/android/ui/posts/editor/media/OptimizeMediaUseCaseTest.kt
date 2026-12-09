@@ -8,6 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.junit.MockitoJUnitRunner
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -206,6 +207,8 @@ class OptimizeMediaUseCaseTest : BaseUnitTest() {
                 on { getOptimizedMedia(any(), any()) }.thenReturn(resultForGetOptimizeMedia)
                 on { fixOrientationIssue(any(), any()) }.thenReturn(resultForFixOrientation)
                 on { getRealPathFromURI(any()) }.thenReturn("")
+                // The guard itself is covered by MediaUtilsWrapper; here a processed Uri is simply accepted
+                on { takeDistinctExistingFile(anyOrNull(), any()) }.thenAnswer { it.getArgument<Uri?>(0) }
                 // Returns the media it was given, as it does for a file with no location to remove
                 on { stripMediaLocation(any(), any()) }.thenAnswer { it.getArgument<Uri>(0) }
                 resultForGetRealPath?.let {
