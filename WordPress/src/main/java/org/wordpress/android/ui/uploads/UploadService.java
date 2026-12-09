@@ -55,8 +55,10 @@ import org.wordpress.android.util.WPMediaUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -203,6 +205,10 @@ public class UploadService extends Service {
      */
     private void handleForegroundServiceTimeout() {
         if (mMediaUploadHandler != null) {
+            // The cancellations are reported after the service has stopped listening, so offer a retry now
+            showRetryNotificationForInterruptedMedia(mMediaUploadHandler.getInProgressStandaloneUploads());
+            // The success notification for the rest of the batch shares its id, so don't let it replace the Retry
+            mMediaBatchUploaded.clear();
             mMediaUploadHandler.cancelInProgressUploads();
         }
         if (mPostUploadHandler != null) {
@@ -216,6 +222,50 @@ public class UploadService extends Service {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
         stopSelf();
         AppLog.i(T.MAIN, "UploadService > stopped after foreground service timeout");
+    }
+
+    /**
+     * Shows the media error notification, with its Retry action, for standalone media whose upload was cut off.
+     * Media attached to a post is covered by the post's own error handling.
+     */
+    private void showRetryNotificationForInterruptedMedia(@NonNull List<MediaModel> interruptedMedia) {
+        if (mPostUploadNotifier == null) {
+            return;
+        }
+        Map<Integer, List<MediaModel>> mediaBySiteId = new HashMap<>();
+        for (MediaModel media : interruptedMedia) {
+            mediaBySiteId.computeIfAbsent(media.getLocalSiteId(), siteId -> new ArrayList<>()).add(media);
+        }
+        for (Map.Entry<Integer, List<MediaModel>> entry : mediaBySiteId.entrySet()) {
+            SiteModel site = mSiteStore.getSiteByLocalId(entry.getKey());
+            if (site != null) {
+                showStandaloneMediaErrorNotification(site, entry.getValue(), getString(R.string.error_media_upload));
+            }
+        }
+    }
+
+    /**
+     * Shows the media error notification for the site, listing every standalone media item that failed to upload
+     * plus {@code failingMedia}, which may not be marked FAILED yet. Retry on the notification uploads them all.
+     */
+    private void showStandaloneMediaErrorNotification(@Nullable SiteModel site,
+                                                      @NonNull List<MediaModel> failingMedia, String message) {
+        List<MediaModel> mediaList = getRetriableStandaloneMedia(site);
+        for (MediaModel media : failingMedia) {
+            if (!containsMediaWithId(mediaList, media.getId())) {
+                mediaList.add(media);
+            }
+        }
+        mPostUploadNotifier.updateNotificationErrorForMedia(mediaList, site, message);
+    }
+
+    private static boolean containsMediaWithId(@NonNull List<MediaModel> mediaList, int mediaId) {
+        for (MediaModel media : mediaList) {
+            if (media.getId() == mediaId) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void unpackMediaIntent(@NonNull Intent intent) {
@@ -995,17 +1045,7 @@ public class UploadService extends Service {
                 int siteLocalId = event.media.getLocalSiteId() > 0 ? event.media.getLocalSiteId()
                         : mSelectedSiteRepository.getSelectedSiteLocalId(true);
                 SiteModel selectedSite = mSiteStore.getSiteByLocalId(siteLocalId);
-
-                List<MediaModel> failedStandAloneMedia = getRetriableStandaloneMedia(selectedSite);
-                if (failedStandAloneMedia.isEmpty()) {
-                    // if we couldn't get the failed media from the MediaStore, at least we know
-                    // for sure we're handling the event for this specific media item, so throw an error
-                    // notification for this particular media item travelling in event.media
-                    failedStandAloneMedia.add(event.media);
-                }
-
-                mPostUploadNotifier.updateNotificationErrorForMedia(failedStandAloneMedia,
-                        selectedSite, message);
+                showStandaloneMediaErrorNotification(selectedSite, Collections.singletonList(event.media), message);
             }
             stopServiceIfUploadsComplete();
             return;

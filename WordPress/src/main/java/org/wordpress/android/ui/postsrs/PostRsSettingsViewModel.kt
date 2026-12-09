@@ -1,6 +1,7 @@
 package org.wordpress.android.ui.postsrs
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -564,6 +565,13 @@ class PostRsSettingsViewModel @Inject constructor(
                     val file = uriToFileMapper
                         .copyUriToTempFile(uri)
                     tempFile = file
+                    // This screen uploads the copy as it is, without going through MediaStore, so
+                    // the location comes off here. See CMM-2985.
+                    val stripped = uriToFileMapper
+                        .stripLocationIfRequested(file, uri)
+                    if (!stripped) {
+                        throw LocationNotRemovedException()
+                    }
                     uploadMediaAndGetId(
                         file.absolutePath,
                         displayName
@@ -572,32 +580,24 @@ class PostRsSettingsViewModel @Inject constructor(
                 onFeaturedImageSelected(mediaId)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: LocationNotRemovedException) {
+                AppLog.e(
+                    AppLog.T.MEDIA,
+                    "Featured image not uploaded, its location couldn't be removed",
+                    e
+                )
+                showFeaturedImageError(
+                    R.string.error_media_location_not_removed
+                )
             } catch (e: Exception) {
                 AppLog.e(
                     AppLog.T.POSTS,
                     "Failed to upload featured image",
                     e
                 )
-                _uiState.update {
-                    it.copy(
-                        featuredImage = FieldState.Error(
-                            fieldError
-                        )
-                    )
-                }
-                _snackbarMessages.trySend(
-                    RsSnackbarMessage(
-                        message = resourceProvider.getString(
-                            R.string.error_media_upload
-                        ),
-                        actionLabel = resourceProvider
-                            .getString(R.string.retry),
-                        onAction = {
-                            onFeaturedImagePickedFromDevice(
-                                uri
-                            )
-                        }
-                    )
+                showFeaturedImageError(
+                    R.string.error_media_upload,
+                    retryUri = uri
                 )
             } finally {
                 if (tempFile?.delete() == false) {
@@ -608,6 +608,34 @@ class PostRsSettingsViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * @param retryUri the image to pick again when the snackbar's retry is tapped, or null when
+     * retrying it as it is would fail the same way
+     */
+    private fun showFeaturedImageError(
+        @StringRes message: Int,
+        retryUri: Uri? = null
+    ) {
+        _uiState.update {
+            it.copy(
+                featuredImage = FieldState.Error(
+                    fieldError
+                )
+            )
+        }
+        _snackbarMessages.trySend(
+            RsSnackbarMessage(
+                message = resourceProvider.getString(message),
+                actionLabel = retryUri?.let {
+                    resourceProvider.getString(R.string.retry)
+                },
+                onAction = retryUri?.let { retry ->
+                    { onFeaturedImagePickedFromDevice(retry) }
+                }
+            )
+        )
     }
 
     private suspend fun uploadMediaAndGetId(
@@ -1225,6 +1253,10 @@ class PostRsSettingsViewModel @Inject constructor(
 
     private class PostApiRequestException(message: String) :
         RuntimeException(message)
+
+    /** The picked image keeps a location the user asked to remove, so it must not be uploaded. */
+    private class LocationNotRemovedException :
+        RuntimeException("Couldn't remove the location of the featured image")
 
     companion object {
         const val EXTRA_POST_ID = "extra_post_id"

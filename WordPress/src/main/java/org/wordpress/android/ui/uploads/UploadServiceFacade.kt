@@ -31,8 +31,12 @@ class UploadServiceFacade @Inject constructor(private val appContext: Context) {
     fun cancelFinalNotificationForMedia(site: SiteModel) =
         UploadService.cancelFinalNotificationForMedia(appContext, site)
 
-    fun uploadMedia(mediaList: ArrayList<MediaModel>, sourceForLogging: String = "") =
-        UploadService.uploadMedia(appContext, mediaList, sourceForLogging)
+    /** Uploads [mediaList]; pass [isRetry] when retrying media that failed, so it's tracked and handled as such */
+    fun uploadMedia(mediaList: ArrayList<MediaModel>, sourceForLogging: String = "", isRetry: Boolean = false) {
+        appContext.startService(
+            UploadService.getUploadMediaServiceIntent(appContext, mediaList, isRetry, sourceForLogging)
+        )
+    }
 
     fun getPendingOrInProgressFeaturedImageUploadForPost(post: PostImmutableModel): MediaModel? =
         UploadService.getPendingOrInProgressFeaturedImageUploadForPost(post)

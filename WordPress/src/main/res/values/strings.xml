@@ -2355,6 +2355,7 @@
     <string name="error_media_unauthorized">You don\'t have permission to view or edit media</string>
     <string name="error_media_parse_error">Unexpected response from server</string>
     <string name="error_media_upload">An error occurred while uploading media</string>
+    <string name="error_media_location_not_removed">Couldn\'t remove the location from this media, so it was not uploaded</string>
     <string name="error_media_refresh_no_connection">Connection required to refresh library</string>
     <string name="error_media_load">Unable to load media</string>
     <string name="error_media_video_duration_exceeds_limit">Video not uploaded! Uploading videos longer than 5 minutes requires a paid plan.</string>

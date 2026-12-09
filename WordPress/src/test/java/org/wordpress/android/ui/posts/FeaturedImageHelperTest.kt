@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.posts
 
+import android.net.Uri
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -33,6 +34,7 @@ import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.reader.utils.SiteAccessibilityInfo
 import org.wordpress.android.ui.uploads.UploadServiceFacade
 import org.wordpress.android.util.FluxCUtilsWrapper
+import org.wordpress.android.util.MediaUtilsWrapper
 import org.wordpress.android.util.SiteUtilsWrapper
 import org.wordpress.android.viewmodel.ResourceProvider
 
@@ -44,6 +46,7 @@ class FeaturedImageHelperTest {
     private val resourceProvider: ResourceProvider = mock()
     private val readerUtilsWrapper: ReaderUtilsWrapper = mock()
     private val fluxCUtilsWrapper: FluxCUtilsWrapper = mock()
+    private val mediaUtilsWrapper: MediaUtilsWrapper = mock()
     private val siteUtilsWrapper: SiteUtilsWrapper = mock()
     private val siteAccessibilityInfo: SiteAccessibilityInfo = mock()
     private val dispatcher: Dispatcher = mock()
@@ -60,6 +63,7 @@ class FeaturedImageHelperTest {
             resourceProvider,
             readerUtilsWrapper,
             fluxCUtilsWrapper,
+            mediaUtilsWrapper,
             siteUtilsWrapper,
             dispatcher,
             mock()
@@ -121,7 +125,7 @@ class FeaturedImageHelperTest {
         // Act
         val mediaModel = featuredImageHelper.retryFeaturedImageUpload(mock(), mock())
         // Assert
-        verify(uploadServiceFacade).uploadMedia(argThat { this[0] == mediaModel }, any())
+        verify(uploadServiceFacade).uploadMedia(argThat { this[0] == mediaModel }, any(), any())
     }
 
     @Test
@@ -143,6 +147,33 @@ class FeaturedImageHelperTest {
         val result = featuredImageHelper.queueFeaturedImageForUpload(0, createSiteModel(), mock(), "")
         // Assert
         assertThat(result).isEqualTo(EnqueueFeaturedImageResult.FILE_NOT_FOUND)
+    }
+
+    @Test
+    fun `queueFeaturedImageForUpload returns locationStripFailed when the location can't be removed`() {
+        // Arrange
+        whenever(mediaUtilsWrapper.getRealPathFromURI(anyOrNull())).thenReturn("/a/photo.jpg")
+        // Uploading the image anyway would publish the location the user asked to remove
+        whenever(mediaUtilsWrapper.stripMediaLocation(anyOrNull(), anyOrNull())).thenReturn(null)
+        // Act
+        val result = featuredImageHelper.queueFeaturedImageForUpload(0, createSiteModel(), mock(), "")
+        // Assert
+        assertThat(result).isEqualTo(EnqueueFeaturedImageResult.LOCATION_STRIP_FAILED)
+        verify(fluxCUtilsWrapper, never()).mediaModelFromLocalUri(anyOrNull(), anyOrNull(), anyInt())
+    }
+
+    @Test
+    fun `queueFeaturedImageForUpload uploads the stripped copy rather than the picked file`() {
+        // Arrange
+        val strippedUri: Uri = mock()
+        whenever(mediaUtilsWrapper.getRealPathFromURI(anyOrNull())).thenReturn("/a/photo.jpg")
+        whenever(mediaUtilsWrapper.stripMediaLocation(anyOrNull(), anyOrNull())).thenReturn(strippedUri)
+        whenever(fluxCUtilsWrapper.mediaModelFromLocalUri(anyOrNull(), anyOrNull(), anyInt()))
+            .thenReturn(createMediaModel(markedLocallyAsFeatured = false))
+        // Act
+        featuredImageHelper.queueFeaturedImageForUpload(0, createSiteModel(), mock(), "")
+        // Assert
+        verify(fluxCUtilsWrapper).mediaModelFromLocalUri(eq(strippedUri), anyOrNull(), anyInt())
     }
 
     @Test
@@ -190,7 +221,7 @@ class FeaturedImageHelperTest {
         // Act
         featuredImageHelper.queueFeaturedImageForUpload(0, createSiteModel(), mock(), "")
         // Assert
-        verify(uploadServiceFacade).uploadMedia(argThat { this[0] == mediaModel }, any())
+        verify(uploadServiceFacade).uploadMedia(argThat { this[0] == mediaModel }, any(), any())
     }
 
     @Test

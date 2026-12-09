@@ -4,7 +4,6 @@ import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
 
 import com.wellsql.generated.MediaModelTable;
 
@@ -39,8 +38,9 @@ import org.wordpress.android.fluxc.utils.MimeTypes;
 import org.wordpress.android.util.AppLog;
 import org.wordpress.android.util.VersionUtils;
 
+import java.io.File;
 import java.io.IOException;
-import java.net.ConnectException;
+import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
@@ -50,6 +50,9 @@ import java.util.Locale;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import javax.net.ssl.SSLException;
+import javax.net.ssl.SSLHandshakeException;
+import javax.net.ssl.SSLPeerUnverifiedException;
 
 @Singleton
 public class MediaStore extends Store {
@@ -204,6 +207,7 @@ public class MediaStore extends Store {
         public float progress;
         public boolean completed;
         public boolean canceled;
+        public int attempt = 1;
 
         public ProgressPayload(
                 @NonNull MediaModel media,
@@ -318,7 +322,7 @@ public class MediaStore extends Store {
                 mediaError.type = MediaErrorType.TIMEOUT;
             }
 
-            if (e instanceof ConnectException || e instanceof UnknownHostException) {
+            if (e instanceof SocketException || e instanceof UnknownHostException || isDroppedSslConnection(e)) {
                 mediaError.type = MediaErrorType.CONNECTION_ERROR;
             }
 
@@ -334,6 +338,16 @@ public class MediaStore extends Store {
             }
 
             return mediaError;
+        }
+
+        /**
+         * An {@link SSLException} raised after the handshake means the connection dropped mid-transfer. Handshake
+         * and peer-verification failures are certificate problems, so they aren't treated as connection errors.
+         */
+        private static boolean isDroppedSslConnection(@NonNull IOException e) {
+            return e instanceof SSLException
+                   && !(e instanceof SSLHandshakeException)
+                   && !(e instanceof SSLPeerUnverifiedException);
         }
 
         @NonNull
@@ -438,6 +452,11 @@ public class MediaStore extends Store {
         public float progress;
         public boolean completed;
         public boolean canceled;
+        /**
+         * 1-based number of the upload attempt this event belongs to. Greater than 1 when a transient failure
+         * was retried automatically.
+         */
+        public int attempt = 1;
 
         public OnMediaUploaded(
                 @Nullable MediaModel media,
@@ -481,6 +500,7 @@ public class MediaStore extends Store {
         EXCEEDS_FILESIZE_LIMIT,
         EXCEEDS_MEMORY_LIMIT,
         EXCEEDS_SITE_SPACE_QUOTA_LIMIT,
+        LOCATION_STRIP_FAILED,
 
         // network errors, occur in response to network requests
         AUTHORIZATION_REQUIRED,
@@ -500,6 +520,15 @@ public class MediaStore extends Store {
 
         // unknown/unspecified
         GENERIC_ERROR;
+
+        /**
+         * Whether an upload that failed with this error is worth retrying automatically. Only transient network
+         * failures qualify. Server errors aren't retried, because a response usually means the server received
+         * the whole file and may have saved it, and unknown errors may be permanent.
+         */
+        public boolean isRetryable() {
+            return this == TIMEOUT || this == CONNECTION_ERROR;
+        }
 
         @NonNull
         public static MediaErrorType fromBaseNetworkError(@NonNull BaseNetworkError baseError) {
@@ -922,7 +951,6 @@ public class MediaStore extends Store {
      * directly, otherwise uploads and the Media Library fail on sites that have Application Passwords
      * disabled (see CMM-2114).
      */
-    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     public MediaRestClientType getMediaRestClientType(@NonNull SiteModel site) {
         if (site.isUsingWpComRestApi()) {
             return MediaRestClientType.WPCOM_REST;
@@ -962,18 +990,49 @@ public class MediaStore extends Store {
         }
     }
 
-    @SuppressWarnings("SameParameterValue")
     private void notifyMediaUploadError(
             @NonNull MediaErrorType errorType,
             @Nullable String errorMessage,
             @Nullable MediaModel media,
             @NonNull String logMessage,
-            @NonNull MalformedMediaArgSubType argErrorType) {
+            @Nullable MalformedMediaArgSubType argErrorType) {
         OnMediaUploaded onMediaUploaded = new OnMediaUploaded(media, 1, false, false);
-        MediaError mediaError = new MediaError(errorType, errorMessage, argErrorType);
+        MediaError mediaError = argErrorType == null
+                ? new MediaError(errorType, errorMessage)
+                : new MediaError(errorType, errorMessage, argErrorType);
         mediaError.logMessage = logMessage;
         onMediaUploaded.error = mediaError;
         emitChange(onMediaUploaded);
+    }
+
+    /**
+     * Removes the location of the file that is about to be uploaded, when the caller asked for it.
+     *
+     * <p>A file the app can't rewrite is uploaded as a stripped copy instead, which repoints
+     * {@link MediaModel#getFilePath()} at that copy.
+     *
+     * @return whether the file can be uploaded without publishing a location the user asked to remove. A file
+     * whose format carries a location ExifInterface can't remove, such as a HEIC photo or a video, is reported as
+     * fine: the app is expected to have dealt with it before queueing the upload.
+     */
+    private boolean stripLocation(@NonNull MediaModel media) {
+        if (!MediaUtils.canStripLocation(media.getMimeType())) {
+            AppLog.w(AppLog.T.MEDIA, "Can't remove the location of a " + media.getMimeType() + " file");
+            return true;
+        }
+
+        if (MediaUtils.stripLocation(media.getFilePath())) {
+            return true;
+        }
+
+        // The app hands us a copy it owns, but media queued before the app removed the location itself can still
+        // point at the user's own file, which the app can't rewrite on Android 10 and later. Upload a copy of it.
+        File copy = MediaUtils.stripLocationOnCopy(media.getFilePath());
+        if (copy == null) {
+            return false;
+        }
+        media.setFilePath(copy.getPath());
+        return true;
     }
 
     private void performUploadMedia(@NonNull UploadMediaPayload payload) {
@@ -999,12 +1058,19 @@ public class MediaStore extends Store {
             return;
         }
 
+        // Fails the upload rather than publishing a location the user asked to remove. A failure here means the
+        // file couldn't be rewritten and no copy of it could be either, not that the original is read-only.
+        if (payload.stripLocation && !stripLocation(payload.media)) {
+            String message = "Couldn't remove the location of " + payload.media.getFilePath();
+            AppLog.e(AppLog.T.MEDIA, message);
+            payload.media.setUploadState(MediaUploadState.FAILED);
+            MediaSqlUtils.insertOrUpdateMedia(payload.media);
+            notifyMediaUploadError(MediaErrorType.LOCATION_STRIP_FAILED, null, payload.media, message, null);
+            return;
+        }
+
         payload.media.setUploadState(MediaUploadState.UPLOADING);
         MediaSqlUtils.insertOrUpdateMedia(payload.media);
-
-        if (payload.stripLocation) {
-            MediaUtils.stripLocation(payload.media.getFilePath());
-        }
 
         switch (getMediaRestClientType(payload.site)) {
             case WPCOM_REST:
@@ -1175,6 +1241,7 @@ public class MediaStore extends Store {
                 payload.canceled
         );
         onMediaUploaded.error = payload.error;
+        onMediaUploaded.attempt = payload.attempt;
         emitChange(onMediaUploaded);
     }
 
@@ -1186,6 +1253,7 @@ public class MediaStore extends Store {
                 payload.canceled
         );
         onMediaUploaded.error = payload.error;
+        onMediaUploaded.attempt = payload.attempt;
 
         emitChange(onMediaUploaded);
     }
