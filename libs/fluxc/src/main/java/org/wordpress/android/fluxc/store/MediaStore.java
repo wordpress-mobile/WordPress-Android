@@ -35,6 +35,7 @@ import org.wordpress.android.fluxc.store.media.MediaErrorSubType.MalformedMediaA
 import org.wordpress.android.fluxc.store.media.MediaErrorSubType.MalformedMediaArgSubType.Type;
 import org.wordpress.android.fluxc.utils.MediaUtils;
 import org.wordpress.android.fluxc.utils.MimeType;
+import org.wordpress.android.fluxc.utils.MimeTypes;
 import org.wordpress.android.util.AppLog;
 import org.wordpress.android.util.VersionUtils;
 
@@ -53,8 +54,8 @@ import javax.inject.Singleton;
 @Singleton
 public class MediaStore extends Store {
     public static final int DEFAULT_NUM_MEDIA_PER_FETCH = 50;
-    // The first WordPress version whose REST media endpoint accepts a list for media_type
     private static final String WP_REST_MEDIA_TYPE_LIST_VERSION = "6.9";
+    private static final List<String> DOCUMENT_MIME_TYPE_GROUPS = new MimeTypes().getDocumentTypeGroups();
 
     public static final List<String> NOT_DELETED_STATES = new ArrayList<>();
 
@@ -1035,7 +1036,7 @@ public class MediaStore extends Store {
             return Collections.emptyList();
         }
         if (mimeType == MimeType.Type.APPLICATION && supportsMultipleMimeTypeGroups(site)) {
-            return MediaSqlUtils.DOCUMENT_MIME_TYPE_GROUPS;
+            return DOCUMENT_MIME_TYPE_GROUPS;
         }
         return Collections.singletonList(mimeType.getValue());
     }
@@ -1056,7 +1057,7 @@ public class MediaStore extends Store {
         if (payload.loadMore) {
             List<String> list = new ArrayList<>();
             list.add(MediaUploadState.UPLOADED.toString());
-            offset = MediaSqlUtils.getMediaWithStatesAndMimeType(payload.site, list, mimeTypeGroups).size();
+            offset = MediaSqlUtils.getMediaWithStates(payload.site, list, mimeTypeGroups).size();
         }
         switch (getMediaRestClientType(payload.site)) {
             case WPCOM_REST:

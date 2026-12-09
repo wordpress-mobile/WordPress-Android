@@ -71,7 +71,6 @@ class MediaRSApiRestClient @Inject constructor(
                     MediaListParams(
                         perPage = number.toUInt(),
                         offset = offset.toUInt(),
-                        // mime_type only accepts full types such as image/jpeg, so filter by media_type
                         mediaType = mimeTypeGroups.takeIf { it.isNotEmpty() }
                             ?.let { MediaTypeParam.Custom(it.joinToString(",")) },
                         search = searchTerm

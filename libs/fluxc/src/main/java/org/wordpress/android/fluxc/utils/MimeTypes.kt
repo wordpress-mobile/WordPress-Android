@@ -218,6 +218,12 @@ class MimeTypes {
      */
     fun getNonApplicationDocumentTypes(): List<String> = (documentTypes - applicationDocumentTypes).toStrings()
 
+    /**
+     * The top-level groups document MIME types fall in ("application", "text"), for server queries that can't
+     * list exact types.
+     */
+    fun getDocumentTypeGroups(): List<String> = documentTypes.map { it.type.value }.distinct()
+
     fun getAudioTypesOnly(plan: Plan = NO_PLAN_SPECIFIED) =
             (getAudioMimeTypesOnly(plan).toStrings()).toSet().toTypedArray()
 
