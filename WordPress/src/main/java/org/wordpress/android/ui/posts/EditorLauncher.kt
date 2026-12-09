@@ -102,11 +102,10 @@ class EditorLauncher @Inject constructor(
         return if (targetEditor == currentEditor) {
             null
         } else {
-            // Without CLEAR_TOP, an editor of the target class already open in the task stays open underneath, as
-            // it did when this shortcut opened the other editor class.
+            // Keeps the shortcut's flags, CLEAR_TOP included, so a repeat tap replaces the editor this shortcut
+            // opened last time instead of stacking another one, as a freshly pinned shortcut does.
             Intent(intent).apply {
                 setClass(context, targetEditor)
-                removeFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 putExtra(EXTRA_QUICKPRESS_ROUTED, true)
             }
         }

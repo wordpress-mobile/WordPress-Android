@@ -121,13 +121,15 @@ class EditorLauncherQuickPressTest {
     }
 
     @Test
-    fun `redirect drops CLEAR_TOP so an editor already open in the task stays open`() {
+    fun `redirect keeps the shortcut's flags so a repeat tap replaces the editor it opened`() {
+        val original = quickPressIntent()
+
         val redirect = editorLauncher.createQuickPressRedirectIntent(
-            context, quickPressIntent(), site, EditPostActivity::class.java
+            context, original, site, EditPostActivity::class.java
         )!!
 
-        assertThat(redirect.flags and Intent.FLAG_ACTIVITY_CLEAR_TOP).isZero()
-        assertThat(redirect.flags and Intent.FLAG_ACTIVITY_NEW_TASK).isEqualTo(Intent.FLAG_ACTIVITY_NEW_TASK)
+        assertThat(redirect.flags).isEqualTo(original.flags)
+        assertThat(redirect.flags and Intent.FLAG_ACTIVITY_CLEAR_TOP).isEqualTo(Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 
     @Test
