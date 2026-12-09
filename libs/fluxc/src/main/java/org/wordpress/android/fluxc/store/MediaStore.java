@@ -55,7 +55,7 @@ import javax.inject.Singleton;
 public class MediaStore extends Store {
     public static final int DEFAULT_NUM_MEDIA_PER_FETCH = 50;
     private static final String WP_REST_MEDIA_TYPE_LIST_VERSION = "6.9";
-    private static final List<String> DOCUMENT_MIME_TYPE_GROUPS = new MimeTypes().getDocumentTypeGroups();
+    private static final List<String> DOCUMENT_MIME_TYPE_FILTER = new MimeTypes().getDocumentMimeTypeFilter();
 
     public static final List<String> NOT_DELETED_STATES = new ArrayList<>();
 
@@ -1026,22 +1026,23 @@ public class MediaStore extends Store {
     }
 
     /**
-     * The MIME type groups a media list fetch for [mimeType] covers, used for the request, the load-more offset and
-     * the prune after a refresh. Empty means all media. Documents span two groups, but the WP REST API only accepts
-     * a list of media types from WordPress 6.9, so older sites on a REST client fetch application/* alone.
+     * The MIME types a media list fetch for [mimeType] covers, used for the request, the load-more offset and the
+     * prune after a refresh: type groups such as "image", or exact types such as "text/plain". Empty means all
+     * media. Documents add exact types to the application group, which the WP REST API only accepts alongside a
+     * media type from WordPress 6.9, so older sites on a REST client fetch application/* alone.
      */
     @NonNull
-    private List<String> getFetchMimeTypeGroups(@NonNull SiteModel site, @Nullable MimeType.Type mimeType) {
+    private List<String> getFetchMimeTypeFilter(@NonNull SiteModel site, @Nullable MimeType.Type mimeType) {
         if (mimeType == null) {
             return Collections.emptyList();
         }
-        if (mimeType == MimeType.Type.APPLICATION && supportsMultipleMimeTypeGroups(site)) {
-            return DOCUMENT_MIME_TYPE_GROUPS;
+        if (mimeType == MimeType.Type.APPLICATION && supportsMimeTypeLists(site)) {
+            return DOCUMENT_MIME_TYPE_FILTER;
         }
         return Collections.singletonList(mimeType.getValue());
     }
 
-    private boolean supportsMultipleMimeTypeGroups(@NonNull SiteModel site) {
+    private boolean supportsMimeTypeLists(@NonNull SiteModel site) {
         switch (getMediaRestClientType(site)) {
             case WPCOM_REST:
             case XMLRPC:
@@ -1052,33 +1053,33 @@ public class MediaStore extends Store {
     }
 
     private void performFetchMediaList(@NonNull FetchMediaListPayload payload) {
-        List<String> mimeTypeGroups = getFetchMimeTypeGroups(payload.site, payload.mimeType);
+        List<String> mimeTypeFilter = getFetchMimeTypeFilter(payload.site, payload.mimeType);
         int offset = 0;
         if (payload.loadMore) {
             List<String> list = new ArrayList<>();
             list.add(MediaUploadState.UPLOADED.toString());
-            offset = MediaSqlUtils.getMediaWithStates(payload.site, list, mimeTypeGroups).size();
+            offset = MediaSqlUtils.getMediaWithStates(payload.site, list, mimeTypeFilter).size();
         }
         switch (getMediaRestClientType(payload.site)) {
             case WPCOM_REST:
                 mMediaRestClient.fetchMediaList(
-                        payload.site, payload.number, offset, payload.mimeType, mimeTypeGroups, payload.searchTerm);
+                        payload.site, payload.number, offset, payload.mimeType, mimeTypeFilter, payload.searchTerm);
                 break;
             case SELF_HOSTED_RS:
                 mMediaRSApiRestClient.fetchMediaList(
-                        payload.site, payload.number, offset, payload.mimeType, mimeTypeGroups, payload.searchTerm);
+                        payload.site, payload.number, offset, payload.mimeType, mimeTypeFilter, payload.searchTerm);
                 break;
             case JETPACK_CP:
                 mWPComV2MediaRestClient.fetchMediaList(
-                        payload.site, payload.number, offset, payload.mimeType, mimeTypeGroups, payload.searchTerm);
+                        payload.site, payload.number, offset, payload.mimeType, mimeTypeFilter, payload.searchTerm);
                 break;
             case APPLICATION_PASSWORDS:
                 mApplicationPasswordsMediaRestClient.fetchMediaList(
-                        payload.site, payload.number, offset, payload.mimeType, mimeTypeGroups, payload.searchTerm);
+                        payload.site, payload.number, offset, payload.mimeType, mimeTypeFilter, payload.searchTerm);
                 break;
             default:
                 mMediaXmlrpcClient.fetchMediaList(
-                        payload.site, payload.number, offset, payload.mimeType, mimeTypeGroups);
+                        payload.site, payload.number, offset, payload.mimeType, mimeTypeFilter);
                 break;
         }
     }
@@ -1215,7 +1216,7 @@ public class MediaStore extends Store {
 
         // remove media that is NOT in the existing list
         MediaSqlUtils.deleteUploadedSiteMediaNotInList(
-                payload.site, existingMediaList, getFetchMimeTypeGroups(payload.site, payload.mimeType));
+                payload.site, existingMediaList, getFetchMimeTypeFilter(payload.site, payload.mimeType));
 
         // add new media
         for (MediaModel media : newMediaList) {

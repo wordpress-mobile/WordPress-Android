@@ -91,11 +91,11 @@ abstract class BaseWPV2MediaRestClient constructor(
         number: Int,
         offset: Int,
         mimeType: MimeType.Type?,
-        mimeTypeGroups: List<String>,
+        mimeTypeFilter: List<String>,
         searchTerm: String? = null
     ) {
         coroutineEngine.launch(MEDIA, this, "Fetching Media using WPCom's v2 API") {
-            val payload = syncFetchMediaList(site, number, offset, mimeType, mimeTypeGroups, searchTerm)
+            val payload = syncFetchMediaList(site, number, offset, mimeType, mimeTypeFilter, searchTerm)
             dispatcher.dispatch(MediaActionBuilder.newFetchedMediaListAction(payload))
         }
     }
@@ -238,7 +238,7 @@ abstract class BaseWPV2MediaRestClient constructor(
         perPage: Int,
         offset: Int,
         mimeType: MimeType.Type?,
-        mimeTypeGroups: List<String>,
+        mimeTypeFilter: List<String>,
         searchTerm: String? = null
     ): FetchMediaListResponsePayload {
         val params = mutableMapOf(
@@ -247,9 +247,13 @@ abstract class BaseWPV2MediaRestClient constructor(
         if (offset > 0) {
             params["offset"] = offset.toString()
         }
-        if (mimeTypeGroups.isNotEmpty()) {
-            // mime_type only accepts full types such as image/jpeg, so a bare group there is silently ignored
-            params["media_type"] = mimeTypeGroups.joinToString(",")
+        // A type group goes in media_type, since mime_type silently ignores anything but an exact type
+        val (exactTypes, groups) = mimeTypeFilter.partition { it.contains('/') }
+        if (groups.isNotEmpty()) {
+            params["media_type"] = groups.joinToString(",")
+        }
+        if (exactTypes.isNotEmpty()) {
+            params["mime_type"] = exactTypes.joinToString(",")
         }
         if (!searchTerm.isNullOrEmpty()) {
             params["search"] = searchTerm

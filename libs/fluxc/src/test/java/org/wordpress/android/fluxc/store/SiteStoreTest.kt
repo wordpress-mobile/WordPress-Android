@@ -260,7 +260,7 @@ class SiteStoreTest {
     fun `fetchSite goes to REST once the software version is known`() = test {
         val site = applicationPasswordSite().apply {
             xmlRpcUrl = XMLRPC_URL
-            softwareVersion = "6.7"
+            softwareVersion = "6.9"
         }
         val updatedSite = SiteModel()
         whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(updatedSite)

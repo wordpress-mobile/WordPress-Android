@@ -291,15 +291,15 @@ public class MediaXMLRPCClient extends BaseXMLRPCClient implements ProgressListe
             final int number,
             final int offset,
             @Nullable final MimeType.Type mimeType,
-            @NonNull final List<String> mimeTypeGroups) {
+            @NonNull final List<String> mimeTypeFilter) {
         List<Object> params = getBasicParams(site, null);
         Map<String, Object> queryParams = new HashMap<>();
         queryParams.put("number", number);
         if (offset > 0) {
             queryParams.put("offset", offset);
         }
-        if (!mimeTypeGroups.isEmpty()) {
-            queryParams.put("mime_type", String.join(",", mimeTypeGroups));
+        if (!mimeTypeFilter.isEmpty()) {
+            queryParams.put("mime_type", String.join(",", mimeTypeFilter));
         }
         params.add(queryParams);
 

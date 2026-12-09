@@ -14,7 +14,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Type:** Fixed
   - **Availability:** Everyone
   - **Where:** My Site → Media → Documents (and the other type filters); the File block's media library picker
-  - **Notes:** On self-hosted sites running WordPress older than 6.9 that the app reaches through the REST API, Documents still fetches only `application/*` files, so text files there only appear after All has loaded them.
+  - **Notes:** On self-hosted sites the app reaches through the REST API, .txt files are only fetched with Documents on WordPress 6.9 or later, and only once the app has read the site's version (it reads it over XML-RPC, so a host that blocks XML-RPC keeps the old behaviour). Elsewhere they still appear only after All has loaded them.
 
 - **Links to a specific comment open that comment**
   Opening a WordPress.com post link that ends in `#comment-123` now jumps to and highlights that comment. Before, the app opened the post's comments without going to the linked comment.
