@@ -78,11 +78,9 @@ class MediaUploadRetrier @Inject constructor(private val dispatcher: Dispatcher)
      */
     @Synchronized
     fun onCancelUpload(media: MediaModel) {
-        val upload = uploads.remove(media.id) ?: return
-        val pendingRetry = upload.pendingRetry ?: return
+        val pendingRetry = uploads.remove(media.id)?.pendingRetry ?: return
         handler.removeCallbacks(pendingRetry)
-        val payload = ProgressPayload(media, 0f, false, true).apply { attempt = upload.attempt }
-        dispatcher.dispatch(MediaActionBuilder.newCanceledMediaUploadAction(payload))
+        dispatcher.dispatch(MediaActionBuilder.newCanceledMediaUploadAction(ProgressPayload(media, 0f, false, true)))
     }
 
     private fun scheduleRetry(upload: Upload, errorType: MediaErrorType) {

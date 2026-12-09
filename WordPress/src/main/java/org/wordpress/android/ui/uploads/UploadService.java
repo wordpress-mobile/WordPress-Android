@@ -207,6 +207,8 @@ public class UploadService extends Service {
         if (mMediaUploadHandler != null) {
             // The cancellations are reported after the service has stopped listening, so offer a retry now
             showRetryNotificationForInterruptedMedia(mMediaUploadHandler.getInProgressStandaloneUploads());
+            // The success notification for the rest of the batch shares its id, so don't let it replace the Retry
+            mMediaBatchUploaded.clear();
             mMediaUploadHandler.cancelInProgressUploads();
         }
         if (mPostUploadHandler != null) {

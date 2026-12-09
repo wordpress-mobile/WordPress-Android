@@ -50,6 +50,14 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
     MediaUploadHandler() {
         ((WordPress) WordPress.getContext().getApplicationContext()).component().inject(this);
         AppLog.i(T.MEDIA, "MediaUploadHandler > Created");
+        // A new handler means the previous upload service has stopped. It cancelled its in-progress uploads but
+        // stopped listening before those cancellations arrived, so any still listed here are leftovers, and would
+        // make a retry of the same media look like a duplicate. They can't be cleared while cancelling: the
+        // service's final processing relies on them to hold back posts whose media didn't finish.
+        synchronized (sInProgressUploads) {
+            sInProgressUploads.clear();
+        }
+        sUploadStartTimeByMediaId.clear();
         mDispatcher.register(this);
         EventBus.getDefault().register(this);
     }
@@ -83,11 +91,8 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
 
     @Override
     public void cancelInProgressUploads() {
-        // The service stops listening right after this, so the cancellations are never handled here. Finish each
-        // upload now, or it stays "in progress" and a retry of the same media is dropped as a duplicate.
         for (MediaModel oneUpload : new ArrayList<>(sInProgressUploads)) {
             cancelUpload(oneUpload, false);
-            completeUploadWithId(oneUpload.getId());
         }
     }
 
@@ -329,6 +334,8 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
         AppLog.i(T.MEDIA, "MediaUploadHandler > Dispatching upload action for media with local id: "
                           + media.getId() + " and path: " + media.getFilePath());
         addUniqueMediaToInProgressUploads(media);
+        // Recorded before dispatching, so a fast failure can't complete the upload before its start is known
+        sUploadStartTimeByMediaId.put(media.getId(), System.currentTimeMillis());
 
         mDispatcher.dispatch(MediaActionBuilder.newUpdateMediaAction(media));
         UploadMediaPayload payload = new UploadMediaPayload(site, media, AppPrefs.isStripImageLocation());
@@ -336,7 +343,6 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
 
         // Tracked after dispatching so its file reads don't delay the upload
         trackUploadMediaEvents(AnalyticsTracker.Stat.MEDIA_UPLOAD_STARTED, media, site, null);
-        sUploadStartTimeByMediaId.put(media.getId(), System.currentTimeMillis());
     }
 
     private void dispatchCancelAction(@NonNull final MediaModel media, @NonNull final SiteModel site, boolean delete) {
@@ -400,12 +406,19 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
     }
 
     /**
-     * Tracks the outcome of an upload, adding which attempt it came from
+     * Tracks the outcome of an upload with how long it took and, for a success or an error, which attempt it came
+     * from. Cancellations carry no attempt: the network clients report them without one.
      */
     private void trackUploadResult(AnalyticsTracker.Stat stat, @NonNull OnMediaUploaded event,
                                    @NonNull Map<String, Object> properties) {
-        properties.put("attempt", event.attempt);
+        if (!event.canceled) {
+            properties.put("attempt", event.attempt);
+        }
         MediaModel media = event.media != null ? getMediaFromInProgressQueueById(event.media.getId()) : null;
+        Long startTime = media != null ? sUploadStartTimeByMediaId.get(media.getId()) : null;
+        if (startTime != null) {
+            properties.put("duration_ms", System.currentTimeMillis() - startTime);
+        }
         trackUploadMediaEvents(stat, media, null, properties);
     }
 
@@ -431,10 +444,6 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
         ActiveNetworkDetails network = mNetworkUtilsWrapper.getActiveNetworkDetails();
         mediaProperties.put("network_type", network.getType());
         mediaProperties.put("is_metered", network.isMetered());
-        Long startTime = sUploadStartTimeByMediaId.get(media.getId());
-        if (startTime != null) {
-            mediaProperties.put("duration_ms", System.currentTimeMillis() - startTime);
-        }
         if (site == null) {
             site = mSiteStore.getSiteByLocalId(media.getLocalSiteId());
         }
