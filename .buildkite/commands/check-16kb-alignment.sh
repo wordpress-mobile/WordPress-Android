@@ -5,13 +5,10 @@
 
 APK="$1"
 
-# The script that https://developer.android.com/guide/practices/page-sizes tells developers to run.
-COMMIT="fc2494a2abd7ab21774d03deb09c1362bbb0bba8"
-CHECK="$(mktemp -d)/check_elf_alignment.sh"
-curl --fail --silent --show-error --location --retry 5 \
-    "https://android.googlesource.com/platform/system/extras/+/$COMMIT/tools/check_elf_alignment.sh?format=TEXT" \
-    | base64 --decode > "$CHECK"
-test "$(sha256sum < "$CHECK" | cut -d" " -f1)" = "c0930b897d70233c0d37ff85f5a22bf049a20a81a2754b323552be7e73c7d298"
+# The script that https://developer.android.com/guide/practices/page-sizes tells developers to run:
+# `tools/check_elf_alignment.sh` in AOSP's `platform/system/extras`, unchanged, from commit
+# fc2494a2abd7ab21774d03deb09c1362bbb0bba8. AOSP licenses it under the Apache License 2.0.
+CHECK="$(dirname "${BASH_SOURCE[0]}")/check_elf_alignment.sh"
 
 # Google's check also verifies how the APK stores its libraries, but only if it finds `zipalign`.
 BUILD_TOOLS="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -1)"
