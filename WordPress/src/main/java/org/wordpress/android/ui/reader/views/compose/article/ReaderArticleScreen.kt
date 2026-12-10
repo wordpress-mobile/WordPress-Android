@@ -64,6 +64,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -74,12 +75,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.utils.uiStringText
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostDetailViewModel.UiState.ReaderPostDetailsUiState
 import org.wordpress.android.ui.reader.views.compose.detail.ReaderPostDetailScreenActions
 import org.wordpress.android.ui.reader.views.compose.postcard.CircleAvatar
+import org.wordpress.android.ui.reader.views.compose.postcard.ReaderCardImageKeys
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
 import org.wordpress.android.ui.reader.views.compose.postcard.countText
 import org.wordpress.android.ui.reader.views.compose.readableWidth
@@ -251,8 +254,16 @@ private fun Hero(post: ReaderArticlePost?, height: Dp, accent: Color) {
             .background(accent)
     ) {
         post?.heroUrl?.let { url ->
+            val context = LocalContext.current
+            val request = remember(url, post.blogId, post.postId) {
+                ImageRequest.Builder(context)
+                    .data(url)
+                    // the card's smaller copy of the same image shows at once, until this one loads over it
+                    .placeholderMemoryCacheKey(ReaderCardImageKeys.get(post.blogId, post.postId))
+                    .build()
+            }
             AsyncImage(
-                model = url,
+                model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

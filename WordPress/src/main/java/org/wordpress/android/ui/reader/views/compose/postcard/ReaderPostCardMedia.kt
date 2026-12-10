@@ -109,6 +109,7 @@ private fun FeaturedImage(uiState: ReaderPostUiState) {
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
+            onSuccess = { ReaderCardImageKeys.put(uiState.blogId, uiState.postId, it.result.memoryCacheKey) },
         )
     }
 }
