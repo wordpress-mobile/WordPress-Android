@@ -169,7 +169,13 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     private var bookmarksSavedLocallyDialog: AlertDialog? = null
     private lateinit var scrollView: WPScrollView
-    private lateinit var readerWebView: ReaderWebView
+    private lateinit var webViewContainer: FrameLayout
+
+    /**
+     * The post's WebView, made by [requireWebView] only when the post renders in it: a post drawn natively never
+     * needs one, and the first in a process blocks the main thread for a couple of hundred ms while Chromium starts
+     */
+    private var readerWebView: ReaderWebView? = null
     private lateinit var readerProgressBar: ProgressBar
 
     /** Where the WebView's fullscreen video goes, laid over the whole screen while it shows */
@@ -333,11 +339,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 chrome.readingProgress = if (range > 0) scrollY.toFloat() / range else 0f
             }
         )
-        readerWebView = bodyBinding.readerWebview
-        readerWebView.customViewListener = this
-        readerWebView.urlClickListener = this
-        readerWebView.pageFinishedListener = this
-        readerWebView.shareQuoteListener = ::shareQuote
+        webViewContainer = bodyBinding.readerWebviewContainer
         readerProgressBar = bodyBinding.readerProgressBar
         customViewContainer = FrameLayout(themedContext).apply {
             setBackgroundColor(CUSTOM_VIEW_BACKGROUND)
@@ -842,11 +844,11 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         removeWebViewLayoutListener()
         webViewLayoutListener = View.OnLayoutChangeListener {
                 _, _, _, _, _, _, _, _, _ ->
-            if (readerWebView.height > 0 && !chrome.hasWebViewContent) {
+            if ((readerWebView?.height ?: 0) > 0 && !chrome.hasWebViewContent) {
                 onWebViewContentShown()
             }
         }
-        readerWebView.addOnLayoutChangeListener(webViewLayoutListener)
+        requireWebView().addOnLayoutChangeListener(webViewLayoutListener)
     }
 
     /**
@@ -870,7 +872,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     private fun removeWebViewLayoutListener() {
         webViewLayoutListener?.let {
-            readerWebView.removeOnLayoutChangeListener(it)
+            readerWebView?.removeOnLayoutChangeListener(it)
         }
         webViewLayoutListener = null
     }
@@ -1115,14 +1117,14 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     override fun onDestroyView() {
         super.onDestroyView()
         removeWebViewLayoutListener()
+        // its view is gone, so the next one makes its own WebView if it needs one
+        readerWebView?.destroy()
+        readerWebView = null
         relatedPostsCoordinates.clear()
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        if (view != null) {
-            readerWebView.destroy()
-        }
         bookmarksSavedLocallyDialog?.dismiss()
     }
 
@@ -1252,7 +1254,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         articlePost = null
         removeWebViewLayoutListener()
         // clear the webView - otherwise it will remain scrolled to where the user scrolled to, and keep playing media
-        readerWebView.clearContent()
+        readerWebView?.clearContent()
     }
 
     /*
@@ -1466,7 +1468,9 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         if (!isAdded || imageUrl.isEmpty() || !imageUrl.startsWith("http")) {
             return
         }
-        galleryDetector.detectGallery(readerWebView, imageUrl) { galleryUrls ->
+        // the image was tapped in the WebView, so it exists unless the view has since gone
+        val webView = readerWebView ?: return
+        galleryDetector.detectGallery(webView, imageUrl) { galleryUrls ->
             if (!isAdded) return@detectGallery
             if (galleryUrls != null) {
                 showPhotoViewerForGallery(imageUrl, sourceView, startX, startY, galleryUrls)
@@ -1639,9 +1643,30 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         render()
     }
 
+    private fun requireWebView(): ReaderWebView = readerWebView ?: ReaderWebView(webViewContainer.context).apply {
+        // the WebView's saved state (its serialized back/forward list) can reach megabytes and overflow the
+        // saved-state Binder transaction, crashing with TransactionTooLargeException; it's never used on restore,
+        // since the post is always re-rendered from local data
+        isSaveEnabled = false
+        isVerticalScrollBarEnabled = false
+        isHorizontalScrollBarEnabled = false
+        customViewListener = this@ReaderPostDetailFragment
+        urlClickListener = this@ReaderPostDetailFragment
+        pageFinishedListener = this@ReaderPostDetailFragment
+        shareQuoteListener = ::shareQuote
+        // made while the page is offscreen, it starts paused as the page's would have been
+        if (isWebViewPaused) onPause()
+        val params = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        params.topMargin = resources.getDimensionPixelSize(R.dimen.margin_extra_large)
+        // under the render spinner
+        webViewContainer.addView(this, 0, params)
+        readerWebView = this
+    }
+
     private fun renderInWebView(post: ReaderPost) {
-        readerWebView.isPrivatePost = post.isPrivate
-        readerWebView.blogSchemeIsHttps = UrlUtils.isHttps(post.blogUrl)
+        val webView = requireWebView()
+        webView.isPrivatePost = post.isPrivate
+        webView.blogSchemeIsHttps = UrlUtils.isHttps(post.blogUrl)
         // Watch for the body painting from here rather than from onPageFinished. The backstop is
         // armed with the render itself in [beginRenderWithWatchdog], not here - a private Atomic
         // post postpones its render until the access cookie arrives.
@@ -1652,7 +1677,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             registerWebViewLayoutListener()
         }
         renderer = ReaderPostRenderer(
-            readerWebView,
+            webView,
             post,
             readerCssProvider,
             getReadingPreferences()
@@ -1824,9 +1849,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     }
 
     private fun hideCustomView() {
-        if (view != null) {
-            readerWebView.hideCustomView()
-        }
+        readerWebView?.hideCustomView()
     }
 
     override fun onUrlClick(url: String): Boolean {
@@ -1903,7 +1926,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     private fun scrollToElement(elementId: String, onNotFound: () -> Unit) {
         val safeId = elementId.replace("\\", "\\\\").replace("'", "\\'")
-        readerWebView.evaluateJavascript(
+        val webView = readerWebView ?: return onNotFound()
+        webView.evaluateJavascript(
             "(function(){var e=document.getElementById('$safeId');" +
                 "return e?e.getBoundingClientRect().top+window.pageYOffset:-1})()"
         ) { result ->
@@ -1911,7 +1935,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             if (offsetTop >= 0) {
                 chrome.scrollConnection.hide()
                 var webViewTop = 0
-                var v: View? = readerWebView
+                var v: View? = webView
                 while (v != null && v != scrollView) {
                     webViewTop += v.top
                     v = v.parent as? View
@@ -1997,8 +2021,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             AppLog.w(T.READER, "reader post detail > attempt to pause null webView")
         } else if (!isWebViewPaused) {
             AppLog.d(T.READER, "reader post detail > pausing webView")
-            readerWebView.hideCustomView()
-            readerWebView.onPause()
+            readerWebView?.hideCustomView()
+            readerWebView?.onPause()
             isWebViewPaused = true
         }
     }
@@ -2008,7 +2032,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             AppLog.w(T.READER, "reader post detail > attempt to resume null webView")
         } else if (isWebViewPaused) {
             AppLog.d(T.READER, "reader post detail > resuming paused webView")
-            readerWebView.onResume()
+            readerWebView?.onResume()
             isWebViewPaused = false
         }
     }
