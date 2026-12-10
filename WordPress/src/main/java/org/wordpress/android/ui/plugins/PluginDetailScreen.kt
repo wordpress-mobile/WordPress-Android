@@ -501,9 +501,9 @@ private fun PluginInfoDialog(info: PluginInfoUiState, onDismiss: () -> Unit) {
     )
 }
 
-// wordpress.org reports e.g. "2017-12-13 2:55pm GMT"
+// wordpress.org reports e.g. "2017-12-13 2:55pm GMT", where the am/pm marker decides the hour
 private fun timespan(context: Context, lastUpdated: String): String {
-    val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    val formatter = SimpleDateFormat("yyyy-MM-dd h:mma", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
     return try {
         formatter.parse(lastUpdated.removeSuffix(" GMT"))?.let { DateTimeUtils.javaDateToTimeSpan(it, context) } ?: "?"
     } catch (e: ParseException) {

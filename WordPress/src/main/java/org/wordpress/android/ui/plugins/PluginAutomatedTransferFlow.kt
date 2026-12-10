@@ -71,6 +71,9 @@ class PluginAutomatedTransferFlow @Inject constructor(
     private lateinit var onEvent: (Event) -> Unit
     private var phase: Phase? = null
     private var pluginCheckTries = 0
+
+    // True until the first status check after resume() answers
+    private var isResuming = false
     private var pendingJob: Job? = null
 
     val isRunning: Boolean
@@ -87,6 +90,7 @@ class PluginAutomatedTransferFlow @Inject constructor(
     fun resume(scope: CoroutineScope, site: SiteModel, slug: String, onEvent: (Event) -> Unit) {
         AppLog.v(T.PLUGINS, "Resuming the Automated Transfer by checking its status")
         begin(scope, site, slug, onEvent, Phase.TRANSFER)
+        isResuming = true
         dispatcher.dispatch(SiteActionBuilder.newCheckAutomatedTransferStatusAction(site))
     }
 
@@ -112,6 +116,7 @@ class PluginAutomatedTransferFlow @Inject constructor(
         this.onEvent = onEvent
         this.phase = phase
         pluginCheckTries = 0
+        isResuming = false
         dispatcher.register(this)
         onEvent(Event.Progress(0, R.string.plugin_install_first_plugin_progress_dialog_message))
     }
@@ -121,8 +126,11 @@ class PluginAutomatedTransferFlow @Inject constructor(
         onEvent(event)
     }
 
-    private fun fail(message: String) {
-        finish(Event.Failed(message))
+    private fun fail(message: String?) {
+        // FluxC errors don't always carry a message, and the error dialog would otherwise be empty
+        val shown = message?.takeIf { it.isNotBlank() }
+            ?: resourceProvider.getString(R.string.plugin_install_site_ineligible_default_error)
+        finish(Event.Failed(shown))
     }
 
     private fun dispatchDelayed(delayMs: Long, dispatch: () -> Unit) {
@@ -188,7 +196,7 @@ class PluginAutomatedTransferFlow @Inject constructor(
                     " and message: ${event.error.message}"
             )
             analyticsTracker.track(Stat.AUTOMATED_TRANSFER_INITIATION_FAILED, site)
-            fail(event.error.message.orEmpty())
+            fail(event.error.message)
         } else {
             AppLog.v(T.PLUGINS, "Automated Transfer is successfully initiated. Checking the status of it...")
             analyticsTracker.track(Stat.AUTOMATED_TRANSFER_INITIATED, site)
@@ -201,14 +209,22 @@ class PluginAutomatedTransferFlow @Inject constructor(
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onAutomatedTransferStatusChecked(event: OnAutomatedTransferStatusChecked) {
         if (phase != Phase.TRANSFER) return
-        if (event.isError) {
+        val wasResuming = isResuming
+        isResuming = false
+        if (event.isError && wasResuming) {
+            // The process died before the transfer was initiated, so there's no transfer to check: start over
+            AppLog.v(T.PLUGINS, "No Automated Transfer to resume, checking the site's eligibility instead")
+            phase = Phase.ELIGIBILITY
+            analyticsTracker.track(Stat.AUTOMATED_TRANSFER_CHECK_ELIGIBILITY, site)
+            dispatcher.dispatch(SiteActionBuilder.newCheckAutomatedTransferEligibilityAction(site))
+        } else if (event.isError) {
             AppLog.e(
                 T.PLUGINS,
                 "Automated Transfer failed after initiation with error type ${event.error.type}" +
                     " and message: ${event.error.message}"
             )
             analyticsTracker.track(Stat.AUTOMATED_TRANSFER_STATUS_FAILED, site)
-            fail(event.error.message.orEmpty())
+            fail(event.error.message)
         } else if (event.isCompleted) {
             AppLog.v(T.PLUGINS, "Automated Transfer is successfully completed. Fetching the site...")
             // Show 99% to leave a second or so to fetch the site and its plugins

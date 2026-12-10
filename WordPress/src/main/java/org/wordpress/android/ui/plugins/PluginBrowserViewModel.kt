@@ -70,8 +70,12 @@ class PluginBrowserViewModel @Inject constructor(
         SEARCH(null, null)
     }
 
-    var site: SiteModel = requireNotNull(savedStateHandle.get<SiteModel>(WordPress.SITE))
-        private set
+    // Written back so a site refreshed by onSiteChanged survives process death
+    var site: SiteModel
+        get() = requireNotNull(savedStateHandle.get<SiteModel>(WordPress.SITE))
+        private set(value) {
+            savedStateHandle[WordPress.SITE] = value
+        }
 
     private val lists = PluginListType.entries.associateWith<PluginListType, PluginListState> {
         ListState.Init()
@@ -142,12 +146,17 @@ class PluginBrowserViewModel @Inject constructor(
         submitSearch(query, delayed = true)
     }
 
+    /** Refreshes the open list, or every home section when the home screen is shown. */
     fun onRefresh() {
-        val type = openList() ?: return
-        if (networkUtils.isNetworkAvailable()) {
-            fetchPlugins(type, loadMore = false)
-        } else {
+        if (!networkUtils.isNetworkAvailable()) {
             showSnackbar(R.string.no_network_message)
+            return
+        }
+        val openList = openList()
+        if (openList != null) {
+            fetchPlugins(openList, loadMore = false)
+        } else {
+            homeLists().forEach { fetchPlugins(it, loadMore = false) }
         }
     }
 
@@ -259,7 +268,15 @@ class PluginBrowserViewModel @Inject constructor(
     @Suppress("unused")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onSitePluginDeleted(event: OnSitePluginDeleted) {
-        if (!event.isError) updateAllPluginListsForSlug(event.slug)
+        if (event.isError) return
+        if (pluginStore.getImmutablePluginBySlug(site, event.slug) == null) {
+            // A plugin that isn't on wordpress.org is gone from the store entirely once deleted
+            updateList(PluginListType.SITE, listState(PluginListType.SITE).transform { list ->
+                list.filter { it.slug != event.slug }
+            })
+        } else {
+            updateAllPluginListsForSlug(event.slug)
+        }
     }
 
     @Suppress("unused")
@@ -360,6 +377,8 @@ class PluginBrowserViewModel @Inject constructor(
         return PluginBrowserUiState(
             sections = sections,
             isHomeLoading = isHomeLoading,
+            // Every section failed (or came back empty) with nothing cached to show
+            isHomeError = sections.isEmpty() && !isHomeLoading,
             searchQuery = searchQuery,
             isQuerySearchable = isSearchable(searchQuery),
             list = openList()?.let { buildListUiState(it) }
@@ -389,6 +408,7 @@ class PluginBrowserViewModel @Inject constructor(
 data class PluginBrowserUiState(
     val sections: List<PluginSectionUiState>,
     val isHomeLoading: Boolean,
+    val isHomeError: Boolean,
     val searchQuery: String,
     val isQuerySearchable: Boolean,
     /** The full list (or search) shown over the home screen, or null for the home screen. */

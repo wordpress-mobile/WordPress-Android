@@ -144,7 +144,7 @@ fun PluginBrowserScreen(
     ) { contentPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
             if (list == null) {
-                PluginBrowserHome(state, onListOpened, onPluginClick)
+                PluginBrowserHome(state, onListOpened, onRefresh, onPluginClick)
             } else {
                 // A fresh scroll position per list
                 key(openList) {
@@ -166,10 +166,15 @@ fun PluginBrowserScreen(
 private fun PluginBrowserHome(
     state: PluginBrowserUiState,
     onListOpened: (PluginListType) -> Unit,
+    onRetry: () -> Unit,
     onPluginClick: (String) -> Unit
 ) {
     if (state.isHomeLoading) {
         LoadingState()
+        return
+    }
+    if (state.isHomeError) {
+        ContentListErrorState(error = stringResource(R.string.plugin_fetch_error), onRetry = onRetry)
         return
     }
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -209,7 +214,8 @@ private fun PluginSection(
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(section.rows, key = { it.slug }) { row ->
+            // No key: self-hosted (REST API) slugs come from the textdomain, which can be empty or shared
+            items(section.rows) { row ->
                 PluginCard(row = row, onClick = { onPluginClick(row.slug) })
             }
         }
@@ -278,7 +284,8 @@ private fun PluginList(
             )
             ContentListPullToRefreshBox(isRefreshing = list.isRefreshing, onRefresh = onRefresh, enabled = !isSearch) {
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                    itemsIndexed(list.rows, key = { _, row -> row.slug }) { index, row ->
+                    // No key: self-hosted (REST API) slugs come from the textdomain, which can be empty or shared
+                    itemsIndexed(list.rows) { index, row ->
                         if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         PluginListRow(row = row, onClick = { onPluginClick(row.slug) })
                     }

@@ -76,7 +76,12 @@ class PluginDetailViewModel @Inject constructor(
         data class Finish(@StringRes val messageResId: Int? = null) : Event
     }
 
-    private var site: SiteModel = requireNotNull(savedStateHandle.get<SiteModel>(WordPress.SITE))
+    // Written back so a site refreshed by onSiteChanged or Automated Transfer survives process death
+    private var site: SiteModel
+        get() = requireNotNull(savedStateHandle.get<SiteModel>(WordPress.SITE))
+        set(value) {
+            savedStateHandle[WordPress.SITE] = value
+        }
     private val slug: String = requireNotNull(savedStateHandle.get<String>(PluginDetailActivity.KEY_PLUGIN_SLUG))
     private var plugin: ImmutablePluginModel? = pluginStore.getImmutablePluginBySlug(site, slug)
 
@@ -84,6 +89,9 @@ class PluginDetailViewModel @Inject constructor(
     private var isInstalling = false
     private var isUpdating = false
     private var isRemoving = false
+
+    // The Active value sent with the latest configure call, so a remove can tell when the site refused to deactivate
+    private var lastSentIsActive: Boolean? = null
 
     // The plugin state as shown in the UI, which a configure call then pushes to the site
     private var isActive: Boolean
@@ -180,8 +188,9 @@ class PluginDetailViewModel @Inject constructor(
     }
 
     fun onRemoveConfirmed() {
-        // A sanity check: the remove action is hidden in these cases, but removing must stay impossible
-        if (!canBeDisabledOrRemoved()) {
+        // A sanity check: the remove action is hidden in these cases, but removing must stay impossible.
+        // Offline, the configure below would never be sent and nothing would close the progress dialog.
+        if (!canBeDisabledOrRemoved() || !checkConnection()) {
             _dialog.value = null
             return
         }
@@ -237,14 +246,17 @@ class PluginDetailViewModel @Inject constructor(
 
     // Network requests
 
-    private fun dispatchConfigure(force: Boolean) {
-        val plugin = plugin ?: return
+    /** Returns false when the call isn't sent. */
+    private fun dispatchConfigure(force: Boolean): Boolean {
+        val plugin = plugin ?: return false
         if (!networkUtils.isNetworkAvailable() || (!force && isConfiguring) || !plugin.isInstalled) {
-            return
+            return false
         }
         isConfiguring = true
+        lastSentIsActive = isActive
         val payload = ConfigureSitePluginPayload(site, plugin.name, plugin.slug, isActive, isAutoUpdateEnabled)
         dispatcher.dispatch(PluginActionBuilder.newConfigureSitePluginAction(payload))
+        return true
     }
 
     fun onUpdateClick() {
@@ -375,8 +387,12 @@ class PluginDetailViewModel @Inject constructor(
 
         // Only one configure call runs at a time, so if the user (or a remove) changed the state while this
         // one was in flight, push the UI state again
-        if (isStateChangedSinceLastConfigure()) {
-            dispatchConfigure(force = false)
+        if (isRemoving && configured.isActive && lastSentIsActive == false) {
+            // The site kept the plugin active (e.g. network-activated), so re-sending would loop forever
+            cancelRemove()
+        } else if (isStateChangedSinceLastConfigure()) {
+            // Offline, nothing would ever answer a remove's deactivation and its dialog would never close
+            if (!dispatchConfigure(force = false) && isRemoving) cancelRemove()
         } else if (isRemoving && !configured.isActive) {
             // Remove only once the deactivation has reached the site
             dispatchRemove()
@@ -398,12 +414,19 @@ class PluginDetailViewModel @Inject constructor(
             isActive = it.isActive
             isAutoUpdateEnabled = it.isAutoUpdateEnabled
         }
-        if (isRemoving) {
-            isRemoving = false
-            _dialog.value = null
-            showSnackbar(pluginString(R.string.plugin_remove_failed))
-        }
+        if (isRemoving) cancelRemove()
         publish()
+    }
+
+    /** Ends a remove that can't go ahead, putting the switches back to the plugin's state on the site. */
+    private fun cancelRemove() {
+        isRemoving = false
+        _dialog.value = null
+        plugin?.let {
+            isActive = it.isActive
+            isAutoUpdateEnabled = it.isAutoUpdateEnabled
+        }
+        showSnackbar(pluginString(R.string.plugin_remove_failed))
     }
 
     private fun trackConfigurationChanges(previous: ImmutablePluginModel, configured: ImmutablePluginModel) {
@@ -539,7 +562,9 @@ class PluginDetailViewModel @Inject constructor(
     fun onPluginDirectoryFetched(event: OnPluginDirectoryFetched) {
         // Automated Transfer handles its own directory fetches
         if (event.isError || automatedTransferFlow.isRunning) return
+        val previous = plugin
         refreshPlugin()
+        syncStateFromPlugin(previous)
         publish()
     }
 
@@ -553,6 +578,26 @@ class PluginDetailViewModel @Inject constructor(
 
     private fun refreshPlugin() {
         plugin = pluginStore.getImmutablePluginBySlug(site, slug)
+    }
+
+    /**
+     * Takes the switches from freshly fetched data when it changed the plugin's state on the site, so leaving the
+     * screen doesn't push cached values over changes made elsewhere (or deactivate an already-installed plugin).
+     * Fetches that leave the state as it was are ignored: they can land while FluxC's own post-install configure
+     * is still in flight, and copying the pre-configure state then would undo it. Nor does it touch state that a
+     * configure or remove of ours is pushing.
+     */
+    private fun syncStateFromPlugin(previous: ImmutablePluginModel?) {
+        val plugin = plugin ?: return
+        if (isConfiguring || isRemoving) return
+        val isChanged = previous == null ||
+            previous.isInstalled != plugin.isInstalled ||
+            previous.isActive != plugin.isActive ||
+            previous.isAutoUpdateEnabled != plugin.isAutoUpdateEnabled
+        if (isChanged) {
+            isActive = plugin.isActive
+            isAutoUpdateEnabled = plugin.isAutoUpdateEnabled
+        }
     }
 
     private fun isStateChangedSinceLastConfigure(): Boolean {
