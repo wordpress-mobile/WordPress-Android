@@ -9,12 +9,12 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 <!-- Add new entries directly below this line. -->
 
 - **Delete and preview posts that haven't been uploaded**
-  Each post in the "Not uploaded" sheet now shows up to two lines of its text under the title, from its excerpt or, without one, its content, or "No content" when it has no title, content, excerpt or featured image. Each post also has a menu with Delete. After you confirm, the post is removed from the device. These posts were never on the site, so there's no copy in the trash to restore.
+  Each post in the "Not uploaded" sheet now shows up to two lines of its text under the title, or "No content" when it has no title, content, excerpt or featured image. Each post's menu also has Delete, which removes it from the device after a confirmation that names the post.
   - **Apps:** Both
   - **Type:** New
   - **Availability:** Sites added with an Application Password; WordPress.com sites behind `Flag: android_wp_rs_wpcom`
   - **Where:** My Site → Posts → banner above the tabs → a post's ⋮ menu → Delete
-  - **Notes:** Before, every untitled post read "(Untitled)", so telling them apart meant opening each one, and the only way to get rid of one, such as an empty post left behind when the app was closed while the editor was open, was to add content, upload it and then trash it. A post that is uploading can't be deleted: the sheet closes and says it's uploading. A post whose content is only media, such as a single image, shows no preview line and isn't marked "No content". This replaces the earlier note that these posts couldn't be deleted from the list.
+  - **Notes:** Before, every untitled post read "(Untitled)", so telling them apart meant opening each one, and the only way to get rid of one, such as an empty post left behind when the app was closed while the editor was open, was to add content, upload it and then trash it. The preview comes from the post's excerpt or, without one, its content. These posts were never on the site, so a deleted one has no copy in the trash to restore. A post that is uploading can't be deleted: the sheet closes and says it's uploading. A post that finishes uploading while the confirmation is open isn't deleted, and a message says it was uploaded to the site. A post whose content is only media, such as a single image, shows no preview line and isn't marked "No content". This replaces the earlier note that these posts couldn't be deleted from the list.
 
 - **Media type filters stay in sync with the site**
   Refreshing Documents now picks up .txt files uploaded elsewhere and removes ones deleted on the site, without loading All first. On self-hosted sites signed in with an application password, the Images, Videos, Audio and Documents filters now load only that type, and loading more no longer repeats or skips items.
