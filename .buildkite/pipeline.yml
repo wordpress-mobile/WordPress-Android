@@ -38,6 +38,11 @@ steps:
         agents:
           queue: "linter"
 
+      - label: ":closed_lock_with_key: Gitleaks"
+        command: gitleaks
+        agents:
+          queue: "linter"
+
       - label: "🕵️ checkstyle"
         command: |
           if .buildkite/commands/should-skip-job.sh --job-type validation; then
