@@ -35,13 +35,19 @@
                 android:layout_marginStart="@dimen/reader_detail_margin"
                 android:layout_marginEnd="@dimen/reader_detail_margin" />
 
-            <!-- the post's WebView is added here when the post renders in it, see requireWebView() -->
             <FrameLayout
-                android:id="@+id/reader_webview_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/reader_detail_margin"
                 android:layout_marginEnd="@dimen/reader_detail_margin">
+
+                <!-- inflated only when the post renders in the WebView, see requireWebView() -->
+                <ViewStub
+                    android:id="@+id/reader_webview_stub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_extra_large"
+                    android:layout="@layout/reader_post_detail_webview" />
 
                 <ProgressBar
                     android:id="@+id/reader_progress_bar"

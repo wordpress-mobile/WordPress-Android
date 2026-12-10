@@ -334,14 +334,16 @@ private fun Header(post: ReaderArticlePost?, detailsState: ReaderPostDetailsUiSt
                 color = colors.bodyMuted,
                 modifier = siteModifier,
             )
-        } else if (blogSection != null) {
+        } else if (blogSection != null || header == null) {
+            // before the post's state arrives the row is drawn empty, as tall as it will be, so the title doesn't
+            // move down when it fills in
             Row(
                 siteModifier,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val avatar = blogSection.avatarOrBlavatarUrl
-                if (avatar != null) {
+                val avatar = blogSection?.avatarOrBlavatarUrl
+                if (blogSection != null && avatar != null) {
                     CircleAvatar(url = avatar, imageType = blogSection.blavatarType, size = 30.dp)
                 } else {
                     Box(
@@ -353,23 +355,10 @@ private fun Header(post: ReaderArticlePost?, detailsState: ReaderPostDetailsUiSt
                 }
                 Column {
                     Text(blogName, style = ui(13.5f, 600), color = colors.text)
-                    val byline = listOfNotNull(header.authorName?.ifEmpty { null }, readingTime).joinToString(" · ")
-                    if (byline.isNotEmpty()) Text(byline, style = ui(12f, 500), color = colors.textSecondary)
-                }
-            }
-        } else if (header == null) {
-            // the site's row before the post's state arrives, as tall as it will be, so the title doesn't move down
-            // when it fills in
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(accent)
-                )
-                Column {
-                    Text("", style = ui(13.5f, 600))
-                    Text("", style = ui(12f, 500))
+                    val byline = listOfNotNull(header?.authorName?.ifEmpty { null }, readingTime).joinToString(" · ")
+                    if (byline.isNotEmpty() || header == null) {
+                        Text(byline, style = ui(12f, 500), color = colors.textSecondary)
+                    }
                 }
             }
         }

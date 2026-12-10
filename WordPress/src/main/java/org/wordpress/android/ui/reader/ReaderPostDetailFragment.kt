@@ -15,6 +15,7 @@ import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewStub
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -169,7 +170,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     private var bookmarksSavedLocallyDialog: AlertDialog? = null
     private lateinit var scrollView: WPScrollView
-    private lateinit var webViewContainer: FrameLayout
+    private lateinit var webViewStub: ViewStub
 
     /**
      * The post's WebView, made by [requireWebView] only when the post renders in it: a post drawn natively never
@@ -339,7 +340,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 chrome.readingProgress = if (range > 0) scrollY.toFloat() / range else 0f
             }
         )
-        webViewContainer = bodyBinding.readerWebviewContainer
+        webViewStub = bodyBinding.readerWebviewStub
         readerProgressBar = bodyBinding.readerProgressBar
         customViewContainer = FrameLayout(themedContext).apply {
             setBackgroundColor(CUSTOM_VIEW_BACKGROUND)
@@ -391,7 +392,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 // of its state, which fills in when it lands (as it does after a related post replaces this one);
                 // for loading and errors, the usual chrome
                 if (article != null && (uiState == null || uiState is ReaderPostDetailsUiState)) {
-                    LaunchedEffect(Unit) { (activity as? ReaderPostPagerActivity)?.onPageDrawn() }
                     ReaderArticleTheme(readingPreferences, themeValues) {
                         NativeArticle(article, detailsState, readingPreferences, showMore = !isPostBlocked)
                     }
@@ -844,8 +844,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     private fun registerWebViewLayoutListener() {
         removeWebViewLayoutListener()
         webViewLayoutListener = View.OnLayoutChangeListener {
-                _, _, _, _, _, _, _, _, _ ->
-            if ((readerWebView?.height ?: 0) > 0 && !chrome.hasWebViewContent) {
+                webView, _, _, _, _, _, _, _, _ ->
+            if (webView.height > 0 && !chrome.hasWebViewContent) {
                 onWebViewContentShown()
             }
         }
@@ -862,7 +862,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         removeWebViewLayoutListener()
         cancelRenderWatchdog()
         readerProgressBar.visibility = View.GONE
-        (activity as? ReaderPostPagerActivity)?.onPageDrawn()
         // back where the reader was before a recreate, now there's a body to scroll
         viewModel.post?.let { post ->
             consumeReadingPosition(post.blogId, post.postId)
@@ -1119,7 +1118,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     override fun onDestroyView() {
         super.onDestroyView()
         removeWebViewLayoutListener()
-        // its view is gone, so the next one makes its own WebView if it needs one
         readerWebView?.destroy()
         readerWebView = null
         relatedPostsCoordinates.clear()
@@ -1470,7 +1468,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         if (!isAdded || imageUrl.isEmpty() || !imageUrl.startsWith("http")) {
             return
         }
-        // the image was tapped in the WebView, so it exists unless the view has since gone
         val webView = readerWebView ?: return
         galleryDetector.detectGallery(webView, imageUrl) { galleryUrls ->
             if (!isAdded) return@detectGallery
@@ -1645,23 +1642,13 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         render()
     }
 
-    private fun requireWebView(): ReaderWebView = readerWebView ?: ReaderWebView(webViewContainer.context).apply {
-        // the WebView's saved state (its serialized back/forward list) can reach megabytes and overflow the
-        // saved-state Binder transaction, crashing with TransactionTooLargeException; it's never used on restore,
-        // since the post is always re-rendered from local data
-        isSaveEnabled = false
-        isVerticalScrollBarEnabled = false
-        isHorizontalScrollBarEnabled = false
+    private fun requireWebView(): ReaderWebView = readerWebView ?: (webViewStub.inflate() as ReaderWebView).apply {
         customViewListener = this@ReaderPostDetailFragment
         urlClickListener = this@ReaderPostDetailFragment
         pageFinishedListener = this@ReaderPostDetailFragment
         shareQuoteListener = ::shareQuote
         // made while the page is offscreen, it starts paused as the page's would have been
         if (isWebViewPaused) onPause()
-        val params = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        params.topMargin = resources.getDimensionPixelSize(R.dimen.margin_extra_large)
-        // under the render spinner
-        webViewContainer.addView(this, 0, params)
         readerWebView = this
     }
 
@@ -1766,10 +1753,11 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     }
 
     /*
-     * Once the post's body is showing, by either renderer: refresh the post the first time, and load what the
-     * footer shows below it
+     * Once the post's body is showing, by either renderer: let the pager build the pages either side, refresh the
+     * post the first time, and load what the footer shows below it
      */
     private fun onPostRendered() {
+        (activity as? ReaderPostPagerActivity)?.onPageDrawn()
         if (!hasAlreadyUpdatedPost) {
             hasAlreadyUpdatedPost = true
             viewModel.onRefreshPost()

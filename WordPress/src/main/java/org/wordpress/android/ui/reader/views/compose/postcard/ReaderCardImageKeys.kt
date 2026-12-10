@@ -1,6 +1,8 @@
 package org.wordpress.android.ui.reader.views.compose.postcard
 
+import androidx.collection.LruCache
 import coil.memory.MemoryCache
+import org.wordpress.android.ui.reader.models.ReaderBlogIdPostId
 
 /**
  * The memory cache key of each post's card image, so the post's hero can show that image at once while its own,
@@ -9,18 +11,11 @@ import coil.memory.MemoryCache
 object ReaderCardImageKeys {
     private const val MAX_KEYS = 200
 
-    private val keys = object : LinkedHashMap<String, MemoryCache.Key>(MAX_KEYS, LOAD_FACTOR, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MemoryCache.Key>?) = size > MAX_KEYS
-    }
+    private val keys = LruCache<ReaderBlogIdPostId, MemoryCache.Key>(MAX_KEYS)
 
     fun put(blogId: Long, postId: Long, key: MemoryCache.Key?) {
-        key ?: return
-        synchronized(keys) { keys[id(blogId, postId)] = key }
+        key?.let { keys.put(ReaderBlogIdPostId(blogId, postId), it) }
     }
 
-    fun get(blogId: Long, postId: Long): MemoryCache.Key? = synchronized(keys) { keys[id(blogId, postId)] }
-
-    private fun id(blogId: Long, postId: Long) = "$blogId:$postId"
+    fun get(blogId: Long, postId: Long): MemoryCache.Key? = keys[ReaderBlogIdPostId(blogId, postId)]
 }
-
-private const val LOAD_FACTOR = 0.75f
