@@ -1042,6 +1042,7 @@
     <!-- Shown under a post in the "Not uploaded" sheet when it has no title, content or excerpt -->
     <string name="post_rs_local_drafts_empty">No content</string>
     <string name="post_rs_local_drafts_confirm_delete_message">This post is only on this device, so deleting it can\'t be undone.</string>
+    <string name="post_rs_local_drafts_delete_uploaded">This post was uploaded to your site, so it wasn\'t deleted.</string>
     <string name="post_rs_published">Post published</string>
     <string name="post_rs_moved_to_draft">Post moved to drafts</string>
     <string name="post_rs_error_trash">Failed to trash post</string>

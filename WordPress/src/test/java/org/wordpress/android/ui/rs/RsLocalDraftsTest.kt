@@ -283,17 +283,24 @@ class RsLocalDraftsTest : BaseUnitTest() {
         val post = localDraft()
         whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(post)
 
-        localDrafts.delete(site, LOCAL_ID)
+        assertThat(localDrafts.delete(site, LOCAL_ID)).isEqualTo(RsLocalDraftDeletion.Deleted)
 
         verify(notificationManager).cancel(PendingDraftsNotificationsUtils.makePendingDraftNotificationId(LOCAL_ID))
         verify(dispatcher).dispatch(argThat<Action<*>> { type == PostAction.REMOVE_POST && payload === post })
     }
 
     @Test
+    fun `deleting a draft that is gone does nothing`() {
+        assertThat(localDrafts.delete(site, LOCAL_ID)).isEqualTo(RsLocalDraftDeletion.Gone)
+
+        verify(dispatcher, never()).dispatch(any())
+    }
+
+    @Test
     fun `delete leaves a post of another site alone`() {
         whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(localDraft(localSiteId = SITE_ID + 1))
 
-        localDrafts.delete(site, LOCAL_ID)
+        assertThat(localDrafts.delete(site, LOCAL_ID)).isEqualTo(RsLocalDraftDeletion.Gone)
 
         verify(dispatcher, never()).dispatch(any())
     }
@@ -302,7 +309,18 @@ class RsLocalDraftsTest : BaseUnitTest() {
     fun `delete leaves a post the server has alone`() {
         whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(localDraft().apply { setIsLocalDraft(false) })
 
-        localDrafts.delete(site, LOCAL_ID)
+        assertThat(localDrafts.delete(site, LOCAL_ID)).isEqualTo(RsLocalDraftDeletion.Uploaded)
+
+        verify(dispatcher, never()).dispatch(any())
+    }
+
+    @Test
+    fun `delete refuses a draft that is uploading and reports its status`() {
+        val post = localDraft()
+        whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(post)
+        whenever(uploadServiceFacade.isPostUploadingOrQueued(post)).thenReturn(true)
+
+        assertThat(localDrafts.delete(site, LOCAL_ID)).isEqualTo(RsLocalDraftDeletion.Uploading(PostStatus.DRAFT))
 
         verify(dispatcher, never()).dispatch(any())
     }

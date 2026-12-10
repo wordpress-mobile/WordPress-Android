@@ -35,6 +35,21 @@ data class RsLocalDraftUiModel(
     val isUploadFailed: Boolean,
 )
 
+/** What [RsLocalDrafts.delete] did with a draft. */
+sealed interface RsLocalDraftDeletion {
+    /** Its removal was started. */
+    data object Deleted : RsLocalDraftDeletion
+
+    /** Refused: PostUploadHandler pushes its queued copy regardless. [status] says "draft" or "post". */
+    data class Uploading(val status: PostStatus) : RsLocalDraftDeletion
+
+    /** Refused: its upload landed since the list loaded, so it's on the site. */
+    data object Uploaded : RsLocalDraftDeletion
+
+    /** Already removed from the device. */
+    data object Gone : RsLocalDraftDeletion
+}
+
 /**
  * Reads, opens, retries and deletes the posts that never reached the server.
  *
@@ -95,14 +110,23 @@ class RsLocalDrafts @Inject constructor(
     }
 
     /**
-     * Removes the draft from this device; it was never uploaded, so there's no server copy to trash. The
-     * caller refuses while [uploadingStatus] is set, since PostUploadHandler pushes its queued copy regardless.
+     * Removes the draft from this device, unless it's uploading or was uploaded while the confirmation was
+     * open. It was never uploaded, so there's no server copy to trash.
      */
-    fun delete(site: SiteModel, localId: Int) {
-        val post = find(site, localId) ?: return
-        // A "you have a pending draft" reminder for it would otherwise open nothing.
-        notificationManager.cancel(PendingDraftsNotificationsUtils.makePendingDraftNotificationId(post.id))
-        dispatcher.dispatch(PostActionBuilder.newRemovePostAction(post))
+    fun delete(site: SiteModel, localId: Int): RsLocalDraftDeletion {
+        val post = postStore.getPostByLocalPostId(localId)?.takeIf { it.localSiteId == site.id }
+        return when {
+            post == null -> RsLocalDraftDeletion.Gone
+            !post.isLocalDraft -> RsLocalDraftDeletion.Uploaded
+            uploadServiceFacade.isPostUploadingOrQueued(post) ->
+                RsLocalDraftDeletion.Uploading(PostStatus.fromPost(post))
+            else -> {
+                // A "you have a pending draft" reminder for it would otherwise open nothing.
+                notificationManager.cancel(PendingDraftsNotificationsUtils.makePendingDraftNotificationId(post.id))
+                dispatcher.dispatch(PostActionBuilder.newRemovePostAction(post))
+                RsLocalDraftDeletion.Deleted
+            }
+        }
     }
 
     private fun find(site: SiteModel, localId: Int): PostModel? =

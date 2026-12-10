@@ -40,6 +40,7 @@ import org.wordpress.android.ui.newstats.datasource.StatsDataSource
 import org.wordpress.android.ui.newstats.datasource.StatsErrorType
 import org.wordpress.android.ui.posts.AuthorFilterSelection
 import org.wordpress.android.ui.rs.RsFluxCBridge
+import org.wordpress.android.ui.rs.RsLocalDraftDeletion
 import org.wordpress.android.ui.rs.RsLocalDraftUiModel
 import org.wordpress.android.ui.rs.RsLocalDrafts
 import org.wordpress.android.ui.rs.RsReveal
@@ -913,6 +914,7 @@ class PostRsListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
     @Test
     fun `delete removes the draft and drops its row without waiting for the removal`() = test {
         stubLocalDrafts(listOf(localDraft()))
+        whenever(localDraftsSource.delete(site, LOCAL_DRAFT_ID)).thenReturn(RsLocalDraftDeletion.Deleted)
         val viewModel = createViewModel()
         viewModel.onScreenVisible()
         advanceUntilIdle()
@@ -945,8 +947,22 @@ class PostRsListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
     }
 
     @Test
+    fun `deleting a draft that was uploaded meanwhile says so`() = test {
+        whenever(localDraftsSource.delete(site, LOCAL_DRAFT_ID)).thenReturn(RsLocalDraftDeletion.Uploaded)
+        whenever(resourceProvider.getString(R.string.post_rs_local_drafts_delete_uploaded)).thenReturn("Uploaded")
+        val viewModel = createViewModel()
+
+        viewModel.snackbarMessages.test {
+            assertThat(viewModel.deleteLocalDraft(LOCAL_DRAFT_ID)).isFalse
+
+            assertThat(awaitItem().message).isEqualTo("Uploaded")
+        }
+    }
+
+    @Test
     fun `delete while the draft is uploading is refused`() = test {
-        whenever(localDraftsSource.uploadingStatus(site, LOCAL_DRAFT_ID)).thenReturn(FluxCPostStatus.DRAFT)
+        whenever(localDraftsSource.delete(site, LOCAL_DRAFT_ID))
+            .thenReturn(RsLocalDraftDeletion.Uploading(FluxCPostStatus.DRAFT))
         whenever(resourceProvider.getString(R.string.editor_uploading_draft)).thenReturn("Uploading")
         val viewModel = createViewModel()
 
@@ -955,7 +971,18 @@ class PostRsListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
 
             assertThat(awaitItem().message).isEqualTo("Uploading")
         }
-        verify(localDraftsSource, never()).delete(any(), any())
+    }
+
+    @Test
+    fun `deleting a draft removed elsewhere succeeds quietly`() = test {
+        whenever(localDraftsSource.delete(site, LOCAL_DRAFT_ID)).thenReturn(RsLocalDraftDeletion.Gone)
+        val viewModel = createViewModel()
+
+        viewModel.snackbarMessages.test {
+            assertThat(viewModel.deleteLocalDraft(LOCAL_DRAFT_ID)).isTrue
+
+            expectNoEvents()
+        }
     }
 
     @Test

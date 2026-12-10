@@ -34,6 +34,7 @@ import org.wordpress.android.ui.rs.RsCommentCountFetcher
 import org.wordpress.android.ui.rs.RsErrorUtils
 import org.wordpress.android.ui.rs.RsFeaturedImages
 import org.wordpress.android.ui.rs.RsFluxCBridge
+import org.wordpress.android.ui.rs.RsLocalDraftDeletion
 import org.wordpress.android.ui.rs.RsLocalDraftUiModel
 import org.wordpress.android.ui.rs.RsLocalDrafts
 import org.wordpress.android.ui.rs.RsPostChangeListener
@@ -788,10 +789,9 @@ class PostRsListViewModel @Inject constructor(
     }
 
     /**
-     * Removes a local draft from this device, once the sheet has confirmed it. Refused while it's uploading
-     * or queued, since PostUploadHandler pushes its queued copy regardless.
+     * Removes a local draft from this device, once the sheet has confirmed it.
      *
-     * Returns whether the draft was deleted. When it wasn't, a snackbar says why.
+     * Returns false when it was refused, which a snackbar explains; the sheet closes so it can be seen.
      */
     @MainThread
     fun deleteLocalDraft(localId: Int): Boolean {
@@ -800,17 +800,28 @@ class PostRsListViewModel @Inject constructor(
             site,
             mapOf(TRACKS_ACTION to "delete", TRACKS_IS_LOCAL_DRAFT to true)
         )
-        val uploadingStatus = localDraftsSource.uploadingStatus(site, localId)
-        uploadingStatus?.let(::showUploading)
-        val isDeleted = uploadingStatus == null
-        if (isDeleted) {
-            localDraftsSource.delete(site, localId)
-            // FluxC removes it on its own thread, so a reload now could still read it and put the row back.
-            // The row goes now, and the change listener reloads once the removal has landed.
-            localDraftsJob?.cancel()
-            _localDrafts.value = _localDrafts.value.filterNot { it.localId == localId }
+        return when (val result = localDraftsSource.delete(site, localId)) {
+            RsLocalDraftDeletion.Deleted -> {
+                // FluxC removes it on its own thread, so drop the row now rather than reload. A reload that
+                // races the removal can show it briefly; the change listener's reload after it settles the list.
+                localDraftsJob?.cancel()
+                _localDrafts.value = _localDrafts.value.filterNot { it.localId == localId }
+                true
+            }
+            is RsLocalDraftDeletion.Uploading -> {
+                showUploading(result.status)
+                false
+            }
+            // The change listener reloads the drafts once an upload lands, so only the snackbar is left to do.
+            RsLocalDraftDeletion.Uploaded -> {
+                _snackbarMessages.trySend(
+                    RsSnackbarMessage(resourceProvider.getString(R.string.post_rs_local_drafts_delete_uploaded))
+                )
+                false
+            }
+            // Removed elsewhere; its RemovePost reload drops the row too.
+            RsLocalDraftDeletion.Gone -> true
         }
-        return isDeleted
     }
 
     /** Words it as the editor's upload snackbar does: a post published or scheduled offline isn't a draft. */
