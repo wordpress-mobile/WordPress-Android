@@ -224,9 +224,8 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         setContentView(R.layout.reader_activity_post_pager)
 
         viewPager = findViewById(R.id.viewpager)
-        // lint complains about OFFSCREEN_PAGE_LIMIT, even through it's a valid constant (?)
-        @SuppressLint("WrongConstant")
-        viewPager.offscreenPageLimit = OFFSCREEN_PAGE_LIMIT
+        // no offscreen pages until the opened post has drawn, see onPageDrawn()
+        viewPager.offscreenPageLimit = ViewPager2.OFFSCREEN_PAGE_LIMIT_DEFAULT
 
         progressBar = findViewById(R.id.progress_loading)
 
@@ -746,6 +745,20 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
             return true
         }
         return super.onOptionsItemSelected(item)
+    }
+
+    /**
+     * Called by a page once its post's body is showing, or it has settled on an error. The pager opens with no
+     * offscreen pages, so the opened post is built and drawn on its own rather than in the same frames as both its
+     * neighbours; they're built a frame later, ready for a swipe.
+     */
+    fun onPageDrawn() {
+        if (viewPager.offscreenPageLimit == OFFSCREEN_PAGE_LIMIT) return
+        viewPager.post {
+            // lint complains about OFFSCREEN_PAGE_LIMIT, even through it's a valid constant (?)
+            @SuppressLint("WrongConstant")
+            viewPager.offscreenPageLimit = OFFSCREEN_PAGE_LIMIT
+        }
     }
 
     private fun hasPagerAdapter() = viewPager.adapter is PostPagerAdapter

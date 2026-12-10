@@ -64,6 +64,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -74,15 +75,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.utils.uiStringText
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostDetailViewModel.UiState.ReaderPostDetailsUiState
 import org.wordpress.android.ui.reader.views.compose.detail.ReaderPostDetailScreenActions
 import org.wordpress.android.ui.reader.views.compose.postcard.CircleAvatar
+import org.wordpress.android.ui.reader.views.compose.postcard.ReaderCardImageKeys
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
 import org.wordpress.android.ui.reader.views.compose.postcard.countText
 import org.wordpress.android.ui.reader.views.compose.readableWidth
+import org.wordpress.android.ui.reader.views.uistates.ReaderPostDetailsHeaderUiState
 import org.wordpress.android.ui.rs.contentlist.ContentListPullToRefreshBox
 
 private val LIGHT_HERO_HEIGHT = 330.dp
@@ -251,8 +255,16 @@ private fun Hero(post: ReaderArticlePost?, height: Dp, accent: Color) {
             .background(accent)
     ) {
         post?.heroUrl?.let { url ->
+            val context = LocalContext.current
+            val request = remember(url, post.heroSourceUrl) {
+                ImageRequest.Builder(context)
+                    .data(url)
+                    // the card's smaller copy of the same image shows at once, until this one loads over it
+                    .placeholderMemoryCacheKey(post.heroSourceUrl?.let(ReaderCardImageKeys::get))
+                    .build()
+            }
             AsyncImage(
-                model = url,
+                model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -323,33 +335,51 @@ private fun Header(post: ReaderArticlePost?, detailsState: ReaderPostDetailsUiSt
                 color = colors.bodyMuted,
                 modifier = siteModifier,
             )
-        } else if (blogSection != null) {
-            Row(
-                siteModifier,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val avatar = blogSection.avatarOrBlavatarUrl
-                if (avatar != null) {
-                    CircleAvatar(url = avatar, imageType = blogSection.blavatarType, size = 30.dp)
-                } else {
-                    Box(
-                        Modifier
-                            .size(30.dp)
-                            .clip(CircleShape)
-                            .background(accent)
-                    )
-                }
-                Column {
-                    Text(blogName, style = ui(13.5f, 600), color = colors.text)
-                    val byline = listOfNotNull(header.authorName?.ifEmpty { null }, readingTime).joinToString(" · ")
-                    if (byline.isNotEmpty()) Text(byline, style = ui(12f, 500), color = colors.textSecondary)
-                }
-            }
+        } else {
+            SiteRow(header, blogName, readingTime, accent, siteModifier)
         }
         val title = post?.title?.ifEmpty { null } ?: header?.title?.let { uiStringText(it) }
         title?.let {
             Text(it, style = ui(27f, 600, lineHeight = 1.14f, tracking = -0.02f), color = colors.text)
+        }
+    }
+}
+
+/**
+ * The site's avatar, name and byline above the title. Before the post's state arrives ([header] null) it's drawn
+ * empty, as tall as it will be, so the title doesn't move down when it fills in.
+ */
+@Composable
+private fun SiteRow(
+    header: ReaderPostDetailsHeaderUiState?,
+    blogName: String,
+    readingTime: String?,
+    accent: Color,
+    modifier: Modifier,
+) {
+    val colors = articleColors
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val blogSection = header?.blogSectionUiState
+        val avatar = blogSection?.avatarOrBlavatarUrl
+        if (blogSection != null && avatar != null) {
+            CircleAvatar(url = avatar, imageType = blogSection.blavatarType, size = 30.dp)
+        } else {
+            Box(
+                Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(accent)
+            )
+        }
+        Column {
+            Text(blogName, style = ui(13.5f, 600), color = colors.text)
+            val byline = listOfNotNull(header?.authorName?.ifEmpty { null }, readingTime).joinToString(" · ")
+            // even when it's empty, so the row keeps the height it had before the state arrived
+            Text(byline, style = ui(12f, 500), color = colors.textSecondary)
         }
     }
 }
@@ -445,14 +475,15 @@ private fun TopButtons(
             stringResource(R.string.navigate_up_desc),
             onClick = actions.screen.onNavigationClick
         )
-        if (showMore) Box {
+        // not until the post's state lands, which the menu is built from
+        if (showMore && detailsState != null) Box {
             ReaderOverlayButton(
                 Icons.Rounded.MoreVert,
                 stringResource(R.string.show_more_desc),
                 onClick = actions.screen.onMoreClick
             )
             // the view model fills in the items when More is tapped, and clears them to close the menu
-            val items = detailsState?.moreMenuItems
+            val items = detailsState.moreMenuItems
             DropdownMenu(expanded = items != null, onDismissRequest = actions.screen.onMoreDismiss) {
                 items?.forEach { item -> ReaderPostMoreMenuItem(item) { actions.screen.onMoreItemClick(it.type) } }
                 DropdownMenuItem(
