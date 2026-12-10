@@ -279,13 +279,14 @@ class RsLocalDraftsTest : BaseUnitTest() {
     }
 
     @Test
-    fun `delete removes the draft and dismisses its pending draft notification`() {
+    fun `delete removes the draft and dismisses its notifications`() {
         val post = localDraft()
         whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(post)
 
         assertThat(localDrafts.delete(site, LOCAL_ID)).isEqualTo(RsLocalDraftDeletion.Deleted)
 
         verify(notificationManager).cancel(PendingDraftsNotificationsUtils.makePendingDraftNotificationId(LOCAL_ID))
+        verify(uploadServiceFacade).cancelFinalNotification(post)
         verify(dispatcher).dispatch(argThat<Action<*>> { type == PostAction.REMOVE_POST && payload === post })
     }
 

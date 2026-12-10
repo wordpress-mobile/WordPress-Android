@@ -121,8 +121,9 @@ class RsLocalDrafts @Inject constructor(
             uploadServiceFacade.isPostUploadingOrQueued(post) ->
                 RsLocalDraftDeletion.Uploading(PostStatus.fromPost(post))
             else -> {
-                // A "you have a pending draft" reminder for it would otherwise open nothing.
+                // Its pending-draft reminder and failed-upload notification would otherwise open nothing.
                 notificationManager.cancel(PendingDraftsNotificationsUtils.makePendingDraftNotificationId(post.id))
+                uploadServiceFacade.cancelFinalNotification(post)
                 dispatcher.dispatch(PostActionBuilder.newRemovePostAction(post))
                 RsLocalDraftDeletion.Deleted
             }
