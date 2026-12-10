@@ -89,6 +89,7 @@ import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListItem
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListUiState
 import org.wordpress.android.ui.reader.views.compose.detail.MEDIUM_EMPHASIS_ALPHA
+import org.wordpress.android.ui.reader.views.compose.postcard.ReaderCardImageKeys
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
 import org.wordpress.android.ui.reader.views.compose.postcard.countText
 import org.wordpress.android.ui.reader.views.compose.postcard.readerPostTitleColor
@@ -318,7 +319,11 @@ private fun HeroTile(uiState: ReaderPostUiState) {
                 .clip(RoundedCornerShape(TILE_CORNER))
                 .background(accent)
         ) {
-            TileImage(uiState.featuredImageUncroppedUrl, Modifier.fillMaxSize())
+            TileImage(
+                uiState.featuredImageUncroppedUrl,
+                Modifier.fillMaxSize(),
+                sourceUrl = uiState.featuredImageSourceUrl,
+            )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -387,7 +392,12 @@ private fun ImageTile(uiState: ReaderPostUiState) {
                     .background(accent)
             ) {
                 // a gallery post has no featured image, so it shows the first of its gallery's
-                TileImage(uiState.featuredImageTileUrl ?: uiState.firstStripImage(), Modifier.fillMaxSize())
+                TileImage(
+                    url = uiState.featuredImageTileUrl ?: uiState.firstStripImage(),
+                    modifier = Modifier.fillMaxSize(),
+                    // the first gallery image isn't the post's featured image, so it can't stand in for the hero
+                    sourceUrl = uiState.featuredImageSourceUrl.takeIf { uiState.featuredImageTileUrl != null },
+                )
             }
             uiState.title?.let {
                 Text(
@@ -514,13 +524,20 @@ private fun SiteRow(uiState: ReaderPostUiState, color: Color, menu: TileScope, m
     }
 }
 
+/**
+ * A tile's image. [sourceUrl] is the featured image it's a copy of, which the post's hero then shows while its own
+ * copy loads.
+ */
 @Composable
-private fun TileImage(url: String?, modifier: Modifier) {
+private fun TileImage(url: String?, modifier: Modifier, sourceUrl: String? = null) {
     AsyncImage(
         model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(true).build(),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier,
+        onSuccess = { state ->
+            ReaderCardImageKeys.put(sourceUrl, state.result.memoryCacheKey)
+        },
     )
 }
 
