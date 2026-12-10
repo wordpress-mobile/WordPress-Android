@@ -86,6 +86,7 @@ import org.wordpress.android.ui.reader.views.compose.postcard.ReaderCardImageKey
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
 import org.wordpress.android.ui.reader.views.compose.postcard.countText
 import org.wordpress.android.ui.reader.views.compose.readableWidth
+import org.wordpress.android.ui.reader.views.uistates.ReaderPostDetailsHeaderUiState
 import org.wordpress.android.ui.rs.contentlist.ContentListPullToRefreshBox
 
 private val LIGHT_HERO_HEIGHT = 330.dp
@@ -334,37 +335,52 @@ private fun Header(post: ReaderArticlePost?, detailsState: ReaderPostDetailsUiSt
                 color = colors.bodyMuted,
                 modifier = siteModifier,
             )
-        } else if (blogSection != null || header == null) {
-            // before the post's state arrives the row is drawn empty, as tall as it will be, so the title doesn't
-            // move down when it fills in
-            Row(
-                siteModifier,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val avatar = blogSection?.avatarOrBlavatarUrl
-                if (blogSection != null && avatar != null) {
-                    CircleAvatar(url = avatar, imageType = blogSection.blavatarType, size = 30.dp)
-                } else {
-                    Box(
-                        Modifier
-                            .size(30.dp)
-                            .clip(CircleShape)
-                            .background(accent)
-                    )
-                }
-                Column {
-                    Text(blogName, style = ui(13.5f, 600), color = colors.text)
-                    val byline = listOfNotNull(header?.authorName?.ifEmpty { null }, readingTime).joinToString(" · ")
-                    if (byline.isNotEmpty() || header == null) {
-                        Text(byline, style = ui(12f, 500), color = colors.textSecondary)
-                    }
-                }
-            }
+        } else {
+            SiteRow(header, blogName, readingTime, accent, siteModifier)
         }
         val title = post?.title?.ifEmpty { null } ?: header?.title?.let { uiStringText(it) }
         title?.let {
             Text(it, style = ui(27f, 600, lineHeight = 1.14f, tracking = -0.02f), color = colors.text)
+        }
+    }
+}
+
+/**
+ * The site's avatar, name and byline above the title. Before the post's state arrives ([header] null) it's drawn
+ * empty, as tall as it will be, so the title doesn't move down when it fills in.
+ */
+@Composable
+private fun SiteRow(
+    header: ReaderPostDetailsHeaderUiState?,
+    blogName: String,
+    readingTime: String?,
+    accent: Color,
+    modifier: Modifier,
+) {
+    val colors = articleColors
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val blogSection = header?.blogSectionUiState
+        val avatar = blogSection?.avatarOrBlavatarUrl
+        if (blogSection != null && avatar != null) {
+            CircleAvatar(url = avatar, imageType = blogSection.blavatarType, size = 30.dp)
+        } else {
+            Box(
+                Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(accent)
+            )
+        }
+        Column {
+            Text(blogName, style = ui(13.5f, 600), color = colors.text)
+            val byline = listOfNotNull(header?.authorName?.ifEmpty { null }, readingTime).joinToString(" · ")
+            if (byline.isNotEmpty() || header == null) {
+                Text(byline, style = ui(12f, 500), color = colors.textSecondary)
+            }
         }
     }
 }
