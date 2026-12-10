@@ -8,9 +8,9 @@ gitleaks_version = "8.30.1"
 useDefault = true
 
 [[allowlists]]
-description = "Fake API responses in the WireMock mappings used by UI tests"
+description = "Fake Jetpack Protect key in a WireMock mapping used by UI tests"
 targetRules = ["generic-api-key"]
-paths = ['''^libs/mocks/src/main/assets/mocks/''']
+paths = ['''^libs/mocks/src/main/assets/mocks/mappings/wpcom/jetpack-blogs/rest_v11_jetpack_blogs_181977606_settings\.json$''']
 
 [[allowlists]]
 description = "Default encrypted logging public key, used when the real secrets aren't installed"
