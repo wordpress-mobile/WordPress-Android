@@ -113,6 +113,10 @@ public class MediaUploadModel extends Payload<BaseNetworkError> implements Ident
         mNumberOfAutoUploadAttempts = numberOfAutoUploadAttempts;
     }
 
+    public void incNumberOfAutoUploadAttempts() {
+        mNumberOfAutoUploadAttempts += 1;
+    }
+
     public @Nullable MediaError getMediaError() {
         if (TextUtils.isEmpty(getErrorType())) {
             return null;

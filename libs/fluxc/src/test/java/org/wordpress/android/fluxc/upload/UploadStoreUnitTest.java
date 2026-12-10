@@ -246,18 +246,6 @@ public class UploadStoreUnitTest {
     }
 
     @Test
-    public void testInterruptedCancelMakesStandaloneMediaAutoResumable() {
-        SiteModel site = UploadTestUtils.getTestSite();
-        MediaModel media = startUpload(0);
-
-        cancelUpload(site, media, true);
-
-        assertEquals(MediaErrorType.INTERRUPTED,
-                UploadTestUtils.getMediaUploadModelForMediaModel(media).getMediaError().type);
-        assertEquals(1, mUploadStore.getAutoResumableMedia(site).size());
-    }
-
-    @Test
     public void testUserCancelIsNotAutoResumable() {
         SiteModel site = UploadTestUtils.getTestSite();
         MediaModel media = startUpload(0);
@@ -296,6 +284,8 @@ public class UploadStoreUnitTest {
 
         for (int i = 0; i < UploadStore.MAX_MEDIA_AUTO_UPLOAD_ATTEMPTS; i++) {
             cancelUpload(site, media, true);
+            assertEquals(MediaErrorType.INTERRUPTED,
+                    UploadTestUtils.getMediaUploadModelForMediaModel(media).getMediaError().type);
             assertFalse(mUploadStore.getAutoResumableMedia(site).isEmpty());
             mUploadStore.onAction(UploadActionBuilder.newIncrementNumberOfMediaAutoUploadAttemptsAction(media));
             // The resumed attempt starts with a fresh row, which must keep the count
