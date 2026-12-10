@@ -91,8 +91,9 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
 
     @Override
     public void cancelInProgressUploads() {
+        // The service is stopping, not the user, so these are marked as interrupted and UploadStarter resumes them
         for (MediaModel oneUpload : new ArrayList<>(sInProgressUploads)) {
-            cancelUpload(oneUpload, false);
+            cancelUpload(oneUpload, false, true);
         }
     }
 
@@ -300,11 +301,11 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
         }
     }
 
-    private void cancelUpload(MediaModel oneUpload, boolean delete) {
+    private void cancelUpload(MediaModel oneUpload, boolean delete, boolean interrupted) {
         if (oneUpload != null) {
             SiteModel site = mSiteStore.getSiteByLocalId(oneUpload.getLocalSiteId());
             if (site != null) {
-                dispatchCancelAction(oneUpload, site, delete);
+                dispatchCancelAction(oneUpload, site, delete, interrupted);
             } else {
                 AppLog.w(T.MEDIA, "MediaUploadHandler > Unexpected state, site is null. "
                                   + "Skipping cancellation of this request.");
@@ -345,10 +346,11 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
         trackUploadMediaEvents(AnalyticsTracker.Stat.MEDIA_UPLOAD_STARTED, media, site, null);
     }
 
-    private void dispatchCancelAction(@NonNull final MediaModel media, @NonNull final SiteModel site, boolean delete) {
+    private void dispatchCancelAction(@NonNull final MediaModel media, @NonNull final SiteModel site, boolean delete,
+                                      boolean interrupted) {
         AppLog.i(T.MEDIA, "MediaUploadHandler > Dispatching cancel upload action for media with local id: "
                           + media.getId() + " and path: " + media.getFilePath());
-        CancelMediaPayload payload = new CancelMediaPayload(site, media, delete);
+        CancelMediaPayload payload = new CancelMediaPayload(site, media, delete, interrupted);
         mDispatcher.dispatch(MediaActionBuilder.newCancelMediaUploadAction(payload));
     }
 
@@ -371,14 +373,14 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
         synchronized (sInProgressUploads) {
             for (MediaModel inProgressUpload : sInProgressUploads) {
                 if (inProgressUpload.getLocalPostId() == event.post.getId()) {
-                    cancelUpload(inProgressUpload, true);
+                    cancelUpload(inProgressUpload, true, false);
                 }
             }
         }
         synchronized (sPendingUploads) {
             for (MediaModel pendingUpload : sPendingUploads) {
                 if (pendingUpload.getLocalPostId() == event.post.getId()) {
-                    cancelUpload(pendingUpload, true);
+                    cancelUpload(pendingUpload, true, false);
                 }
             }
         }

@@ -17,6 +17,7 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -28,6 +29,7 @@ import org.wordpress.android.BaseUnitTest
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.action.UploadAction
 import org.wordpress.android.fluxc.annotations.action.Action
+import org.wordpress.android.fluxc.model.MediaModel
 import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.model.post.PostStatus
@@ -500,6 +502,61 @@ class UploadStarterTest : BaseUnitTest() {
         }
     }
 
+    @Test
+    fun `resumes standalone media that isn't already uploading and counts the attempt`() = test {
+        // Given
+        val site = createSiteModel()
+        noPostsOrPagesSetup(site)
+        val resumable = MediaModel(site.id, 1L)
+        val alreadyUploading = MediaModel(site.id, 2L)
+        val uploadStore = createMockedUploadStore(0).apply {
+            whenever(getAutoResumableMedia(site)).thenReturn(listOf(resumable, alreadyUploading))
+        }
+        whenever(uploadServiceFacade.isPendingOrInProgressMediaUpload(alreadyUploading)).thenReturn(true)
+        val dispatcher: Dispatcher = mock()
+
+        // When
+        createUploadStarter(uploadStore = uploadStore, dispatcher = dispatcher).queueUploadFromSite(site)
+
+        // Then
+        verify(uploadServiceFacade).uploadMedia(eq(arrayListOf(resumable)), any(), eq(false))
+        argumentCaptor<Action<MediaModel>>().apply {
+            verify(dispatcher, times(1)).dispatch(capture())
+            Assertions.assertThat(firstValue.payload).isEqualTo(resumable)
+            Assertions.assertThat(firstValue.type)
+                .isEqualTo(UploadAction.INCREMENT_NUMBER_OF_MEDIA_AUTO_UPLOAD_ATTEMPTS)
+        }
+    }
+
+    @Test
+    fun `doesn't count a media attempt when the upload service can't be started`() = test {
+        // Given
+        val site = createSiteModel()
+        noPostsOrPagesSetup(site)
+        val uploadStore = createMockedUploadStore(0).apply {
+            whenever(getAutoResumableMedia(site)).thenReturn(listOf(MediaModel(site.id, 1L)))
+        }
+        val uploadServiceFacade = createMockedUploadServiceFacade().apply {
+            whenever(uploadMedia(any(), any(), any())).doThrow(IllegalStateException("app is in the background"))
+        }
+        val dispatcher: Dispatcher = mock()
+
+        // When
+        createUploadStarter(
+            uploadServiceFacade = uploadServiceFacade,
+            uploadStore = uploadStore,
+            dispatcher = dispatcher
+        ).queueUploadFromSite(site)
+
+        // Then
+        verify(dispatcher, never()).dispatch(any())
+    }
+
+    private fun noPostsOrPagesSetup(siteModel: SiteModel) = test {
+        whenever(postStore.getPostsWithLocalChanges(siteModel)).thenReturn(emptyList())
+        whenever(pageStore.getPagesWithLocalChanges(siteModel)).thenReturn(emptyList())
+    }
+
     private fun defaultSetup(siteModel: SiteModel, postModel: PostModel) = test {
         whenever(postStore.getPostsWithLocalChanges(any())).thenReturn(listOf(postModel))
         whenever(pageStore.getPagesWithLocalChanges(siteModel)).thenReturn(listOf())
@@ -516,6 +573,7 @@ class UploadStarterTest : BaseUnitTest() {
         postStore = postStore,
         pageStore = pageStore,
         siteStore = siteStore,
+        uploadStore = uploadStore,
         bgDispatcher = testDispatcher(),
         ioDispatcher = testDispatcher(),
         networkUtilsWrapper = createMockedNetworkUtilsWrapper(),

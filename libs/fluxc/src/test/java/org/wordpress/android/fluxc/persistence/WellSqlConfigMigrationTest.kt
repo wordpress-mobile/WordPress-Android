@@ -87,10 +87,31 @@ class WellSqlConfigMigrationTest {
         assertThat(storedRestUrl(1)).isNull()
     }
 
+    @Test
+    fun `media auto-upload attempts start at the cap for failed uploads only`() {
+        val db = WellSql.giveMeWritableDb()
+        // The table as it was before this migration added the column
+        db.execSQL("DROP TABLE MediaUploadModel")
+        db.execSQL(
+            "CREATE TABLE MediaUploadModel (_id INTEGER PRIMARY KEY,UPLOAD_STATE INTEGER," +
+                "PROGRESS REAL,ERROR_TYPE TEXT,ERROR_MESSAGE TEXT,ERROR_SUB_TYPE TEXT)"
+        )
+        db.execSQL("INSERT INTO MediaUploadModel (_id, UPLOAD_STATE) VALUES (1, 2), (2, 0), (3, 1)")
+
+        runMigration(MEDIA_AUTO_UPLOAD_ATTEMPTS_MIGRATION)
+
+        val attempts = db.rawQuery(
+            "SELECT _id, NUMBER_OF_AUTO_UPLOAD_ATTEMPTS FROM MediaUploadModel ORDER BY _id", null
+        ).use { cursor ->
+            generateSequence { if (cursor.moveToNext()) cursor.getInt(0) to cursor.getInt(1) else null }.toList()
+        }
+        assertThat(attempts).containsExactly(1 to 3, 2 to 0, 3 to 0)
+    }
+
     // Runs only this version's case, so a migration filed under the wrong label, or shadowed by an
     // earlier duplicate, fails here.
-    private fun runMigration() {
-        config.onUpgrade(WellSql.giveMeWritableDb(), mock(), PROXY_ROOT_MIGRATION, PROXY_ROOT_MIGRATION)
+    private fun runMigration(version: Int = PROXY_ROOT_MIGRATION) {
+        config.onUpgrade(WellSql.giveMeWritableDb(), mock(), version, version)
     }
 
     private fun insertSite(localId: Int, restUrl: String?) {
@@ -111,5 +132,6 @@ class WellSqlConfigMigrationTest {
 
     companion object {
         private const val PROXY_ROOT_MIGRATION = 212
+        private const val MEDIA_AUTO_UPLOAD_ATTEMPTS_MIGRATION = 213
     }
 }

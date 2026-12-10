@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Interrupted media library uploads resume on their own**
+  Media added to the media library that failed because the connection dropped or timed out, or that was stopped because the app was closed or the system ended the upload, now starts uploading again by itself the next time the app comes to the foreground or the connection returns. Each item is resumed at most three times; after that it stays failed until the user taps Retry.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site → Media (uploads added from the media library, not from inside a post)
+  - **Notes:** Uploads cancelled by the user are never resumed. Uploads that had already failed before updating to this version aren't resumed either. When the app was closed mid-upload, only uploads to the site selected when it reopens are picked up. Media inside a post still resumes with the post, as before.
+
 - **Media type filters stay in sync with the site**
   Refreshing Documents now picks up .txt files uploaded elsewhere and removes ones deleted on the site, without loading All first. On self-hosted sites signed in with an application password, the Images, Videos, Audio and Documents filters now load only that type, and loading more no longer repeats or skips items.
   - **Apps:** Both

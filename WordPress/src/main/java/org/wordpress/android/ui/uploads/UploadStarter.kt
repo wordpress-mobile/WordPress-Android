@@ -15,6 +15,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.generated.UploadActionBuilder
@@ -22,6 +23,7 @@ import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.store.PageStore
 import org.wordpress.android.fluxc.store.PostStore
 import org.wordpress.android.fluxc.store.SiteStore
+import org.wordpress.android.fluxc.store.UploadStore
 import org.wordpress.android.modules.BG_THREAD
 import org.wordpress.android.modules.IO_THREAD
 import org.wordpress.android.testing.OpenForTesting
@@ -39,7 +41,8 @@ import javax.inject.Singleton
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Automatically remote-auto-save or upload all local modifications to posts.
+ * Automatically remote-auto-save or upload all local modifications to posts, and resume standalone media uploads
+ * that were interrupted or failed with a transient error.
  *
  * Auto-uploads happen when the app is placed in the foreground or when the internet connection is restored. In
  * addition to this, call sites can also request an immediate execution by calling [checkConnectionAndUpload].
@@ -57,6 +60,7 @@ class UploadStarter @Inject constructor(
     private val postStore: PostStore,
     private val pageStore: PageStore,
     private val siteStore: SiteStore,
+    private val uploadStore: UploadStore,
     private val uploadActionUseCase: UploadActionUseCase,
     private val tracker: AnalyticsTrackerWrapper,
     @Named(BG_THREAD) private val bgDispatcher: CoroutineDispatcher,
@@ -179,11 +183,37 @@ class UploadStarter @Inject constructor(
                             sourceForLogging = "UploadStarter#upload"
                         )
                     }
+
+                resumeMedia(site)
             }
         } catch (e: CancellationException) {
             AppLog.e(T.MEDIA, e)
             // rethrow the exception so it can be handled upstream
             throw e
+        }
+    }
+
+    /**
+     * Starts again the [site]'s standalone media whose upload was interrupted or failed transiently. Media that's
+     * part of a post is resumed with the post instead.
+     */
+    private suspend fun resumeMedia(site: SiteModel) {
+        val mediaList = withContext(ioDispatcher) { uploadStore.getAutoResumableMedia(site) }
+            .filterNot { uploadServiceFacade.isPendingOrInProgressMediaUpload(it) }
+        if (mediaList.isEmpty()) {
+            return
+        }
+        AppLog.d(T.MEDIA, "UploadStarter resuming ${mediaList.size} media uploads for site ${site.id}")
+        try {
+            uploadServiceFacade.uploadMedia(ArrayList(mediaList), sourceForLogging = "UploadStarter#resumeMedia")
+        } catch (e: IllegalStateException) {
+            // UploadWorker and connectivity changes can run while the app is in the background, where the service
+            // can't be started. The attempt isn't counted, and the next trigger in the foreground tries again.
+            AppLog.w(T.MEDIA, "UploadStarter couldn't start the upload service to resume media: $e")
+            return
+        }
+        mediaList.forEach {
+            dispatcher.dispatch(UploadActionBuilder.newIncrementNumberOfMediaAutoUploadAttemptsAction(it))
         }
     }
 

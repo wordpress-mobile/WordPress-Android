@@ -3,6 +3,8 @@ package org.wordpress.android.fluxc.store;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.wellsql.generated.MediaModelTable;
+
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 import org.wordpress.android.fluxc.Dispatcher;
@@ -19,6 +21,7 @@ import org.wordpress.android.fluxc.model.MediaUploadModel;
 import org.wordpress.android.fluxc.model.PostImmutableModel;
 import org.wordpress.android.fluxc.model.PostModel;
 import org.wordpress.android.fluxc.model.PostUploadModel;
+import org.wordpress.android.fluxc.model.SiteModel;
 import org.wordpress.android.fluxc.network.BaseRequest.BaseNetworkError;
 import org.wordpress.android.fluxc.persistence.MediaSqlUtils;
 import org.wordpress.android.fluxc.persistence.UploadSqlUtils;
@@ -39,6 +42,7 @@ import org.wordpress.android.fluxc.utils.MediaUtils;
 import org.wordpress.android.util.AppLog;
 import org.wordpress.android.util.AppLog.T;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -83,6 +87,9 @@ public class UploadStore extends Store {
             this.mediaError = mediaError;
         }
     }
+
+    /** How many times standalone media that failed or was interrupted is started again without the user asking */
+    public static final int MAX_MEDIA_AUTO_UPLOAD_ATTEMPTS = 3;
 
     private final MediaUploadRetrier mMediaUploadRetrier;
 
@@ -130,6 +137,9 @@ public class UploadStore extends Store {
                 break;
             case INCREMENT_NUMBER_OF_AUTO_UPLOAD_ATTEMPTS:
                 handleIncrementNumberOfAutoUploadAttempts((PostImmutableModel) payload);
+                break;
+            case INCREMENT_NUMBER_OF_MEDIA_AUTO_UPLOAD_ATTEMPTS:
+                handleIncrementNumberOfMediaAutoUploadAttempts((MediaModel) payload);
                 break;
             case CANCEL_POST:
                 handleCancelPost((PostImmutableModel) payload);
@@ -237,6 +247,30 @@ public class UploadStore extends Store {
     }
 
     /**
+     * Standalone media (not attached to a local post) for {@code site} whose upload failed with an error worth
+     * resuming, and that hasn't used up its automatic attempts. Media in a post is resumed with its post instead.
+     */
+    public @NonNull List<MediaModel> getAutoResumableMedia(@NonNull SiteModel site) {
+        List<MediaModel> resumable = new ArrayList<>();
+        for (MediaModel media : MediaSqlUtils.matchSiteMedia(site, MediaModelTable.UPLOAD_STATE,
+                MediaUploadState.FAILED)) {
+            if (media.getLocalPostId() > 0) {
+                continue;
+            }
+            MediaUploadModel mediaUploadModel = UploadSqlUtils.getMediaUploadModelForLocalId(media.getId());
+            MediaError error = mediaUploadModel != null ? mediaUploadModel.getMediaError() : null;
+            if (mediaUploadModel != null
+                && mediaUploadModel.getUploadState() == MediaUploadModel.FAILED
+                && error != null
+                && error.type.isAutoResumable()
+                && mediaUploadModel.getNumberOfAutoUploadAttempts() < MAX_MEDIA_AUTO_UPLOAD_ATTEMPTS) {
+                resumable.add(media);
+            }
+        }
+        return resumable;
+    }
+
+    /**
      * If the {@code postModel} has been registered as uploading with the UploadStore, this will return the associated
      * {@link PostError}, if any.
      * Otherwise, whether or not the {@code postModel} has been registered as uploading with the UploadStore, this
@@ -300,6 +334,11 @@ public class UploadStore extends Store {
             return;
         }
         MediaUploadModel mediaUploadModel = new MediaUploadModel(payload.media.getId());
+        // Each attempt starts with a fresh row, but the automatic attempts made so far still count against the cap
+        MediaUploadModel previous = UploadSqlUtils.getMediaUploadModelForLocalId(payload.media.getId());
+        if (previous != null) {
+            mediaUploadModel.setNumberOfAutoUploadAttempts(previous.getNumberOfAutoUploadAttempts());
+        }
         MalformedMediaArgSubType argError = MediaUtils.getMediaValidationErrorType(payload.media);
 
         if (argError.getType() != Type.NO_ERROR) {
@@ -370,6 +409,9 @@ public class UploadStore extends Store {
             }
 
             mediaUploadModel.setUploadState(MediaUploadModel.FAILED);
+            if (payload.interrupted) {
+                mediaUploadModel.setMediaError(new MediaError(MediaErrorType.INTERRUPTED));
+            }
             UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
         }
 
@@ -389,8 +431,10 @@ public class UploadStore extends Store {
         switch (mediaUploadModel.getUploadState()) {
             case MediaUploadModel.UPLOADING:
                 if (newUploadState == MediaUploadState.FAILED) {
+                    // Only a state reset marks an uploading item FAILED this way (upload errors arrive as
+                    // UPLOADED_MEDIA first), e.g. UploadService finding it was killed mid-upload, so it can resume
                     mediaUploadModel.setUploadState(MediaUploadModel.FAILED);
-                    mediaUploadModel.setMediaError(new MediaError(MediaErrorType.GENERIC_ERROR));
+                    mediaUploadModel.setMediaError(new MediaError(MediaErrorType.INTERRUPTED));
                     mediaUploadModel.setProgress(0);
                     UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
                     // Also cancel the associated post
@@ -458,6 +502,14 @@ public class UploadStore extends Store {
         if (postUploadModel != null) {
             postUploadModel.incNumberOfAutoUploadAttempts();
             UploadSqlUtils.insertOrUpdatePost(postUploadModel);
+        }
+    }
+
+    private void handleIncrementNumberOfMediaAutoUploadAttempts(MediaModel media) {
+        MediaUploadModel mediaUploadModel = UploadSqlUtils.getMediaUploadModelForLocalId(media.getId());
+        if (mediaUploadModel != null) {
+            mediaUploadModel.setNumberOfAutoUploadAttempts(mediaUploadModel.getNumberOfAutoUploadAttempts() + 1);
+            UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
         }
     }
 

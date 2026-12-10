@@ -51,7 +51,7 @@ open class WellSqlConfig : DefaultWellConfig {
     annotation class AddOn
 
     override fun getDbVersion(): Int {
-        return 213
+        return 214
     }
 
     override fun getDbName(): String {
@@ -2111,6 +2111,15 @@ open class WellSqlConfig : DefaultWellConfig {
                 // repopulate a real REST root.
                 212 -> {
                     db.execSQL(CLEAR_WPCOM_PROXY_REST_ROOTS)
+                }
+
+                // Uploads that failed (UPLOAD_STATE 2) before auto-resume existed start out at the cap of 3, so
+                // updating the app doesn't suddenly re-upload old failures the user has already seen
+                213 -> {
+                    db.execSQL(
+                        "ALTER TABLE MediaUploadModel ADD NUMBER_OF_AUTO_UPLOAD_ATTEMPTS INTEGER NOT NULL DEFAULT 0"
+                    )
+                    db.execSQL("UPDATE MediaUploadModel SET NUMBER_OF_AUTO_UPLOAD_ATTEMPTS = 3 WHERE UPLOAD_STATE = 2")
                 }
             }
         }
