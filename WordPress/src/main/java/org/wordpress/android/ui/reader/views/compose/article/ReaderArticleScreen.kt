@@ -357,6 +357,21 @@ private fun Header(post: ReaderArticlePost?, detailsState: ReaderPostDetailsUiSt
                     if (byline.isNotEmpty()) Text(byline, style = ui(12f, 500), color = colors.textSecondary)
                 }
             }
+        } else if (header == null) {
+            // the site's row before the post's state arrives, as tall as it will be, so the title doesn't move down
+            // when it fills in
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(accent)
+                )
+                Column {
+                    Text("", style = ui(13.5f, 600))
+                    Text("", style = ui(12f, 500))
+                }
+            }
         }
         val title = post?.title?.ifEmpty { null } ?: header?.title?.let { uiStringText(it) }
         title?.let {

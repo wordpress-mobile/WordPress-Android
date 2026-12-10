@@ -385,8 +385,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 val isPostBlocked by viewModel.postBlocked.observeAsState(false)
                 val detailsState = chrome.currentDetailsState(uiState)
                 val article = articlePost
-                // the native screen once the post is ready; until then, and for errors, the usual chrome
-                if (detailsState != null && article != null) {
+                // the native screen as soon as the post's hero and title are ready, without waiting for the rest
+                // of its state, which fills in when it lands (as it does after a related post replaces this one);
+                // for loading and errors, the usual chrome
+                if (article != null && (uiState == null || uiState is ReaderPostDetailsUiState)) {
                     ReaderArticleTheme(readingPreferences, themeValues) {
                         NativeArticle(article, detailsState, readingPreferences, showMore = !isPostBlocked)
                     }
@@ -419,7 +421,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     @Composable
     private fun NativeArticle(
         article: ReaderArticlePost,
-        detailsState: ReaderPostDetailsUiState,
+        detailsState: ReaderPostDetailsUiState?,
         readingPreferences: ReaderReadingPreferences,
         showMore: Boolean,
     ) {
