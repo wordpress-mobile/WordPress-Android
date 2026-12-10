@@ -27,7 +27,7 @@
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/menu_unspam"
-        android:icon="@drawable/ic_block_white_24dp"
+        android:icon="@drawable/ic_undo_white_24dp"
         android:title="@string/mnu_comment_unspam"
         app:iconTint="?attr/wpColorActionModeIcon"
         app:showAsAction="ifRoom" />
@@ -39,7 +39,7 @@
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/menu_untrash"
-        android:icon="@drawable/ic_trash_white_24dp"
+        android:icon="@drawable/ic_undo_white_24dp"
         android:title="@string/mnu_comment_untrash"
         app:iconTint="?attr/wpColorActionModeIcon"
         app:showAsAction="ifRoom" />
