@@ -207,7 +207,7 @@ class MediaRsApiRestClientTest {
 
         whenever(wpApiClient.request<MediaRequestListWithEditContextResponse>(any())).thenReturn(mediaRequestResult)
 
-        restClient.fetchMediaList(testSite, 10, 0, MimeType.Type.IMAGE)
+        restClient.fetchMediaList(testSite, 10, 0, MimeType.Type.IMAGE, listOf("image"))
 
         // Verify dispatcher was called - the actual implementation will handle the response parsing
         val actionCaptor = ArgumentCaptor.forClass(Action::class.java)
@@ -224,7 +224,7 @@ class MediaRsApiRestClientTest {
     }
 
     @Test
-    fun `fetchMediaList with error response dispatches empty list action`() = runTest {
+    fun `fetchMediaList with error response dispatches error action`() = runTest {
         val testSite = createTestSite()
         // Use a concrete error type that we can create - UnknownError requires statusCode and response
         val errorResponse = WpRequestResult.UnknownError<MediaRequestListWithEditContextResponse>(
@@ -236,9 +236,8 @@ class MediaRsApiRestClientTest {
 
         whenever(wpApiClient.request<MediaRequestListWithEditContextResponse>(any())).thenReturn(errorResponse)
 
-        restClient.fetchMediaList(testSite, 10, 0, MimeType.Type.IMAGE)
+        restClient.fetchMediaList(testSite, 10, 0, MimeType.Type.IMAGE, listOf("image"))
 
-        // Verify dispatcher was called with empty list
         val actionCaptor = ArgumentCaptor.forClass(Action::class.java)
         verify(dispatcher).dispatch(actionCaptor.capture())
 
@@ -246,8 +245,7 @@ class MediaRsApiRestClientTest {
         val payload = capturedAction.payload as FetchMediaListResponsePayload
         assertEquals(capturedAction.type, MediaAction.FETCHED_MEDIA_LIST)
         assertEquals(testSite, payload.site)
-        assertEquals(false, payload.loadedMore)
-        assertEquals(false, payload.canLoadMore)
+        assertTrue(payload.isError)
         assertEquals(MimeType.Type.IMAGE, payload.mimeType)
     }
 

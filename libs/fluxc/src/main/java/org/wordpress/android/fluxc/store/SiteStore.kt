@@ -119,11 +119,12 @@ import javax.inject.Singleton
 
 /**
  * The highest WordPress version any `VersionUtils.checkMinimalVersion` gate in the app asks for: My Site ->
- * Plugins needs 5.5, the editor's `/wp-block-editor/v1/settings` fetch 5.8, and gallery-block v2 5.9. A row
- * recorded at or above this can learn nothing more from reading its version again, which is what bounds the
- * XML-RPC probe in `SiteStore.fetchSelfHostedRestSite`. Raise it if a higher gate is ever added.
+ * Plugins needs 5.5, the editor's `/wp-block-editor/v1/settings` fetch 5.8, gallery-block v2 5.9, and the
+ * media library's Documents filter 6.9 (`MediaStore.getFetchMimeTypeFilter`). A row recorded at or above this
+ * can learn nothing more from reading its version again, which is what bounds the XML-RPC probe in
+ * `SiteStore.fetchSelfHostedRestSite`. Raise it if a higher gate is ever added.
  */
-private const val HIGHEST_WP_VERSION_GATE = "5.9"
+private const val HIGHEST_WP_VERSION_GATE = "6.9"
 
 /**
  * SQLite based only. There is no in memory copy of mapped data, everything is queried from the DB.

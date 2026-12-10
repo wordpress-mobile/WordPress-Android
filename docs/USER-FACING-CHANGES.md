@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Media type filters stay in sync with the site**
+  Refreshing Documents now picks up .txt files uploaded elsewhere and removes ones deleted on the site, without loading All first. On self-hosted sites signed in with an application password, the Images, Videos, Audio and Documents filters now load only that type, and loading more no longer repeats or skips items.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** My Site → Media → Documents (and the other type filters); the File block's media library picker
+  - **Notes:** On self-hosted sites the app reaches through the REST API, .txt files are only fetched with Documents on WordPress 6.9 or later, and only once the app has read the site's version (it reads it over XML-RPC, so a host that blocks XML-RPC keeps the old behaviour). Elsewhere they still appear only after All has loaded them.
+
 - **QuickPress shortcuts open the current editor**
   A QuickPress home screen shortcut now opens the same editor as creating a post from inside the app. Before, it kept the editor chosen when the shortcut was pinned: a shortcut made while the new block editor was on kept opening it after the user switched back, turned off Use the new editor or Use Block Editor, and a shortcut made before the new editor was on never opened it.
   - **Apps:** Both

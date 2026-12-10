@@ -218,6 +218,12 @@ class MimeTypes {
      */
     fun getNonApplicationDocumentTypes(): List<String> = (documentTypes - applicationDocumentTypes).toStrings()
 
+    /**
+     * What the Documents filter matches: every application/\* type, plus the exact document types outside it
+     * (text/plain). A bare entry is a type group, an entry with a slash an exact type.
+     */
+    fun getDocumentMimeTypeFilter(): List<String> = listOf(APPLICATION.value) + getNonApplicationDocumentTypes()
+
     fun getAudioTypesOnly(plan: Plan = NO_PLAN_SPECIFIED) =
             (getAudioMimeTypesOnly(plan).toStrings()).toSet().toTypedArray()
 
