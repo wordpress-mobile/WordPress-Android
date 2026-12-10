@@ -513,43 +513,36 @@ class UploadStarterTest : BaseUnitTest() {
             whenever(getAutoResumableMedia(site)).thenReturn(listOf(resumable, alreadyUploading))
         }
         whenever(uploadServiceFacade.isPendingOrInProgressMediaUpload(alreadyUploading)).thenReturn(true)
-        val dispatcher: Dispatcher = mock()
 
         // When
-        createUploadStarter(uploadStore = uploadStore, dispatcher = dispatcher).queueUploadFromSite(site)
+        createUploadStarter(uploadStore = uploadStore).queueUploadFromSite(site)
 
         // Then
+        verify(uploadStore).claimMediaForAutoResume(resumable)
+        verify(uploadStore, never()).claimMediaForAutoResume(alreadyUploading)
         verify(uploadServiceFacade).uploadMedia(eq(arrayListOf(resumable)), any(), eq(false))
-        argumentCaptor<Action<MediaModel>>().apply {
-            verify(dispatcher, times(1)).dispatch(capture())
-            Assertions.assertThat(firstValue.payload).isEqualTo(resumable)
-            Assertions.assertThat(firstValue.type)
-                .isEqualTo(UploadAction.INCREMENT_NUMBER_OF_MEDIA_AUTO_UPLOAD_ATTEMPTS)
-        }
+        verify(uploadStore, never()).releaseMediaAutoResumeClaim(any())
     }
 
     @Test
-    fun `doesn't count a media attempt when the upload service can't be started`() = test {
+    fun `releases the media claim when the upload service can't be started`() = test {
         // Given
         val site = createSiteModel()
         noPostsOrPagesSetup(site)
+        val media = MediaModel(site.id, 1L)
         val uploadStore = createMockedUploadStore(0).apply {
-            whenever(getAutoResumableMedia(site)).thenReturn(listOf(MediaModel(site.id, 1L)))
+            whenever(getAutoResumableMedia(site)).thenReturn(listOf(media))
         }
         val uploadServiceFacade = createMockedUploadServiceFacade().apply {
             whenever(uploadMedia(any(), any(), any())).doThrow(IllegalStateException("app is in the background"))
         }
-        val dispatcher: Dispatcher = mock()
 
         // When
-        createUploadStarter(
-            uploadServiceFacade = uploadServiceFacade,
-            uploadStore = uploadStore,
-            dispatcher = dispatcher
-        ).queueUploadFromSite(site)
+        createUploadStarter(uploadServiceFacade = uploadServiceFacade, uploadStore = uploadStore)
+            .queueUploadFromSite(site)
 
         // Then
-        verify(dispatcher, never()).dispatch(any())
+        verify(uploadStore).releaseMediaAutoResumeClaim(media)
     }
 
     private fun noPostsOrPagesSetup(siteModel: SiteModel) = test {

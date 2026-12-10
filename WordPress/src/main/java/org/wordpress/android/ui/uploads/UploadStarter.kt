@@ -204,16 +204,15 @@ class UploadStarter @Inject constructor(
             return
         }
         AppLog.d(T.MEDIA, "UploadStarter resuming ${mediaList.size} media uploads for site ${site.id}")
+        // Claimed before the service starts, while this pass still holds the mutex, so the next pass skips them
+        withContext(ioDispatcher) { mediaList.forEach { uploadStore.claimMediaForAutoResume(it) } }
         try {
             uploadServiceFacade.uploadMedia(ArrayList(mediaList), sourceForLogging = "UploadStarter#resumeMedia")
         } catch (e: IllegalStateException) {
             // UploadWorker and connectivity changes can run while the app is in the background, where the service
             // can't be started. The attempt isn't counted, and the next trigger in the foreground tries again.
             AppLog.w(T.MEDIA, "UploadStarter couldn't start the upload service to resume media: $e")
-            return
-        }
-        mediaList.forEach {
-            dispatcher.dispatch(UploadActionBuilder.newIncrementNumberOfMediaAutoUploadAttemptsAction(it))
+            withContext(ioDispatcher) { mediaList.forEach { uploadStore.releaseMediaAutoResumeClaim(it) } }
         }
     }
 

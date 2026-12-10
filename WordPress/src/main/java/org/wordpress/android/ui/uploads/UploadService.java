@@ -657,15 +657,16 @@ public class UploadService extends Service {
     }
 
     public static boolean isPendingOrInProgressMediaUpload(@NonNull MediaModel media) {
-        return MediaUploadHandler.isPendingOrInProgressMediaUpload(media.getId());
+        // The handler's lists are static and can keep cancelled media after the service stops (e.g. on a timeout)
+        return sInstance != null && MediaUploadHandler.isPendingOrInProgressMediaUpload(media.getId());
     }
 
     /**
      * Rechecks all media in the MediaStore marked UPLOADING/QUEUED against the UploadingService to see
      * if it's actually uploading or queued and change it accordingly, to recover from an inconsistent state
      */
-    public static void sanitizeMediaUploadStateForSite(@NonNull MediaStore mediaStore, @NonNull Dispatcher dispatcher,
-                                                       @NonNull SiteModel site) {
+    public static void sanitizeMediaUploadStateForSite(@NonNull MediaStore mediaStore, @NonNull UploadStore uploadStore,
+                                                       @NonNull Dispatcher dispatcher, @NonNull SiteModel site) {
         List<MediaModel> uploadingMedia =
                 mediaStore.getSiteMediaWithState(site, MediaUploadState.UPLOADING);
         List<MediaModel> queuedMedia =
@@ -682,6 +683,7 @@ public class UploadService extends Service {
         for (final MediaModel media : uploadingOrQueuedMedia) {
             if (!UploadService.isPendingOrInProgressMediaUpload(media)) {
                 // it is NOT being uploaded or queued in the actual UploadService, mark it failed
+                uploadStore.markMediaInterrupted(media);
                 media.setUploadState(MediaUploadState.FAILED);
                 dispatcher.dispatch(MediaActionBuilder.newUpdateMediaAction(media));
             }

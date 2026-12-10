@@ -88,7 +88,7 @@ class WellSqlConfigMigrationTest {
     }
 
     @Test
-    fun `media auto-upload attempts start at the cap for failed uploads only`() {
+    fun `media auto-upload attempts start at the cap for existing uploads`() {
         val db = WellSql.giveMeWritableDb()
         // The table as it was before this migration added the column
         db.execSQL("DROP TABLE MediaUploadModel")
@@ -105,7 +105,7 @@ class WellSqlConfigMigrationTest {
         ).use { cursor ->
             generateSequence { if (cursor.moveToNext()) cursor.getInt(0) to cursor.getInt(1) else null }.toList()
         }
-        assertThat(attempts).containsExactly(1 to 3, 2 to 0, 3 to 0)
+        assertThat(attempts).containsExactly(1 to 3, 2 to 3, 3 to 3)
     }
 
     // Runs only this version's case, so a migration filed under the wrong label, or shadowed by an

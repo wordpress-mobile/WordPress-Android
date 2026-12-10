@@ -3,7 +3,6 @@ package org.wordpress.android.fluxc.action;
 import org.wordpress.android.fluxc.annotations.Action;
 import org.wordpress.android.fluxc.annotations.ActionEnum;
 import org.wordpress.android.fluxc.annotations.action.IAction;
-import org.wordpress.android.fluxc.model.MediaModel;
 import org.wordpress.android.fluxc.model.PostModel;
 import org.wordpress.android.fluxc.store.MediaStore.ProgressPayload;
 import org.wordpress.android.fluxc.store.PostStore.RemoteAutoSavePostPayload;
@@ -23,8 +22,6 @@ public enum UploadAction implements IAction {
     // Local actions
     @Action(payloadType = PostModel.class)
     INCREMENT_NUMBER_OF_AUTO_UPLOAD_ATTEMPTS,
-    @Action(payloadType = MediaModel.class)
-    INCREMENT_NUMBER_OF_MEDIA_AUTO_UPLOAD_ATTEMPTS,
     @Action(payloadType = PostModel.class)
     CANCEL_POST,
     @Action(payloadType = ClearMediaPayload.class)

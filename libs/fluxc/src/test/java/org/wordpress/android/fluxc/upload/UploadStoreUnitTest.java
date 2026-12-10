@@ -257,14 +257,45 @@ public class UploadStoreUnitTest {
     }
 
     @Test
-    public void testStateResetToFailedMarksTheUploadInterrupted() {
-        MediaModel media = startUpload(0);
+    public void testMarkingStillQueuedMediaInterruptedMakesItAutoResumable() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = UploadTestUtils.getLocalTestMedia();
+        media.setUploadState(MediaUploadState.QUEUED);
+        MediaSqlUtils.insertMediaForResult(media);
 
-        media.setUploadState(MediaUploadState.FAILED);
-        mUploadStore.onAction(MediaActionBuilder.newUpdateMediaAction(media));
+        // No upload row yet, as for media still waiting in the service's queue, and the MediaModel isn't FAILED yet
+        mUploadStore.markMediaInterrupted(media);
 
         assertEquals(MediaErrorType.INTERRUPTED,
                 UploadTestUtils.getMediaUploadModelForMediaModel(media).getMediaError().type);
+        assertEquals(1, mUploadStore.getAutoResumableMedia(site).size());
+    }
+
+    @Test
+    public void testFullySentUploadIsNotAutoResumable() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = startUpload(0);
+        MediaUploadModel mediaUploadModel = UploadTestUtils.getMediaUploadModelForMediaModel(media);
+        mediaUploadModel.setProgress(1F);
+        UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
+
+        mUploadStore.markMediaInterrupted(media);
+
+        assertTrue(mUploadStore.getAutoResumableMedia(site).isEmpty());
+    }
+
+    @Test
+    public void testReleasingAClaimMakesMediaResumableAgainWithoutCountingIt() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = startUpload(0);
+        cancelUpload(site, media, true);
+
+        mUploadStore.claimMediaForAutoResume(media);
+        assertTrue(mUploadStore.getAutoResumableMedia(site).isEmpty());
+
+        mUploadStore.releaseMediaAutoResumeClaim(media);
+        assertEquals(1, mUploadStore.getAutoResumableMedia(site).size());
+        assertEquals(0, UploadTestUtils.getMediaUploadModelForMediaModel(media).getNumberOfAutoUploadAttempts());
     }
 
     @Test
@@ -287,8 +318,9 @@ public class UploadStoreUnitTest {
             assertEquals(MediaErrorType.INTERRUPTED,
                     UploadTestUtils.getMediaUploadModelForMediaModel(media).getMediaError().type);
             assertFalse(mUploadStore.getAutoResumableMedia(site).isEmpty());
-            mUploadStore.onAction(UploadActionBuilder.newIncrementNumberOfMediaAutoUploadAttemptsAction(media));
-            // The resumed attempt starts with a fresh row, which must keep the count
+            mUploadStore.claimMediaForAutoResume(media);
+            // A claimed item isn't offered again, and the resumed attempt's fresh row keeps the count
+            assertTrue(mUploadStore.getAutoResumableMedia(site).isEmpty());
             mUploadStore.onAction(MediaActionBuilder.newUploadMediaAction(new UploadMediaPayload(site, media, false)));
             assertEquals(i + 1,
                     UploadTestUtils.getMediaUploadModelForMediaModel(media).getNumberOfAutoUploadAttempts());
