@@ -41,6 +41,8 @@ import org.wordpress.android.fluxc.store.SiteStore.OnPlansFetched
 import org.wordpress.android.fluxc.store.SiteStore.OnSiteChanged
 import org.wordpress.android.ui.plugins.PluginAutomatedTransferFlow.Event as TransferEvent
 import org.wordpress.android.ui.rs.RsSnackbarMessage
+import org.wordpress.android.ui.rs.checkNetwork
+import org.wordpress.android.ui.rs.sendWithRetry
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
 import org.wordpress.android.util.NetworkUtilsWrapper
@@ -74,8 +76,7 @@ class PluginDetailViewModel @Inject constructor(
         data class Finish(@StringRes val messageResId: Int? = null) : Event
     }
 
-    var site: SiteModel = requireNotNull(savedStateHandle.get<SiteModel>(WordPress.SITE))
-        private set
+    private var site: SiteModel = requireNotNull(savedStateHandle.get<SiteModel>(WordPress.SITE))
     private val slug: String = requireNotNull(savedStateHandle.get<String>(PluginDetailActivity.KEY_PLUGIN_SLUG))
     private var plugin: ImmutablePluginModel? = pluginStore.getImmutablePluginBySlug(site, slug)
 
@@ -165,7 +166,6 @@ class PluginDetailViewModel @Inject constructor(
         }
     }
 
-    fun onUpdateClick() = dispatchUpdate()
 
     fun onRemoveClick() {
         if (!checkConnection()) return
@@ -247,7 +247,7 @@ class PluginDetailViewModel @Inject constructor(
         dispatcher.dispatch(PluginActionBuilder.newConfigureSitePluginAction(payload))
     }
 
-    private fun dispatchUpdate() {
+    fun onUpdateClick() {
         val plugin = plugin ?: return
         if (!checkConnection() || !PluginUtils.isUpdateAvailable(plugin) || isUpdating) return
         isUpdating = true
@@ -448,7 +448,11 @@ class PluginDetailViewModel @Inject constructor(
         if (event.isError) {
             AppLog.e(T.PLUGINS, "Error updating the plugin with type: ${event.error.type}: ${event.error.message}")
             publish()
-            showSnackbar(pluginString(R.string.plugin_updated_failed), onRetry = ::dispatchUpdate)
+            _snackbarMessages.sendWithRetry(
+                pluginString(R.string.plugin_updated_failed),
+                resourceProvider = resourceProvider,
+                onRetry = ::onUpdateClick
+            )
             return
         }
         refreshPlugin()
@@ -469,7 +473,11 @@ class PluginDetailViewModel @Inject constructor(
                 // Fetch the site's plugins to show it as installed
                 fetchSitePlugins()
             } else {
-                showSnackbar(pluginString(R.string.plugin_installed_failed), onRetry = ::dispatchInstall)
+                _snackbarMessages.sendWithRetry(
+                    pluginString(R.string.plugin_installed_failed),
+                    resourceProvider = resourceProvider,
+                    onRetry = ::dispatchInstall
+                )
             }
             publish()
             return
@@ -561,25 +569,14 @@ class PluginDetailViewModel @Inject constructor(
         return plugin.isInstalled && !PluginUtils.isJetpack(plugin) && !isAutoManaged(plugin)
     }
 
-    private fun checkConnection(): Boolean {
-        val isAvailable = networkUtils.isNetworkAvailable()
-        if (!isAvailable) {
-            showSnackbar(resourceProvider.getString(R.string.no_network_message))
-        }
-        return isAvailable
-    }
+    private fun checkConnection() = _snackbarMessages.checkNetwork(networkUtils, resourceProvider)
 
     private fun pluginString(@StringRes resId: Int) = resourceProvider.getString(resId, plugin?.displayName.orEmpty())
 
     private fun errorMessage(message: String?) = message ?: resourceProvider.getString(R.string.unknown)
 
-    private fun showSnackbar(message: String, onRetry: (() -> Unit)? = null) {
-        val snackbar = RsSnackbarMessage(
-            message = message,
-            actionLabel = onRetry?.let { resourceProvider.getString(R.string.retry) },
-            onAction = onRetry
-        )
-        _snackbarMessages.trySend(snackbar)
+    private fun showSnackbar(message: String) {
+        _snackbarMessages.trySend(RsSnackbarMessage(message))
     }
 
     private fun publish() {
@@ -605,7 +602,7 @@ class PluginDetailViewModel @Inject constructor(
             },
             siteSettings = if (isInstalled && !isAutoManaged) {
                 PluginSiteSettingsUiState(
-                    showActiveSwitch = canBeDisabledOrRemoved(),
+                    canDisableOrRemove = canBeDisabledOrRemoved(),
                     isActive = this@PluginDetailViewModel.isActive,
                     // Atomic sites manage plugin updates themselves
                     showAutoUpdateSwitch = !site.isAutomatedTransfer,
@@ -615,7 +612,6 @@ class PluginDetailViewModel @Inject constructor(
             } else {
                 null
             },
-            canRemove = canBeDisabledOrRemoved(),
             wpOrgUrl = "https://wordpress.org/plugins/${this@PluginDetailViewModel.slug}",
             homepageUrl = homepageUrl,
             details = if (doesHaveWPOrgPluginDetails()) wpOrgDetails(isUpdateAvailable) else null
@@ -644,38 +640,33 @@ class PluginDetailViewModel @Inject constructor(
             !available.isNullOrBlank() -> resourceProvider.getString(R.string.plugin_version, available) to null
             else -> null to null
         }
-        val info = if (doesHaveWPOrgPluginDetails()) {
-            PluginInfoUiState(
-                version = available.orEmpty(),
-                lastUpdated = lastUpdatedForWPOrgPlugin.orEmpty(),
-                requiredWordPressVersion = requiredWordPressVersion.orEmpty(),
-                siteWordPressVersion = site.softwareVersion?.takeIf { it.isNotBlank() } ?: "?"
-            )
-        } else {
-            null
-        }
-        return PluginVersionUiState(primary, secondary, info)
+        return PluginVersionUiState(primary, secondary)
     }
 
     private fun ImmutablePluginModel.wpOrgDetails(isUpdateAvailable: Boolean) = PluginWpOrgDetailsUiState(
-        sections = listOf(
-            PluginSection(R.string.plugin_description, descriptionAsHtml),
-            PluginSection(R.string.plugin_installation, installationInstructionsAsHtml),
-            PluginSection(R.string.plugin_whatsnew, whatsNewAsHtml),
-            PluginSection(R.string.plugin_faq, faqAsHtml)
+        info = PluginInfoUiState(
+            version = wpOrgPluginVersion.orEmpty(),
+            lastUpdated = lastUpdatedForWPOrgPlugin.orEmpty(),
+            requiredWordPressVersion = requiredWordPressVersion.orEmpty(),
+            siteWordPressVersion = site.softwareVersion?.takeIf { it.isNotBlank() } ?: "?"
         ),
         // What's new matters most when there's an update to install, otherwise the description does
-        initiallyExpandedSection = if (isUpdateAvailable) R.string.plugin_whatsnew else R.string.plugin_description,
+        sections = listOf(
+            PluginSection(R.string.plugin_description, descriptionAsHtml, initiallyExpanded = !isUpdateAvailable),
+            PluginSection(R.string.plugin_installation, installationInstructionsAsHtml),
+            PluginSection(R.string.plugin_whatsnew, whatsNewAsHtml, initiallyExpanded = isUpdateAvailable),
+            PluginSection(R.string.plugin_faq, faqAsHtml)
+        ),
         ratings = PluginRatingsUiState(
             numberOfRatings = numberOfRatings,
             downloadCount = downloadCount,
             // Five stars first, as on wordpress.org
             ratingsPerStar = listOf(
-                numberOfRatingsOfFive,
-                numberOfRatingsOfFour,
-                numberOfRatingsOfThree,
-                numberOfRatingsOfTwo,
-                numberOfRatingsOfOne
+                R.string.plugin_five_stars to numberOfRatingsOfFive,
+                R.string.plugin_four_stars to numberOfRatingsOfFour,
+                R.string.plugin_three_stars to numberOfRatingsOfThree,
+                R.string.plugin_two_stars to numberOfRatingsOfTwo,
+                R.string.plugin_one_stars to numberOfRatingsOfOne
             ),
             averageRating = averageStarRating,
             reviewsUrl = "https://wordpress.org/plugins/${this@PluginDetailViewModel.slug}/#reviews"
@@ -691,7 +682,6 @@ data class PluginDetailUiState(
     val version: PluginVersionUiState,
     val primaryAction: PluginPrimaryAction,
     val siteSettings: PluginSiteSettingsUiState?,
-    val canRemove: Boolean,
     val wpOrgUrl: String,
     val homepageUrl: String?,
     val details: PluginWpOrgDetailsUiState?
@@ -699,7 +689,7 @@ data class PluginDetailUiState(
 
 enum class PluginPrimaryAction { INSTALL, UPDATE, INSTALLED, IN_PROGRESS, NONE }
 
-data class PluginVersionUiState(val primary: String?, val secondary: String?, val info: PluginInfoUiState?)
+data class PluginVersionUiState(val primary: String?, val secondary: String?)
 
 data class PluginInfoUiState(
     val version: String,
@@ -709,7 +699,8 @@ data class PluginInfoUiState(
 )
 
 data class PluginSiteSettingsUiState(
-    val showActiveSwitch: Boolean,
+    /** Shows the Active switch and the remove action. */
+    val canDisableOrRemove: Boolean,
     val isActive: Boolean,
     val showAutoUpdateSwitch: Boolean,
     val isAutoUpdateEnabled: Boolean,
@@ -717,17 +708,18 @@ data class PluginSiteSettingsUiState(
 )
 
 data class PluginWpOrgDetailsUiState(
+    val info: PluginInfoUiState,
     val sections: List<PluginSection>,
-    @StringRes val initiallyExpandedSection: Int,
     val ratings: PluginRatingsUiState
 )
 
-data class PluginSection(@StringRes val titleResId: Int, val html: String?)
+data class PluginSection(@StringRes val titleResId: Int, val html: String?, val initiallyExpanded: Boolean = false)
 
 data class PluginRatingsUiState(
     val numberOfRatings: Int,
     val downloadCount: Int,
-    val ratingsPerStar: List<Int>,
+    /** Each star rating's label and number of ratings. */
+    val ratingsPerStar: List<Pair<Int, Int>>,
     val averageRating: Int,
     val reviewsUrl: String
 )

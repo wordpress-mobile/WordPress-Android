@@ -36,6 +36,7 @@ import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.store.SiteStore.OnSiteChanged
 import org.wordpress.android.models.networkresource.ListState
 import org.wordpress.android.ui.rs.RsSnackbarMessage
+import org.wordpress.android.ui.rs.contentlist.ContentListDefaults
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
 import org.wordpress.android.util.NetworkUtilsWrapper
@@ -48,7 +49,6 @@ typealias PluginListState = ListState<ImmutablePluginModel>
 
 private const val KEY_OPEN_LIST = "KEY_OPEN_LIST"
 private const val KEY_SEARCH_QUERY = "KEY_SEARCH_QUERY"
-private const val SEARCH_DEBOUNCE_MS = 250L
 private const val MIN_SEARCH_QUERY_LENGTH = 2
 
 @HiltViewModel
@@ -70,14 +70,15 @@ class PluginBrowserViewModel @Inject constructor(
         SEARCH(null, null)
     }
 
-    // Written from the BACKGROUND onSiteChanged subscriber and read on the main thread
-    @Volatile
     var site: SiteModel = requireNotNull(savedStateHandle.get<SiteModel>(WordPress.SITE))
         private set
 
     private val lists = PluginListType.entries.associateWith<PluginListType, PluginListState> {
         ListState.Init()
     }.toMutableMap()
+
+    // Each list's rows with the data they were built from, so a list is only mapped again when its data changes
+    private val rowCache = mutableMapOf<PluginListType, Pair<List<ImmutablePluginModel>, List<PluginRowUiModel>>>()
 
     private val _uiState = MutableStateFlow(buildUiState())
     val uiState: StateFlow<PluginBrowserUiState> = _uiState.asStateFlow()
@@ -89,14 +90,14 @@ class PluginBrowserViewModel @Inject constructor(
 
     init {
         dispatcher.register(this)
-        tabs().forEach { type ->
+        homeLists().forEach { type ->
             val directoryType = requireNotNull(type.directoryType)
             lists[type] = ListState.Ready(pluginStore.getPluginDirectory(site, directoryType))
         }
         publish()
-        tabs().forEach { fetchPlugins(it, loadMore = false) }
+        homeLists().forEach { fetchPlugins(it, loadMore = false) }
         // Restores an open search after process death
-        if (_uiState.value.openList == PluginListType.SEARCH) {
+        if (openList() == PluginListType.SEARCH) {
             submitSearch(_uiState.value.searchQuery, delayed = false)
         }
     }
@@ -125,7 +126,7 @@ class PluginBrowserViewModel @Inject constructor(
 
     /** Goes back from a full list (or search) to the home screen. */
     fun onListClosed() {
-        if (_uiState.value.openList == PluginListType.SEARCH) {
+        if (openList() == PluginListType.SEARCH) {
             searchJob?.cancel()
             savedStateHandle[KEY_SEARCH_QUERY] = ""
             lists[PluginListType.SEARCH] = ListState.Init()
@@ -142,7 +143,7 @@ class PluginBrowserViewModel @Inject constructor(
     }
 
     fun onRefresh() {
-        val type = _uiState.value.openList ?: return
+        val type = openList() ?: return
         if (networkUtils.isNetworkAvailable()) {
             fetchPlugins(type, loadMore = false)
         } else {
@@ -151,7 +152,7 @@ class PluginBrowserViewModel @Inject constructor(
     }
 
     fun onLoadMore() {
-        _uiState.value.openList?.let { fetchPlugins(it, loadMore = true) }
+        openList()?.let { fetchPlugins(it, loadMore = true) }
     }
 
     // Network Requests
@@ -172,7 +173,7 @@ class PluginBrowserViewModel @Inject constructor(
     }
 
     private fun shouldFetchPlugins(type: PluginListType, loadMore: Boolean): Boolean = when (type) {
-        PluginListType.SITE -> showInstalledTab() && listState(type).shouldFetch(loadMore)
+        PluginListType.SITE -> showInstalledList() && listState(type).shouldFetch(loadMore)
         // We should always do the initial search because the string might have changed and it is
         // already optimized in submitSearch with a delay. Even though FluxC allows it, we don't do multiple
         // pages of search, so if we are trying to load more, we can ignore it
@@ -184,7 +185,7 @@ class PluginBrowserViewModel @Inject constructor(
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             if (delayed) {
-                delay(SEARCH_DEBOUNCE_MS)
+                delay(ContentListDefaults.SEARCH_DEBOUNCE_MS)
             }
             updateList(PluginListType.SEARCH, ListState.Ready(emptyList()))
             if (isSearchable(query)) {
@@ -219,7 +220,7 @@ class PluginBrowserViewModel @Inject constructor(
             // An open list with no data shows its own error state. Otherwise the cached data is still shown,
             // so report errors for the open list and the Installed section, ignoring them when offline since
             // the user can keep using the cached data.
-            val openList = _uiState.value.openList
+            val openList = openList()
             val showsErrorState = openList == type && current.data.isEmpty()
             if (!showsErrorState && networkUtils.isNetworkAvailable() &&
                 (openList == type || type == PluginListType.SITE)
@@ -274,7 +275,7 @@ class PluginBrowserViewModel @Inject constructor(
     }
 
     @Suppress("unused")
-    @Subscribe(threadMode = ThreadMode.BACKGROUND)
+    @Subscribe(threadMode = ThreadMode.MAIN)
     fun onSiteChanged(event: OnSiteChanged) {
         if (event.isError) {
             // Safe to ignore since we are not triggering the action and there is nothing we need to do about it
@@ -285,7 +286,11 @@ class PluginBrowserViewModel @Inject constructor(
         } else {
             siteStore.getSiteByLocalId(site.id)
         }
-        updatedSite?.let { site = it }
+        updatedSite?.let {
+            site = it
+            // Row statuses depend on the site (e.g. auto-managed plugins on Atomic sites)
+            rowCache.clear()
+        }
     }
 
     // Keeping the data up to date
@@ -293,28 +298,25 @@ class PluginBrowserViewModel @Inject constructor(
     private fun updateAllPluginListsForSlug(slug: String?) {
         val updatedPlugin = pluginStore.getImmutablePluginBySlug(site, slug) ?: return
         PluginListType.entries.forEach { type ->
-            val updated = listState(type).transform { list ->
-                if (type == PluginListType.SITE) {
-                    when {
-                        !updatedPlugin.isInstalled -> list.filter { it.slug != slug }
-                        list.none { it.slug == slug } -> list.plus(updatedPlugin).sortedBy { it.displayName }
-                        else -> list.map { if (it.slug == slug) updatedPlugin else it }
-                    }
-                } else {
-                    list.map { if (it.slug == slug) updatedPlugin else it }
+            lists[type] = listState(type).transform { list ->
+                val isSiteList = type == PluginListType.SITE
+                when {
+                    isSiteList && !updatedPlugin.isInstalled -> list.filter { it.slug != slug }
+                    isSiteList && list.none { it.slug == slug } ->
+                        list.plus(updatedPlugin).sortedBy { it.displayName }
+                    else -> list.map { if (it.slug == slug) updatedPlugin else it }
                 }
             }
-            lists[type] = updated
         }
         publish()
     }
 
     // Helpers
 
-    private fun showInstalledTab() = !SiteUtils.isNonAtomicBusinessPlanSite(site)
+    private fun showInstalledList() = !SiteUtils.isNonAtomicBusinessPlanSite(site)
 
-    private fun tabs(): List<PluginListType> = listOfNotNull(
-        PluginListType.SITE.takeIf { showInstalledTab() },
+    private fun homeLists(): List<PluginListType> = listOfNotNull(
+        PluginListType.SITE.takeIf { showInstalledList() },
         PluginListType.FEATURED,
         PluginListType.POPULAR,
         PluginListType.NEW
@@ -333,16 +335,22 @@ class PluginBrowserViewModel @Inject constructor(
         _uiState.value = buildUiState()
     }
 
+    /** The full list (or search) shown over the home screen, or null for the home screen. */
+    private fun openList(): PluginListType? = savedStateHandle.get<PluginListType>(KEY_OPEN_LIST)?.takeIf {
+        it in homeLists() || it == PluginListType.SEARCH
+    }
+
+    private fun rows(type: PluginListType): List<PluginRowUiModel> {
+        val data = lists.getValue(type).data
+        rowCache[type]?.let { (cachedData, rows) -> if (cachedData === data) return rows }
+        return data.map { it.toPluginRowUiModel(site) }.also { rowCache[type] = data to it }
+    }
+
     private fun buildUiState(): PluginBrowserUiState {
-        val homeLists = tabs()
-        val openList = savedStateHandle.get<PluginListType>(KEY_OPEN_LIST)?.takeIf {
-            it in homeLists || it == PluginListType.SEARCH
-        }
+        val homeLists = homeLists()
         val searchQuery = savedStateHandle[KEY_SEARCH_QUERY] ?: ""
         val sections = homeLists.mapNotNull { type ->
-            lists.getValue(type).data.takeIf { it.isNotEmpty() }?.let { plugins ->
-                PluginSectionUiState(type, plugins.map { it.toPluginRowUiModel(site) })
-            }
+            rows(type).takeIf { it.isNotEmpty() }?.let { PluginSectionUiState(type, it) }
         }
         // Each section stays hidden until it has plugins, so show progress until the first one does
         val isHomeLoading = sections.isEmpty() && homeLists.any {
@@ -352,16 +360,17 @@ class PluginBrowserViewModel @Inject constructor(
         return PluginBrowserUiState(
             sections = sections,
             isHomeLoading = isHomeLoading,
-            openList = openList,
             searchQuery = searchQuery,
             isQuerySearchable = isSearchable(searchQuery),
-            list = openList?.let { buildListUiState(lists.getValue(it)) }
+            list = openList()?.let { buildListUiState(it) }
         )
     }
 
-    private fun buildListUiState(state: PluginListState): PluginListUiState {
-        val rows = state.data.map { it.toPluginRowUiModel(site) }
+    private fun buildListUiState(type: PluginListType): PluginListUiState {
+        val state = lists.getValue(type)
+        val rows = rows(type)
         return PluginListUiState(
+            type = type,
             rows = rows,
             isRefreshing = state.isFetchingFirstPage() && rows.isNotEmpty(),
             isInitialLoading = (state.isFetchingFirstPage() || state is ListState.Init) && rows.isEmpty(),
@@ -380,10 +389,9 @@ class PluginBrowserViewModel @Inject constructor(
 data class PluginBrowserUiState(
     val sections: List<PluginSectionUiState>,
     val isHomeLoading: Boolean,
-    /** The full list (or search) shown over the home screen, or null for the home screen. */
-    val openList: PluginBrowserViewModel.PluginListType?,
     val searchQuery: String,
     val isQuerySearchable: Boolean,
+    /** The full list (or search) shown over the home screen, or null for the home screen. */
     val list: PluginListUiState?
 )
 
@@ -391,6 +399,7 @@ data class PluginBrowserUiState(
 data class PluginSectionUiState(val type: PluginBrowserViewModel.PluginListType, val rows: List<PluginRowUiModel>)
 
 data class PluginListUiState(
+    val type: PluginBrowserViewModel.PluginListType,
     val rows: List<PluginRowUiModel>,
     val isRefreshing: Boolean,
     val isInitialLoading: Boolean,

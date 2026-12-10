@@ -153,7 +153,7 @@ fun PluginDetailScreen(
                     VersionRow(state, actions, onShowInfo = { showInfo = true })
                 }
             }
-            state.siteSettings?.takeIf { it.showActiveSwitch || it.showAutoUpdateSwitch }?.let { settings ->
+            state.siteSettings?.takeIf { it.canDisableOrRemove || it.showAutoUpdateSwitch }?.let { settings ->
                 item(key = "site") { SiteSettingsCard(settings, actions) }
             }
             item(key = "links") { Links(state, actions) }
@@ -170,7 +170,7 @@ fun PluginDetailScreen(
                 }
             },
             actions = {
-                if (state.canRemove) {
+                if (state.siteSettings?.canDisableOrRemove == true) {
                     IconButton(onClick = actions.onRemove) {
                         Icon(Icons.Default.Delete, stringResource(R.string.plugin_remove_dialog_title))
                     }
@@ -189,7 +189,7 @@ fun PluginDetailScreen(
     }
 
     if (showInfo) {
-        state.version.info?.let { PluginInfoDialog(it, onDismiss = { showInfo = false }) }
+        state.details?.info?.let { PluginInfoDialog(it, onDismiss = { showInfo = false }) }
     }
     PluginDetailDialogs(dialog, actions)
 }
@@ -241,17 +241,18 @@ private fun Header(state: PluginDetailUiState) {
 @Composable
 private fun VersionRow(state: PluginDetailUiState, actions: PluginDetailActions, onShowInfo: () -> Unit) {
     val version = state.version
+    val hasInfo = state.details != null
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(
             modifier = Modifier
                 .weight(1f)
-                .then(if (version.info != null) Modifier.clickable(onClick = onShowInfo) else Modifier)
+                .then(if (hasInfo) Modifier.clickable(onClick = onShowInfo) else Modifier)
                 .padding(SCREEN_PADDING)
         ) {
             version.primary?.let {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(it, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    if (version.info != null) {
+                    if (hasInfo) {
                         Spacer(Modifier.width(4.dp))
                         Icon(
                             Icons.Outlined.Info,
@@ -304,11 +305,11 @@ private fun DetailCard(content: @Composable () -> Unit) {
 @Composable
 private fun SiteSettingsCard(settings: PluginSiteSettingsUiState, actions: PluginDetailActions) {
     DetailCard {
-        if (settings.showActiveSwitch) {
+        if (settings.canDisableOrRemove) {
             SwitchRow(R.string.plugin_detail_label_state_active, settings.isActive, actions.onActiveChanged)
         }
         if (settings.showAutoUpdateSwitch) {
-            if (settings.showActiveSwitch) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (settings.canDisableOrRemove) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             SwitchRow(
                 R.string.plugin_detail_label_state_autoupdates,
                 settings.isAutoUpdateEnabled,
@@ -372,14 +373,14 @@ private fun Sections(details: PluginWpOrgDetailsUiState) {
     DetailCard {
         details.sections.forEachIndexed { index, section ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            ExpandableSection(section, initiallyExpanded = section.titleResId == details.initiallyExpandedSection)
+            ExpandableSection(section)
         }
     }
 }
 
 @Composable
-private fun ExpandableSection(section: PluginSection, initiallyExpanded: Boolean) {
-    var isExpanded by rememberSaveable(section.titleResId) { mutableStateOf(initiallyExpanded) }
+private fun ExpandableSection(section: PluginSection) {
+    var isExpanded by rememberSaveable(section.titleResId) { mutableStateOf(section.initiallyExpanded) }
     val rotation by animateFloatAsState(if (isExpanded) CHEVRON_EXPANDED_ROTATION else 0f, label = "chevron")
     Column {
         Row(
@@ -418,13 +419,6 @@ private fun ExpandableSection(section: PluginSection, initiallyExpanded: Boolean
 
 @Composable
 private fun RatingsCard(ratings: PluginRatingsUiState, actions: PluginDetailActions) {
-    val starLabels = listOf(
-        R.string.plugin_five_stars,
-        R.string.plugin_four_stars,
-        R.string.plugin_three_stars,
-        R.string.plugin_two_stars,
-        R.string.plugin_one_stars
-    )
     DetailCard {
         Column(modifier = Modifier.padding(SCREEN_PADDING), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -443,7 +437,7 @@ private fun RatingsCard(ratings: PluginRatingsUiState, actions: PluginDetailActi
                 }
                 PluginStarRating(ratings.averageRating, starSize = 20.dp)
             }
-            ratings.ratingsPerStar.zip(starLabels).forEach { (count, labelResId) ->
+            ratings.ratingsPerStar.forEach { (labelResId, count) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         stringResource(labelResId),
@@ -534,17 +528,17 @@ private fun PluginDetailDialogs(dialog: PluginDetailDialog?, actions: PluginDeta
             message = stringResource(R.string.plugin_check_domain_credits_progress_dialog_message),
             onDismiss = actions.onDialogDismissed
         )
-        PluginDetailDialog.DomainRegistrationPrompt -> ChoiceDialog(
+        PluginDetailDialog.DomainRegistrationPrompt -> ContentListConfirmationDialog(
             titleResId = R.string.plugin_install_custom_domain_required_dialog_title,
             message = stringResource(R.string.plugin_install_custom_domain_required_dialog_message),
-            confirmResId = R.string.plugin_install_custom_domain_required_dialog_register_btn,
+            confirmTextResId = R.string.plugin_install_custom_domain_required_dialog_register_btn,
             onConfirm = actions.onDomainRegistrationConfirmed,
             onDismiss = actions.onDialogDismissed
         )
-        PluginDetailDialog.ConfirmAutomatedTransfer -> ChoiceDialog(
+        PluginDetailDialog.ConfirmAutomatedTransfer -> ContentListConfirmationDialog(
             titleResId = R.string.plugin_install_first_plugin_confirmation_dialog_title,
             message = stringResource(R.string.plugin_install_first_plugin_confirmation_dialog_message),
-            confirmResId = R.string.plugin_install_first_plugin_confirmation_dialog_install_btn,
+            confirmTextResId = R.string.plugin_install_first_plugin_confirmation_dialog_install_btn,
             onConfirm = actions.onAutomatedTransferConfirmed,
             onDismiss = actions.onDialogDismissed
         )
@@ -560,23 +554,6 @@ private fun PluginDetailDialogs(dialog: PluginDetailDialog?, actions: PluginDeta
             }
         )
     }
-}
-
-@Composable
-private fun ChoiceDialog(
-    @StringRes titleResId: Int,
-    message: String,
-    @StringRes confirmResId: Int,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(titleResId)) },
-        text = { Text(message) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(confirmResId)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
 }
 
 /**

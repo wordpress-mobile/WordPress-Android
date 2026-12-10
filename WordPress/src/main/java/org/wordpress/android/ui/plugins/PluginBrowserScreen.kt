@@ -2,7 +2,6 @@ package org.wordpress.android.ui.plugins
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +31,6 @@ import androidx.compose.material.icons.filled.StarOutline
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -61,16 +59,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import kotlinx.coroutines.flow.Flow
 import org.wordpress.android.R
+import org.wordpress.android.ui.compose.components.LoadingState
 import org.wordpress.android.ui.compose.theme.success
 import org.wordpress.android.ui.compose.theme.warning
 import org.wordpress.android.ui.plugins.PluginBrowserViewModel.PluginListType
@@ -114,7 +113,8 @@ fun PluginBrowserScreen(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     ShowRsSnackbars(snackbarMessages, snackbarHostState)
-    val openList = state.openList
+    val list = state.list
+    val openList = list?.type
     BackHandler(enabled = openList != null, onBack = onListClosed)
 
     Scaffold(
@@ -143,15 +143,14 @@ fun PluginBrowserScreen(
         }
     ) { contentPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
-            val list = state.list
-            if (openList == null || list == null) {
+            if (list == null) {
                 PluginBrowserHome(state, onListOpened, onPluginClick)
             } else {
                 // A fresh scroll position per list
                 key(openList) {
                     PluginList(
                         list = list,
-                        isSearch = openList == PluginListType.SEARCH,
+                        isSearch = list.type == PluginListType.SEARCH,
                         isQuerySearchable = state.isQuerySearchable,
                         onRefresh = onRefresh,
                         onLoadMore = onLoadMore,
@@ -170,9 +169,7 @@ private fun PluginBrowserHome(
     onPluginClick: (String) -> Unit
 ) {
     if (state.isHomeLoading) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
+        LoadingState()
         return
     }
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -265,9 +262,7 @@ private fun PluginList(
     when {
         // Nothing to show until the query is long enough to search
         isSearch && !isQuerySearchable -> Unit
-        list.isInitialLoading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
+        list.isInitialLoading -> LoadingState()
         list.isError -> ContentListErrorState(
             error = stringResource(if (isSearch) R.string.plugin_search_error else R.string.plugin_fetch_error),
             onRetry = onRefresh
@@ -353,35 +348,18 @@ private fun SearchTopBar(query: String, onQueryChanged: (String) -> Unit, onClos
 }
 
 @Composable
-fun PluginIcon(url: String, size: Dp, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(4.dp)) {
-    // The placeholder is drawn here rather than via AsyncImage's placeholder because R.drawable.plugin_placeholder
-    // is a layer-list painterResource can't load. It's dropped once the icon loads, so transparent icons don't
-    // show it around their edges.
-    var isLoaded by remember(url) { mutableStateOf(false) }
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(shape)
-            .then(if (isLoaded) Modifier else Modifier.background(colorResource(R.color.placeholder))),
-        contentAlignment = Alignment.Center
-    ) {
-        if (!isLoaded) {
-            Icon(
-                painter = painterResource(R.drawable.ic_plugins_white_24dp),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(size / 2)
-            )
-        }
-        if (url.isNotBlank()) {
-            AsyncImage(
-                model = url,
-                contentDescription = stringResource(R.string.plugin_icon_content_description),
-                onSuccess = { isLoaded = true },
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-    }
+internal fun PluginIcon(url: String, size: Dp, shape: Shape = RoundedCornerShape(4.dp)) {
+    AsyncImage(
+        // Coil loads the layer-list placeholder through the context; painterResource can't
+        model = ImageRequest.Builder(LocalContext.current)
+            .data(url.ifBlank { null })
+            .placeholder(R.drawable.plugin_placeholder)
+            .error(R.drawable.plugin_placeholder)
+            .fallback(R.drawable.plugin_placeholder)
+            .build(),
+        contentDescription = stringResource(R.string.plugin_icon_content_description),
+        modifier = Modifier.size(size).clip(shape)
+    )
 }
 
 @Composable
@@ -412,9 +390,9 @@ private fun PluginStatusOrRating(row: PluginRowUiModel) {
 private data class StatusStyle(@StringRes val labelResId: Int, val icon: ImageVector?, val color: Color)
 
 @Composable
-fun PluginStarRating(rating: Int, modifier: Modifier = Modifier, starSize: Dp = 14.dp) {
+internal fun PluginStarRating(rating: Int, starSize: Dp = 14.dp) {
     val filled = rating.coerceIn(0, MAX_STARS)
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
         repeat(MAX_STARS) { index ->
             Icon(
                 imageVector = if (index < filled) Icons.Default.Star else Icons.Default.StarOutline,
