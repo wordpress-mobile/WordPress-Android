@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Delete posts that haven't been uploaded**
+  Each post in the "Not uploaded" sheet now has a menu with Delete. After you confirm, the post is removed from the device. These posts were never on the site, so there's no copy in the trash to restore.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Sites added with an Application Password; WordPress.com sites behind `Flag: android_wp_rs_wpcom`
+  - **Where:** My Site → Posts → banner above the tabs → a post's ⋮ menu → Delete
+  - **Notes:** Before, the only way to get rid of one, such as an empty post left behind when the app was closed while the editor was open, was to add content, upload it and then trash it. A post that is uploading can't be deleted: the sheet closes and says it's uploading. This replaces the earlier note that these posts couldn't be deleted from the list.
+
 - **Media type filters stay in sync with the site**
   Refreshing Documents now picks up .txt files uploaded elsewhere and removes ones deleted on the site, without loading All first. On self-hosted sites signed in with an application password, the Images, Videos, Audio and Documents filters now load only that type, and loading more no longer repeats or skips items.
   - **Apps:** Both

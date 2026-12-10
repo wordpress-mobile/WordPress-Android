@@ -25,11 +25,13 @@ import org.wordpress.android.BaseUnitTest
 import org.wordpress.android.R
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.Dispatcher
+import org.wordpress.android.fluxc.model.CauseOfOnPostChanged
 import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.model.post.PostStatus as FluxCPostStatus
 import org.wordpress.android.fluxc.store.AccountStore
 import org.wordpress.android.fluxc.store.PostStore
+import org.wordpress.android.fluxc.store.PostStore.OnPostChanged
 import org.wordpress.android.fluxc.store.PostStore.OnPostUploaded
 import org.wordpress.android.ui.blaze.BlazeFeatureUtils
 import org.wordpress.android.ui.mysite.SelectedSiteRepository
@@ -906,6 +908,54 @@ class PostRsListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
 
             assertThat(awaitItem().message).isEqualTo("Post uploading")
         }
+    }
+
+    @Test
+    fun `delete removes the draft and drops its row without waiting for the removal`() = test {
+        stubLocalDrafts(listOf(localDraft()))
+        val viewModel = createViewModel()
+        viewModel.onScreenVisible()
+        advanceUntilIdle()
+        // FluxC hasn't removed it yet, so a reload would still find it.
+
+        val isDeleted = viewModel.deleteLocalDraft(LOCAL_DRAFT_ID)
+        advanceUntilIdle()
+
+        assertThat(isDeleted).isTrue
+        assertThat(viewModel.localDrafts.value).isEmpty()
+        verify(localDraftsSource).delete(site, LOCAL_DRAFT_ID)
+        verify(analyticsTracker).track(
+            Stat.POST_LIST_BUTTON_PRESSED,
+            site,
+            mapOf("action" to "delete", "is_local_draft" to true)
+        )
+    }
+
+    @Test
+    fun `a removed post reloads local drafts without refreshing the server list`() = test {
+        val viewModel = createViewModel()
+        viewModel.onScreenVisible()
+        advanceUntilIdle()
+
+        changeListener.onPostChanged(OnPostChanged(CauseOfOnPostChanged.RemovePost(LOCAL_DRAFT_ID, 0L), 1))
+        advanceUntilIdle()
+
+        verifyBlocking(localDraftsSource, times(2)) { load(any(), any(), anyOrNull()) }
+        verify(restClient, never()).clearCaches()
+    }
+
+    @Test
+    fun `delete while the draft is uploading is refused`() = test {
+        whenever(localDraftsSource.uploadingStatus(site, LOCAL_DRAFT_ID)).thenReturn(FluxCPostStatus.DRAFT)
+        whenever(resourceProvider.getString(R.string.editor_uploading_draft)).thenReturn("Uploading")
+        val viewModel = createViewModel()
+
+        viewModel.snackbarMessages.test {
+            assertThat(viewModel.deleteLocalDraft(LOCAL_DRAFT_ID)).isFalse
+
+            assertThat(awaitItem().message).isEqualTo("Uploading")
+        }
+        verify(localDraftsSource, never()).delete(any(), any())
     }
 
     @Test

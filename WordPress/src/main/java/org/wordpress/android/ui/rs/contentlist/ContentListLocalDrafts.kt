@@ -24,6 +24,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -84,8 +88,8 @@ fun ContentListLocalDraftsBanner(
 }
 
 /**
- * Lists the drafts that exist only on this device. Tapping a row opens it; a failed one also offers
- * Retry.
+ * Lists the drafts that exist only on this device. Tapping a row opens it; its menu deletes it, after a
+ * confirmation since there's no server copy to restore. A failed one also offers Retry.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,8 +97,10 @@ fun ContentListLocalDraftsSheet(
     drafts: List<RsLocalDraftUiModel>,
     onOpen: (Int) -> Unit,
     onRetry: (Int) -> Unit,
+    onDelete: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var pendingDeleteId by rememberSaveable { mutableStateOf<Int?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
             Text(
@@ -116,11 +122,24 @@ fun ContentListLocalDraftsSheet(
                     LocalDraftRow(
                         draft = draft,
                         onOpen = { onOpen(draft.localId) },
-                        onRetry = { onRetry(draft.localId) }
+                        onRetry = { onRetry(draft.localId) },
+                        onDelete = { pendingDeleteId = draft.localId }
                     )
                 }
             }
         }
+    }
+    pendingDeleteId?.let { localId ->
+        ContentListConfirmationDialog(
+            titleResId = R.string.delete,
+            message = stringResource(R.string.post_rs_local_drafts_confirm_delete_message),
+            onConfirm = {
+                pendingDeleteId = null
+                onDelete(localId)
+            },
+            onDismiss = { pendingDeleteId = null },
+            isDestructive = true
+        )
     }
 }
 
@@ -128,7 +147,8 @@ fun ContentListLocalDraftsSheet(
 private fun LocalDraftRow(
     draft: RsLocalDraftUiModel,
     onOpen: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val title = draft.title.ifBlank { stringResource(R.string.untitled_in_parentheses) }
     // Retry is its own focus stop, so it names its draft; otherwise every failed row's button reads the same.
@@ -146,17 +166,27 @@ private fun LocalDraftRow(
         } else {
             null
         },
-        trailingContent = if (draft.isUploadFailed) {
-            {
-                TextButton(
-                    onClick = onRetry,
-                    modifier = Modifier.semantics { contentDescription = retryDescription }
-                ) {
-                    Text(stringResource(R.string.retry))
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (draft.isUploadFailed) {
+                    TextButton(
+                        onClick = onRetry,
+                        modifier = Modifier.semantics { contentDescription = retryDescription }
+                    ) {
+                        Text(stringResource(R.string.retry))
+                    }
                 }
+                ContentListOverflowMenu(
+                    actions = listOf(
+                        ContentListMenuAction(
+                            labelResId = R.string.delete,
+                            iconResId = R.drawable.gb_ic_trash,
+                            isDestructive = true,
+                            onClick = onDelete
+                        )
+                    )
+                )
             }
-        } else {
-            null
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier

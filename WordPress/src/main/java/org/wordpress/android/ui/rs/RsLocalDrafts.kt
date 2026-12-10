@@ -4,10 +4,14 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.apache.commons.text.StringEscapeUtils
+import org.wordpress.android.fluxc.Dispatcher
+import org.wordpress.android.fluxc.generated.PostActionBuilder
 import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.model.post.PostStatus
 import org.wordpress.android.fluxc.store.PostStore
+import org.wordpress.android.ui.notifications.NotificationManagerWrapper
+import org.wordpress.android.ui.notifications.utils.PendingDraftsNotificationsUtils
 import org.wordpress.android.ui.posts.PostModelUploadStatusTracker
 import org.wordpress.android.ui.posts.PostUtils
 import org.wordpress.android.ui.uploads.UploadServiceFacade
@@ -28,7 +32,7 @@ data class RsLocalDraftUiModel(
 )
 
 /**
- * Reads, opens and retries the posts that never reached the server.
+ * Reads, opens, retries and deletes the posts that never reached the server.
  *
  * The rs list renders the server's posts, which these can't be among, and wordpress-rs has no local
  * write path, so they're read from FluxC.
@@ -39,6 +43,8 @@ class RsLocalDrafts @Inject constructor(
     private val uploadStatusTrackerProvider: Provider<PostModelUploadStatusTracker>,
     private val uploadUiStateUseCase: PostModelUploadUiStateUseCase,
     private val uploadServiceFacade: UploadServiceFacade,
+    private val dispatcher: Dispatcher,
+    private val notificationManager: NotificationManagerWrapper,
 ) {
     /**
      * Local drafts for [site] that aren't on their way to the server, most recently changed first.
@@ -82,6 +88,17 @@ class RsLocalDrafts @Inject constructor(
         // Only a first publish is tracked as one, as the legacy list's retry does.
         val trackAnalytics = PostUtils.isFirstTimePublish(post)
         uploadServiceFacade.uploadPost(appContext, post, trackAnalytics, sourceForLogging = SOURCE_RETRY)
+    }
+
+    /**
+     * Removes the draft from this device; it was never uploaded, so there's no server copy to trash. The
+     * caller refuses while [uploadingStatus] is set, since PostUploadHandler pushes its queued copy regardless.
+     */
+    fun delete(site: SiteModel, localId: Int) {
+        val post = find(site, localId) ?: return
+        // A "you have a pending draft" reminder for it would otherwise open nothing.
+        notificationManager.cancel(PendingDraftsNotificationsUtils.makePendingDraftNotificationId(post.id))
+        dispatcher.dispatch(PostActionBuilder.newRemovePostAction(post))
     }
 
     private fun find(site: SiteModel, localId: Int): PostModel? =

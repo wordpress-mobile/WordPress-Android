@@ -15,6 +15,9 @@ import org.mockito.kotlin.same
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
+import org.wordpress.android.fluxc.Dispatcher
+import org.wordpress.android.fluxc.action.PostAction
+import org.wordpress.android.fluxc.annotations.action.Action
 import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.model.post.PostStatus
@@ -22,6 +25,8 @@ import org.wordpress.android.fluxc.store.PostStore
 import org.wordpress.android.fluxc.store.PostStore.PostError
 import org.wordpress.android.fluxc.store.PostStore.PostErrorType
 import org.wordpress.android.fluxc.store.UploadStore.UploadError
+import org.wordpress.android.ui.notifications.NotificationManagerWrapper
+import org.wordpress.android.ui.notifications.utils.PendingDraftsNotificationsUtils
 import org.wordpress.android.ui.posts.PostModelUploadStatusTracker
 import org.wordpress.android.ui.uploads.UploadServiceFacade
 import org.wordpress.android.viewmodel.pages.PostModelUploadUiStateUseCase
@@ -34,6 +39,8 @@ class RsLocalDraftsTest : BaseUnitTest() {
     @Mock lateinit var postStore: PostStore
     @Mock lateinit var uploadUiStateUseCase: PostModelUploadUiStateUseCase
     @Mock lateinit var uploadServiceFacade: UploadServiceFacade
+    @Mock lateinit var dispatcher: Dispatcher
+    @Mock lateinit var notificationManager: NotificationManagerWrapper
 
     private val trackers = mutableListOf<PostModelUploadStatusTracker>()
     private val trackerProvider = Provider { mock<PostModelUploadStatusTracker>().also { trackers += it } }
@@ -50,6 +57,8 @@ class RsLocalDraftsTest : BaseUnitTest() {
             uploadStatusTrackerProvider = trackerProvider,
             uploadUiStateUseCase = uploadUiStateUseCase,
             uploadServiceFacade = uploadServiceFacade,
+            dispatcher = dispatcher,
+            notificationManager = notificationManager,
         )
         whenever(uploadUiStateUseCase.createUploadUiState(any(), any(), any()))
             .thenReturn(PostUploadUiState.NothingToUpload)
@@ -211,6 +220,35 @@ class RsLocalDraftsTest : BaseUnitTest() {
         localDrafts.retry(site, LOCAL_ID)
 
         verify(uploadServiceFacade, never()).uploadPost(any(), any<PostModel>(), any(), any())
+    }
+
+    @Test
+    fun `delete removes the draft and dismisses its pending draft notification`() {
+        val post = localDraft()
+        whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(post)
+
+        localDrafts.delete(site, LOCAL_ID)
+
+        verify(notificationManager).cancel(PendingDraftsNotificationsUtils.makePendingDraftNotificationId(LOCAL_ID))
+        verify(dispatcher).dispatch(argThat<Action<*>> { type == PostAction.REMOVE_POST && payload === post })
+    }
+
+    @Test
+    fun `delete leaves a post of another site alone`() {
+        whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(localDraft(localSiteId = SITE_ID + 1))
+
+        localDrafts.delete(site, LOCAL_ID)
+
+        verify(dispatcher, never()).dispatch(any())
+    }
+
+    @Test
+    fun `delete leaves a post the server has alone`() {
+        whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(localDraft().apply { setIsLocalDraft(false) })
+
+        localDrafts.delete(site, LOCAL_ID)
+
+        verify(dispatcher, never()).dispatch(any())
     }
 
     @Test

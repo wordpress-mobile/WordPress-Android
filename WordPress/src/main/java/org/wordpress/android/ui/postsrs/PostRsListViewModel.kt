@@ -241,7 +241,7 @@ class PostRsListViewModel @Inject constructor(
                 changeListener.uploads.collect { onPostUploaded(it) }
             }
             viewModelScope.launch {
-                changeListener.uploadResults.collect { reloadLocalDrafts() }
+                changeListener.localDraftChanges.collect { reloadLocalDrafts() }
             }
             changeListener.start(site, isPages = false)
         }
@@ -785,6 +785,32 @@ class PostRsListViewModel @Inject constructor(
             reloadLocalDrafts()
         }
         return isStarted
+    }
+
+    /**
+     * Removes a local draft from this device, once the sheet has confirmed it. Refused while it's uploading
+     * or queued, since PostUploadHandler pushes its queued copy regardless.
+     *
+     * Returns whether the draft was deleted. When it wasn't, a snackbar says why.
+     */
+    @MainThread
+    fun deleteLocalDraft(localId: Int): Boolean {
+        analyticsTracker.track(
+            Stat.POST_LIST_BUTTON_PRESSED,
+            site,
+            mapOf(TRACKS_ACTION to "delete", TRACKS_IS_LOCAL_DRAFT to true)
+        )
+        val uploadingStatus = localDraftsSource.uploadingStatus(site, localId)
+        uploadingStatus?.let(::showUploading)
+        val isDeleted = uploadingStatus == null
+        if (isDeleted) {
+            localDraftsSource.delete(site, localId)
+            // FluxC removes it on its own thread, so a reload now could still read it and put the row back.
+            // The row goes now, and the change listener reloads once the removal has landed.
+            localDraftsJob?.cancel()
+            _localDrafts.value = _localDrafts.value.filterNot { it.localId == localId }
+        }
+        return isDeleted
     }
 
     /** Words it as the editor's upload snackbar does: a post published or scheduled offline isn't a draft. */
