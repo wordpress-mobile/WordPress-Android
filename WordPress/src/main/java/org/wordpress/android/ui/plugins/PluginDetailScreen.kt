@@ -92,6 +92,9 @@ private val HEADER_ICON_SIZE = 40.dp
 private val SCREEN_PADDING = 16.dp
 private val CARD_RADIUS = 12.dp
 private const val SCRIM_ALPHA = 0.5f
+
+// The legacy toolbar's height (?attr/actionBarSize) rather than M3's 64dp, which sat the icons lower over the banner
+private val TOOLBAR_HEIGHT = 56.dp
 private const val CHEVRON_EXPANDED_ROTATION = 180f
 
 data class PluginDetailActions(
@@ -176,6 +179,10 @@ fun PluginDetailScreen(
                     }
                 }
             },
+            expandedHeight = TOOLBAR_HEIGHT,
+            // Just the status bar, which the activity hides, so the bar sits at the top of the banner. M3's default
+            // also pads for a display cutout, which would leave a gap above it on a device with a camera cutout.
+            windowInsets = WindowInsets.statusBars,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = barColor,
                 navigationIconContentColor = barContentColor,
@@ -216,7 +223,7 @@ private fun Banner(url: String) {
 @Composable
 private fun TopBarSpacer() {
     val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Spacer(Modifier.height(statusBarPadding + TopAppBarDefaults.TopAppBarExpandedHeight))
+    Spacer(Modifier.height(statusBarPadding + TOOLBAR_HEIGHT))
 }
 
 @Composable
