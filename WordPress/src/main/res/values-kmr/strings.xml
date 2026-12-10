@@ -934,8 +934,6 @@ Language: ku_TR
     <string name="comment_checkmark_desc">nîşana pejirandinê</string>
     <string name="reader_photo_view_desc">wêne</string>
     <string name="reader_list_item_suggestion_remove_desc">jê bibe</string>
-    <string name="plugin_detail_logo_desc">logoya pêvekê</string>
-    <string name="plugin_detail_banner_desc">sernavê pêvekê</string>
     <string name="photo_picker_camera_desc">kamerayê veke</string>
     <string name="people_invite_role_info_desc">agahiya rolê</string>
     <string name="notification_settings_switch_desc">Danezan</string>

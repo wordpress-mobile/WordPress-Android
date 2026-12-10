@@ -277,11 +277,9 @@ Language: sk
     <string name="reader_photo_view_desc">fotka</string>
     <string name="reader_list_item_suggestion_remove_desc">zmazať</string>
     <string name="photo_picker_thumbnail_desc">Prehrať video</string>
-    <string name="plugin_detail_logo_desc">logo pluginu</string>
     <string name="photo_picker_camera_desc">otvoriť fotoaparát</string>
     <string name="photo_picker_device_desc">vybrať zo zariadenia</string>
     <string name="navigate_up_desc">navigovať hore</string>
-    <string name="plugin_detail_banner_desc">banner pluginu</string>
     <string name="photo_picker_wpmedia_desc">vybrať z WordPress súborov</string>
     <string name="people_invite_role_info_desc">informácie o role</string>
     <string name="media_settings_play">prehrať</string>
