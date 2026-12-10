@@ -112,7 +112,7 @@ private fun FeaturedImage(uiState: ReaderPostUiState) {
             onSuccess = {
                 // only the uncropped image, which the hero crops as it does its own; the cropped one, padded at
                 // the sides when it's portrait, would show framed differently and then jump
-                if (ratio != null) ReaderCardImageKeys.put(uiState.blogId, uiState.postId, it.result.memoryCacheKey)
+                if (ratio != null) ReaderCardImageKeys.put(uiState.featuredImageSourceUrl, it.result.memoryCacheKey)
             },
         )
     }

@@ -928,6 +928,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 "reader post detail > no rendered content after ${timeoutMs}ms, hiding spinner"
             )
             readerProgressBar.visibility = View.GONE
+            // nor will the content-shown signal release the pager, so this does
+            (activity as? ReaderPostPagerActivity)?.onPageDrawn()
         }
     }
 

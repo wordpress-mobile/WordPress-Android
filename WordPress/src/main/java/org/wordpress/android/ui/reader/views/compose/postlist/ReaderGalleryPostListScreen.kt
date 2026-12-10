@@ -319,7 +319,11 @@ private fun HeroTile(uiState: ReaderPostUiState) {
                 .clip(RoundedCornerShape(TILE_CORNER))
                 .background(accent)
         ) {
-            TileImage(uiState.featuredImageUncroppedUrl, Modifier.fillMaxSize(), cardOf = uiState)
+            TileImage(
+                uiState.featuredImageUncroppedUrl,
+                Modifier.fillMaxSize(),
+                sourceUrl = uiState.featuredImageSourceUrl,
+            )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -392,7 +396,7 @@ private fun ImageTile(uiState: ReaderPostUiState) {
                     url = uiState.featuredImageTileUrl ?: uiState.firstStripImage(),
                     modifier = Modifier.fillMaxSize(),
                     // the first gallery image isn't the post's featured image, so it can't stand in for the hero
-                    cardOf = uiState.takeIf { it.featuredImageTileUrl != null },
+                    sourceUrl = uiState.featuredImageSourceUrl.takeIf { uiState.featuredImageTileUrl != null },
                 )
             }
             uiState.title?.let {
@@ -521,18 +525,18 @@ private fun SiteRow(uiState: ReaderPostUiState, color: Color, menu: TileScope, m
 }
 
 /**
- * A tile's image. [cardOf] is the post whose featured image this is, which the post's hero then shows while its own
- * image loads.
+ * A tile's image. [sourceUrl] is the featured image it's a copy of, which the post's hero then shows while its own
+ * copy loads.
  */
 @Composable
-private fun TileImage(url: String?, modifier: Modifier, cardOf: ReaderPostUiState? = null) {
+private fun TileImage(url: String?, modifier: Modifier, sourceUrl: String? = null) {
     AsyncImage(
         model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(true).build(),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier,
         onSuccess = { state ->
-            cardOf?.let { ReaderCardImageKeys.put(it.blogId, it.postId, state.result.memoryCacheKey) }
+            ReaderCardImageKeys.put(sourceUrl, state.result.memoryCacheKey)
         },
     )
 }

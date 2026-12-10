@@ -256,11 +256,11 @@ private fun Hero(post: ReaderArticlePost?, height: Dp, accent: Color) {
     ) {
         post?.heroUrl?.let { url ->
             val context = LocalContext.current
-            val request = remember(url, post.blogId, post.postId) {
+            val request = remember(url, post.heroSourceUrl) {
                 ImageRequest.Builder(context)
                     .data(url)
                     // the card's smaller copy of the same image shows at once, until this one loads over it
-                    .placeholderMemoryCacheKey(ReaderCardImageKeys.get(post.blogId, post.postId))
+                    .placeholderMemoryCacheKey(post.heroSourceUrl?.let(ReaderCardImageKeys::get))
                     .build()
             }
             AsyncImage(
@@ -378,9 +378,8 @@ private fun SiteRow(
         Column {
             Text(blogName, style = ui(13.5f, 600), color = colors.text)
             val byline = listOfNotNull(header?.authorName?.ifEmpty { null }, readingTime).joinToString(" · ")
-            if (byline.isNotEmpty() || header == null) {
-                Text(byline, style = ui(12f, 500), color = colors.textSecondary)
-            }
+            // even when it's empty, so the row keeps the height it had before the state arrived
+            Text(byline, style = ui(12f, 500), color = colors.textSecondary)
         }
     }
 }
