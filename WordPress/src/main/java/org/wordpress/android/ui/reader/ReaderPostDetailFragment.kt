@@ -391,6 +391,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 // of its state, which fills in when it lands (as it does after a related post replaces this one);
                 // for loading and errors, the usual chrome
                 if (article != null && (uiState == null || uiState is ReaderPostDetailsUiState)) {
+                    LaunchedEffect(Unit) { (activity as? ReaderPostPagerActivity)?.onPageDrawn() }
                     ReaderArticleTheme(readingPreferences, themeValues) {
                         NativeArticle(article, detailsState, readingPreferences, showMore = !isPostBlocked)
                     }
@@ -861,6 +862,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         removeWebViewLayoutListener()
         cancelRenderWatchdog()
         readerProgressBar.visibility = View.GONE
+        (activity as? ReaderPostPagerActivity)?.onPageDrawn()
         // back where the reader was before a recreate, now there's a body to scroll
         viewModel.post?.let { post ->
             consumeReadingPosition(post.blogId, post.postId)
