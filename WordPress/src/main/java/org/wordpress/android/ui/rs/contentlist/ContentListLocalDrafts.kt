@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.wordpress.android.R
@@ -88,7 +89,8 @@ fun ContentListLocalDraftsBanner(
 }
 
 /**
- * Lists the drafts that exist only on this device. Tapping a row opens it; its menu deletes it, after a
+ * Lists the drafts that exist only on this device, each with a line of its text or a note that it's empty
+ * so untitled ones can be told apart. Tapping a row opens it; its menu deletes it, after a
  * confirmation since there's no server copy to restore. A failed one also offers Retry.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -161,11 +163,7 @@ private fun LocalDraftRow(
                 overflow = TextOverflow.Ellipsis
             )
         },
-        supportingContent = if (draft.dateLabel.isNotEmpty() || draft.isUploadFailed) {
-            { LocalDraftDetails(draft) }
-        } else {
-            null
-        },
+        supportingContent = { LocalDraftDetails(draft) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (draft.isUploadFailed) {
@@ -199,6 +197,19 @@ private fun LocalDraftRow(
 @Composable
 private fun LocalDraftDetails(draft: RsLocalDraftUiModel) {
     Column {
+        // Untitled drafts all read "(Untitled)", so this is what tells them apart, and an empty one is
+        // safe to delete without opening it first.
+        when {
+            draft.isEmpty -> Text(
+                text = stringResource(R.string.post_rs_local_drafts_empty),
+                fontStyle = FontStyle.Italic
+            )
+            draft.excerpt.isNotEmpty() -> Text(
+                text = draft.excerpt,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         if (draft.dateLabel.isNotEmpty()) Text(draft.dateLabel)
         if (draft.isUploadFailed) {
             Text(

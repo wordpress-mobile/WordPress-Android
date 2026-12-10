@@ -155,6 +155,62 @@ class RsLocalDraftsTest : BaseUnitTest() {
     }
 
     @Test
+    fun `the excerpt is the content's text, without block markup or entities`() = test {
+        val content = "<!-- wp:paragraph -->\n<p>Fish &amp; chips</p>\n<!-- /wp:paragraph -->\n\n" +
+            "<!-- wp:paragraph -->\n<p>with vinegar</p>\n<!-- /wp:paragraph -->"
+        whenever(postStore.getLocalDraftPosts(site)).thenReturn(listOf(localDraft(title = "", content = content)))
+
+        assertThat(load().single().excerpt).isEqualTo("Fish & chips with vinegar")
+    }
+
+    @Test
+    fun `the excerpt prefers the post's own excerpt`() = test {
+        whenever(postStore.getLocalDraftPosts(site)).thenReturn(
+            listOf(localDraft(content = "<p>Body</p>").apply { setExcerpt("Summary") })
+        )
+
+        assertThat(load().single().excerpt).isEqualTo("Summary")
+    }
+
+    @Test
+    fun `a draft with no title, content, excerpt or featured image is empty`() = test {
+        whenever(postStore.getLocalDraftPosts(site)).thenReturn(listOf(localDraft(title = "")))
+
+        val draft = load().single()
+
+        assertThat(draft.isEmpty).isTrue
+        assertThat(draft.excerpt).isEmpty()
+    }
+
+    @Test
+    fun `a draft with only a title is not empty`() = test {
+        whenever(postStore.getLocalDraftPosts(site)).thenReturn(listOf(localDraft()))
+
+        assertThat(load().single().isEmpty).isFalse
+    }
+
+    @Test
+    fun `a draft with only a featured image is not empty`() = test {
+        whenever(postStore.getLocalDraftPosts(site)).thenReturn(
+            listOf(localDraft(title = "").apply { setFeaturedImageId(5) })
+        )
+
+        assertThat(load().single().isEmpty).isFalse
+    }
+
+    @Test
+    fun `a draft whose content is only markup is not called empty`() = test {
+        // An image block has no text, so "no text" can't be read as "nothing to lose".
+        val content = "<!-- wp:image {\"id\":7} -->\n<figure><img src=\"a.jpg\"/></figure>\n<!-- /wp:image -->"
+        whenever(postStore.getLocalDraftPosts(site)).thenReturn(listOf(localDraft(title = "", content = content)))
+
+        val draft = load().single()
+
+        assertThat(draft.isEmpty).isFalse
+        assertThat(draft.excerpt).isEmpty()
+    }
+
+    @Test
     fun `the date is wrapped in the given format`() = test {
         whenever(postStore.getLocalDraftPosts(site)).thenReturn(listOf(localDraft()))
 
@@ -309,11 +365,13 @@ class RsLocalDraftsTest : BaseUnitTest() {
     private fun localDraft(
         id: Int = LOCAL_ID,
         title: String = "Title",
+        content: String = "",
         dateLocallyChanged: String = OLDER,
         localSiteId: Int = SITE_ID
     ) = PostModel().apply {
         setId(id)
         setTitle(title)
+        setContent(content)
         setDateLocallyChanged(dateLocallyChanged)
         setIsLocalDraft(true)
         setLocalSiteId(localSiteId)

@@ -27,6 +27,10 @@ data class RsLocalDraftUiModel(
     val localId: Int,
     /** Blank when the draft has no title; the UI shows its own placeholder. */
     val title: String,
+    /** Plain text from the excerpt or content, so an untitled draft can be told apart; blank when there's none. */
+    val excerpt: String,
+    /** Nothing a post could be published with: no title, content, excerpt or featured image. */
+    val isEmpty: Boolean,
     val dateLabel: String,
     val isUploadFailed: Boolean,
 )
@@ -130,6 +134,10 @@ class RsLocalDrafts @Inject constructor(
         return RsLocalDraftUiModel(
             localId = id,
             title = title.toDisplayTitle(),
+            excerpt = toDisplayExcerpt(),
+            // The editor discards a new post by this rule and auto-upload skips one, so an empty draft is one
+            // left behind when the editor was killed.
+            isEmpty = !PostUtils.isPublishable(this) && !hasFeaturedImage(),
             dateLabel = date,
             isUploadFailed = uploadUiState is PostUploadUiState.UploadFailed,
         )
@@ -141,6 +149,15 @@ class RsLocalDrafts @Inject constructor(
      */
     private fun String.toDisplayTitle(): String =
         StringEscapeUtils.unescapeHtml4(this).replace(WHITESPACE, " ").trim()
+
+    /** As the legacy list's excerpt, on one line since the sheet's rows are short. */
+    private fun PostModel.toDisplayExcerpt(): String =
+        PostUtils.getPostListExcerptFromPost(this)
+            ?.let { StringEscapeUtils.unescapeHtml4(it) }
+            ?.let { PostUtils.collapseShortcodes(it) }
+            ?.replace(WHITESPACE, " ")
+            ?.trim()
+            .orEmpty()
 
     private companion object {
         const val SOURCE_RETRY = "rs list retry"

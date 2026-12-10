@@ -974,6 +974,8 @@ class PostRsListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
     private fun localDraft() = RsLocalDraftUiModel(
         localId = LOCAL_DRAFT_ID,
         title = "Title",
+        excerpt = "",
+        isEmpty = false,
         dateLabel = "Modified: Jan 1, 2024",
         isUploadFailed = false,
     )
