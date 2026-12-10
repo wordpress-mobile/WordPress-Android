@@ -460,14 +460,15 @@ private fun TopButtons(
             stringResource(R.string.navigate_up_desc),
             onClick = actions.screen.onNavigationClick
         )
-        if (showMore) Box {
+        // not until the post's state lands, which the menu is built from
+        if (showMore && detailsState != null) Box {
             ReaderOverlayButton(
                 Icons.Rounded.MoreVert,
                 stringResource(R.string.show_more_desc),
                 onClick = actions.screen.onMoreClick
             )
             // the view model fills in the items when More is tapped, and clears them to close the menu
-            val items = detailsState?.moreMenuItems
+            val items = detailsState.moreMenuItems
             DropdownMenu(expanded = items != null, onDismissRequest = actions.screen.onMoreDismiss) {
                 items?.forEach { item -> ReaderPostMoreMenuItem(item) { actions.screen.onMoreItemClick(it.type) } }
                 DropdownMenuItem(

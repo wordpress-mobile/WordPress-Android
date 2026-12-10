@@ -388,6 +388,11 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 val isPostBlocked by viewModel.postBlocked.observeAsState(false)
                 val detailsState = chrome.currentDetailsState(uiState)
                 val article = articlePost
+                // the pager builds the pages either side once this one's body shows, by either renderer, or it
+                // has settled on an error
+                if (chrome.hasWebViewContent || uiState?.errorVisible == true) {
+                    LaunchedEffect(Unit) { (activity as? ReaderPostPagerActivity)?.onPageDrawn() }
+                }
                 // the native screen as soon as the post's hero and title are ready, without waiting for the rest
                 // of its state, which fills in when it lands (as it does after a related post replaces this one);
                 // for loading and errors, the usual chrome
@@ -1753,11 +1758,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     }
 
     /*
-     * Once the post's body is showing, by either renderer: let the pager build the pages either side, refresh the
-     * post the first time, and load what the footer shows below it
+     * Once the post's body is showing, by either renderer: refresh the post the first time, and load what the
+     * footer shows below it
      */
     private fun onPostRendered() {
-        (activity as? ReaderPostPagerActivity)?.onPageDrawn()
         if (!hasAlreadyUpdatedPost) {
             hasAlreadyUpdatedPost = true
             viewModel.onRefreshPost()

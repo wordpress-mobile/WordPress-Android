@@ -748,9 +748,9 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
     }
 
     /**
-     * Called by a page once its post's body is showing. The pager opens with no offscreen pages, so the opened post
-     * is built and drawn on its own rather than in the same frames as both its neighbours; they're built a frame
-     * later, ready for a swipe.
+     * Called by a page once its post's body is showing, or it has settled on an error. The pager opens with no
+     * offscreen pages, so the opened post is built and drawn on its own rather than in the same frames as both its
+     * neighbours; they're built a frame later, ready for a swipe.
      */
     fun onPageDrawn() {
         if (viewPager.offscreenPageLimit == OFFSCREEN_PAGE_LIMIT) return
