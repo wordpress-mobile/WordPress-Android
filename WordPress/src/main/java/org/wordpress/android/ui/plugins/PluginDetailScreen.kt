@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -62,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -77,6 +77,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import kotlinx.coroutines.flow.Flow
 import org.wordpress.android.R
+import org.wordpress.android.ui.reader.views.compose.article.ReaderOverlayButton
 import org.wordpress.android.ui.rs.RsSnackbarMessage
 import org.wordpress.android.ui.rs.contentlist.ContentListConfirmationDialog
 import org.wordpress.android.ui.rs.contentlist.ShowRsSnackbars
@@ -95,6 +96,10 @@ private const val SCRIM_ALPHA = 0.5f
 
 // The legacy toolbar's height (?attr/actionBarSize) rather than M3's 64dp, which sat the icons lower over the banner
 private val TOOLBAR_HEIGHT = 56.dp
+private val BAR_BUTTON_SIZE = 48.dp
+
+// With the bar's own 4dp inset this puts the 40dp circles 14dp from the screen edges, as in Reader's post detail
+private val BAR_BUTTON_EDGE_PADDING = 6.dp
 private const val CHEVRON_EXPANDED_ROTATION = 180f
 
 data class PluginDetailActions(
@@ -168,21 +173,30 @@ fun PluginDetailScreen(
         TopAppBar(
             title = {},
             navigationIcon = {
-                IconButton(onClick = actions.onNavigateBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                }
+                BarButton(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    stringResource(R.string.back),
+                    isOverBanner,
+                    actions.onNavigateBack,
+                    Modifier.padding(start = BAR_BUTTON_EDGE_PADDING)
+                )
             },
             actions = {
                 if (state.siteSettings?.canDisableOrRemove == true) {
-                    IconButton(onClick = actions.onRemove) {
-                        Icon(Icons.Default.Delete, stringResource(R.string.plugin_remove_dialog_title))
-                    }
+                    BarButton(
+                        Icons.Default.Delete,
+                        stringResource(R.string.plugin_remove_dialog_title),
+                        isOverBanner,
+                        actions.onRemove,
+                        Modifier.padding(end = BAR_BUTTON_EDGE_PADDING)
+                    )
                 }
             },
             expandedHeight = TOOLBAR_HEIGHT,
-            // Just the status bar, which the activity hides, so the bar sits at the top of the banner. M3's default
-            // also pads for a display cutout, which would leave a gap above it on a device with a camera cutout.
-            windowInsets = WindowInsets.statusBars,
+            // None: the activity hides the status bar, and one swiped in overlays the screen. Following the status
+            // bar inset would start the bar below it while the screen opens, then jump up once it hides. M3's
+            // default would also leave a gap for a camera cutout.
+            windowInsets = WindowInsets(0),
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = barColor,
                 navigationIconContentColor = barContentColor,
@@ -199,6 +213,28 @@ fun PluginDetailScreen(
         state.details?.info?.let { PluginInfoDialog(it, onDismiss = { showInfo = false }) }
     }
     PluginDetailDialogs(dialog, actions)
+}
+
+/**
+ * Over the banner the icon sits on a translucent circle, as in Reader's post detail, so it stays visible whatever
+ * the image; once the banner scrolls away it's a plain icon on the bar's surface.
+ */
+@Composable
+private fun BarButton(
+    icon: ImageVector,
+    label: String,
+    isOverBanner: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // Both kinds share an IconButton's 48dp footprint, so the icon doesn't move when the banner scrolls away
+    Box(modifier = modifier.size(BAR_BUTTON_SIZE), contentAlignment = Alignment.Center) {
+        if (isOverBanner) {
+            ReaderOverlayButton(icon, label, onClick)
+        } else {
+            IconButton(onClick = onClick) { Icon(icon, contentDescription = label) }
+        }
+    }
 }
 
 @Composable
@@ -222,8 +258,7 @@ private fun Banner(url: String) {
 
 @Composable
 private fun TopBarSpacer() {
-    val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Spacer(Modifier.height(statusBarPadding + TOOLBAR_HEIGHT))
+    Spacer(Modifier.height(TOOLBAR_HEIGHT))
 }
 
 @Composable
