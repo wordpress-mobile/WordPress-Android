@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.RemoveDone
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -82,7 +83,7 @@ fun CommentModerationToolbar(
                     } else {
                         R.string.mnu_comment_untrash
                     },
-                    icon = Icons.Filled.Restore,
+                    icon = CommentModerationAction.RESTORE.icon,
                     onClick = onRestoreClick,
                     modifier = Modifier.fillMaxWidth(),
                     isEnabled = isEnabled,
@@ -90,7 +91,7 @@ fun CommentModerationToolbar(
                 )
                 OutlinedToolbarButton(
                     labelResId = R.string.mnu_comment_delete_permanently,
-                    icon = Icons.Filled.DeleteForever,
+                    icon = CommentModerationAction.DELETE.icon,
                     onClick = onDeletePermanentlyClick,
                     isDestructive = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -107,7 +108,7 @@ fun CommentModerationToolbar(
                     ) {
                         ButtonContent(
                             labelResId = R.string.mnu_comment_approve,
-                            icon = Icons.Filled.Check,
+                            icon = CommentModerationAction.APPROVE.icon,
                             isBusy = pendingAction == CommentModerationAction.APPROVE
                         )
                     }
@@ -119,7 +120,7 @@ fun CommentModerationToolbar(
                         } else {
                             R.string.mnu_comment_spam
                         },
-                        icon = Icons.Filled.Block,
+                        icon = CommentModerationAction.SPAM.icon,
                         onClick = onSpamClick,
                         isDestructive = true,
                         modifier = Modifier.weight(1f),
@@ -128,7 +129,7 @@ fun CommentModerationToolbar(
                     )
                     OutlinedToolbarButton(
                         labelResId = R.string.mnu_comment_trash,
-                        icon = Icons.Filled.Delete,
+                        icon = CommentModerationAction.TRASH.icon,
                         onClick = onTrashClick,
                         isDestructive = true,
                         modifier = Modifier.weight(1f),
@@ -140,6 +141,17 @@ fun CommentModerationToolbar(
         }
     }
 }
+
+/** The icon for each moderation action, shared with the comments list's selection mode. */
+val CommentModerationAction.icon: ImageVector
+    get() = when (this) {
+        CommentModerationAction.APPROVE -> Icons.Filled.Check
+        CommentModerationAction.UNAPPROVE -> Icons.Filled.RemoveDone
+        CommentModerationAction.SPAM -> Icons.Filled.Block
+        CommentModerationAction.TRASH -> Icons.Filled.Delete
+        CommentModerationAction.RESTORE -> Icons.Filled.Restore
+        CommentModerationAction.DELETE -> Icons.Filled.DeleteForever
+    }
 
 @Composable
 private fun OutlinedToolbarButton(

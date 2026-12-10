@@ -63,7 +63,7 @@
                 android:id="@+id/btn_spam_icon"
                 style="@style/CommentActionIcon"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_spam_white_24dp" />
+                android:src="@drawable/ic_block_white_24dp" />
 
             <org.wordpress.android.util.widgets.AutoResizeTextView
                 android:id="@+id/btn_spam_text"

@@ -37,13 +37,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.wordpress.android.R
 import org.wordpress.android.fluxc.model.CommentStatus
+import org.wordpress.android.ui.comments.unified.compose.icon
 import org.wordpress.android.ui.commentsrs.CommentRsUiModel
 import org.wordpress.android.ui.commentsrs.CommentsRsBatchAction
 import org.wordpress.android.ui.commentsrs.CommentsRsListTab
@@ -340,7 +340,7 @@ private fun SelectionTopBar(
                 val enabled = action.isEnabledFor(selectedStatuses, canModerate)
                 IconButton(onClick = { onBatchAction(action) }, enabled = enabled) {
                     Icon(
-                        painter = painterResource(action.iconResId),
+                        imageVector = action.moderationAction.icon,
                         contentDescription = stringResource(action.labelResId),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(
                             alpha = if (enabled) 1f else DISABLED_ICON_ALPHA
@@ -424,7 +424,7 @@ private fun BatchActionsOverflowMenu(
                 enabled = enabled,
                 leadingIcon = {
                     Icon(
-                        painter = painterResource(action.iconResId),
+                        imageVector = action.moderationAction.icon,
                         contentDescription = null,
                         tint = color
                     )
