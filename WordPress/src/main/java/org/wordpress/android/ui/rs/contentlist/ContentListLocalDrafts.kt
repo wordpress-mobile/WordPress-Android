@@ -102,7 +102,9 @@ fun ContentListLocalDraftsSheet(
     onDelete: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var pendingDeleteId by rememberSaveable { mutableStateOf<Int?>(null) }
+    // The id and title of the draft awaiting confirmation. The title is kept because the draft can leave the
+    // list while the dialog is open, such as once uploaded.
+    var pendingDelete by rememberSaveable { mutableStateOf<Pair<Int, String>?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
             Text(
@@ -125,21 +127,22 @@ fun ContentListLocalDraftsSheet(
                         draft = draft,
                         onOpen = { onOpen(draft.localId) },
                         onRetry = { onRetry(draft.localId) },
-                        onDelete = { pendingDeleteId = draft.localId }
+                        onDelete = { title -> pendingDelete = draft.localId to title }
                     )
                 }
             }
         }
     }
-    pendingDeleteId?.let { localId ->
+    pendingDelete?.let { (localId, title) ->
+        // Named because there's no undo and the row's menu button reads only "More".
         ContentListConfirmationDialog(
             titleResId = R.string.delete,
-            message = stringResource(R.string.post_rs_local_drafts_confirm_delete_message),
+            message = stringResource(R.string.post_rs_local_drafts_confirm_delete_message, title),
             onConfirm = {
-                pendingDeleteId = null
+                pendingDelete = null
                 onDelete(localId)
             },
-            onDismiss = { pendingDeleteId = null },
+            onDismiss = { pendingDelete = null },
             isDestructive = true
         )
     }
@@ -150,7 +153,7 @@ private fun LocalDraftRow(
     draft: RsLocalDraftUiModel,
     onOpen: () -> Unit,
     onRetry: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: (title: String) -> Unit
 ) {
     val title = draft.title.ifBlank { stringResource(R.string.untitled_in_parentheses) }
     // Retry is its own focus stop, so it names its draft; otherwise every failed row's button reads the same.
@@ -180,7 +183,7 @@ private fun LocalDraftRow(
                             labelResId = R.string.delete,
                             iconResId = R.drawable.gb_ic_trash,
                             isDestructive = true,
-                            onClick = onDelete
+                            onClick = { onDelete(title) }
                         )
                     )
                 )
