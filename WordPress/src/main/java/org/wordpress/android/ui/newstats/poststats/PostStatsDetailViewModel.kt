@@ -16,10 +16,13 @@ import org.wordpress.android.ui.engagement.GetLikesUseCase.GetLikesState
 import org.wordpress.android.ui.engagement.GetLikesUseCase.LikeGroupFingerPrint
 import org.wordpress.android.ui.engagement.GetLikesUseCase.PaginationParams
 import org.wordpress.android.ui.mysite.SelectedSiteRepository
+import org.wordpress.android.ui.newstats.datasource.PostEmailStatsData
 import org.wordpress.android.ui.newstats.datasource.PostViewsData
 import org.wordpress.android.ui.newstats.datasource.PostViewsDailyView
+import org.wordpress.android.ui.newstats.repository.PostEmailStatsResult
 import org.wordpress.android.ui.newstats.repository.PostViewsResult
 import org.wordpress.android.ui.newstats.repository.StatsRepository
+import org.wordpress.android.ui.stats.StatsConstants
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.viewmodel.ResourceProvider
 import kotlin.coroutines.cancellation.CancellationException
@@ -70,21 +73,12 @@ class PostStatsDetailViewModel @Inject constructor(
                         postId = postId
                     )
                 when (result) {
-                    is PostViewsResult.Success -> {
-                        _uiState.value =
-                            PostStatsDetailUiState.Loaded(
-                                data = result.data,
-                                // The newest day is selected first, as the old screen does.
-                                selectedDayIndex = result.data
-                                    .dailyViews.lastIndex
-                            )
-                        loadLikers(
+                    is PostViewsResult.Success ->
+                        showPostViews(
                             siteId = site.siteId,
                             postId = postId,
-                            likeCount = result.data.post
-                                ?.likeCount ?: 0
+                            data = result.data
                         )
-                    }
                     is PostViewsResult.Error ->
                         showError(R.string.stats_error_api)
                 }
@@ -98,6 +92,42 @@ class PostStatsDetailViewModel @Inject constructor(
                 )
                 showError(R.string.stats_error_unknown)
             }
+        }
+    }
+
+    /**
+     * Puts the views on screen, then sends for the two things that decorate them and arrive in
+     * their own time: the likers strip and, for a post, its newsletter figures.
+     */
+    private fun showPostViews(
+        siteId: Long,
+        postId: Long,
+        data: PostViewsData
+    ) {
+        // Only a post can have gone out as a newsletter. The same screen serves pages and
+        // attachments, which have a post row like any other item, so the type -- not the mere
+        // presence of that row -- is what decides.
+        val isPost = data.post?.type == StatsConstants.ITEM_TYPE_POST
+        _uiState.value = PostStatsDetailUiState.Loaded(
+            data = data,
+            // The newest day is selected first, as the old screen does.
+            selectedDayIndex = data.dailyViews.lastIndex,
+            emailStats = if (isPost) {
+                EmailStatsUiState.Loading
+            } else {
+                EmailStatsUiState.Hidden
+            }
+        )
+        loadLikers(
+            siteId = siteId,
+            postId = postId,
+            likeCount = data.post?.likeCount ?: 0
+        )
+        if (isPost) {
+            loadEmailStats(
+                siteId = siteId,
+                postId = postId
+            )
         }
     }
 
@@ -136,15 +166,85 @@ class PostStatsDetailViewModel @Inject constructor(
                     like.likerAvatarUrl
                         ?.takeIf { it.isNotBlank() }
                 }
-                _uiState.update { current ->
-                    if (current is PostStatsDetailUiState.Loaded) {
-                        current.copy(
-                            likerAvatarUrls = avatarUrls
-                        )
-                    } else {
-                        current
-                    }
+                updateLoaded {
+                    it.copy(likerAvatarUrls = avatarUrls)
                 }
+            }
+        }
+    }
+
+    /**
+     * The post's newsletter figures, which live behind a call of their own -- the views response
+     * carries nothing about email. Like the likers strip, the card they fill decorates a screen
+     * that is complete without it, so a failure leaves the card out rather than failing the
+     * screen. An answer reporting that nothing was sent keeps the card and explains itself.
+     *
+     * Asked for once the views response has landed, rather than beside it, so that the answer
+     * always has a loaded state to be added to -- and only for a post, since a page, an
+     * attachment and the site's home page have no newsletter to ask about.
+     */
+    @Suppress(
+        "TooGenericExceptionCaught",
+        "InstanceOfCheckForException"
+    )
+    private fun loadEmailStats(
+        siteId: Long,
+        postId: Long
+    ) {
+        viewModelScope.launch {
+            val result = try {
+                statsRepository.fetchPostEmailStats(
+                    siteId = siteId,
+                    postId = postId
+                )
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                AppLog.e(
+                    AppLog.T.STATS,
+                    "Error fetching post email stats: " +
+                        "${e.message}",
+                    e
+                )
+                hideEmailStats()
+                return@launch
+            }
+            val data = (result as? PostEmailStatsResult.Success)
+                ?.data
+            if (data == null) {
+                hideEmailStats()
+                return@launch
+            }
+            updateEmailStats(
+                if (data.wasEmailed) {
+                    EmailStatsUiState.Sent(data)
+                } else {
+                    EmailStatsUiState.NotSent
+                }
+            )
+        }
+    }
+
+    private fun hideEmailStats() =
+        updateEmailStats(EmailStatsUiState.Hidden)
+
+    private fun updateEmailStats(emailStats: EmailStatsUiState) =
+        updateLoaded { it.copy(emailStats = emailStats) }
+
+    /**
+     * Applies [transform] to the loaded state, if that is still what is on screen. Everything
+     * that lands after the views -- the likers, the email figures, a step to another day -- can
+     * arrive once the screen has moved on to an error or a reload, and leaves it alone when it
+     * does.
+     */
+    private fun updateLoaded(
+        transform: (PostStatsDetailUiState.Loaded) ->
+            PostStatsDetailUiState
+    ) {
+        _uiState.update { current ->
+            if (current is PostStatsDetailUiState.Loaded) {
+                transform(current)
+            } else {
+                current
             }
         }
     }
@@ -168,10 +268,7 @@ class PostStatsDetailViewModel @Inject constructor(
     fun selectNextDay() = shiftSelectedDay(1)
 
     private fun shiftSelectedDay(offset: Int) {
-        _uiState.update { state ->
-            if (state !is PostStatsDetailUiState.Loaded) {
-                return@update state
-            }
+        updateLoaded { state ->
             val target = state.selectedDayIndex + offset
             if (target in state.chartRange) {
                 state.copy(selectedDayIndex = target)
@@ -182,6 +279,25 @@ class PostStatsDetailViewModel @Inject constructor(
     }
 }
 
+/**
+ * What the Emails card holds. The card takes its place in the list as soon as we know the item is
+ * a post, rather than appearing once its figures land, so a reader part-way down the screen is not
+ * pushed along by a card arriving above them.
+ */
+sealed class EmailStatsUiState {
+    /** Not a post, or the figures could not be fetched: no card at all. */
+    data object Hidden : EmailStatsUiState()
+
+    /** A post whose figures are still on their way: the card holds its place and shimmers. */
+    data object Loading : EmailStatsUiState()
+
+    /** A post the newsletter went out for, with the figures to show for it. */
+    data class Sent(val data: PostEmailStatsData) : EmailStatsUiState()
+
+    /** A post that was never emailed, which gets an explanation rather than a row of zeroes. */
+    data object NotSent : EmailStatsUiState()
+}
+
 sealed class PostStatsDetailUiState {
     data object Loading : PostStatsDetailUiState()
 
@@ -190,7 +306,9 @@ sealed class PostStatsDetailUiState {
         /** Index into [PostViewsData.dailyViews]; -1 when the post has no history. */
         val selectedDayIndex: Int,
         /** Faces for the header's likes strip; empty until -- or unless -- they arrive. */
-        val likerAvatarUrls: List<String> = emptyList()
+        val likerAvatarUrls: List<String> = emptyList(),
+        /** What the Emails card is showing; [EmailStatsUiState.Hidden] when there is no card. */
+        val emailStats: EmailStatsUiState = EmailStatsUiState.Hidden
     ) : PostStatsDetailUiState() {
         /**
          * The days the chart draws: a fixed trailing window, so stepping through days moves the

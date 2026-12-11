@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Post stats show the post's newsletter numbers**
+  A post's stats screen in the redesigned Stats now has an Emails card with Emails Sent, Open Rate, Unique Opens and Total Opens for the newsletter email that went out with that post, which the iOS app already showed and Android did not. A post that was never emailed gets the card too, explaining that it hasn't been sent as a newsletter with a Learn more button that opens what one is, the way the web does.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Flag: android_new_stats
+  - **Where:** My Site → Stats → a post (from Posts & Pages, for example) → Emails card, under the views chart
+  - **Notes:** Only posts get the card: pages and attachments, which share the same screen, do not. The figures come from a second request made once the views have loaded, so the card holds its place and shimmers for a moment before they land, and is left out altogether when that request fails rather than failing the screen. Whether an email went out is read from the send count, since nothing in the response says so outright. A post that went out but was never opened shows its sends with zeroes beside them, and Open Rate is shown as a dash when there is no rate to report. Unique Opens counts each recipient once, except on a post published on or before 16 August 2023, where WordPress.com has no per-subscriber data and repeats Total Opens there — so on an old post the two can agree, and Open Rate, which is worked out from Unique Opens, can read above 100%. The site-level Emails card under Subscribers, which lists opens and clicks per post, is unchanged.
+
 - **Sharing a link with a `$` into the app no longer crashes**
   Sharing text into the app to start a new post no longer crashes the editor when a link in the text contains `$` or `\`. The link appears in the post as it does for any other shared link.
   - **Apps:** Both

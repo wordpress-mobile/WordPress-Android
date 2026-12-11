@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import dagger.hilt.android.AndroidEntryPoint
@@ -73,12 +76,13 @@ import org.wordpress.android.ui.stats.refresh.utils.StatsLaunchedFrom
 import org.wordpress.android.ui.stats.refresh.utils.trackStatsAccessed
 import org.wordpress.android.ui.newstats.components.StatsDayViewsChart
 import org.wordpress.android.ui.newstats.components.StatsCardContainer
+import org.wordpress.android.ui.newstats.datasource.PostEmailStatsData
 import org.wordpress.android.ui.newstats.datasource.PostViewsDailyView
 import org.wordpress.android.ui.newstats.datasource.PostViewsData
 import org.wordpress.android.ui.newstats.util.ProvideShimmerBrush
 import org.wordpress.android.ui.newstats.util.ShimmerBox
-import org.wordpress.android.ui.newstats.util.formatChangePercentage
 import org.wordpress.android.ui.newstats.util.TEN_THOUSAND
+import org.wordpress.android.ui.newstats.util.formatPercentage
 import org.wordpress.android.ui.newstats.util.formatStatValue
 import org.wordpress.android.ui.newstats.util.formatStatsDate
 import org.wordpress.android.ui.newstats.util.formatStatsDateTime
@@ -112,6 +116,16 @@ private val ChevronSize = 20.dp
 private const val LIKERS_STRIP_MAX = 5
 private const val LOADING_SHIMMER_CARD_COUNT = 3
 private const val LOADING_SHIMMER_ROW_COUNT = 3
+
+/** The gap between the emails grid's two rows, which its placeholder keeps to. */
+private val EmailMetricsRowSpacing = 12.dp
+/** The gap between a metric's label and its figure, which its placeholder adds in too. */
+private val MetricLabelSpacing = 2.dp
+private const val EMAIL_METRIC_ROWS = 2
+/** Matches the gap a feature-gated stats card leaves above its own button. */
+private val LearnMoreTopSpacing = 16.dp
+/** As wide as the feature-gate upsell lets its message run, for the same reason. */
+private val EmailsNotSentMessageMaxWidth = 240.dp
 
 @AndroidEntryPoint
 class PostStatsDetailActivity : BaseAppCompatActivity() {
@@ -174,11 +188,23 @@ class PostStatsDetailActivity : BaseAppCompatActivity() {
                     onShowLikes = { likeCount ->
                         showLikes(postId, likeCount)
                     },
-                    onShowComments = { showComments(postId) }
+                    onShowComments = { showComments(postId) },
+                    onLearnMoreAboutNewsletter =
+                        ::openNewsletterSupport
                 )
             }
         }
     }
+
+    /**
+     * Opens the newsletter page behind the Emails card's "Learn more", in the same custom tab
+     * the rest of this screen's links use rather than handing the reader to another app.
+     */
+    private fun openNewsletterSupport() =
+        activityNavigator.openInCustomTab(
+            this,
+            NEWSLETTER_SUPPORT_URL
+        )
 
     private fun selectSiteFromIntentIfNeeded() = selectNewStatsSiteIfNeeded(
         intent?.getIntExtra(WordPress.LOCAL_SITE_ID, 0) ?: 0,
@@ -319,7 +345,8 @@ private fun PostStatsDetailScreen(
     onNextDay: () -> Unit,
     onOpenItem: (action: PostHeaderAction.Open) -> Unit,
     onShowLikes: (likeCount: Long) -> Unit,
-    onShowComments: () -> Unit
+    onShowComments: () -> Unit,
+    onLearnMoreAboutNewsletter: () -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -369,7 +396,9 @@ private fun PostStatsDetailScreen(
                         onNextDay = onNextDay,
                         onOpenItem = onOpenItem,
                         onShowLikes = onShowLikes,
-                        onShowComments = onShowComments
+                        onShowComments = onShowComments,
+                        onLearnMoreAboutNewsletter =
+                            onLearnMoreAboutNewsletter
                     )
             }
         }
@@ -390,19 +419,12 @@ private fun LoadingContent() {
         ) {
             repeat(LOADING_SHIMMER_CARD_COUNT) {
                 StatsCardContainer {
-                    Column(
-                        modifier = Modifier.padding(CardPadding),
-                        verticalArrangement =
-                            Arrangement.spacedBy(12.dp)
-                    ) {
-                        repeat(LOADING_SHIMMER_ROW_COUNT) {
-                            ShimmerBox(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(24.dp)
-                            )
-                        }
-                    }
+                    ShimmerRows(
+                        count = LOADING_SHIMMER_ROW_COUNT,
+                        rowHeight = 24.dp,
+                        spacing = 12.dp,
+                        modifier = Modifier.padding(CardPadding)
+                    )
                 }
             }
         }
@@ -445,7 +467,8 @@ private fun LoadedContent(
     onNextDay: () -> Unit,
     onOpenItem: (action: PostHeaderAction.Open) -> Unit,
     onShowLikes: (likeCount: Long) -> Unit,
-    onShowComments: () -> Unit
+    onShowComments: () -> Unit,
+    onLearnMoreAboutNewsletter: () -> Unit
 ) {
     val data = state.data
     // One card per section, the way every other New Stats surface is built: the cards supply
@@ -509,6 +532,41 @@ private fun LoadedContent(
                             selectedIndex =
                                 state.selectedChartIndex
                         )
+                    }
+                }
+            }
+        }
+
+        // Where iOS puts it: under the chart, ahead of the calendars. The card takes its place
+        // as soon as we know the item is a post and shimmers until the figures land, so it never
+        // appears mid-list under a reader who has already scrolled past it.
+        val emailStats = state.emailStats
+        if (emailStats != EmailStatsUiState.Hidden) {
+            item {
+                StatsCardContainer {
+                    Column(
+                        modifier = Modifier
+                            .padding(CardPadding)
+                    ) {
+                        SectionTitle(
+                            R.string.stats_post_detail_emails
+                        )
+                        when (emailStats) {
+                            is EmailStatsUiState.Sent ->
+                                EmailMetrics(
+                                    stats = emailStats.data
+                                )
+                            EmailStatsUiState.NotSent ->
+                                EmailsNotSent(
+                                    onLearnMore =
+                                        onLearnMoreAboutNewsletter
+                                )
+                            EmailStatsUiState.Loading ->
+                                EmailMetricsPlaceholder()
+                            // Unreachable: a hidden card is not
+                            // in the list to begin with.
+                            EmailStatsUiState.Hidden -> Unit
+                        }
                     }
                 }
             }
@@ -936,7 +994,9 @@ private fun HeaderMetric(
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null
 ) {
-    Column(
+    MetricColumn(
+        labelResId = labelResId,
+        value = formatStatValue(value, TEN_THOUSAND),
         modifier = modifier
             // The ripple takes the column's own bounds rather than a padded box, so the
             // metrics stay aligned whether or not any of them is tappable.
@@ -952,28 +1012,192 @@ private fun HeaderMetric(
                 } else {
                     Modifier
                 }
-            )
-    ) {
+            ),
+        // Tinted like the title above, and for the same reason: on this card a coloured
+        // figure is one that goes somewhere. A count of zero has nothing to open, so it is
+        // left as plain as the views beside it rather than tinted and inert.
+        valueColor = if (onClick != null) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+    )
+}
+
+/**
+ * A quiet label over a display-sized figure: the shape a total takes on this screen, in the
+ * header's strip and in the emails grid alike.
+ */
+@Composable
+private fun MetricColumn(
+    @StringRes labelResId: Int,
+    value: String,
+    modifier: Modifier = Modifier,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface
+) {
+    Column(modifier = modifier) {
         Text(
             text = stringResource(labelResId),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme
                 .onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(
+            modifier = Modifier.height(MetricLabelSpacing)
+        )
         Text(
-            text = formatStatValue(value, TEN_THOUSAND),
+            text = value,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            // Tinted like the title above, and for the same reason: on this card a coloured
-            // figure is one that goes somewhere. A count of zero has nothing to open, so it is
-            // left as plain as the views beside it rather than tinted and inert.
-            color = if (onClick != null) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            }
+            color = valueColor
         )
+    }
+}
+
+/**
+ * How the post's newsletter email did, as the 2x2 grid iOS shows: what went out, then what came
+ * of it.
+ *
+ * Only a post the newsletter actually went out for gets here, so every figure is read as the API
+ * sends it, including a zero -- an emailed post nobody opened is exactly that, and saying so is
+ * the point of the card. A *count* the API leaves out is read as zero too, since there is nothing
+ * else for an absent count to mean here. The rate is the one figure that cannot be stood in for,
+ * so when the API omits it we write a dash rather than a misleading 0%.
+ */
+@Composable
+private fun EmailMetrics(stats: PostEmailStatsData) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(EmailMetricsRowSpacing)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            MetricColumn(
+                labelResId = R.string
+                    .stats_post_detail_emails_sent,
+                value = formatEmailFigure(stats.totalSends),
+                modifier = Modifier.weight(1f)
+            )
+            MetricColumn(
+                labelResId = R.string
+                    .stats_post_detail_open_rate,
+                // The API sends this as a fraction, unlike the percentage the Emails card in
+                // Subscribers reads from a different endpoint.
+                value = stats.opensRate
+                    ?.let { formatPercentage(it) }
+                    ?: NO_FIGURE,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Row(modifier = Modifier.fillMaxWidth()) {
+            MetricColumn(
+                labelResId = R.string
+                    .stats_post_detail_unique_opens,
+                value = formatEmailFigure(stats.uniqueOpens),
+                modifier = Modifier.weight(1f)
+            )
+            MetricColumn(
+                labelResId = R.string
+                    .stats_post_detail_total_opens,
+                value = formatEmailFigure(stats.totalOpens),
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+private fun formatEmailFigure(value: Long?): String =
+    formatStatValue(value ?: 0L, TEN_THOUSAND)
+
+/**
+ * Holds the grid's place while the figures are on their way, in the two rows they will occupy, so
+ * the card settles into its final height instead of growing under whatever sits below it.
+ *
+ * The row height is measured from the same two type styles [MetricColumn] draws with rather than
+ * written down beside them, so the pair cannot drift apart -- and so the placeholder answers to
+ * the reader's font scale exactly as the rows it stands in for do.
+ */
+@Composable
+private fun EmailMetricsPlaceholder() {
+    val typography = MaterialTheme.typography
+    val rowHeight = with(LocalDensity.current) {
+        typography.labelMedium.lineHeight.toDp() +
+            MetricLabelSpacing +
+            typography.headlineSmall.lineHeight.toDp()
+    }
+    ProvideShimmerBrush {
+        ShimmerRows(
+            count = EMAIL_METRIC_ROWS,
+            rowHeight = rowHeight,
+            spacing = EmailMetricsRowSpacing
+        )
+    }
+}
+
+/**
+ * A stack of shimmering bars standing in for rows still on their way, at the height and spacing
+ * the real rows will take. Needs a [ProvideShimmerBrush] above it, so that several stacks on one
+ * screen shimmer together.
+ */
+@Composable
+private fun ShimmerRows(
+    count: Int,
+    rowHeight: Dp,
+    spacing: Dp,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing)
+    ) {
+        repeat(count) {
+            ShimmerBox(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(rowHeight)
+            )
+        }
+    }
+}
+
+/**
+ * What a post that never went out as a newsletter gets instead of a grid of zeroes: what the web
+ * reader is told, laid out the way a stats card already explains a stat it cannot show -- centred
+ * under the title, with the way out as a button. See `StatsCardFeatureGateContent`.
+ */
+@Composable
+private fun EmailsNotSent(onLearnMore: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(
+                R.string.stats_post_detail_emails_not_sent
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(
+                R.string.stats_post_detail_emails_not_sent_description
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            // Held in from the card's edges, so a centred line breaks near the middle rather
+            // than leaving one word stranded on a second row.
+            modifier = Modifier
+                .widthIn(max = EmailsNotSentMessageMaxWidth)
+        )
+        Spacer(
+            modifier = Modifier.height(LearnMoreTopSpacing)
+        )
+        Button(onClick = onLearnMore) {
+            Text(text = stringResource(R.string.learn_more))
+        }
     }
 }
 
@@ -1076,9 +1300,9 @@ private fun SelectedDayViews(
 private fun DayChangeLabel(views: Long, previous: Long) {
     val difference = views - previous
     val percentage = when {
-        previous == views -> formatChangePercentage(0.0)
+        previous == views -> formatPercentage(0.0)
         previous == 0L -> INFINITY
-        else -> formatChangePercentage(
+        else -> formatPercentage(
             difference.toDouble() / previous
         )
     }
@@ -1167,3 +1391,10 @@ private fun DetailRow(
 }
 
 private const val INFINITY = "∞"
+
+/** Where "Learn more" goes on a post that was never emailed, as the web card links it. */
+private const val NEWSLETTER_SUPPORT_URL =
+    "https://jetpack.com/support/newsletter/"
+
+/** Stands in for the open rate when the API does not give one, as iOS writes it. */
+private const val NO_FIGURE = "–"
