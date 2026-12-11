@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Plugins screens rebuilt**
+  The plugin browser, its "See all" lists and the plugin detail screen are rebuilt with the same sections and actions. Plugin detail now looks like Reader's post detail: the plugin's banner runs edge to edge under translucent back and remove buttons, with the details on a rounded sheet over it, and Install and Update are filled buttons.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site → Plugins, and any plugin from there
+  - **Notes:** The status bar is hidden on plugin detail. A plugin without a banner gets a short coloured header instead. Turning a switch off and leaving with the system back button now saves the change, where before only the toolbar's back arrow did. An uninstalled plugin opens with its Description expanded, and an installed one with an update available opens What's New. A list that has no plugins left says "No plugins" and can be pulled to refresh. Errors show as snackbars rather than toasts, and failed installs and updates offer Retry. Removing a plugin the site keeps active, such as a network-activated one, now fails with an error instead of never finishing.
+
 - **Post stats show the post's newsletter numbers**
   A post's stats screen in the redesigned Stats now has an Emails card with Emails Sent, Open Rate, Unique Opens and Total Opens for the newsletter email that went out with that post, which the iOS app already showed and Android did not. A post that was never emailed gets the card too, explaining that it hasn't been sent as a newsletter with a Learn more button that opens what one is, the way the web does.
   - **Apps:** Both

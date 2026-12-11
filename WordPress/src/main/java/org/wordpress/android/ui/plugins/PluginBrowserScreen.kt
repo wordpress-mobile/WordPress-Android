@@ -275,7 +275,7 @@ private fun PluginList(
             error = stringResource(if (isSearch) R.string.plugin_search_error else R.string.plugin_fetch_error),
             onRetry = onRefresh
         )
-        list.rows.isEmpty() -> if (isSearch) ContentListEmptyState(R.string.plugins_empty_search_list)
+        isSearch && list.rows.isEmpty() -> ContentListEmptyState(R.string.plugins_empty_search_list)
         else -> {
             val listState = rememberLazyListState()
             LoadMoreOnScrollToEnd(
@@ -285,14 +285,19 @@ private fun PluginList(
                 onLoadMore = onLoadMore
             )
             ContentListPullToRefreshBox(isRefreshing = list.isRefreshing, onRefresh = onRefresh, enabled = !isSearch) {
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                    // No key: self-hosted (REST API) slugs come from the textdomain, which can be empty or shared
-                    itemsIndexed(list.rows) { index, row ->
-                        if (index > 0) HorizontalDivider()
-                        PluginListRow(row = row, onClick = { onPluginClick(row.slug) })
-                    }
-                    if (list.isLoadingMore) {
-                        contentListLoadingMoreItem()
+                // Inside the refresh box, so an emptied list (e.g. after removing its last plugin) can be refreshed
+                if (list.rows.isEmpty()) {
+                    ContentListEmptyState(R.string.plugins_empty_list)
+                } else {
+                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                        // No key: self-hosted (REST API) slugs come from the textdomain, which can be empty or shared
+                        itemsIndexed(list.rows) { index, row ->
+                            if (index > 0) HorizontalDivider()
+                            PluginListRow(row = row, onClick = { onPluginClick(row.slug) })
+                        }
+                        if (list.isLoadingMore) {
+                            contentListLoadingMoreItem()
+                        }
                     }
                 }
             }
