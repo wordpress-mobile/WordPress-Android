@@ -1,5 +1,7 @@
 package org.wordpress.android.fluxc.persistence;
 
+import android.content.ContentValues;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -421,6 +423,21 @@ public class MediaSqlUtils {
     }
 
     @NonNull
+    /**
+     * Sets the upload state of the media with the given local id, if it still exists. Unlike
+     * {@link #insertOrUpdateMedia}, this never inserts and leaves every other column alone.
+     *
+     * @return the number of rows updated
+     */
+    public static int updateMediaUploadState(int localMediaId, @NonNull MediaUploadState uploadState) {
+        return WellSql.update(MediaModel.class).whereId(localMediaId)
+                .put(uploadState, state -> {
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaModelTable.UPLOAD_STATE, state.toString());
+                    return cv;
+                }).execute();
+    }
+
     public static MediaModel insertMediaForResult(@NonNull MediaModel media) {
         WellSql.insert(media).asSingleTransaction(true).execute();
         return media;

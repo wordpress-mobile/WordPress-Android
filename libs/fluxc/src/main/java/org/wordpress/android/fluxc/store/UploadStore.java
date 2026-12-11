@@ -19,6 +19,7 @@ import org.wordpress.android.fluxc.model.MediaUploadModel;
 import org.wordpress.android.fluxc.model.PostImmutableModel;
 import org.wordpress.android.fluxc.model.PostModel;
 import org.wordpress.android.fluxc.model.PostUploadModel;
+import org.wordpress.android.fluxc.model.SiteModel;
 import org.wordpress.android.fluxc.network.BaseRequest.BaseNetworkError;
 import org.wordpress.android.fluxc.persistence.MediaSqlUtils;
 import org.wordpress.android.fluxc.persistence.UploadSqlUtils;
@@ -39,6 +40,8 @@ import org.wordpress.android.fluxc.utils.MediaUtils;
 import org.wordpress.android.util.AppLog;
 import org.wordpress.android.util.AppLog.T;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -83,6 +86,9 @@ public class UploadStore extends Store {
             this.mediaError = mediaError;
         }
     }
+
+    /** How many times standalone media that failed or was interrupted is started again without the user asking */
+    public static final int MAX_MEDIA_AUTO_UPLOAD_ATTEMPTS = 3;
 
     private final MediaUploadRetrier mMediaUploadRetrier;
 
@@ -237,6 +243,103 @@ public class UploadStore extends Store {
     }
 
     /**
+     * Standalone media (not attached to a local post) for {@code site} whose upload failed with an error worth
+     * resuming, and that hasn't used up its automatic attempts. Media in a post is resumed with its post instead.
+     * The upload row decides, not the MediaModel state, which MediaStore updates later.
+     */
+    public @NonNull List<MediaModel> getAutoResumableMedia(@NonNull SiteModel site) {
+        List<MediaModel> resumable = new ArrayList<>();
+        List<String> states = Arrays.asList(MediaUploadState.FAILED.toString(), MediaUploadState.UPLOADING.toString(),
+                MediaUploadState.QUEUED.toString());
+        for (MediaModel media : MediaSqlUtils.getMediaWithStates(site, states, Collections.emptyList())) {
+            if (media.getLocalPostId() != 0) {
+                continue;
+            }
+            MediaUploadModel mediaUploadModel = UploadSqlUtils.getMediaUploadModelForLocalId(media.getId());
+            if (mediaUploadModel == null) {
+                continue;
+            }
+            MediaError error = mediaUploadModel.getMediaError();
+            if (mediaUploadModel.getUploadState() == MediaUploadModel.FAILED
+                && error != null
+                && error.type.isAutoResumable()
+                && mediaUploadModel.getNumberOfAutoUploadAttempts() < MAX_MEDIA_AUTO_UPLOAD_ATTEMPTS
+                && mediaUploadModel.getProgress() < MediaUploadRetrier.FULLY_SENT_PROGRESS) {
+                resumable.add(media);
+            }
+        }
+        return resumable;
+    }
+
+    /**
+     * Takes media returned by {@link #getAutoResumableMedia} for an automatic attempt: counts it and marks it queued,
+     * synchronously, so a concurrent pass can't pick it again before the upload service registers it.
+     *
+     * @return false if the media no longer exists, e.g. because it was deleted since it was read
+     */
+    public boolean claimMediaForAutoResume(@NonNull MediaModel media) {
+        // Only the state is written, so a stale snapshot can neither bring back a deleted item nor undo other changes
+        if (MediaSqlUtils.updateMediaUploadState(media.getId(), MediaUploadState.QUEUED) == 0) {
+            return false;
+        }
+        media.setUploadState(MediaUploadState.QUEUED);
+        MediaUploadModel mediaUploadModel = UploadSqlUtils.getMediaUploadModelForLocalId(media.getId());
+        if (mediaUploadModel != null) {
+            mediaUploadModel.setUploadState(MediaUploadModel.UPLOADING);
+            mediaUploadModel.setMediaError(null);
+            mediaUploadModel.incNumberOfAutoUploadAttempts();
+            UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
+        }
+        return true;
+    }
+
+    /** Undoes {@link #claimMediaForAutoResume} when the upload couldn't be started. */
+    public void releaseMediaAutoResumeClaim(@NonNull MediaModel media) {
+        if (MediaSqlUtils.updateMediaUploadState(media.getId(), MediaUploadState.FAILED) == 0) {
+            return;
+        }
+        media.setUploadState(MediaUploadState.FAILED);
+        MediaUploadModel mediaUploadModel = UploadSqlUtils.getMediaUploadModelForLocalId(media.getId());
+        if (mediaUploadModel != null) {
+            mediaUploadModel.setUploadState(MediaUploadModel.FAILED);
+            mediaUploadModel.setMediaError(new MediaError(MediaErrorType.INTERRUPTED));
+            mediaUploadModel.setNumberOfAutoUploadAttempts(
+                    Math.max(0, mediaUploadModel.getNumberOfAutoUploadAttempts() - 1));
+            UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
+        }
+    }
+
+    /**
+     * Gives {@code media} a fresh set of automatic attempts. Called when the user retries it, so the cap limits
+     * automatic attempts in a row rather than over the item's lifetime.
+     */
+    public void resetMediaAutoUploadAttempts(@NonNull MediaModel media) {
+        MediaUploadModel mediaUploadModel = UploadSqlUtils.getMediaUploadModelForLocalId(media.getId());
+        if (mediaUploadModel != null && mediaUploadModel.getNumberOfAutoUploadAttempts() > 0) {
+            mediaUploadModel.setNumberOfAutoUploadAttempts(0);
+            UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
+        }
+    }
+
+    /**
+     * Records that {@code media} was left uploading or queued by an upload service that's no longer running, so it can
+     * be resumed. Runs synchronously, before the MediaModel is marked FAILED, and creates the row for media that was
+     * still queued. The progress is kept, so a fully sent upload isn't sent again.
+     */
+    public void markMediaInterrupted(@NonNull MediaModel media) {
+        MediaUploadModel mediaUploadModel = UploadSqlUtils.getMediaUploadModelForLocalId(media.getId());
+        if (mediaUploadModel == null) {
+            mediaUploadModel = new MediaUploadModel(media.getId());
+        }
+        mediaUploadModel.setUploadState(MediaUploadModel.FAILED);
+        mediaUploadModel.setMediaError(new MediaError(MediaErrorType.INTERRUPTED));
+        UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
+        if (media.getLocalPostId() > 0) {
+            cancelPost(media.getLocalPostId());
+        }
+    }
+
+    /**
      * If the {@code postModel} has been registered as uploading with the UploadStore, this will return the associated
      * {@link PostError}, if any.
      * Otherwise, whether or not the {@code postModel} has been registered as uploading with the UploadStore, this
@@ -300,6 +403,11 @@ public class UploadStore extends Store {
             return;
         }
         MediaUploadModel mediaUploadModel = new MediaUploadModel(payload.media.getId());
+        // Each attempt starts with a fresh row, but the automatic attempts made so far still count against the cap
+        MediaUploadModel previous = UploadSqlUtils.getMediaUploadModelForLocalId(payload.media.getId());
+        if (previous != null) {
+            mediaUploadModel.setNumberOfAutoUploadAttempts(previous.getNumberOfAutoUploadAttempts());
+        }
         MalformedMediaArgSubType argError = MediaUtils.getMediaValidationErrorType(payload.media);
 
         if (argError.getType() != Type.NO_ERROR) {
@@ -370,6 +478,9 @@ public class UploadStore extends Store {
             }
 
             mediaUploadModel.setUploadState(MediaUploadModel.FAILED);
+            if (payload.interrupted) {
+                mediaUploadModel.setMediaError(new MediaError(MediaErrorType.INTERRUPTED));
+            }
             UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
         }
 

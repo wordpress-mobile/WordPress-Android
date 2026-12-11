@@ -7,6 +7,7 @@ import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.action.EditorSettingsActionBuilder
 import org.wordpress.android.fluxc.generated.EditorThemeActionBuilder
 import org.wordpress.android.fluxc.generated.SiteActionBuilder
+import org.wordpress.android.fluxc.model.MediaModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.store.EditorSettingsStore.FetchEditorSettingsPayload
 import org.wordpress.android.fluxc.store.EditorThemeStore
@@ -32,6 +33,10 @@ class SelectedSiteRepository @Inject constructor(
 
     private val _showSiteIconProgressBar = MutableLiveData<Boolean>()
     val showSiteIconProgressBar = _showSiteIconProgressBar as LiveData<Boolean>
+
+    /** Local id of the media being uploaded as the site icon, so other uploads finishing meanwhile aren't used */
+    @Volatile
+    var siteIconUploadMediaId: Int? = null
 
     val siteSelected = _selectedSiteChange.mapSafe { it?.id }.distinctUntilChanged()
 
@@ -144,6 +149,10 @@ class SelectedSiteRepository @Inject constructor(
     fun isSiteIconUploadInProgress(): Boolean {
         return _showSiteIconProgressBar.value == true
     }
+
+    /** Returns the media in [mediaList] that's being uploaded as the site icon, if any */
+    fun findSiteIconUploadMedia(mediaList: List<MediaModel>?): MediaModel? =
+        siteIconUploadMediaId?.let { id -> mediaList?.firstOrNull { it.id == id } }
 
     companion object {
         const val UNAVAILABLE = AppPrefs.SELECTED_SITE_UNAVAILABLE
