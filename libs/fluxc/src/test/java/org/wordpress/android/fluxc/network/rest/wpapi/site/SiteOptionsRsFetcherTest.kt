@@ -4,6 +4,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
 import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteOptionsRsFetcher.Companion.commentStatusSlug
 import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteOptionsRsFetcher.Companion.postThumbnailsSupport
+import org.wordpress.android.fluxc.network.rest.wpapi.site.SiteOptionsRsFetcher.Companion.supportsSiteInfoAbility
 import uniffi.wp_api.SiteSettingsCommentStatus
 import uniffi.wp_api.ThemeSupports
 import uniffi.wp_api.ThemeSupportsData
@@ -58,5 +59,30 @@ class SiteOptionsRsFetcherTest {
     @Test
     fun `an empty custom comment status is unknown rather than empty`() {
         assertThat(commentStatusSlug(SiteSettingsCommentStatus.Custom(""))).isNull()
+    }
+
+    @Test
+    fun `the abilities namespace means the site can be asked for its version`() {
+        assertThat(supportsSiteInfoAbility(listOf("oembed/1.0", "wp/v2", "wp-abilities/v1"))).isTrue()
+    }
+
+    @Test
+    fun `a namespace list without abilities is a pre-6_9 core and isn't asked`() {
+        // WordPress 6.8 and earlier: the run route would answer rest_no_route, so don't spend the
+        // request.
+        assertThat(supportsSiteInfoAbility(listOf("oembed/1.0", "wp/v2", "wp-site-health/v1"))).isFalse()
+        assertThat(supportsSiteInfoAbility(emptyList())).isFalse()
+    }
+
+    @Test
+    fun `namespaces this run never read are not asked either`() {
+        // A thin root response costs us the version rather than a request on every pre-6.9 site.
+        assertThat(supportsSiteInfoAbility(null)).isFalse()
+    }
+
+    @Test
+    fun `a namespace that merely starts with the abilities prefix doesn't count`() {
+        assertThat(supportsSiteInfoAbility(listOf("wp-abilities/v2"))).isFalse()
+        assertThat(supportsSiteInfoAbility(listOf("my-plugin/wp-abilities/v1"))).isFalse()
     }
 }

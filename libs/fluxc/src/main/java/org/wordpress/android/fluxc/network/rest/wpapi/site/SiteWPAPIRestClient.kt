@@ -90,7 +90,7 @@ class SiteWPAPIRestClient @Inject constructor(
                 // follows moments later, when the app opens, fills these in.
                 val siteOptions = previousSite
                     ?.takeIf { it.isUsingSelfHostedRestApi }
-                    ?.let { siteOptionsRsFetcher.fetch(it) }
+                    ?.let { siteOptionsRsFetcher.fetch(it, response?.namespaces) }
                 // The local id matters even on the fresh-model path: SiteStore.updateSite needs it to find
                 // the stored row and preserve the editor preferences, and SiteSqlUtils needs it to match
                 // the row by local id rather than by SITE_ID + URL -- that match misses, and inserts a
@@ -212,6 +212,11 @@ class SiteWPAPIRestClient @Inject constructor(
         )?.let { timezone = it }
         siteOptions?.defaultCommentStatus?.let { defaultCommentStatus = it }
         siteOptions?.isFeaturedImageSupported?.let { setIsFeaturedImageSupported(it) }
+        // WordPress 6.9's `core/get-site-info` ability, the only place REST publishes the core version.
+        // Null means this run couldn't read it -- pre-6.9 core, a non-administrator, or a refusal -- in
+        // which case the stored value stands: it's the one field only `wp.getOptions` used to carry, so
+        // blanking it would undo an earlier XML-RPC probe and fail every VersionUtils gate. See CMM-2940.
+        siteOptions?.softwareVersion?.let { softwareVersion = it }
         // ORIGIN_WPAPI tells CommentsStore and SiteStore.fetchPostFormats that no XML-RPC is available,
         // so only heal a legacy ORIGIN_UNKNOWN row that has no verified XML-RPC endpoint to lose.
         if (previousSite == null ||

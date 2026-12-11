@@ -92,7 +92,7 @@ class SiteWPAPIRestClientTest {
         assertThat(result.origin).isEqualTo(SiteModel.ORIGIN_WPAPI)
         assertThat(result.name).isEqualTo("New site")
         // There's no row to read the options off yet.
-        verify(siteOptionsRsFetcher, never()).fetch(any())
+        verify(siteOptionsRsFetcher, never()).fetch(any(), anyOrNull())
     }
 
     @Test
@@ -125,6 +125,39 @@ class SiteWPAPIRestClientTest {
         assertThat(result.defaultCommentStatus).isEqualTo("closed")
         assertThat(result.isFeaturedImageSupported).isTrue()
         assertThat(result.timezone).isEqualTo("-8")
+    }
+
+    @Test
+    fun `the WordPress version read over the abilities endpoint is applied`() = test {
+        givenRootResponse(RootWPAPIRestResponse(namespaces = listOf("wp/v2", "wp-abilities/v1")))
+        givenSiteOptions(SiteOptions(softwareVersion = "7.2"))
+
+        val result = restClient.fetchWPAPISite(storedSite())
+
+        assertThat(result.softwareVersion).isEqualTo("7.2")
+    }
+
+    @Test
+    fun `a version the site wouldn't report leaves the stored version alone`() = test {
+        // Pre-6.9 core, a non-administrator, or a refusal. Blanking it would undo an earlier
+        // wp.getOptions probe and fail every VersionUtils gate.
+        givenRootResponse(RootWPAPIRestResponse(namespaces = listOf("wp/v2")))
+        givenSiteOptions(SiteOptions(softwareVersion = null))
+
+        val result = restClient.fetchWPAPISite(storedSite())
+
+        assertThat(result.softwareVersion).isEqualTo("6.7")
+    }
+
+    @Test
+    fun `the root response's namespaces decide whether the version is asked for`() = test {
+        val namespaces = listOf("wp/v2", "wp-abilities/v1")
+        givenRootResponse(RootWPAPIRestResponse(namespaces = namespaces))
+        givenSiteOptions(SiteOptions())
+
+        restClient.fetchWPAPISite(storedSite())
+
+        verify(siteOptionsRsFetcher).fetch(any(), eq(namespaces))
     }
 
     @Test
@@ -302,7 +335,7 @@ class SiteWPAPIRestClientTest {
     }
 
     private suspend fun givenSiteOptions(siteOptions: SiteOptions) {
-        whenever(siteOptionsRsFetcher.fetch(any())).thenReturn(siteOptions)
+        whenever(siteOptionsRsFetcher.fetch(any(), anyOrNull())).thenReturn(siteOptions)
     }
 
     /** A row as the application-password sign-in leaves it: XML-RPC origin, REST credentials. */

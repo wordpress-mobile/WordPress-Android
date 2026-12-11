@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Self-hosted sites report their WordPress version without XML-RPC**
+  Features that depend on knowing a self-hosted site's WordPress version now work on sites whose host blocks XML-RPC, as long as the site runs WordPress 6.9 or later. The most visible one is Documents in the media library, which can now pick up .txt files on those sites.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Self-hosted sites signed in with an Application Password, running WordPress 6.9 or later, where the signed-in user is an administrator
+  - **Where:** My Site → Media → Documents; My Site → Plugins; the post editor's galleries and block settings
+  - **Notes:** The app reads the version through WordPress 6.9's Abilities API, which is the only place the REST API publishes it, and it now does so on the first refresh of a site rather than after an XML-RPC attempt, so a 6.9 site is never asked for `xmlrpc.php` at all. Before this, the version came only from XML-RPC, so a host that blocked `xmlrpc.php` left the app with no version at all and every version check failed closed. Sites on WordPress 6.8 or earlier are unchanged and still depend on XML-RPC. The read needs the `manage_options` capability, so an editor or author signed in to a self-hosted site also sees no change. This supersedes the note on the earlier "Media type filters stay in sync with the site" entry that said .txt files need the version read over XML-RPC.
+
 - **Delete and preview posts that haven't been uploaded**
   Each post in the "Not uploaded" sheet now shows up to two lines of its text under the title, or "No content" when it has no title, content, excerpt or featured image. Each post's menu also has Delete, which removes it from the device after a confirmation that names the post.
   - **Apps:** Both

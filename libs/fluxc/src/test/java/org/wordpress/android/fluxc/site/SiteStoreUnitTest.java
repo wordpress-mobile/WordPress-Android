@@ -34,6 +34,7 @@ import org.wordpress.android.fluxc.persistence.jetpacksocial.JetpackSocialDao;
 import org.wordpress.android.fluxc.store.SiteStore;
 import org.wordpress.android.fluxc.store.SiteStore.UpdateSitesResult;
 import org.wordpress.android.fluxc.tools.CoroutineEngineUtilsKt;
+import org.wordpress.android.fluxc.utils.AppLogWrapper;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -73,7 +74,8 @@ public class SiteStoreUnitTest {
             Mockito.mock(JetpackCPConnectedSitesDao.class),
             Mockito.mock(JetpackSocialDao.class),
             Mockito.mock(JetpackSocialMapper.class),
-            CoroutineEngineUtilsKt.initCoroutineEngine()
+            CoroutineEngineUtilsKt.initCoroutineEngine(),
+            Mockito.mock(AppLogWrapper.class)
     );
 
     @Before

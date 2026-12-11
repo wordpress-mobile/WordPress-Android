@@ -49,6 +49,7 @@ import org.wordpress.android.fluxc.store.SiteStore.SiteFilter.WPCOM
 import org.wordpress.android.fluxc.store.SiteStore.SiteVisibility.PUBLIC
 import org.wordpress.android.fluxc.test
 import org.wordpress.android.fluxc.tools.initCoroutineEngine
+import org.wordpress.android.fluxc.utils.AppLogWrapper
 import javax.inject.Provider
 import kotlin.test.assertEquals
 
@@ -66,6 +67,7 @@ class SiteStoreTest {
     @Mock lateinit var jetpackCPConnectedSitesDao: JetpackCPConnectedSitesDao
     @Mock lateinit var jetpackSocialDao: JetpackSocialDao
     @Mock lateinit var jetpackSocialMapper: JetpackSocialMapper
+    @Mock lateinit var appLogWrapper: AppLogWrapper
     private lateinit var siteStore: SiteStore
 
     @Before
@@ -82,7 +84,8 @@ class SiteStoreTest {
             jetpackCPConnectedSitesDao,
             jetpackSocialDao,
             jetpackSocialMapper,
-            initCoroutineEngine()
+            initCoroutineEngine(),
+            appLogWrapper
         )
     }
 
@@ -245,24 +248,11 @@ class SiteStoreTest {
     }
 
     @Test
-    fun `fetchSite takes one XMLRPC refresh to learn a missing software version`() = test {
-        // software_version has no REST equivalent, and an empty one fails every version gate.
+    fun `fetchSite reads the software version over REST without any XMLRPC refresh`() = test {
+        // What CMM-2940 buys: a 6.9 site answers core/get-site-info, so the version arrives on the REST
+        // fetch itself and xmlrpc.php is never asked -- including on hosts where it is blocked.
         val site = applicationPasswordSite().apply { xmlRpcUrl = XMLRPC_URL }
-        val updatedSite = SiteModel()
-        whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(updatedSite)
-
-        assertSiteFetched(updatedSite, site)
-
-        verifyNoInteractions(siteWPAPIClient)
-    }
-
-    @Test
-    fun `fetchSite goes to REST once the software version is known`() = test {
-        val site = applicationPasswordSite().apply {
-            xmlRpcUrl = XMLRPC_URL
-            softwareVersion = "6.9"
-        }
-        val updatedSite = SiteModel()
+        val updatedSite = SiteModel().apply { softwareVersion = "6.9" }
         whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(updatedSite)
 
         assertSiteFetched(updatedSite, site)
@@ -271,14 +261,61 @@ class SiteStoreTest {
     }
 
     @Test
-    fun `fetchSite falls through to REST when the XMLRPC version fetch fails`() = test {
+    fun `fetchSite probes over XMLRPC when the REST fetch reads no software version`() = test {
+        // A pre-6.9 core has no ability to answer, and an empty version fails every version gate, so the
+        // probe follows the REST fetch rather than replacing it.
         val site = applicationPasswordSite().apply { xmlRpcUrl = XMLRPC_URL }
-        val erroredSite = SiteModel().apply { error = BaseNetworkError(PARSE_ERROR) }
-        val updatedSite = SiteModel()
-        whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(erroredSite)
+        val restSite = SiteModel()
+        val updatedSite = SiteModel().apply { softwareVersion = "6.7" }
+        whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(restSite)
+        whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(updatedSite)
+
+        assertSiteFetched(updatedSite, site)
+
+        inOrder(siteWPAPIClient, siteXMLRPCClient) {
+            verify(siteWPAPIClient).fetchWPAPISite(site)
+            verify(siteXMLRPCClient).fetchSite(site)
+        }
+    }
+
+    @Test
+    fun `fetchSite goes to REST only, once the software version is known`() = test {
+        val site = applicationPasswordSite().apply {
+            xmlRpcUrl = XMLRPC_URL
+            softwareVersion = "6.9"
+        }
+        val updatedSite = SiteModel().apply { softwareVersion = "6.9" }
         whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(updatedSite)
 
         assertSiteFetched(updatedSite, site)
+
+        verifyNoInteractions(siteXMLRPCClient)
+    }
+
+    @Test
+    fun `fetchSite probes over XMLRPC when the REST fetch fails`() = test {
+        val site = applicationPasswordSite().apply { xmlRpcUrl = XMLRPC_URL }
+        val erroredSite = SiteModel().apply { error = BaseNetworkError(PARSE_ERROR) }
+        val updatedSite = SiteModel().apply { softwareVersion = "6.7" }
+        whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(erroredSite)
+        whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(updatedSite)
+
+        assertSiteFetched(updatedSite, site)
+    }
+
+    @Test
+    fun `fetchSite returns the REST error when the XMLRPC probe fails too`() = test {
+        // REST is the transport this row is refreshed over, so its error is the one that propagates.
+        val site = applicationPasswordSite().apply { xmlRpcUrl = XMLRPC_URL }
+        val restError = SiteModel().apply { error = BaseNetworkError(PARSE_ERROR) }
+        whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(restError)
+        whenever(siteXMLRPCClient.fetchSite(site))
+            .thenReturn(SiteModel().apply { error = BaseNetworkError(PARSE_ERROR) })
+
+        val onSiteChanged = siteStore.fetchSite(site)
+
+        assertThat(onSiteChanged.error).isNotNull
+        verify(siteSqlUtils, never()).insertOrUpdateSite(any())
     }
 
     @Test
@@ -312,18 +349,18 @@ class SiteStoreTest {
 
     @Test
     fun `fetchSite probes the software version again when the recorded one predates a version gate`() = test {
-        // REST can't refresh the recorded version, so a row still below the newest version the app gates
+        // A pre-6.9 core can't be asked over REST, so a row still below the newest version the app gates
         // on is worth re-reading: it may have upgraded core since.
         val site = applicationPasswordSite().apply {
             xmlRpcUrl = XMLRPC_URL
             softwareVersion = "5.4"
         }
-        val updatedSite = SiteModel()
+        val restSite = SiteModel().apply { softwareVersion = "5.4" }
+        val updatedSite = SiteModel().apply { softwareVersion = "6.9" }
+        whenever(siteWPAPIClient.fetchWPAPISite(site)).thenReturn(restSite)
         whenever(siteXMLRPCClient.fetchSite(site)).thenReturn(updatedSite)
 
         assertSiteFetched(updatedSite, site)
-
-        verifyNoInteractions(siteWPAPIClient)
     }
 
     private fun applicationPasswordSite() = SiteModel().apply {
