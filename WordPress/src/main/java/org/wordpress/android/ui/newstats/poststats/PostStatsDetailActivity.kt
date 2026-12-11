@@ -119,8 +119,8 @@ private const val LOADING_SHIMMER_ROW_COUNT = 3
 
 /** The gap between the emails grid's two rows, which its placeholder keeps to. */
 private val EmailMetricsRowSpacing = 12.dp
-/** A label and a figure, so the card does not resize when the real pair replaces it. */
-private val EmailPlaceholderRowHeight = 44.dp
+/** The gap between a metric's label and its figure, which its placeholder adds in too. */
+private val MetricLabelSpacing = 2.dp
 private const val EMAIL_METRIC_ROWS = 2
 /** Matches the gap a feature-gated stats card leaves above its own button. */
 private val LearnMoreTopSpacing = 16.dp
@@ -1042,7 +1042,9 @@ private fun MetricColumn(
             color = MaterialTheme.colorScheme
                 .onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(
+            modifier = Modifier.height(MetricLabelSpacing)
+        )
         Text(
             text = value,
             style = MaterialTheme.typography.headlineSmall,
@@ -1109,13 +1111,23 @@ private fun formatEmailFigure(value: Long?): String =
 /**
  * Holds the grid's place while the figures are on their way, in the two rows they will occupy, so
  * the card settles into its final height instead of growing under whatever sits below it.
+ *
+ * The row height is measured from the same two type styles [MetricColumn] draws with rather than
+ * written down beside them, so the pair cannot drift apart -- and so the placeholder answers to
+ * the reader's font scale exactly as the rows it stands in for do.
  */
 @Composable
 private fun EmailMetricsPlaceholder() {
+    val typography = MaterialTheme.typography
+    val rowHeight = with(LocalDensity.current) {
+        typography.labelMedium.lineHeight.toDp() +
+            MetricLabelSpacing +
+            typography.headlineSmall.lineHeight.toDp()
+    }
     ProvideShimmerBrush {
         ShimmerRows(
             count = EMAIL_METRIC_ROWS,
-            rowHeight = EmailPlaceholderRowHeight,
+            rowHeight = rowHeight,
             spacing = EmailMetricsRowSpacing
         )
     }
