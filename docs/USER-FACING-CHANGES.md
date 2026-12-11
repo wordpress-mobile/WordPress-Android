@@ -8,6 +8,30 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Wide and full width alignments for top-level blocks in the new block editor**
+  On sites whose theme sets content and wide widths, such as most block themes, the Align menu of a top-level block like an Image now offers Wide width and Full width, showing the theme's sizes. Before, both were listed as "Not available". Content and wide blocks are also sized to the theme's widths.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit (or experimental_block_editor while gutenberg_kit is off)
+  - **Where:** New block editor → select an Image or other block → Align in the block toolbar
+  - **Notes:** Sites using a classic theme, which sets no widths, are unchanged.
+
+- **Playlist block opens the media library in the new block editor**
+  Tapping Media Library in a Playlist block, or Add track on an existing playlist, now opens the media library and adds the chosen file as a track. Before, nothing happened.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit (or experimental_block_editor while gutenberg_kit is off)
+  - **Where:** New block editor → Playlist block → Media Library or Add track
+  - **Notes:** The picker adds one audio file at a time.
+
+- **More of the new block editor is translated**
+  The message shown when the editor crashes now reads "The editor has encountered an unexpected error. Please reload." and is translated, as is the screen reader label of the button below the content, now "Add default block" instead of "Add paragraph block". The editor's own messages, such as the Working Offline badge, the load error screen, the plugin loading failure notice and the VideoPress settings notice, can now be translated by the app.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit (or experimental_block_editor while gutenberg_kit is off)
+  - **Where:** New block editor in a language other than English
+  - **Notes:** The editor's own messages stay in English until their translations ship with the app, which follows the usual translation cycle after these strings are merged into the app's strings at code freeze.
+
 - **Delete and preview posts that haven't been uploaded**
   Each post in the "Not uploaded" sheet now shows up to two lines of its text under the title, or "No content" when it has no title, content, excerpt or featured image. Each post's menu also has Delete, which removes it from the device after a confirmation that names the post.
   - **Apps:** Both
