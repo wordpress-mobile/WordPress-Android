@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -45,6 +44,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,11 +59,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -157,10 +155,12 @@ fun PluginDetailScreen(
         ) {
             item(key = "banner") { Banner(state.bannerUrl, state.slug) }
             item(key = "header") {
-                // The header continues the banner's rounded sheet, so it has no shadow of its own
-                DetailCard(isFlat = true) {
-                    Header(state)
-                    VersionRow(state, actions, onShowInfo = { showInfo = true })
+                // A plain surface rather than a card: the header continues the banner's rounded sheet
+                Surface(modifier = Modifier.fillMaxWidth().padding(bottom = SCREEN_PADDING)) {
+                    Column {
+                        Header(state)
+                        VersionRow(state, actions, onShowInfo = { showInfo = true })
+                    }
                 }
             }
             state.siteSettings?.takeIf { it.canDisableOrRemove || it.showAutoUpdateSwitch }?.let { settings ->
@@ -243,7 +243,7 @@ private fun BarButton(
 private fun Banner(url: String, slug: String) {
     val hasImage = url.isNotBlank()
     // Each plugin keeps the same colour, which also shows while its banner loads
-    val color = remember(slug) { Color(ReaderImageAccentSampler.fallbackAccent(slug)) }
+    val color = Color(ReaderImageAccentSampler.fallbackAccent(slug))
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -272,8 +272,10 @@ private fun Banner(url: String, slug: String) {
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(SHEET_RADIUS)
-                .clip(RoundedCornerShape(topStart = SHEET_RADIUS, topEnd = SHEET_RADIUS))
-                .background(MaterialTheme.colorScheme.surface)
+                .background(
+                    MaterialTheme.colorScheme.surface,
+                    RoundedCornerShape(topStart = SHEET_RADIUS, topEnd = SHEET_RADIUS)
+                )
         )
     }
 }
@@ -350,12 +352,12 @@ private fun VersionRow(state: PluginDetailUiState, actions: PluginDetailActions,
 }
 
 @Composable
-private fun DetailCard(isFlat: Boolean = false, content: @Composable () -> Unit) {
+private fun DetailCard(content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(bottom = SCREEN_PADDING),
-        shape = if (isFlat) RectangleShape else PluginCardShape,
+        shape = PluginCardShape,
         colors = pluginCardColors(),
-        elevation = if (isFlat) CardDefaults.cardElevation(defaultElevation = 0.dp) else pluginCardElevation()
+        elevation = pluginCardElevation()
     ) {
         Column { content() }
     }

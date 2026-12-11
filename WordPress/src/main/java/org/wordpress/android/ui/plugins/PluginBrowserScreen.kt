@@ -180,7 +180,8 @@ private fun PluginBrowserHome(
         // No key: sections appear as their lists load, and a keyed list would stay anchored to the first section
         // shown, pushing one that loads later (e.g. Installed on a first visit) above it, out of view
         items(state.sections) { section ->
-            PluginSection(section, onListOpened, onPluginClick)
+            // Keyed inside the item instead, so each section's carousel keeps its own scroll position
+            key(section.type) { PluginSection(section, onListOpened, onPluginClick) }
         }
     }
 }
