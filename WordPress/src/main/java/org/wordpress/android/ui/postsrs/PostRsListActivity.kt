@@ -95,6 +95,7 @@ class PostRsListActivity : BaseAppCompatActivity() {
                     localDrafts = localDrafts,
                     onOpenLocalDraft = viewModel::openLocalDraft,
                     onRetryLocalDraft = viewModel::retryLocalDraft,
+                    onDeleteLocalDraft = viewModel::deleteLocalDraft,
                     initialTab = initialTab,
                 )
             }
