@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.plugins
 
+import android.os.Parcelable
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -11,6 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.parcelize.Parcelize
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import org.wordpress.android.R
@@ -55,6 +58,7 @@ import javax.inject.Inject
 private const val KEY_IS_ACTIVE = "KEY_IS_ACTIVE"
 private const val KEY_IS_AUTO_UPDATE_ENABLED = "KEY_IS_AUTO_UPDATE_ENABLED"
 private const val KEY_IS_AUTOMATED_TRANSFER_RUNNING = "KEY_IS_AUTOMATED_TRANSFER_RUNNING"
+private const val KEY_DIALOG = "KEY_DIALOG"
 
 @Suppress("LargeClass", "TooManyFunctions")
 @HiltViewModel
@@ -93,6 +97,10 @@ class PluginDetailViewModel @Inject constructor(
     // The Active value sent with the latest configure call, so a remove can tell when the site refused to deactivate
     private var lastSentIsActive: Boolean? = null
 
+    // Set once this screen pushes a state to the site, after which a directory fetch (possibly sent before that
+    // push) can no longer be trusted to update the switches
+    private var hasPushedState = false
+
     // The plugin state as shown in the UI, which a configure call then pushes to the site
     private var isActive: Boolean
         get() = savedStateHandle[KEY_IS_ACTIVE] ?: false
@@ -110,7 +118,7 @@ class PluginDetailViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<PluginDetailUiState?>(null)
     val uiState: StateFlow<PluginDetailUiState?> = _uiState.asStateFlow()
 
-    private val _dialog = MutableStateFlow<PluginDetailDialog?>(null)
+    private val _dialog = MutableStateFlow(savedStateHandle.get<PluginDetailDialog>(KEY_DIALOG))
     val dialog: StateFlow<PluginDetailDialog?> = _dialog.asStateFlow()
 
     private val _events = Channel<Event>(Channel.BUFFERED)
@@ -130,6 +138,11 @@ class PluginDetailViewModel @Inject constructor(
                 resetSwitchesFromPlugin()
                 // Refresh the wporg plugin, which also fetches fields such as descriptionAsHtml if they're missing
                 dispatcher.dispatch(PluginActionBuilder.newFetchWporgPluginAction(slug))
+            }
+            // Keep the dialogs that wait on the user across process death, but not progress dialogs, whose
+            // requests die with the process and would leave them up for good
+            viewModelScope.launch {
+                _dialog.collect { savedStateHandle[KEY_DIALOG] = it?.takeIf(PluginDetailDialog::isRestorable) }
             }
             if (savedStateHandle[KEY_IS_AUTOMATED_TRANSFER_RUNNING] ?: false) {
                 automatedTransferFlow.resume(viewModelScope, site, slug, ::onAutomatedTransferEvent)
@@ -250,6 +263,7 @@ class PluginDetailViewModel @Inject constructor(
         val isBusy = !force && isConfiguring
         if (plugin == null || isBusy || !networkUtils.isNetworkAvailable()) return false
         isConfiguring = true
+        hasPushedState = true
         lastSentIsActive = isActive
         val payload = ConfigureSitePluginPayload(site, plugin.name, plugin.slug, isActive, isAutoUpdateEnabled)
         dispatcher.dispatch(PluginActionBuilder.newConfigureSitePluginAction(payload))
@@ -497,6 +511,13 @@ class PluginDetailViewModel @Inject constructor(
         // FluxC activates the plugin and enables auto-updates after installing it; assume that succeeds
         isActive = true
         isAutoUpdateEnabled = true
+        if (plugin?.isInstalled == true) {
+            // Treat FluxC's configure as ours, so a toggle or remove waits for it rather than taking its
+            // response for their own
+            isConfiguring = true
+            hasPushedState = true
+            lastSentIsActive = true
+        }
         publish()
         showSnackbar(pluginString(R.string.plugin_installed_successfully))
         analyticsTracker.track(Stat.PLUGIN_INSTALLED, site)
@@ -572,11 +593,11 @@ class PluginDetailViewModel @Inject constructor(
      * screen doesn't push cached values over changes made elsewhere (or deactivate an already-installed plugin).
      * Fetches that leave the state as it was are ignored: they can land while FluxC's own post-install configure
      * is still in flight, and copying the pre-configure state then would undo it. Nor does it touch state that a
-     * configure or remove of ours is pushing.
+     * configure or remove of ours is pushing or has pushed, since the fetch may have been sent before it.
      */
     private fun syncStateFromPlugin(previous: ImmutablePluginModel?) {
         val plugin = plugin ?: return
-        if (isConfiguring || isRemoving) return
+        if (isConfiguring || isRemoving || hasPushedState) return
         val isChanged = previous == null ||
             previous.isInstalled != plugin.isInstalled ||
             previous.isActive != plugin.isActive ||
@@ -753,12 +774,34 @@ data class PluginRatingsUiState(
     val reviewsUrl: String
 )
 
-sealed interface PluginDetailDialog {
+sealed interface PluginDetailDialog : Parcelable {
+    /** Whether the dialog can come back after process death; progress dialogs can't, their requests are gone. */
+    val isRestorable: Boolean get() = true
+
+    @Parcelize
     data class ConfirmRemove(val message: String) : PluginDetailDialog
-    data class Progress(val message: String) : PluginDetailDialog
-    data object DomainCreditCheck : PluginDetailDialog
+
+    @Parcelize
+    data class Progress(val message: String) : PluginDetailDialog {
+        override val isRestorable get() = false
+    }
+
+    @Parcelize
+    data object DomainCreditCheck : PluginDetailDialog {
+        override val isRestorable get() = false
+    }
+
+    @Parcelize
     data object DomainRegistrationPrompt : PluginDetailDialog
+
+    @Parcelize
     data object ConfirmAutomatedTransfer : PluginDetailDialog
-    data class AutomatedTransferProgress(val percent: Int, @StringRes val messageResId: Int) : PluginDetailDialog
+
+    @Parcelize
+    data class AutomatedTransferProgress(val percent: Int, @StringRes val messageResId: Int) : PluginDetailDialog {
+        override val isRestorable get() = false
+    }
+
+    @Parcelize
     data class Error(val message: String) : PluginDetailDialog
 }

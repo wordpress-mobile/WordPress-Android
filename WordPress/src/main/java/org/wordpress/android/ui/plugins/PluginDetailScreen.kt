@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -389,12 +390,13 @@ private fun SwitchRow(@StringRes labelResId: Int, checked: Boolean, onCheckedCha
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Switch) { onCheckedChange(!checked) }
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(horizontal = SCREEN_PADDING, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(stringResource(labelResId), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        // The row handles the click, so the whole row is one touch target and one accessibility node
+        // The row handles the toggle, so the whole row is one touch target and one accessibility node that
+        // announces the on/off state
         Switch(checked = checked, onCheckedChange = null)
     }
 }
