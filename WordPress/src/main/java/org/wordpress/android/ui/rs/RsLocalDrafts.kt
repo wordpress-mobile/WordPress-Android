@@ -4,10 +4,14 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.apache.commons.text.StringEscapeUtils
+import org.wordpress.android.fluxc.Dispatcher
+import org.wordpress.android.fluxc.generated.PostActionBuilder
 import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.model.post.PostStatus
 import org.wordpress.android.fluxc.store.PostStore
+import org.wordpress.android.ui.notifications.NotificationManagerWrapper
+import org.wordpress.android.ui.notifications.utils.PendingDraftsNotificationsUtils
 import org.wordpress.android.ui.posts.PostModelUploadStatusTracker
 import org.wordpress.android.ui.posts.PostUtils
 import org.wordpress.android.ui.uploads.UploadServiceFacade
@@ -23,12 +27,31 @@ data class RsLocalDraftUiModel(
     val localId: Int,
     /** Blank when the draft has no title; the UI shows its own placeholder. */
     val title: String,
+    /** Plain text from the excerpt or content, so an untitled draft can be told apart; blank when there's none. */
+    val excerpt: String,
+    /** Nothing a post could be published with: no title, content, excerpt or featured image. */
+    val isEmpty: Boolean,
     val dateLabel: String,
     val isUploadFailed: Boolean,
 )
 
+/** What [RsLocalDrafts.delete] did with a draft. */
+sealed interface RsLocalDraftDeletion {
+    /** Its removal was started. */
+    data object Deleted : RsLocalDraftDeletion
+
+    /** Refused: PostUploadHandler pushes its queued copy regardless. [status] says "draft" or "post". */
+    data class Uploading(val status: PostStatus) : RsLocalDraftDeletion
+
+    /** Refused: its upload landed since the list loaded, so it's on the site. */
+    data object Uploaded : RsLocalDraftDeletion
+
+    /** Already removed from the device. */
+    data object Gone : RsLocalDraftDeletion
+}
+
 /**
- * Reads, opens and retries the posts that never reached the server.
+ * Reads, opens, retries and deletes the posts that never reached the server.
  *
  * The rs list renders the server's posts, which these can't be among, and wordpress-rs has no local
  * write path, so they're read from FluxC.
@@ -39,6 +62,8 @@ class RsLocalDrafts @Inject constructor(
     private val uploadStatusTrackerProvider: Provider<PostModelUploadStatusTracker>,
     private val uploadUiStateUseCase: PostModelUploadUiStateUseCase,
     private val uploadServiceFacade: UploadServiceFacade,
+    private val dispatcher: Dispatcher,
+    private val notificationManager: NotificationManagerWrapper,
 ) {
     /**
      * Local drafts for [site] that aren't on their way to the server, most recently changed first.
@@ -84,6 +109,27 @@ class RsLocalDrafts @Inject constructor(
         uploadServiceFacade.uploadPost(appContext, post, trackAnalytics, sourceForLogging = SOURCE_RETRY)
     }
 
+    /**
+     * Removes the draft from this device, unless it's uploading or was uploaded while the confirmation was
+     * open. It was never uploaded, so there's no server copy to trash.
+     */
+    fun delete(site: SiteModel, localId: Int): RsLocalDraftDeletion {
+        val post = postStore.getPostByLocalPostId(localId)?.takeIf { it.localSiteId == site.id }
+        return when {
+            post == null -> RsLocalDraftDeletion.Gone
+            !post.isLocalDraft -> RsLocalDraftDeletion.Uploaded
+            uploadServiceFacade.isPostUploadingOrQueued(post) ->
+                RsLocalDraftDeletion.Uploading(PostStatus.fromPost(post))
+            else -> {
+                // Its pending-draft reminder and failed-upload notification would otherwise open nothing.
+                notificationManager.cancel(PendingDraftsNotificationsUtils.makePendingDraftNotificationId(post.id))
+                uploadServiceFacade.cancelFinalNotification(post)
+                dispatcher.dispatch(PostActionBuilder.newRemovePostAction(post))
+                RsLocalDraftDeletion.Deleted
+            }
+        }
+    }
+
     private fun find(site: SiteModel, localId: Int): PostModel? =
         postStore.getPostByLocalPostId(localId)?.takeIf { it.isLocalDraft && it.localSiteId == site.id }
 
@@ -113,6 +159,10 @@ class RsLocalDrafts @Inject constructor(
         return RsLocalDraftUiModel(
             localId = id,
             title = title.toDisplayTitle(),
+            excerpt = toDisplayExcerpt(),
+            // The editor discards a new post by this rule and auto-upload skips one, so an empty draft is one
+            // left behind when the editor was killed.
+            isEmpty = !PostUtils.isPublishable(this) && !hasFeaturedImage(),
             dateLabel = date,
             isUploadFailed = uploadUiState is PostUploadUiState.UploadFailed,
         )
@@ -124,6 +174,15 @@ class RsLocalDrafts @Inject constructor(
      */
     private fun String.toDisplayTitle(): String =
         StringEscapeUtils.unescapeHtml4(this).replace(WHITESPACE, " ").trim()
+
+    /** As the legacy list's excerpt, on one line since the sheet's rows are short. */
+    private fun PostModel.toDisplayExcerpt(): String =
+        PostUtils.getPostListExcerptFromPost(this)
+            ?.let { StringEscapeUtils.unescapeHtml4(it) }
+            ?.let { PostUtils.collapseShortcodes(it) }
+            ?.replace(WHITESPACE, " ")
+            ?.trim()
+            .orEmpty()
 
     private companion object {
         const val SOURCE_RETRY = "rs list retry"

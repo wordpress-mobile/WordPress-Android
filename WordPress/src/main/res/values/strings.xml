@@ -1039,6 +1039,11 @@
     <string name="post_rs_local_drafts_subtitle">These posts are only on this device.</string>
     <string name="post_rs_local_drafts_upload_failed">Upload failed</string>
     <string name="post_rs_local_drafts_retry_description">Retry uploading \"%s\"</string>
+    <!-- Shown under a post in the "Not uploaded" sheet when it has no title, content or excerpt -->
+    <string name="post_rs_local_drafts_empty">No content</string>
+    <!-- Confirmation before deleting a post from the "Not uploaded" sheet. %s is the post's title, or "(Untitled)" -->
+    <string name="post_rs_local_drafts_confirm_delete_message">\"%s\" is only on this device, so deleting it can\'t be undone.</string>
+    <string name="post_rs_local_drafts_delete_uploaded">This post was uploaded to your site, so it wasn\'t deleted.</string>
     <string name="post_rs_published">Post published</string>
     <string name="post_rs_moved_to_draft">Post moved to drafts</string>
     <string name="post_rs_error_trash">Failed to trash post</string>

@@ -67,17 +67,18 @@ class RsPostChangeListener @Inject constructor(
      */
     val uploads: Flow<RsUploadedPost> = _uploads
 
-    private val _uploadResults = MutableSharedFlow<Unit>(
+    private val _localDraftChanges = MutableSharedFlow<Unit>(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
 
     /**
-     * Emits once for every upload of a post (or page, per [start]) that finished, whether it
-     * succeeded or failed. Either can change the posts that exist only on this device, which the
-     * server can't report. Kept apart from [changes] so a failure doesn't cost a server refresh.
+     * Emits whenever the posts that exist only on this device may have changed, which the server
+     * can't report: an upload of a post (or page, per [start]) finished, whether it succeeded or
+     * failed, or a post was removed from the device. Kept apart from [changes] so neither costs a
+     * server refresh.
      */
-    val uploadResults: Flow<Unit> = _uploadResults
+    val localDraftChanges: Flow<Unit> = _localDraftChanges
 
     /**
      * Starts listening for changes to [site]'s posts, or its pages when [isPages] is true.
@@ -107,7 +108,7 @@ class RsPostChangeListener @Inject constructor(
         val post = event.post ?: return
         // A stopped listener has no site, so nothing matches it.
         if (post.localSiteId != localSiteId || post.isPage != isPages) return
-        _uploadResults.tryEmit(Unit)
+        _localDraftChanges.tryEmit(Unit)
         // Only a successful upload changed the server copy.
         if (!event.isError) onPostUploadedToServer(post)
     }
@@ -142,6 +143,12 @@ class RsPostChangeListener @Inject constructor(
 
             is CauseOfOnPostChanged.DeletePost -> notifyIfOurs(cause.localPostId)
             is CauseOfOnPostChanged.RestorePost -> notifyIfOurs(cause.localPostId)
+
+            // FluxC removes a post on its own thread, after the dispatch that asked for it has returned, so
+            // this is when a local draft is actually gone. The row is already deleted, so its site can't be
+            // checked; re-reading the local drafts costs little.
+            is CauseOfOnPostChanged.RemovePost ->
+                if (localSiteId != null) _localDraftChanges.tryEmit(Unit)
 
             // A remote autosave stores a revision; the published post the list shows is unchanged.
             // Everything else is either local-only or traffic from the legacy lists.
