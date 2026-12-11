@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -48,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.theme.AppThemeM3
-import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.TagChip
 import org.wordpress.android.ui.reader.accent.readerImageMeta
 import org.wordpress.android.ui.reader.views.compose.ReaderTileCorner
 import org.wordpress.android.ui.reader.views.compose.ReaderTileImage
@@ -60,13 +58,12 @@ import org.wordpress.android.ui.reader.views.compose.tagsfeed.ReaderTagsFeedComp
 private const val TITLE_MAX_LINES = 3
 private const val SECONDARY_ALPHA = 0.8f
 private const val DISABLED_ALPHA = 0.5f
-private const val TAG_PILL_ALPHA = 0.45f
 private val TilePadding = 14.dp
 
 /**
  * A post in a tag's row: its image full-bleed with the words over a scrim, or, without an image, its title and
  * excerpt in white on its accent color. A tap opens the post and a long press opens its menu. The [lead] tile, the
- * row's first, is wider and its title larger, and shows the row's [tagChip] above its words.
+ * row's first, is wider and its title larger.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -74,7 +71,6 @@ fun ReaderTagsFeedPostListItem(
     item: TagsFeedPostItem,
     modifier: Modifier = Modifier,
     lead: Boolean = false,
-    tagChip: TagChip? = null,
 ) = with(item) {
     val hasImage = postImageUrl.isNotBlank()
     val meta = readerImageMeta(postImageSourceUrl.takeIf { hasImage && it.isNotBlank() })
@@ -87,7 +83,7 @@ fun ReaderTagsFeedPostListItem(
                 onClick = { onPostCardClick(item) },
                 onLongClick = { onPostMoreMenuClick(item) },
             )
-            .itemSemanticsModifier(item, tagChip),
+            .itemSemanticsModifier(item),
     ) {
         if (hasImage) {
             ReaderTileImage(postImageUrl, Modifier.fillMaxSize(), sourceUrl = postImageSourceUrl)
@@ -102,10 +98,6 @@ fun ReaderTagsFeedPostListItem(
                 .fillMaxSize()
                 .padding(TilePadding),
         ) {
-            tagChip?.let {
-                TagPill(it)
-                if (!hasImage) Spacer(Modifier.height(10.dp))
-            }
             if (hasImage) Spacer(Modifier.weight(1f))
             Text(
                 text = postTitle,
@@ -188,37 +180,6 @@ private fun ActionRow(item: TagsFeedPostItem) = with(item) {
     }
 }
 
-/**
- * The row's tag, on its first tile, which opens the tag's stream
- */
-@Composable
-private fun TagPill(tagChip: TagChip) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(percent = 50))
-            .background(Color.Black.copy(alpha = TAG_PILL_ALPHA))
-            .clickable(role = Role.Button) { tagChip.onTagChipClick(tagChip.tag) }
-            .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = tagChip.tag.tagTitle,
-            modifier = Modifier.weight(1f, fill = false),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = Color.White,
-        )
-    }
-}
-
 @Composable
 private fun MoreMenu(item: TagsFeedPostItem, tint: Color) {
     // the menu sits in the button's box, so it drops down from the button rather than the tile's corner
@@ -249,7 +210,7 @@ private fun MoreMenu(item: TagsFeedPostItem, tint: Color) {
     }
 }
 
-private fun Modifier.itemSemanticsModifier(item: TagsFeedPostItem, tagChip: TagChip?): Modifier = composed {
+private fun Modifier.itemSemanticsModifier(item: TagsFeedPostItem): Modifier = composed {
     val openPostActionLabel = stringResource(R.string.reader_tags_feed_action_label_open_post)
     val openBlogActionLabel = stringResource(R.string.reader_tags_feed_action_label_open_blog)
 
@@ -261,15 +222,10 @@ private fun Modifier.itemSemanticsModifier(item: TagsFeedPostItem, tagChip: TagC
     }
 
     val openMenuActionLabel = stringResource(R.string.reader_tags_feed_action_label_open_menu)
-    val openTagActionLabel = tagChip?.let {
-        stringResource(R.string.reader_tags_feed_see_more_from_tag, it.tag.tagDisplayName)
-    }
 
     clearAndSetSemantics {
-        // the pill's semantics are cleared with the rest of the tile's, so the tile announces the tag itself
-        val tagPrefix = tagChip?.let { "${it.tag.tagTitle}, " }.orEmpty()
-        contentDescription = "$tagPrefix${item.siteName}, ${item.postDateLine}, ${item.postTitle}"
-        customActions = listOfNotNull(
+        contentDescription = "${item.siteName}, ${item.postDateLine}, ${item.postTitle}"
+        customActions = listOf(
             CustomAccessibilityAction(openPostActionLabel) {
                 item.onPostCardClick(item)
                 true
@@ -285,12 +241,6 @@ private fun Modifier.itemSemanticsModifier(item: TagsFeedPostItem, tagChip: TagC
             CustomAccessibilityAction(openMenuActionLabel) {
                 item.onPostMoreMenuClick(item)
                 true
-            },
-            tagChip?.let {
-                CustomAccessibilityAction(openTagActionLabel.orEmpty()) {
-                    it.onTagChipClick(it.tag)
-                    true
-                }
             },
         )
         likeStateDescription?.let { stateDescription = it }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -140,6 +141,8 @@ private fun Loaded(uiState: UiState.Loaded) {
                             bottom = Margin.Medium.value,
                         )
                 ) {
+                    TagPill(tagChip)
+                    Spacer(modifier = Modifier.height(Margin.Large.value))
                     // Posts list UI
                     when (postList) {
                         is PostList.Initial, is PostList.Loading -> PostListLoading()
@@ -173,6 +176,20 @@ private fun Loading() {
         val numberOfLoadingRows = 3
         repeat(numberOfLoadingRows) {
             item {
+                val backgroundColor = if (isSystemInDarkTheme()) {
+                    AppColor.White.copy(alpha = 0.12F)
+                } else {
+                    AppColor.Black.copy(alpha = 0.08F)
+                }
+                Spacer(modifier = Modifier.height(Margin.Large.value))
+                Box(
+                    modifier = Modifier
+                        .padding(start = Margin.Large.value)
+                        .width(96.dp)
+                        .height(TagPillHeight)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(backgroundColor),
+                )
                 Spacer(modifier = Modifier.height(Margin.Large.value))
                 PostListLoading()
             }
@@ -288,6 +305,39 @@ private fun PostListLoading() {
     }
 }
 
+/**
+ * The row's tag, above its posts, which opens the tag's stream
+ */
+@Composable
+private fun TagPill(tagChip: TagChip) {
+    Row(
+        modifier = Modifier
+            .padding(start = Margin.Large.value)
+            .heightIn(min = TagPillHeight)
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.inverseSurface)
+            .clickable(role = Role.Button) { tagChip.onTagChipClick(tagChip.tag) }
+            .padding(start = 14.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = tagChip.tag.tagTitle,
+            modifier = Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.inverseOnSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.inverseOnSurface,
+        )
+    }
+}
+
 @Composable
 private fun PostListLoaded(
     postList: PostList.Loaded,
@@ -322,7 +372,6 @@ private fun PostListLoaded(
                     if (lead) ReaderTagsFeedComposeUtils.LeadItemWidth else ReaderTagsFeedComposeUtils.PostItemWidth
                 ),
                 lead = lead,
-                tagChip = tagChip.takeIf { lead },
             )
         }
         item {
@@ -492,6 +541,7 @@ private fun postKey(item: TagsFeedPostItem) = "${item.blogId}-${item.postId}"
 private const val MOSAIC_IMAGES = 3
 private val MosaicGap = 2.dp
 private val TileSpacing = 12.dp
+private val TagPillHeight = 36.dp
 
 data class TagsFeedPostItem(
     val siteName: String,
