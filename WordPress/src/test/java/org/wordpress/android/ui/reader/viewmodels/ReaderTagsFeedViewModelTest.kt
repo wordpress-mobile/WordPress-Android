@@ -122,7 +122,7 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
         whenever(readerPostCardActionsHandler.snackbarEvents)
             .thenReturn(snackbarEvents)
         // nothing cached by default
-        lenient().whenever(readerPostTableWrapper.getPostsWithTag(any(), any(), any())).thenReturn(ReaderPostList())
+        lenient().whenever(readerPostRepository.getCachedPostsForTag(any(), any())).thenReturn(ReaderPostList())
         lenient().whenever(readerTagTableWrapper.getFollowedTags()).thenReturn(ReaderTagList())
         observeActionEvents()
         observeNavigationEvents()
@@ -924,11 +924,8 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
         // Given
         val tag = ReaderTestUtils.createTag("tag")
         val posts = ReaderPostList().apply { add(ReaderPost()) }
-        whenever(readerPostTableWrapper.getPostsWithTag(any(), any(), any())).thenReturn(posts)
-        whenever(readerPostRepository.fetchNewerPostsForTag(tag)).doSuspendableAnswer {
-            delay(100)
-            posts
-        }
+        whenever(readerPostRepository.getCachedPostsForTag(any(), any())).thenReturn(posts)
+        whenever(readerPostRepository.fetchNewerPostsForTag(tag)).doSuspendableAnswer { posts }
         mockMapInitialTagFeedItems()
         mockMapLoadedTagFeedItems()
 
@@ -950,9 +947,8 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
         // Given
         val tag = ReaderTestUtils.createTag("tag")
         val posts = ReaderPostList().apply { add(ReaderPost()) }
-        whenever(readerPostTableWrapper.getPostsWithTag(any(), any(), any())).thenReturn(posts)
+        whenever(readerPostRepository.getCachedPostsForTag(any(), any())).thenReturn(posts)
         whenever(readerPostRepository.fetchNewerPostsForTag(tag)).doSuspendableAnswer {
-            delay(100)
             throw ReaderPostFetchException("error")
         }
         mockMapInitialTagFeedItems()
@@ -973,17 +969,9 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
 
     @Test
     fun `given cached tags and connection on, when onViewCreated, then show the tags`() = testCollectingUiStates {
-        // Given
-        val tag = ReaderTestUtils.createTag("tag")
-        whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(true)
-        whenever(readerTagTableWrapper.getFollowedTags()).thenReturn(ReaderTagList().apply { add(tag) })
         mockMapInitialTagFeedItems()
+        val tag = startWithFollowedTag(isOnline = true)
 
-        // When
-        viewModel.onViewCreated()
-        advanceUntilIdle()
-
-        // Then
         assertThat(collectedUiStates.last()).isEqualTo(
             ReaderTagsFeedViewModel.UiState.Loaded(data = listOf(getInitialTagFeedItem(tag)))
         )
@@ -992,18 +980,9 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
     @Test
     fun `given cached tags with posts and connection off, when onViewCreated, then show the tags`() =
         testCollectingUiStates {
-            // Given
-            val tag = ReaderTestUtils.createTag("tag")
-            whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(false)
-            whenever(readerTagTableWrapper.getFollowedTags()).thenReturn(ReaderTagList().apply { add(tag) })
-            whenever(readerPostTableWrapper.getNumPostsWithTag(tag)).thenReturn(1)
             mockMapInitialTagFeedItems()
+            val tag = startWithFollowedTag(isOnline = false, numCachedPosts = 1)
 
-            // When
-            viewModel.onViewCreated()
-            advanceUntilIdle()
-
-            // Then
             assertThat(collectedUiStates.last()).isEqualTo(
                 ReaderTagsFeedViewModel.UiState.Loaded(data = listOf(getInitialTagFeedItem(tag)))
             )
@@ -1012,19 +991,21 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
     @Test
     fun `given cached tags without posts and connection off, when onViewCreated, then NoConnection`() =
         testCollectingUiStates {
-            // Given
-            val tag = ReaderTestUtils.createTag("tag")
-            whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(false)
-            whenever(readerTagTableWrapper.getFollowedTags()).thenReturn(ReaderTagList().apply { add(tag) })
-            whenever(readerPostTableWrapper.getNumPostsWithTag(tag)).thenReturn(0)
+            startWithFollowedTag(isOnline = false, numCachedPosts = 0)
 
-            // When
-            viewModel.onViewCreated()
-            advanceUntilIdle()
-
-            // Then
             assertThat(collectedUiStates.last()).isInstanceOf(ReaderTagsFeedViewModel.UiState.NoConnection::class.java)
         }
+
+    /** Starts the screen with one followed tag in the DB, which has [numCachedPosts] posts cached */
+    private fun TestScope.startWithFollowedTag(isOnline: Boolean, numCachedPosts: Int = 0): ReaderTag {
+        val tag = ReaderTestUtils.createTag("tag")
+        whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(isOnline)
+        whenever(readerTagTableWrapper.getFollowedTags()).thenReturn(ReaderTagList().apply { add(tag) })
+        if (!isOnline) whenever(readerPostTableWrapper.getNumPostsWithTag(tag)).thenReturn(numCachedPosts)
+        viewModel.onViewCreated()
+        advanceUntilIdle()
+        return tag
+    }
 
     private fun mockMapInitialTagFeedItems() {
         whenever(

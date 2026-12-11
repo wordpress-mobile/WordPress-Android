@@ -72,10 +72,19 @@ class ReaderPostRepository @Inject constructor(
     private val outlivingScope = CoroutineScope(applicationScope.coroutineContext.minusKey(Job) + SupervisorJob())
 
     /**
+     * The tag's latest cached posts, up to [maxPosts], without their text, which a post card doesn't show
+     */
+    fun getCachedPostsForTag(tag: ReaderTag, maxPosts: Int = MAX_TAG_FEED_POSTS): ReaderPostList =
+        ReaderPostTable.getPostsWithTag(tag, maxPosts, true)
+
+    /**
      * Fetches and returns the most recent posts for the passed tag, respecting the maxPosts limit.
      * It always fetches the most recent posts, saves them to the local DB and returns the latest from that cache.
      */
-    suspend fun fetchNewerPostsForTag(tag: ReaderTag, maxPosts: Int = 10): ReaderPostList = withContext(ioDispatcher) {
+    suspend fun fetchNewerPostsForTag(
+        tag: ReaderTag,
+        maxPosts: Int = MAX_TAG_FEED_POSTS
+    ): ReaderPostList = withContext(ioDispatcher) {
         suspendCancellableCoroutine { cont ->
             val resultListener = UpdateResultListener { result ->
                 if (result == UpdateResult.FAILED) {
@@ -83,8 +92,7 @@ class ReaderPostRepository @Inject constructor(
                         ReaderPostFetchException("Failed to fetch newer posts for tag: ${tag.tagSlug}")
                     )
                 } else {
-                    val posts = ReaderPostTable.getPostsWithTag(tag, maxPosts, false)
-                    cont.resume(posts)
+                    cont.resume(getCachedPostsForTag(tag, maxPosts))
                 }
             }
             requestPostsWithTag(tag, UpdateAction.REQUEST_NEWER, resultListener)
@@ -821,6 +829,7 @@ class ReaderPostRepository @Inject constructor(
     companion object {
         private const val MILLIS_PER_SECOND = 1000L
         private const val NUM_RELATED_POSTS_TO_REQUEST = 2
+        private const val MAX_TAG_FEED_POSTS = 10
         private const val TRACKING_REFERRER = "https://wordpress.com/"
 
         fun formatFullEndpointForTag(tagSlug: String): String? =

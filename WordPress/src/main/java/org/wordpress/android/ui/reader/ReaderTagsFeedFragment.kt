@@ -173,7 +173,7 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener 
             savedInstanceState
         )
 
-        // TODO not triggered when there's no internet, so the error/no connection UI is not shown.
+        // only filled once the tags are fetched; ReaderTagsFeedViewModel starts with the cached ones meanwhile
         subFilterViewModel.subFilters.observe(viewLifecycleOwner) { subFilters ->
             val tags = subFilters.filterIsInstance<SubfilterListItem.Tag>().map { it.tag }
             viewModel.onTagsChanged(tags)

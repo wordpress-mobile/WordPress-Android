@@ -130,24 +130,20 @@ class ReaderTagsFeedViewModel @Inject constructor(
     }
 
     private fun initUiState() {
-        _uiStateFlow.value = if (networkUtilsWrapper.isNetworkAvailable()) {
-            UiState.Loading
-        } else {
-            UiState.NoConnection(::onNoConnectionRetryClick)
-        }
-        showCachedTags()
+        val isOnline = networkUtilsWrapper.isNetworkAvailable()
+        _uiStateFlow.value = if (isOnline) UiState.Loading else UiState.NoConnection(::onNoConnectionRetryClick)
+        showCachedTags(isOnline)
     }
 
     /**
      * The followed tags otherwise arrive only after they're fetched, which never happens offline, so start with the
      * ones in the DB. Offline, this only replaces the no connection state if there are cached posts to show.
      */
-    private fun showCachedTags() {
+    private fun showCachedTags(isOnline: Boolean) {
         launch {
             val tags = readerTagTableWrapper.getFollowedTags()
             if (tags.isEmpty()) return@launch
-            val isOffline = _uiStateFlow.value is UiState.NoConnection
-            if (isOffline && tags.none { readerPostTableWrapper.getNumPostsWithTag(it) > 0 }) return@launch
+            if (!isOnline && tags.none { readerPostTableWrapper.getNumPostsWithTag(it) > 0 }) return@launch
             _uiStateFlow.update {
                 if (it is UiState.Loading || it is UiState.NoConnection) initialStateForTags(tags) else it
             }
@@ -187,7 +183,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
      */
     @Suppress("SwallowedException")
     private suspend fun fetchTag(tag: ReaderTag) {
-        val cachedItem = readerPostTableWrapper.getPostsWithTag(tag, MAX_POSTS_PER_TAG, false)
+        val cachedItem = readerPostRepository.getCachedPostsForTag(tag)
             .takeIf { it.isNotEmpty() }
             ?.let { mapLoadedTagFeedItem(tag, it) }
 
@@ -201,7 +197,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
         )
 
         val updatedItem: TagFeedItem = try {
-            val posts = readerPostRepository.fetchNewerPostsForTag(tag, MAX_POSTS_PER_TAG)
+            val posts = readerPostRepository.fetchNewerPostsForTag(tag)
             if (posts.isNotEmpty()) {
                 mapLoadedTagFeedItem(tag, posts)
             } else {
@@ -561,6 +557,5 @@ class ReaderTagsFeedViewModel @Inject constructor(
 
     companion object {
         private const val NO_CONNECTION_DELAY = 500L
-        private const val MAX_POSTS_PER_TAG = 10
     }
 }
