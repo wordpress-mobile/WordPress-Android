@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.update
 import org.wordpress.android.R
 import org.wordpress.android.analytics.AnalyticsTracker
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
+import org.wordpress.android.datasets.wrappers.ReaderTagTableWrapper
 import org.wordpress.android.models.ReaderPost
+import org.wordpress.android.models.ReaderPostList
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.modules.BG_THREAD
 import org.wordpress.android.ui.pages.SnackbarMessageHolder
@@ -43,6 +45,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
     private val readerPostCardActionsHandler: ReaderPostCardActionsHandler,
     private val postLikeUseCase: PostLikeUseCase,
     private val readerPostTableWrapper: ReaderPostTableWrapper,
+    private val readerTagTableWrapper: ReaderTagTableWrapper,
     private val readerPostMoreButtonUiStateBuilder: ReaderPostMoreButtonUiStateBuilder,
     private val readerTracker: ReaderTracker,
     private val networkUtilsWrapper: NetworkUtilsWrapper,
@@ -89,14 +92,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
                 currentState is UiState.Loaded -> {
                     val currentTags = currentState.data.map { it.tagChip.tag }
                     if (currentState.isRefreshing) {
-                        readerTagsFeedUiStateMapper.mapInitialPostsUiState(
-                            tags,
-                            false,
-                            ::onTagChipClick,
-                            ::onMoreFromTagClick,
-                            ::onItemEnteredView,
-                            ::onRefresh
-                        )
+                        initialStateForTags(tags)
                     } else if (currentTags != tags) {
                         updateLoadedStateWithTags(currentState, tags)
                     } else {
@@ -106,18 +102,20 @@ class ReaderTagsFeedViewModel @Inject constructor(
 
                 else -> {
                     // Add tags to the list with the posts initial/loading UI
-                    readerTagsFeedUiStateMapper.mapInitialPostsUiState(
-                        tags,
-                        false,
-                        ::onTagChipClick,
-                        ::onMoreFromTagClick,
-                        ::onItemEnteredView,
-                        ::onRefresh
-                    )
+                    initialStateForTags(tags)
                 }
             }
         }
     }
+
+    private fun initialStateForTags(tags: List<ReaderTag>) = readerTagsFeedUiStateMapper.mapInitialPostsUiState(
+        tags,
+        false,
+        ::onTagChipClick,
+        ::onMoreFromTagClick,
+        ::onItemEnteredView,
+        ::onRefresh
+    )
 
     private fun initNavigationEvents() {
         _navigationEvents.addSource(readerPostCardActionsHandler.navigationEvents) { event ->
@@ -136,6 +134,23 @@ class ReaderTagsFeedViewModel @Inject constructor(
             UiState.Loading
         } else {
             UiState.NoConnection(::onNoConnectionRetryClick)
+        }
+        showCachedTags()
+    }
+
+    /**
+     * The followed tags otherwise arrive only after they're fetched, which never happens offline, so start with the
+     * ones in the DB. Offline, this only replaces the no connection state if there are cached posts to show.
+     */
+    private fun showCachedTags() {
+        launch {
+            val tags = readerTagTableWrapper.getFollowedTags()
+            if (tags.isEmpty()) return@launch
+            val isOffline = _uiStateFlow.value is UiState.NoConnection
+            if (isOffline && tags.none { readerPostTableWrapper.getNumPostsWithTag(it) > 0 }) return@launch
+            _uiStateFlow.update {
+                if (it is UiState.Loading || it is UiState.NoConnection) initialStateForTags(tags) else it
+            }
         }
     }
 
@@ -168,12 +183,16 @@ class ReaderTagsFeedViewModel @Inject constructor(
     /**
      * Fetch posts for a single tag. This method will emit a new state to [uiStateFlow] for different [UiState]s:
      * [UiState.Initial], [UiState.Loaded], [UiState.Loading], [UiState.Empty], but only for the tag being fetched.
+     * Cached posts are shown while the newest are fetched, and are kept if the fetch fails.
      */
     @Suppress("SwallowedException")
     private suspend fun fetchTag(tag: ReaderTag) {
-        // Set the tag to loading state
+        val cachedItem = readerPostTableWrapper.getPostsWithTag(tag, MAX_POSTS_PER_TAG, false)
+            .takeIf { it.isNotEmpty() }
+            ?.let { mapLoadedTagFeedItem(tag, it) }
+
         updateTagFeedItem(
-            readerTagsFeedUiStateMapper.mapLoadingTagFeedItem(
+            cachedItem ?: readerTagsFeedUiStateMapper.mapLoadingTagFeedItem(
                 tag = tag,
                 onTagChipClick = ::onTagChipClick,
                 onMoreFromTagClick = ::onMoreFromTagClick,
@@ -182,43 +201,41 @@ class ReaderTagsFeedViewModel @Inject constructor(
         )
 
         val updatedItem: TagFeedItem = try {
-            // Fetch posts for tag
-            val posts = readerPostRepository.fetchNewerPostsForTag(tag)
+            val posts = readerPostRepository.fetchNewerPostsForTag(tag, MAX_POSTS_PER_TAG)
             if (posts.isNotEmpty()) {
-                readerTagsFeedUiStateMapper.mapLoadedTagFeedItem(
-                    tag = tag,
-                    posts = posts,
-                    onTagChipClick = ::onTagChipClick,
-                    onMoreFromTagClick = ::onMoreFromTagClick,
-                    onSiteClick = ::onSiteClick,
-                    onPostCardClick = ::onPostCardClick,
-                    onPostLikeClick = ::onPostLikeClick,
-                    onPostMoreMenuClick = ::onPostMoreMenuClick,
-                    onItemEnteredView = ::onItemEnteredView,
-                )
+                mapLoadedTagFeedItem(tag, posts)
             } else {
-                readerTagsFeedUiStateMapper.mapErrorTagFeedItem(
-                    tag = tag,
-                    errorType = ErrorType.NoContent,
-                    onTagChipClick = ::onTagChipClick,
-                    onMoreFromTagClick = ::onMoreFromTagClick,
-                    onRetryClick = ::onRetryClick,
-                    onItemEnteredView = ::onItemEnteredView,
-                )
+                cachedItem ?: mapErrorTagFeedItem(tag, ErrorType.NoContent)
             }
         } catch (e: ReaderPostFetchException) {
-            readerTagsFeedUiStateMapper.mapErrorTagFeedItem(
-                tag = tag,
-                errorType = ErrorType.Default,
-                onTagChipClick = ::onTagChipClick,
-                onMoreFromTagClick = ::onMoreFromTagClick,
-                onRetryClick = ::onRetryClick,
-                onItemEnteredView = ::onItemEnteredView,
-            )
+            cachedItem ?: mapErrorTagFeedItem(tag, ErrorType.Default)
         }
 
         updateTagFeedItem(updatedItem)
     }
+
+    private fun mapLoadedTagFeedItem(tag: ReaderTag, posts: ReaderPostList) =
+        readerTagsFeedUiStateMapper.mapLoadedTagFeedItem(
+            tag = tag,
+            posts = posts,
+            onTagChipClick = ::onTagChipClick,
+            onMoreFromTagClick = ::onMoreFromTagClick,
+            onSiteClick = ::onSiteClick,
+            onPostCardClick = ::onPostCardClick,
+            onPostLikeClick = ::onPostLikeClick,
+            onPostMoreMenuClick = ::onPostMoreMenuClick,
+            onItemEnteredView = ::onItemEnteredView,
+        )
+
+    private fun mapErrorTagFeedItem(tag: ReaderTag, errorType: ErrorType) =
+        readerTagsFeedUiStateMapper.mapErrorTagFeedItem(
+            tag = tag,
+            errorType = errorType,
+            onTagChipClick = ::onTagChipClick,
+            onMoreFromTagClick = ::onMoreFromTagClick,
+            onRetryClick = ::onRetryClick,
+            onItemEnteredView = ::onItemEnteredView,
+        )
 
     private fun getLoadedData(uiState: UiState): MutableList<TagFeedItem> {
         val updatedLoadedData = mutableListOf<TagFeedItem>()
@@ -544,5 +561,6 @@ class ReaderTagsFeedViewModel @Inject constructor(
 
     companion object {
         private const val NO_CONNECTION_DELAY = 500L
+        private const val MAX_POSTS_PER_TAG = 10
     }
 }

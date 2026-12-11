@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Reader's Tags feed shows earlier posts while it loads, and works offline**
+  The Reader's Tags feed now shows each followed tag's posts from the last visit straight away, and swaps in the newest ones once they arrive, instead of showing loading placeholders until the network responds. With no connection, the feed shows those posts instead of a "No connection" screen.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → Tags
+  - **Notes:** If a tag's posts can't be refreshed, its earlier posts stay up and no error is shown for that tag. A tag with no earlier posts still shows the loading placeholder, and the error with Retry if loading fails. Offline, the "No connection" screen still appears when none of the followed tags has earlier posts to show.
+
 - **Post stats show the post's newsletter numbers**
   A post's stats screen in the redesigned Stats now has an Emails card with Emails Sent, Open Rate, Unique Opens and Total Opens for the newsletter email that went out with that post, which the iOS app already showed and Android did not. A post that was never emailed gets the card too, explaining that it hasn't been sent as a newsletter with a Learn more button that opens what one is, the way the web does.
   - **Apps:** Both
