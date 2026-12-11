@@ -2,20 +2,15 @@ package org.wordpress.android.ui.reader.views.compose.tagsfeed
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.ui.semantics.Role
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.gestures.snapping.SnapPosition
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,15 +18,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
@@ -42,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +50,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,8 +72,9 @@ import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewMod
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.TagChip
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.TagFeedItem
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.UiState
+import org.wordpress.android.ui.reader.views.compose.READER_MOSAIC_IMAGE_COUNT
 import org.wordpress.android.ui.reader.views.compose.ReaderTileCorner
-import org.wordpress.android.ui.reader.views.compose.ReaderTileImage
+import org.wordpress.android.ui.reader.views.compose.ReaderTileMosaic
 import org.wordpress.android.ui.reader.views.compose.ReaderTileScrim
 import org.wordpress.android.ui.reader.views.compose.postlist.KeepTopInViewOnPrepend
 
@@ -126,12 +128,6 @@ private fun Loaded(uiState: UiState.Loaded) {
                     item.onEnteredView()
                 }
 
-                val backgroundColor = if (isSystemInDarkTheme()) {
-                    AppColor.White.copy(alpha = 0.12F)
-                } else {
-                    AppColor.Black.copy(alpha = 0.08F)
-                }
-
                 Column(
                     modifier = Modifier
                         .animateItem()
@@ -147,7 +143,7 @@ private fun Loaded(uiState: UiState.Loaded) {
                     when (postList) {
                         is PostList.Initial, is PostList.Loading -> PostListLoading()
                         is PostList.Loaded -> PostListLoaded(postList, tagChip)
-                        is PostList.Error -> PostListError(postList, tagChip, backgroundColor)
+                        is PostList.Error -> PostListError(postList, tagChip)
                     }
                 }
             }
@@ -176,11 +172,6 @@ private fun Loading() {
         val numberOfLoadingRows = 3
         repeat(numberOfLoadingRows) {
             item {
-                val backgroundColor = if (isSystemInDarkTheme()) {
-                    AppColor.White.copy(alpha = 0.12F)
-                } else {
-                    AppColor.Black.copy(alpha = 0.08F)
-                }
                 Spacer(modifier = Modifier.height(Margin.Large.value))
                 Box(
                     modifier = Modifier
@@ -188,7 +179,7 @@ private fun Loading() {
                         .width(96.dp)
                         .height(TagPillHeight)
                         .clip(RoundedCornerShape(percent = 50))
-                        .background(backgroundColor),
+                        .background(ReaderTagsFeedComposeUtils.PlaceholderColor),
                 )
                 Spacer(modifier = Modifier.height(Margin.Large.value))
                 PostListLoading()
@@ -266,18 +257,11 @@ private fun Empty(uiState: UiState.Empty) {
 
 @Composable
 fun NoConnection(uiState: UiState.NoConnection) {
-    val backgroundColor = if (isSystemInDarkTheme()) {
-        AppColor.White.copy(alpha = 0.12F)
-    } else {
-        AppColor.Black.copy(alpha = 0.08F)
-    }
-
     Box(modifier = Modifier.fillMaxSize()) {
         ErrorMessage(
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth(),
-            backgroundColor = backgroundColor,
             titleText = stringResource(R.string.no_connection_error_title),
             descriptionText = stringResource(R.string.no_connection_error_description),
             actionText = stringResource(R.string.reader_tags_feed_error_retry),
@@ -365,20 +349,13 @@ private fun PostListLoaded(
             items = postList.items,
             key = { _, item -> postKey(item) },
         ) { index, postItem ->
-            val lead = index == 0
-            ReaderTagsFeedPostListItem(
-                item = postItem,
-                modifier = Modifier.width(
-                    if (lead) ReaderTagsFeedComposeUtils.LeadItemWidth else ReaderTagsFeedComposeUtils.PostItemWidth
-                ),
-                lead = lead,
-            )
+            ReaderTagsFeedPostListItem(item = postItem, lead = index == 0)
         }
         item {
-            SeeMoreTile(
-                tagChip = tagChip,
-                images = postList.items.map { it.postImageUrl }.filter { it.isNotBlank() }.take(MOSAIC_IMAGES),
-            )
+            val images = remember(postList.items) {
+                postList.items.map { it.postImageUrl }.filter { it.isNotBlank() }.take(READER_MOSAIC_IMAGE_COUNT)
+            }
+            SeeMoreTile(tagChip = tagChip, images = images)
         }
     }
 }
@@ -390,24 +367,14 @@ private fun PostListLoaded(
 private fun SeeMoreTile(tagChip: TagChip, images: List<String>) {
     Box(
         modifier = Modifier
-            .width(ReaderTagsFeedComposeUtils.PostItemWidth)
+            .width(ReaderTagsFeedComposeUtils.itemWidth(lead = false))
             .height(ReaderTagsFeedComposeUtils.PostItemHeight)
             .clip(RoundedCornerShape(ReaderTileCorner))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(role = Role.Button) { tagChip.onMoreFromTagClick(tagChip.tag) },
     ) {
         if (images.isNotEmpty()) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MosaicGap)) {
-                ReaderTileImage(images[0], Modifier.weight(1f).fillMaxHeight())
-                if (images.size > 1) {
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(MosaicGap),
-                    ) {
-                        images.drop(1).forEach { ReaderTileImage(it, Modifier.weight(1f).fillMaxWidth()) }
-                    }
-                }
-            }
+            ReaderTileMosaic(images, Modifier.fillMaxSize())
             Box(
                 Modifier
                     .fillMaxSize()
@@ -443,7 +410,6 @@ private fun SeeMoreTile(tagChip: TagChip, images: List<String>) {
 private fun PostListError(
     postList: PostList.Error,
     tagChip: TagChip,
-    backgroundColor: Color,
 ) {
     val tagName = tagChip.tag.tagDisplayName
     val errorMessage = when (postList.type) {
@@ -455,7 +421,6 @@ private fun PostListError(
         modifier = Modifier
             .heightIn(min = ReaderTagsFeedComposeUtils.PostItemHeight)
             .fillMaxWidth(),
-        backgroundColor = backgroundColor,
         titleText = stringResource(id = R.string.reader_tags_feed_error_title, tagName),
         descriptionText = errorMessage,
         actionText = stringResource(R.string.reader_tags_feed_error_retry),
@@ -465,7 +430,6 @@ private fun PostListError(
 
 @Composable
 private fun ErrorMessage(
-    backgroundColor: Color,
     titleText: String,
     descriptionText: String,
     actionText: String,
@@ -482,7 +446,7 @@ private fun ErrorMessage(
         Icon(
             modifier = Modifier
                 .background(
-                    color = backgroundColor,
+                    color = ReaderTagsFeedComposeUtils.PlaceholderColor,
                     shape = CircleShape
                 )
                 .padding(Margin.Medium.value),
@@ -538,8 +502,6 @@ private fun ErrorMessage(
 
 private fun postKey(item: TagsFeedPostItem) = "${item.blogId}-${item.postId}"
 
-private const val MOSAIC_IMAGES = 3
-private val MosaicGap = 2.dp
 private val TileSpacing = 12.dp
 private val TagPillHeight = 36.dp
 
@@ -550,7 +512,7 @@ data class TagsFeedPostItem(
     val postExcerpt: String,
     val postImageUrl: String,
     // the featured image [postImageUrl] is a copy of, which keys its accent color and the detail's placeholder
-    val postImageSourceUrl: String = "",
+    val postImageSourceUrl: String? = null,
     val postNumberOfLikesText: String,
     val postNumberOfCommentsText: String,
     val isPostLiked: Boolean,

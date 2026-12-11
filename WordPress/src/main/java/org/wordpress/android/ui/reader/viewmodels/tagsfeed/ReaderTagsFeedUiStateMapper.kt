@@ -50,7 +50,7 @@ class ReaderTagsFeedUiStateMapper @Inject constructor(
                     postTitle = post.title,
                     postExcerpt = post.excerpt,
                     postImageUrl = tileImageUrl(post),
-                    postImageSourceUrl = post.featuredImage.orEmpty(),
+                    postImageSourceUrl = post.featuredImage.takeIf { it.isNotBlank() },
                     postNumberOfLikesText = if (post.numLikes > 0) readerUtilsWrapper.getShortLikeLabelText(
                         numLikes = post.numLikes
                     ) else "",
@@ -73,8 +73,8 @@ class ReaderTagsFeedUiStateMapper @Inject constructor(
     )
 
     /**
-     * The post's featured image at the width of the row's widest tile, rather than at full size. Starts sampling its
-     * accent color, which the tile shows while the image loads.
+     * The post's featured image at the display's width, rather than at full size, which is the size the post's detail
+     * asks for too. Starts sampling its accent color, which the tile shows while the image loads.
      */
     private fun tileImageUrl(post: ReaderPost): String {
         val source = post.featuredImage?.takeIf { it.isNotBlank() } ?: return ""

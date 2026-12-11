@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -82,8 +81,10 @@ import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyButton
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListItem
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListUiState
+import org.wordpress.android.ui.reader.views.compose.READER_MOSAIC_IMAGE_COUNT
 import org.wordpress.android.ui.reader.views.compose.ReaderTileCorner
 import org.wordpress.android.ui.reader.views.compose.ReaderTileImage
+import org.wordpress.android.ui.reader.views.compose.ReaderTileMosaic
 import org.wordpress.android.ui.reader.views.compose.ReaderTileScrim
 import org.wordpress.android.ui.reader.views.compose.detail.MEDIUM_EMPHASIS_ALPHA
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
@@ -110,13 +111,11 @@ private const val TITLE_MAX_LINES = 3
 private const val HERO_EXCERPT_MAX_LINES = 3
 private const val QUOTE_MAX_LINES = 9
 private const val EXCERPT_ALPHA = 0.85f
-private const val MOSAIC_IMAGE_COUNT = 3
 /** The height of a blog preview's cover below the status bar, as WPFolio's */
 internal val ReaderGalleryCoverHeight = 220.dp
 
 // about the height of a site's header below its cover, held while it loads
 private val HEADER_PLACEHOLDER_HEIGHT = 240.dp
-private val MOSAIC_GAP = 2.dp
 private const val MOSAIC_LEAD_WEIGHT = 1.4f
 
 /**
@@ -180,7 +179,7 @@ private fun GalleryGrid(
     val mosaicImages = remember(allItems) {
         allItems.filterIsInstance<ReaderPostListItem.Post>()
             .mapNotNull { it.uiState.featuredImageTileUrl }
-            .take(MOSAIC_IMAGE_COUNT)
+            .take(READER_MOSAIC_IMAGE_COUNT)
     }
 
     // a grid item has no fillParentMaxSize, so a centred empty state is given the grid's visible height
@@ -666,10 +665,6 @@ private fun CoverMosaic(images: List<String>) {
     val statusBarPx = WindowInsets.statusBars.getTop(density).takeIf { it > 0 }
         ?: ViewCompat.getRootWindowInsets(view)?.getInsets(WindowInsetsCompat.Type.statusBars())?.top
         ?: 0
-    @Composable
-    fun Tile(index: Int, modifier: Modifier) {
-        ReaderTileImage(images.getOrNull(index), modifier.background(placeholder))
-    }
     Box(
         Modifier
             // past the grid's padding, to the screen's edges and the top bar
@@ -678,18 +673,12 @@ private fun CoverMosaic(images: List<String>) {
             .height(ReaderGalleryCoverHeight + with(density) { statusBarPx.toDp() })
             .background(placeholder)
     ) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MOSAIC_GAP)) {
-            Tile(0, Modifier.weight(MOSAIC_LEAD_WEIGHT).fillMaxHeight())
-            if (images.size > 1) {
-                Column(
-                    Modifier.weight(1f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(MOSAIC_GAP)
-                ) {
-                    Tile(1, Modifier.weight(1f).fillMaxWidth())
-                    if (images.size > 2) Tile(2, Modifier.weight(1f).fillMaxWidth())
-                }
-            }
-        }
+        ReaderTileMosaic(
+            images,
+            Modifier.fillMaxSize(),
+            leadWeight = MOSAIC_LEAD_WEIGHT,
+            imageModifier = Modifier.background(placeholder),
+        )
     }
 }
 

@@ -1,5 +1,10 @@
 package org.wordpress.android.ui.reader.views.compose
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -11,6 +16,11 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import org.wordpress.android.ui.reader.accent.ReaderImageAccentSampler
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderCardImageKeys
+
+/** How many images a [ReaderTileMosaic] shows */
+internal const val READER_MOSAIC_IMAGE_COUNT = 3
+
+private val MosaicGap = 2.dp
 
 /** The corner of the Reader's post tiles, in the gallery and the Tags feed */
 internal val ReaderTileCorner = 14.dp
@@ -40,4 +50,30 @@ internal fun ReaderTileImage(url: String?, modifier: Modifier, sourceUrl: String
             ReaderCardImageKeys.put(sourceUrl, state.result.memoryCacheKey)
         },
     )
+}
+
+/**
+ * Up to [READER_MOSAIC_IMAGE_COUNT] images: the first on the start side, at [leadWeight] to the rest, and the next
+ * two stacked beside it. [imageModifier] applies to each image.
+ */
+@Composable
+internal fun ReaderTileMosaic(
+    images: List<String>,
+    modifier: Modifier = Modifier,
+    leadWeight: Float = 1f,
+    imageModifier: Modifier = Modifier,
+) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(MosaicGap)) {
+        ReaderTileImage(images.firstOrNull(), imageModifier.weight(leadWeight).fillMaxHeight())
+        if (images.size > 1) {
+            Column(
+                Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(MosaicGap)
+            ) {
+                images.drop(1).take(READER_MOSAIC_IMAGE_COUNT - 1).forEach {
+                    ReaderTileImage(it, imageModifier.weight(1f).fillMaxWidth())
+                }
+            }
+        }
+    }
 }

@@ -56,9 +56,9 @@ import org.wordpress.android.ui.reader.views.compose.readerTileAccent
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.ReaderTagsFeedComposeUtils.PostItemHeight
 
 private const val TITLE_MAX_LINES = 3
-private const val SECONDARY_ALPHA = 0.8f
 private const val DISABLED_ALPHA = 0.5f
 private val TilePadding = 14.dp
+private val SecondaryWhite = Color.White.copy(alpha = 0.8f)
 
 /**
  * A post in a tag's row: its image full-bleed with the words over a scrim, or, without an image, its title and
@@ -73,9 +73,10 @@ fun ReaderTagsFeedPostListItem(
     lead: Boolean = false,
 ) = with(item) {
     val hasImage = postImageUrl.isNotBlank()
-    val meta = readerImageMeta(postImageSourceUrl.takeIf { hasImage && it.isNotBlank() })
+    val meta = readerImageMeta(postImageSourceUrl)
     Box(
         modifier = modifier
+            .width(ReaderTagsFeedComposeUtils.itemWidth(lead))
             .height(PostItemHeight)
             .clip(RoundedCornerShape(ReaderTileCorner))
             .background(readerTileAccent(blogId, postId, meta?.accent))
@@ -117,7 +118,7 @@ fun ReaderTagsFeedPostListItem(
                         .weight(1f),
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
-                    color = Color.White.copy(alpha = SECONDARY_ALPHA),
+                    color = SecondaryWhite,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -127,7 +128,7 @@ fun ReaderTagsFeedPostListItem(
                     .padding(top = 6.dp)
                     .clickable { onSiteClick(item) },
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = SECONDARY_ALPHA),
+                color = SecondaryWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -139,7 +140,6 @@ fun ReaderTagsFeedPostListItem(
 /** The like button, the like and comment counts, and the "⋮" menu button */
 @Composable
 private fun ActionRow(item: TagsFeedPostItem) = with(item) {
-    val secondaryColor = Color.White.copy(alpha = SECONDARY_ALPHA)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -172,22 +172,22 @@ private fun ActionRow(item: TagsFeedPostItem) = with(item) {
                 .padding(start = 8.dp)
                 .weight(1f),
             style = MaterialTheme.typography.labelMedium,
-            color = secondaryColor,
+            color = SecondaryWhite,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        MoreMenu(item, secondaryColor)
+        MoreMenu(item)
     }
 }
 
 @Composable
-private fun MoreMenu(item: TagsFeedPostItem, tint: Color) {
+private fun MoreMenu(item: TagsFeedPostItem) {
     // the menu sits in the button's box, so it drops down from the button rather than the tile's corner
     Box {
         Icon(
             imageVector = Icons.Rounded.MoreVert,
             contentDescription = stringResource(R.string.show_more_desc),
-            tint = tint,
+            tint = SecondaryWhite,
             modifier = Modifier
                 .size(20.dp)
                 .clickable(
@@ -275,16 +275,11 @@ fun ReaderTagsFeedPostListItemPreview() {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                ReaderTagsFeedPostListItem(
-                    item,
-                    Modifier.width(ReaderTagsFeedComposeUtils.LeadItemWidth),
-                    lead = true,
-                )
+                ReaderTagsFeedPostListItem(item, lead = true)
             }
             item {
                 ReaderTagsFeedPostListItem(
-                    item.copy(postId = 456L, isPostLiked = false, postNumberOfCommentsText = ""),
-                    Modifier.width(ReaderTagsFeedComposeUtils.PostItemWidth),
+                    item.copy(postId = 456L, isPostLiked = false, postNumberOfCommentsText = "")
                 )
             }
         }
