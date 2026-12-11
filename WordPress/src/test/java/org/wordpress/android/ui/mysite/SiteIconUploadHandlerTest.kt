@@ -5,6 +5,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
+import org.mockito.kotlin.any
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
@@ -60,7 +62,7 @@ class SiteIconUploadHandlerTest : BaseUnitTest() {
     }
 
     @Test
-    fun `on post upload error hides progress bar, removes event, propagates event if site present and matches ID`() {
+    fun `on post upload error keeps the icon progress bar, removes event, propagates event if site matches`() {
         val message = "error message"
         val event = UploadErrorEvent(postModel, message)
         whenever(selectedSiteRepository.getSelectedSite()).thenReturn(siteModel)
@@ -70,9 +72,9 @@ class SiteIconUploadHandlerTest : BaseUnitTest() {
 
         viewModel.onEventMainThread(event)
 
-        verify(analyticsTrackerWrapper).track(MY_SITE_ICON_UPLOAD_UNSUCCESSFUL)
+        verify(analyticsTrackerWrapper, never()).track(any())
         verify(eventBusWrapper).removeStickyEvent(event)
-        verify(selectedSiteRepository).showSiteIconProgressBar(false)
+        verify(selectedSiteRepository, never()).showSiteIconProgressBar(any())
         assertThat(uploadedEvents).containsOnly(PostUploaded(postModel, siteModel, message))
     }
 
@@ -100,9 +102,10 @@ class SiteIconUploadHandlerTest : BaseUnitTest() {
     }
 
     @Test
-    fun `on media upload error hides progress bar, removes event, propagates event if media not empty`() {
+    fun `on site icon upload error hides progress bar, removes event, propagates event`() {
         val message = "error message"
         val event = UploadErrorEvent(listOf(mediaModel), message)
+        whenever(selectedSiteRepository.findSiteIconUploadMedia(listOf(mediaModel))).thenReturn(mediaModel)
 
         viewModel.onEventMainThread(event)
 
@@ -113,24 +116,36 @@ class SiteIconUploadHandlerTest : BaseUnitTest() {
     }
 
     @Test
-    fun `on media upload error hides progress bar, removes event, does not propagate event if media empty`() {
+    fun `on other media upload error keeps the icon progress bar and propagates event`() {
+        val message = "error message"
+        val event = UploadErrorEvent(listOf(mediaModel), message)
+
+        viewModel.onEventMainThread(event)
+
+        verify(analyticsTrackerWrapper, never()).track(any())
+        verify(eventBusWrapper).removeStickyEvent(event)
+        verify(selectedSiteRepository, never()).showSiteIconProgressBar(any())
+        assertThat(uploadedEvents).containsOnly(MediaUploaded(listOf(mediaModel), null, message))
+    }
+
+    @Test
+    fun `on media upload error does not propagate event if media empty`() {
         val message = "error message"
         val event = UploadErrorEvent(listOf(), message)
 
         viewModel.onEventMainThread(event)
 
-        verify(analyticsTrackerWrapper).track(MY_SITE_ICON_UPLOAD_UNSUCCESSFUL)
         verify(eventBusWrapper).removeStickyEvent(event)
-        verify(selectedSiteRepository).showSiteIconProgressBar(false)
         assertThat(uploadedEvents).isEmpty()
     }
 
     @Test
-    fun `on media upload success removes event, updates icon ID if media not empty and icon upload in progress`() {
+    fun `on site icon upload success removes event and updates icon ID`() {
         val message = "success message"
         val event = UploadMediaSuccessEvent(listOf(mediaModel), message)
         whenever(selectedSiteRepository.getSelectedSite()).thenReturn(siteModel)
         whenever(selectedSiteRepository.isSiteIconUploadInProgress()).thenReturn(true)
+        whenever(selectedSiteRepository.findSiteIconUploadMedia(listOf(mediaModel))).thenReturn(mediaModel)
         val mediaId: Long = 10
         whenever(mediaModel.mediaId).thenReturn(mediaId)
 
@@ -139,6 +154,27 @@ class SiteIconUploadHandlerTest : BaseUnitTest() {
         verify(analyticsTrackerWrapper).track(MY_SITE_ICON_UPLOADED)
         verify(eventBusWrapper).removeStickyEvent(event)
         verify(selectedSiteRepository).updateSiteIconMediaId(mediaId.toInt(), true)
+        assertThat(uploadedEvents).isEmpty()
+    }
+
+    @Test
+    fun `on other media upload success during a site icon upload propagates event and leaves the icon`() {
+        val message = "success message"
+        val event = UploadMediaSuccessEvent(listOf(mediaModel), message)
+        whenever(selectedSiteRepository.getSelectedSite()).thenReturn(siteModel)
+        whenever(selectedSiteRepository.isSiteIconUploadInProgress()).thenReturn(true)
+
+        viewModel.onEventMainThread(event)
+
+        verify(analyticsTrackerWrapper, never()).track(any())
+        verify(selectedSiteRepository, never()).updateSiteIconMediaId(any(), any())
+        assertThat(uploadedEvents).containsOnly(
+            MediaUploaded(
+                media = listOf(mediaModel),
+                site = siteModel,
+                successfulMessage = message
+            )
+        )
     }
 
     @Test
@@ -150,7 +186,7 @@ class SiteIconUploadHandlerTest : BaseUnitTest() {
 
         viewModel.onEventMainThread(event)
 
-        verify(analyticsTrackerWrapper).track(MY_SITE_ICON_UPLOADED)
+        verify(analyticsTrackerWrapper, never()).track(any())
         verify(eventBusWrapper).removeStickyEvent(event)
         assertThat(uploadedEvents).containsOnly(
             MediaUploaded(
