@@ -137,15 +137,25 @@ class ReaderTagsFeedViewModel @Inject constructor(
 
     /**
      * The followed tags otherwise arrive only after they're fetched, which never happens offline, so start with the
-     * ones in the DB. Offline, this only replaces the no connection state if there are cached posts to show.
+     * ones in the DB, each showing its cached posts until it's refreshed. Offline, this only replaces the no
+     * connection state if there are cached posts to show.
      */
     private fun showCachedTags(isOnline: Boolean) {
         launch {
-            val tags = readerTagTableWrapper.getFollowedTags()
-            if (tags.isEmpty()) return@launch
-            if (!isOnline && tags.none { readerPostTableWrapper.getNumPostsWithTag(it) > 0 }) return@launch
+            val data = readerTagTableWrapper.getFollowedTags().map { tag ->
+                readerPostRepository.getCachedPostsForTag(tag).takeIf { it.isNotEmpty() }
+                    ?.let { posts -> mapLoadedTagFeedItem(tag, posts, needsRefresh = true) }
+                    ?: readerTagsFeedUiStateMapper.mapInitialTagFeedItem(
+                        tag = tag,
+                        onTagChipClick = ::onTagChipClick,
+                        onMoreFromTagClick = ::onMoreFromTagClick,
+                        onItemEnteredView = ::onItemEnteredView,
+                    )
+            }
+            if (data.isEmpty() || (!isOnline && data.none { it.postList is PostList.Loaded })) return@launch
             _uiStateFlow.update {
-                if (it is UiState.Loading || it is UiState.NoConnection) initialStateForTags(tags) else it
+                val isWaitingForTags = it is UiState.Loading || it is UiState.NoConnection
+                if (isWaitingForTags) UiState.Loaded(data, onRefresh = ::onRefresh) else it
             }
         }
     }
@@ -183,34 +193,76 @@ class ReaderTagsFeedViewModel @Inject constructor(
      */
     @Suppress("SwallowedException")
     private suspend fun fetchTag(tag: ReaderTag) {
-        val cachedItem = readerPostRepository.getCachedPostsForTag(tag)
-            .takeIf { it.isNotEmpty() }
-            ?.let { mapLoadedTagFeedItem(tag, it) }
+        val hasCachedPosts = showCachedPosts(tag)
+        val posts = try {
+            readerPostRepository.fetchNewerPostsForTag(tag)
+        } catch (e: ReaderPostFetchException) {
+            null
+        }
+        when {
+            !posts.isNullOrEmpty() -> updateTagFeedItem(tag) { current ->
+                mapLoadedTagFeedItem(tag, posts).keepingCardStateFrom(current)
+            }
+            // the cached cards stay as they are, with any like or open menu since they were shown
+            hasCachedPosts -> Unit
+            else -> {
+                val errorType = if (posts == null) ErrorType.Default else ErrorType.NoContent
+                updateTagFeedItem(tag) { mapErrorTagFeedItem(tag, errorType) }
+            }
+        }
+    }
 
-        updateTagFeedItem(
+    /**
+     * Shows the tag's cached posts while it's fetched, or its loading state if there are none, and returns whether
+     * there were any. Cards the tag already shows from the cache are left as they are.
+     */
+    private fun showCachedPosts(tag: ReaderTag): Boolean {
+        val isShowingCache = findTagFeedItem(tag)?.postList.let { it is PostList.Loaded && it.needsRefresh }
+        if (isShowingCache) {
+            updateTagFeedItem(tag) { current ->
+                (current.postList as? PostList.Loaded)?.let { current.copy(postList = it.copy(needsRefresh = false)) }
+                    ?: current
+            }
+            return true
+        }
+        val cachedItem = readerPostRepository.getCachedPostsForTag(tag).takeIf { it.isNotEmpty() }
+            ?.let { mapLoadedTagFeedItem(tag, it) }
+        updateTagFeedItem(tag) {
             cachedItem ?: readerTagsFeedUiStateMapper.mapLoadingTagFeedItem(
                 tag = tag,
                 onTagChipClick = ::onTagChipClick,
                 onMoreFromTagClick = ::onMoreFromTagClick,
                 onItemEnteredView = ::onItemEnteredView,
             )
-        )
-
-        val updatedItem: TagFeedItem = try {
-            val posts = readerPostRepository.fetchNewerPostsForTag(tag)
-            if (posts.isNotEmpty()) {
-                mapLoadedTagFeedItem(tag, posts)
-            } else {
-                cachedItem ?: mapErrorTagFeedItem(tag, ErrorType.NoContent)
-            }
-        } catch (e: ReaderPostFetchException) {
-            cachedItem ?: mapErrorTagFeedItem(tag, ErrorType.Default)
         }
-
-        updateTagFeedItem(updatedItem)
+        return cachedItem != null
     }
 
-    private fun mapLoadedTagFeedItem(tag: ReaderTag, posts: ReaderPostList) =
+    private fun findTagFeedItem(tag: ReaderTag) =
+        (_uiStateFlow.value as? UiState.Loaded)?.data?.firstOrNull { it.tagChip.tag == tag }
+
+    /**
+     * Fresh cards for posts the tag already shows keep a like that's still being sent and an open more menu, which
+     * the fresh posts know nothing about
+     */
+    private fun TagFeedItem.keepingCardStateFrom(current: TagFeedItem): TagFeedItem {
+        val shown = (current.postList as? PostList.Loaded)?.items.orEmpty()
+        val fresh = postList as? PostList.Loaded ?: return this
+        return copy(postList = fresh.copy(items = fresh.items.map { item ->
+            val old = shown.firstOrNull { it.isSamePost(item) }
+            if (old != null && (!old.isLikeButtonEnabled || old.moreMenu != null)) {
+                item.copy(
+                    isPostLiked = old.isPostLiked,
+                    isLikeButtonEnabled = old.isLikeButtonEnabled,
+                    moreMenu = old.moreMenu,
+                )
+            } else {
+                item
+            }
+        }))
+    }
+
+    private fun mapLoadedTagFeedItem(tag: ReaderTag, posts: ReaderPostList, needsRefresh: Boolean = false) =
         readerTagsFeedUiStateMapper.mapLoadedTagFeedItem(
             tag = tag,
             posts = posts,
@@ -221,7 +273,10 @@ class ReaderTagsFeedViewModel @Inject constructor(
             onPostLikeClick = ::onPostLikeClick,
             onPostMoreMenuClick = ::onPostMoreMenuClick,
             onItemEnteredView = ::onItemEnteredView,
-        )
+        ).let { item ->
+            val loaded = item.postList as? PostList.Loaded
+            if (needsRefresh && loaded != null) item.copy(postList = loaded.copy(needsRefresh = true)) else item
+        }
 
     private fun mapErrorTagFeedItem(tag: ReaderTag, errorType: ErrorType) =
         readerTagsFeedUiStateMapper.mapErrorTagFeedItem(
@@ -233,31 +288,14 @@ class ReaderTagsFeedViewModel @Inject constructor(
             onItemEnteredView = ::onItemEnteredView,
         )
 
-    private fun getLoadedData(uiState: UiState): MutableList<TagFeedItem> {
-        val updatedLoadedData = mutableListOf<TagFeedItem>()
-        if (uiState is UiState.Loaded) {
-            updatedLoadedData.addAll(uiState.data)
-        }
-        return updatedLoadedData
-    }
-
-    // Update the UI state for a single feed item, making sure to do it atomically so we don't lose any updates.
-    private fun updateTagFeedItem(updatedItem: TagFeedItem) {
+    /**
+     * Updates the tag's feed item, as it is now, atomically so we don't lose any updates. Only a shown list of tags
+     * is updated: a fetch that ends after the screen moved on (to the empty state, say) changes nothing.
+     */
+    private fun updateTagFeedItem(tag: ReaderTag, transform: (TagFeedItem) -> TagFeedItem) {
         _uiStateFlow.update { uiState ->
-            val updatedLoadedData = getLoadedData(uiState)
-
-            // At this point, all tag feed items already exist in the UI.
-            // We need it's index to update it and keep it in the same place.
-            updatedLoadedData.indexOfFirst { it.tagChip.tag == updatedItem.tagChip.tag }
-                .takeIf { it >= 0 }
-                ?.let { existingIndex ->
-                    // Update item
-                    updatedLoadedData[existingIndex] = updatedItem
-                }
-
-            (uiState as? UiState.Loaded)?.copy(data = updatedLoadedData) ?: UiState.Loaded(
-                updatedLoadedData
-            )
+            if (uiState !is UiState.Loaded) return@update uiState
+            uiState.copy(data = uiState.data.map { if (it.tagChip.tag == tag) transform(it) else it })
         }
     }
 
@@ -282,7 +320,8 @@ class ReaderTagsFeedViewModel @Inject constructor(
 
     @VisibleForTesting
     fun onItemEnteredView(item: TagFeedItem) {
-        if (item.postList != PostList.Initial) {
+        val postList = item.postList
+        if (postList != PostList.Initial && !(postList is PostList.Loaded && postList.needsRefresh)) {
             // do nothing as it's still loading or already loaded
             return
         }
@@ -539,7 +578,8 @@ class ReaderTagsFeedViewModel @Inject constructor(
     sealed class PostList {
         data object Initial : PostList()
 
-        data class Loaded(val items: List<TagsFeedPostItem>) : PostList()
+        /** [needsRefresh] is set while the posts come from the cache and haven't been fetched yet */
+        data class Loaded(val items: List<TagsFeedPostItem>, val needsRefresh: Boolean = false) : PostList()
 
         data object Loading : PostList()
 

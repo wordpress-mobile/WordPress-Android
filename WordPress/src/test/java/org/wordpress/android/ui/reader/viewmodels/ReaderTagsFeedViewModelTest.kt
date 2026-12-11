@@ -962,49 +962,94 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
 
         // Then
         verify(readerTagsFeedUiStateMapper, never()).mapErrorTagFeedItem(any(), any(), any(), any(), any(), any())
+        // only the cached cards were mapped, and they weren't replaced by a snapshot after the fetch failed
+        verify(readerTagsFeedUiStateMapper, times(1)).mapLoadedTagFeedItem(
+            any(), any(), any(), any(), any(), any(), any(), any(), any()
+        )
         assertThat(collectedUiStates.last()).isEqualTo(
             ReaderTagsFeedViewModel.UiState.Loaded(data = listOf(getLoadedTagFeedItem(tag)))
         )
     }
 
     @Test
-    fun `given cached tags and connection on, when onViewCreated, then show the tags`() = testCollectingUiStates {
+    fun `given a fetch ends after the tags are gone, then the empty state stays`() = testCollectingUiStates {
+        // Given
+        val tag = ReaderTestUtils.createTag("tag")
+        whenever(readerPostRepository.fetchNewerPostsForTag(tag)).doSuspendableAnswer {
+            delay(100)
+            ReaderPostList().apply { add(ReaderPost()) }
+        }
         mockMapInitialTagFeedItems()
-        val tag = startWithFollowedTag(isOnline = true)
+        mockMapLoadingTagFeedItems()
 
-        assertThat(collectedUiStates.last()).isEqualTo(
-            ReaderTagsFeedViewModel.UiState.Loaded(data = listOf(getInitialTagFeedItem(tag)))
-        )
+        // When
+        viewModel.onTagsChanged(listOf(tag))
+        viewModel.onItemEnteredView(getInitialTagFeedItem(tag))
+        viewModel.onTagsChanged(emptyList())
+        advanceUntilIdle()
+
+        // Then
+        assertIs<ReaderTagsFeedViewModel.UiState.Empty>(collectedUiStates.last())
     }
 
     @Test
-    fun `given cached tags with posts and connection off, when onViewCreated, then show the tags`() =
-        testCollectingUiStates {
-            mockMapInitialTagFeedItems()
-            val tag = startWithFollowedTag(isOnline = false, numCachedPosts = 1)
+    fun `given cached tags and connection on, when onViewCreated, then show the tags`() = testCollectingUiStates {
+        val tag = startWithFollowedTag(isOnline = true)
 
-            assertThat(collectedUiStates.last()).isEqualTo(
-                ReaderTagsFeedViewModel.UiState.Loaded(data = listOf(getInitialTagFeedItem(tag)))
-            )
+        assertThat(loadedData()).containsExactly(getInitialTagFeedItem(tag))
+    }
+
+    @Test
+    fun `given cached tags with posts and connection off, when onViewCreated, then show the posts`() =
+        testCollectingUiStates {
+            val tag = startWithFollowedTag(isOnline = false, cachedPosts = ReaderPostList().apply { add(ReaderPost()) })
+
+            assertThat(loadedData()).containsExactly(getCachedTagFeedItem(tag))
         }
 
     @Test
     fun `given cached tags without posts and connection off, when onViewCreated, then NoConnection`() =
         testCollectingUiStates {
-            startWithFollowedTag(isOnline = false, numCachedPosts = 0)
+            startWithFollowedTag(isOnline = false)
 
             assertThat(collectedUiStates.last()).isInstanceOf(ReaderTagsFeedViewModel.UiState.NoConnection::class.java)
         }
 
-    /** Starts the screen with one followed tag in the DB, which has [numCachedPosts] posts cached */
-    private fun TestScope.startWithFollowedTag(isOnline: Boolean, numCachedPosts: Int = 0): ReaderTag {
+    @Test
+    fun `given cached posts shown at start, when the tag enters view, then it's fetched`() = testCollectingUiStates {
+        // Given
+        val posts = ReaderPostList().apply { add(ReaderPost()) }
+        val tag = startWithFollowedTag(isOnline = true, cachedPosts = posts)
+        whenever(readerPostRepository.fetchNewerPostsForTag(tag)).doSuspendableAnswer { posts }
+
+        // When
+        viewModel.onItemEnteredView(getCachedTagFeedItem(tag))
+        advanceUntilIdle()
+
+        // Then
+        verify(readerPostRepository).fetchNewerPostsForTag(tag)
+        assertThat(loadedData()).containsExactly(getLoadedTagFeedItem(tag))
+    }
+
+    /** Starts the screen with one followed tag in the DB, which has [cachedPosts] cached */
+    private fun TestScope.startWithFollowedTag(
+        isOnline: Boolean,
+        cachedPosts: ReaderPostList = ReaderPostList()
+    ): ReaderTag {
         val tag = ReaderTestUtils.createTag("tag")
         whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(isOnline)
         whenever(readerTagTableWrapper.getFollowedTags()).thenReturn(ReaderTagList().apply { add(tag) })
-        if (!isOnline) whenever(readerPostTableWrapper.getNumPostsWithTag(tag)).thenReturn(numCachedPosts)
+        whenever(readerPostRepository.getCachedPostsForTag(any(), any())).thenReturn(cachedPosts)
+        if (cachedPosts.isEmpty()) mockMapInitialTagFeedItem() else mockMapLoadedTagFeedItems()
         viewModel.onViewCreated()
         advanceUntilIdle()
         return tag
+    }
+
+    private fun loadedData() = (collectedUiStates.last() as ReaderTagsFeedViewModel.UiState.Loaded).data
+
+    private fun getCachedTagFeedItem(tag: ReaderTag) = getLoadedTagFeedItem(tag).let {
+        it.copy(postList = ReaderTagsFeedViewModel.PostList.Loaded(emptyList(), needsRefresh = true))
     }
 
     private fun mockMapInitialTagFeedItems() {

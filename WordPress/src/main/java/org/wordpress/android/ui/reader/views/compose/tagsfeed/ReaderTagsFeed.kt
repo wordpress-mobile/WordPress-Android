@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ExperimentalMaterialApi
@@ -68,6 +69,7 @@ import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewMod
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.UiState
 
 import org.wordpress.android.ui.reader.views.compose.filter.ReaderFilterChip
+import org.wordpress.android.ui.reader.views.compose.postlist.KeepTopInViewOnPrepend
 import org.wordpress.android.ui.utils.UiString
 
 @Composable
@@ -327,7 +329,19 @@ private fun PostListLoaded(
     tagChip: TagChip,
     backgroundColor: Color
 ) {
+    val listState = rememberLazyListState()
+    // a key can only be used once, and a card per post is all the row needs
+    val items = remember(postList.items) { postList.items.distinctBy(::postKey) }
+    // keyed, so the card under the reader's thumb stays put when fresh posts replace cached ones; a row still at
+    // its start scrolls back to show them
+    KeepTopInViewOnPrepend(
+        firstKey = items.firstOrNull()?.let(::postKey),
+        scrollToPosition = null,
+        isAtTop = { !listState.canScrollBackward },
+        scrollToTop = { listState.requestScrollToItem(0) },
+    )
     LazyRow(
+        state = listState,
         modifier = Modifier
             .fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Margin.ExtraMediumLarge.value),
@@ -337,7 +351,8 @@ private fun PostListLoaded(
         ),
     ) {
         items(
-            items = postList.items,
+            items = items,
+            key = ::postKey,
         ) { postItem ->
             ReaderTagsFeedPostListItem(
                 item = postItem
@@ -496,6 +511,8 @@ private fun ErrorMessage(
         }
     }
 }
+
+private fun postKey(item: TagsFeedPostItem) = "${item.blogId}-${item.postId}"
 
 data class TagsFeedPostItem(
     val siteName: String,
