@@ -157,7 +157,12 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener 
                         AndroidFragment<ReaderPostListFragment>(
                             modifier = Modifier.fillMaxSize(),
                             arguments = remember {
-                                ReaderPostListFragment.argumentsForTag(tag, ReaderTypes.ReaderPostListType.TAG_FOLLOWED)
+                                // a gallery too, when the reader picked that layout, as a tag preview is
+                                ReaderPostListFragment.argumentsForTag(
+                                    tag,
+                                    ReaderTypes.ReaderPostListType.TAG_FOLLOWED,
+                                    hasGalleryLayout = true
+                                )
                             }
                         ) { it.enableNestedScrollInterop() }
                     }

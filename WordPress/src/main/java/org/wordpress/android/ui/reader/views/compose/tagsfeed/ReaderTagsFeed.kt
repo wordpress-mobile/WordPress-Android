@@ -70,11 +70,9 @@ import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewMod
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.TagChip
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.TagFeedItem
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.UiState
-import org.wordpress.android.ui.reader.accent.readerImageMeta
 import org.wordpress.android.ui.reader.views.compose.ReaderTileCorner
 import org.wordpress.android.ui.reader.views.compose.ReaderTileImage
 import org.wordpress.android.ui.reader.views.compose.ReaderTileScrim
-import org.wordpress.android.ui.reader.views.compose.readerTileAccent
 import org.wordpress.android.ui.reader.views.compose.postlist.KeepTopInViewOnPrepend
 
 @Composable
@@ -139,11 +137,9 @@ private fun Loaded(uiState: UiState.Loaded) {
                         .fillMaxWidth()
                         .padding(
                             top = Margin.Large.value,
-                            bottom = Margin.ExtraExtraMediumLarge.value,
+                            bottom = Margin.Medium.value,
                         )
                 ) {
-                    TagHeader(tagChip, lead = (postList as? PostList.Loaded)?.items?.firstOrNull())
-                    Spacer(modifier = Modifier.height(Margin.Medium.value))
                     // Posts list UI
                     when (postList) {
                         is PostList.Initial, is PostList.Loading -> PostListLoading()
@@ -177,22 +173,7 @@ private fun Loading() {
         val numberOfLoadingRows = 3
         repeat(numberOfLoadingRows) {
             item {
-                val backgroundColor = if (isSystemInDarkTheme()) {
-                    AppColor.White.copy(alpha = 0.12F)
-                } else {
-                    AppColor.Black.copy(alpha = 0.08F)
-                }
                 Spacer(modifier = Modifier.height(Margin.Large.value))
-                Box(
-                    modifier = Modifier
-                        .padding(start = Margin.Large.value)
-                        .width(120.dp)
-                        .height(28.dp)
-                        .clip(shape = RoundedCornerShape(8.dp))
-                        .background(backgroundColor),
-                )
-
-                Spacer(modifier = Modifier.height(Margin.Medium.value))
                 PostListLoading()
             }
         }
@@ -307,49 +288,6 @@ private fun PostListLoading() {
     }
 }
 
-/**
- * The tag's name, which opens its stream, with a bar in the color of the row's [lead] post
- */
-@Composable
-private fun TagHeader(tagChip: TagChip, lead: TagsFeedPostItem?) {
-    val accent = lead?.let {
-        val hasImage = it.postImageUrl.isNotBlank() && it.postImageSourceUrl.isNotBlank()
-        val meta = readerImageMeta(it.postImageSourceUrl.takeIf { hasImage })
-        readerTileAccent(it.blogId, it.postId, meta?.accent)
-    } ?: MaterialTheme.colorScheme.primary
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button) { tagChip.onTagChipClick(tagChip.tag) }
-            .padding(horizontal = Margin.Large.value, vertical = Margin.Small.value),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .width(4.dp)
-                .height(22.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(accent)
-        )
-        Text(
-            text = tagChip.tag.tagTitle,
-            modifier = Modifier
-                .padding(start = Margin.Medium.value)
-                .weight(1f, fill = false),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
 @Composable
 private fun PostListLoaded(
     postList: PostList.Loaded,
@@ -384,6 +322,7 @@ private fun PostListLoaded(
                     if (lead) ReaderTagsFeedComposeUtils.LeadItemWidth else ReaderTagsFeedComposeUtils.PostItemWidth
                 ),
                 lead = lead,
+                tagChip = tagChip.takeIf { lead },
             )
         }
         item {
