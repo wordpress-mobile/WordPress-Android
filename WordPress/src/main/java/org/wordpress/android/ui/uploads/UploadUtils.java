@@ -578,7 +578,7 @@ public class UploadUtils {
                                             .getUploadMediaServiceIntent(activity,
                                                     mediaListToRetry, true,
                                                     "media error snack bar retry action");
-                                    activity.startService(retryIntent);
+                                    UploadService.startMediaUpload(activity, retryIntent, mediaListToRetry);
                                 }
                             }, sequencer);
                 } else {

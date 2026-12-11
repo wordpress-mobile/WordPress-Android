@@ -152,6 +152,9 @@ class UploadStarter @Inject constructor(
     private suspend fun upload(site: SiteModel) = coroutineScope {
         try {
             mutex.withLock {
+                // Before the resume query, so media left behind by a killed process is resumed on this pass.
+                // Covers every site, where the app-level sanitizing only covers the selected one.
+                withContext(ioDispatcher) { uploadServiceFacade.sanitizeMediaUploadState(site) }
                 val posts = async(ioDispatcher) { postStore.getPostsWithLocalChanges(site) }
                 val pages = async(ioDispatcher) { pageStore.getPagesWithLocalChanges(site) }
                 val list = posts.await() + pages.await()

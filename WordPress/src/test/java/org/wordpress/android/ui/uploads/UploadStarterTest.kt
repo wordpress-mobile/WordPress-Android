@@ -19,6 +19,7 @@ import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -297,6 +298,7 @@ class UploadStarterTest : BaseUnitTest() {
             uploadServiceFacade,
             times(sitesAndDraftPosts.getValue(site).size + sitesAndDraftPages.getValue(site).size)
         ).isPostUploadingOrQueued(any())
+        verify(uploadServiceFacade).sanitizeMediaUploadState(site)
         verifyNoMoreInteractions(uploadServiceFacade)
     }
 
@@ -522,6 +524,23 @@ class UploadStarterTest : BaseUnitTest() {
         verify(uploadStore, never()).claimMediaForAutoResume(alreadyUploading)
         verify(uploadServiceFacade).uploadMedia(eq(arrayListOf(resumable)), any(), eq(false))
         verify(uploadStore, never()).releaseMediaAutoResumeClaim(any())
+    }
+
+    @Test
+    fun `sanitizes the site's media before looking for media to resume`() = test {
+        // Given
+        val site = createSiteModel()
+        noPostsOrPagesSetup(site)
+        val uploadStore = createMockedUploadStore(0)
+
+        // When
+        createUploadStarter(uploadStore = uploadStore).queueUploadFromSite(site)
+
+        // Then
+        inOrder(uploadServiceFacade, uploadStore) {
+            verify(uploadServiceFacade).sanitizeMediaUploadState(site)
+            verify(uploadStore).getAutoResumableMedia(site)
+        }
     }
 
     @Test

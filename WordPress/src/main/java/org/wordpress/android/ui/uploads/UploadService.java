@@ -60,6 +60,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.inject.Inject;
 
@@ -76,6 +77,12 @@ public class UploadService extends Service {
     private static final String KEY_SOURCE_FOR_LOGGING = "sourceForLogging";
 
     private static @Nullable UploadService sInstance;
+
+    /**
+     * Media the service has been asked to upload but hasn't received yet. Until onStartCommand hands it to the
+     * MediaUploadHandler nothing else shows it's on its way, so sanitizing would mark it interrupted.
+     */
+    private static final Set<Integer> sStartRequestedMediaIds = ConcurrentHashMap.newKeySet();
 
     private MediaUploadHandler mMediaUploadHandler;
     private PostUploadHandler mPostUploadHandler;
@@ -308,6 +315,11 @@ public class UploadService extends Service {
                 mPostUploadNotifier.addMediaInfoToForegroundNotification(toBeUploadedMediaList);
             }
         }
+        if (mediaList != null) {
+            for (MediaModel media : mediaList) {
+                sStartRequestedMediaIds.remove(media.getId());
+            }
+        }
     }
 
     private void registerPostModelsForMedia(List<MediaModel> mediaList, boolean isRetry) {
@@ -481,7 +493,7 @@ public class UploadService extends Service {
         Intent intent = new Intent(context, UploadService.class);
         intent.putExtra(UploadService.KEY_MEDIA_LIST, mediaList);
         intent.putExtra(KEY_SOURCE_FOR_LOGGING, sourceForLogging);
-        context.startService(intent);
+        startMediaUpload(context, intent, mediaList);
     }
 
     public static void uploadMediaFromEditor(Context context, @NonNull ArrayList<MediaModel> mediaList) {
@@ -493,7 +505,26 @@ public class UploadService extends Service {
         intent.putExtra(UploadService.KEY_MEDIA_LIST, mediaList);
         intent.putExtra(UploadService.KEY_UPLOAD_MEDIA_FROM_EDITOR, true);
         intent.putExtra(KEY_SOURCE_FOR_LOGGING, "UploadService#uploadMediaFromEditor");
-        context.startService(intent);
+        startMediaUpload(context, intent, mediaList);
+    }
+
+    /**
+     * Starts the service with a media upload {@code intent}, counting {@code mediaList} as pending from now rather
+     * than from when the service receives it.
+     */
+    public static void startMediaUpload(@NonNull Context context, @NonNull Intent intent,
+                                        @NonNull List<MediaModel> mediaList) {
+        List<Integer> mediaIds = new ArrayList<>();
+        for (MediaModel media : mediaList) {
+            mediaIds.add(media.getId());
+        }
+        sStartRequestedMediaIds.addAll(mediaIds);
+        try {
+            context.startService(intent);
+        } catch (IllegalStateException | SecurityException e) {
+            sStartRequestedMediaIds.removeAll(mediaIds);
+            throw e;
+        }
     }
 
     /**
@@ -657,6 +688,9 @@ public class UploadService extends Service {
     }
 
     public static boolean isPendingOrInProgressMediaUpload(@NonNull MediaModel media) {
+        if (sStartRequestedMediaIds.contains(media.getId())) {
+            return true;
+        }
         // The handler's lists are static and can keep cancelled media after the service stops (e.g. on a timeout)
         return sInstance != null && MediaUploadHandler.isPendingOrInProgressMediaUpload(media.getId());
     }
