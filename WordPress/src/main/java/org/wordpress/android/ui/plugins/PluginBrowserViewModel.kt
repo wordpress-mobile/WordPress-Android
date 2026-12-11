@@ -231,9 +231,8 @@ class PluginBrowserViewModel @Inject constructor(
             // the user can keep using the cached data.
             val openList = openList()
             val showsErrorState = openList == type && current.data.isEmpty()
-            if (!showsErrorState && networkUtils.isNetworkAvailable() &&
-                (openList == type || type == PluginListType.SITE)
-            ) {
+            val isReported = openList == type || type == PluginListType.SITE
+            if (isReported && !showsErrorState && networkUtils.isNetworkAvailable()) {
                 showSnackbar(R.string.plugin_fetch_error)
             }
         } else {

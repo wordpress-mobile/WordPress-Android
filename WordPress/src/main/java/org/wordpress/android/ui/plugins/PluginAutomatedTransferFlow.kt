@@ -276,7 +276,7 @@ class PluginAutomatedTransferFlow @Inject constructor(
      * Step 4. It can take a while for the plugin to show as installed, especially right after a domain
      * registration, so retry before completing anyway.
      */
-    @Suppress("unused")
+    @Suppress("unused", "ReturnCount")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onPluginDirectoryFetched(event: OnPluginDirectoryFetched) {
         if (phase != Phase.PLUGINS || event.type != PluginDirectoryType.SITE) return

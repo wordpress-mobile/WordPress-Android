@@ -248,10 +248,9 @@ class PluginDetailViewModel @Inject constructor(
 
     /** Returns false when the call isn't sent. */
     private fun dispatchConfigure(force: Boolean): Boolean {
-        val plugin = plugin ?: return false
-        if (!networkUtils.isNetworkAvailable() || (!force && isConfiguring) || !plugin.isInstalled) {
-            return false
-        }
+        val plugin = plugin?.takeIf { it.isInstalled }
+        val isBusy = !force && isConfiguring
+        if (plugin == null || isBusy || !networkUtils.isNetworkAvailable()) return false
         isConfiguring = true
         lastSentIsActive = isActive
         val payload = ConfigureSitePluginPayload(site, plugin.name, plugin.slug, isActive, isAutoUpdateEnabled)
@@ -357,7 +356,7 @@ class PluginDetailViewModel @Inject constructor(
         }
     }
 
-    @Suppress("unused")
+    @Suppress("unused", "ReturnCount")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onSitePluginConfigured(event: OnSitePluginConfigured) {
         val eventSite = event.site
@@ -384,7 +383,11 @@ class PluginDetailViewModel @Inject constructor(
         }
         trackConfigurationChanges(previous, configured)
         plugin = configured
+        reconcileAfterConfigure(configured)
+        publish()
+    }
 
+    private fun reconcileAfterConfigure(configured: ImmutablePluginModel) {
         // Only one configure call runs at a time, so if the user (or a remove) changed the state while this
         // one was in flight, push the UI state again
         if (isRemoving && configured.isActive && lastSentIsActive == false) {
@@ -398,7 +401,6 @@ class PluginDetailViewModel @Inject constructor(
             dispatchRemove()
             isActive = configured.isActive
         }
-        publish()
     }
 
     private fun handleConfigureError(event: OnSitePluginConfigured) {
@@ -456,7 +458,7 @@ class PluginDetailViewModel @Inject constructor(
         }
     }
 
-    @Suppress("unused")
+    @Suppress("unused", "ReturnCount")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onSitePluginUpdated(event: OnSitePluginUpdated) {
         val eventSite = event.site
@@ -514,7 +516,7 @@ class PluginDetailViewModel @Inject constructor(
         analyticsTracker.track(Stat.PLUGIN_INSTALLED, site)
     }
 
-    @Suppress("unused")
+    @Suppress("unused", "ReturnCount")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onSitePluginDeleted(event: OnSitePluginDeleted) {
         val eventSite = event.site
