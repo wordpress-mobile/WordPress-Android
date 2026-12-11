@@ -89,11 +89,14 @@ public class AutolinkUtils {
                 }
             }
             // Create a <a href> HTML tag for the link
+            String replacement;
             if (!denylisted) {
-                matcher.appendReplacement(stringBuffer, whitespaces + "<a href=\"" + url + "\">" + url + "</a>");
+                replacement = whitespaces + "<a href=\"" + url + "\">" + url + "</a>";
             } else {
-                matcher.appendReplacement(stringBuffer, whitespaces + url);
+                replacement = whitespaces + url;
             }
+            // Shared URLs may contain `$` or `\`, which appendReplacement treats as group references and escapes.
+            matcher.appendReplacement(stringBuffer, Matcher.quoteReplacement(replacement));
         }
         matcher.appendTail(stringBuffer);
         return stringBuffer.toString();
