@@ -31,7 +31,8 @@ class ReaderTagsFeedUiStateMapper @Inject constructor(
             onMoreFromTagClick = onMoreFromTagClick,
         ),
         postList = ReaderTagsFeedViewModel.PostList.Loaded(
-            posts.map { post ->
+            // one card per post, which the view model and the row's keys both rely on
+            posts.distinctBy { it.blogId to it.postId }.map { post ->
                 TagsFeedPostItem(
                     siteName = post.blogName.takeIf { it.isNotBlank() }
                         ?: post.blogUrl.takeIf { it.isNotBlank() }

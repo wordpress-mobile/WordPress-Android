@@ -330,12 +330,10 @@ private fun PostListLoaded(
     backgroundColor: Color
 ) {
     val listState = rememberLazyListState()
-    // a key can only be used once, and a card per post is all the row needs
-    val items = remember(postList.items) { postList.items.distinctBy(::postKey) }
     // keyed, so the card under the reader's thumb stays put when fresh posts replace cached ones; a row still at
     // its start scrolls back to show them
     KeepTopInViewOnPrepend(
-        firstKey = items.firstOrNull()?.let(::postKey),
+        firstKey = postList.items.firstOrNull()?.let(::postKey),
         scrollToPosition = null,
         isAtTop = { !listState.canScrollBackward },
         scrollToTop = { listState.requestScrollToItem(0) },
@@ -351,7 +349,7 @@ private fun PostListLoaded(
         ),
     ) {
         items(
-            items = items,
+            items = postList.items,
             key = ::postKey,
         ) { postItem ->
             ReaderTagsFeedPostListItem(

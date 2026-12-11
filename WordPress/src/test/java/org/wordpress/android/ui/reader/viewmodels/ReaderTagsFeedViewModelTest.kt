@@ -1048,9 +1048,7 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
 
     private fun loadedData() = (collectedUiStates.last() as ReaderTagsFeedViewModel.UiState.Loaded).data
 
-    private fun getCachedTagFeedItem(tag: ReaderTag) = getLoadedTagFeedItem(tag).let {
-        it.copy(postList = ReaderTagsFeedViewModel.PostList.Loaded(emptyList(), needsRefresh = true))
-    }
+    private fun getCachedTagFeedItem(tag: ReaderTag) = getLoadedTagFeedItem(tag, needsRefresh = true)
 
     private fun mockMapInitialTagFeedItems() {
         whenever(
@@ -1105,11 +1103,14 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
         ReaderTagsFeedViewModel.PostList.Initial
     )
 
-    private fun getLoadedTagFeedItem(tag: ReaderTag, items: List<TagsFeedPostItem> = emptyList()) =
-        ReaderTagsFeedViewModel.TagFeedItem(
-            ReaderTagsFeedViewModel.TagChip(tag, {}, {}),
-            ReaderTagsFeedViewModel.PostList.Loaded(items)
-        )
+    private fun getLoadedTagFeedItem(
+        tag: ReaderTag,
+        items: List<TagsFeedPostItem> = emptyList(),
+        needsRefresh: Boolean = false,
+    ) = ReaderTagsFeedViewModel.TagFeedItem(
+        ReaderTagsFeedViewModel.TagChip(tag, {}, {}),
+        ReaderTagsFeedViewModel.PostList.Loaded(items, needsRefresh)
+    )
 
     private fun getErrorTagFeedItem(tag: ReaderTag) = ReaderTagsFeedViewModel.TagFeedItem(
         ReaderTagsFeedViewModel.TagChip(tag, {}, {}),
