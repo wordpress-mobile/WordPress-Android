@@ -12,6 +12,8 @@ import org.wordpress.android.ui.newstats.datasource.ClicksDataResult
 import org.wordpress.android.ui.newstats.datasource.CountryViewsDataResult
 import org.wordpress.android.ui.newstats.datasource.DevicesDataResult
 import org.wordpress.android.ui.newstats.datasource.FileDownloadsDataResult
+import org.wordpress.android.ui.newstats.datasource.PostEmailStatsData
+import org.wordpress.android.ui.newstats.datasource.PostEmailStatsDataResult
 import org.wordpress.android.ui.newstats.datasource.PostViewsData
 import org.wordpress.android.ui.newstats.datasource.PostViewsDataResult
 import org.wordpress.android.ui.newstats.datasource.ReferrersDataResult
@@ -3145,6 +3147,35 @@ class StatsRepository @Inject constructor(
     }
 
     /**
+     * Fetches how the newsletter email for a single post performed.
+     */
+    suspend fun fetchPostEmailStats(
+        siteId: Long,
+        postId: Long
+    ): PostEmailStatsResult = withContext(ioDispatcher) {
+        val result = statsDataSource.fetchPostEmailStats(
+            siteId = siteId,
+            postId = postId
+        )
+        when (result) {
+            is PostEmailStatsDataResult.Success ->
+                PostEmailStatsResult.Success(
+                    data = result.data
+                )
+            is PostEmailStatsDataResult.Error -> {
+                appLogWrapper.e(
+                    AppLog.T.STATS,
+                    "Error fetching post email stats: " +
+                        "${result.errorType}"
+                )
+                PostEmailStatsResult.Error(
+                    result.errorType.name
+                )
+            }
+        }
+    }
+
+    /**
      * Fetches all-time subscriber counts: current, 30d ago,
      * 60d ago, 90d ago. Makes 4 parallel API calls.
      */
@@ -3921,6 +3952,18 @@ sealed class PostViewsResult {
     data class Error(
         val message: String
     ) : PostViewsResult()
+}
+
+/**
+ * Result of fetching a single post's email stats.
+ */
+sealed class PostEmailStatsResult {
+    data class Success(
+        val data: PostEmailStatsData
+    ) : PostEmailStatsResult()
+    data class Error(
+        val message: String
+    ) : PostEmailStatsResult()
 }
 
 /**

@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Post stats show the post's newsletter numbers**
+  A post's stats screen in the redesigned Stats now has an Emails card with Emails Sent, Open Rate, Unique Opens and Total Opens for the newsletter email that went out with that post, which the iOS app already showed and Android did not. Every post gets the card, so a post that was never emailed shows zeroes rather than leaving the reader wondering where the figures went.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Flag: android_new_stats
+  - **Where:** My Site → Stats → a post (from Posts & Pages, for example) → Emails card, under the views chart
+  - **Notes:** The figures come from a second request, made once the views have loaded, so the card fills in a moment after the rest of the screen, and is simply left out when that request fails rather than failing the screen. A post that went out by email but was never opened shows its sends with zeroes beside them, and a count the API reports nothing for reads as zero; Open Rate is shown as a dash when there is no rate to report. Unique Opens counts each recipient once, except on a post published on or before 16 August 2023, where WordPress.com has no per-subscriber data and repeats Total Opens there — so on an old post the two can agree, and Open Rate, which is worked out from Unique Opens, can read above 100%. The site-level Emails card under Subscribers, which lists opens and clicks per post, is unchanged.
+
 - **Media type filters stay in sync with the site**
   Refreshing Documents now picks up .txt files uploaded elsewhere and removes ones deleted on the site, without loading All first. On self-hosted sites signed in with an application password, the Images, Videos, Audio and Documents filters now load only that type, and loading more no longer repeats or skips items.
   - **Apps:** Both

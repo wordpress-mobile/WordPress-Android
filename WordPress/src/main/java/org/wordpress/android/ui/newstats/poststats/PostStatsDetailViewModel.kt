@@ -16,8 +16,10 @@ import org.wordpress.android.ui.engagement.GetLikesUseCase.GetLikesState
 import org.wordpress.android.ui.engagement.GetLikesUseCase.LikeGroupFingerPrint
 import org.wordpress.android.ui.engagement.GetLikesUseCase.PaginationParams
 import org.wordpress.android.ui.mysite.SelectedSiteRepository
+import org.wordpress.android.ui.newstats.datasource.PostEmailStatsData
 import org.wordpress.android.ui.newstats.datasource.PostViewsData
 import org.wordpress.android.ui.newstats.datasource.PostViewsDailyView
+import org.wordpress.android.ui.newstats.repository.PostEmailStatsResult
 import org.wordpress.android.ui.newstats.repository.PostViewsResult
 import org.wordpress.android.ui.newstats.repository.StatsRepository
 import org.wordpress.android.util.AppLog
@@ -84,6 +86,11 @@ class PostStatsDetailViewModel @Inject constructor(
                             likeCount = result.data.post
                                 ?.likeCount ?: 0
                         )
+                        loadEmailStats(
+                            siteId = site.siteId,
+                            postId = postId,
+                            isPost = result.data.post != null
+                        )
                     }
                     is PostViewsResult.Error ->
                         showError(R.string.stats_error_api)
@@ -149,6 +156,55 @@ class PostStatsDetailViewModel @Inject constructor(
         }
     }
 
+    /**
+     * The post's newsletter figures, which live behind a call of their own -- the views response
+     * carries nothing about email. Like the likers strip, the card they fill decorates a screen
+     * that is complete without it, so a failure leaves the card out rather than failing the
+     * screen. Any answer at all fills it, including one reporting that nothing was sent.
+     *
+     * Asked for once the views response has landed, rather than beside it, so that the answer
+     * always has a loaded state to be added to -- and so the site's home page, which is not a
+     * post and has no newsletter behind it, is not asked about at all.
+     */
+    @Suppress(
+        "TooGenericExceptionCaught",
+        "InstanceOfCheckForException"
+    )
+    private fun loadEmailStats(
+        siteId: Long,
+        postId: Long,
+        isPost: Boolean
+    ) {
+        if (!isPost) return
+        viewModelScope.launch {
+            val result = try {
+                statsRepository.fetchPostEmailStats(
+                    siteId = siteId,
+                    postId = postId
+                )
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                AppLog.e(
+                    AppLog.T.STATS,
+                    "Error fetching post email stats: " +
+                        "${e.message}",
+                    e
+                )
+                return@launch
+            }
+            val emailStats = (result as? PostEmailStatsResult.Success)
+                ?.data
+                ?: return@launch
+            _uiState.update { current ->
+                if (current is PostStatsDetailUiState.Loaded) {
+                    current.copy(emailStats = emailStats)
+                } else {
+                    current
+                }
+            }
+        }
+    }
+
     override fun onCleared() {
         // GetLikesUseCase registers itself with the dispatcher on construction, so the instance
         // injected here has to be unregistered with the screen.
@@ -190,7 +246,9 @@ sealed class PostStatsDetailUiState {
         /** Index into [PostViewsData.dailyViews]; -1 when the post has no history. */
         val selectedDayIndex: Int,
         /** Faces for the header's likes strip; empty until -- or unless -- they arrive. */
-        val likerAvatarUrls: List<String> = emptyList()
+        val likerAvatarUrls: List<String> = emptyList(),
+        /** The post's newsletter figures, null until they arrive and for good if the call failed. */
+        val emailStats: PostEmailStatsData? = null
     ) : PostStatsDetailUiState() {
         /**
          * The days the chart draws: a fixed trailing window, so stepping through days moves the

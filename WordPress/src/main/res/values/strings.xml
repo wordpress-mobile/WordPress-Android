@@ -1643,6 +1643,16 @@
     <string name="stats_post_detail_total">Total</string>
     <!-- Row under the Avg. Views Per Day grid, giving the item's average over its whole life -->
     <string name="stats_post_detail_average">Average</string>
+    <!-- Title of the card showing how the post's newsletter email performed -->
+    <string name="stats_post_detail_emails">Emails</string>
+    <!-- Must be short! Label for how many copies of the post's email were sent -->
+    <string name="stats_post_detail_emails_sent">Emails Sent</string>
+    <!-- Must be short! Label for the share of the post's emails that were opened -->
+    <string name="stats_post_detail_open_rate">Open Rate</string>
+    <!-- Must be short! Label for how many recipients opened the post's email, counted once each -->
+    <string name="stats_post_detail_unique_opens">Unique Opens</string>
+    <!-- Must be short! Label for how many times the post's email was opened in total -->
+    <string name="stats_post_detail_total_opens">Total Opens</string>
     <string name="stats_previous_day">Previous day</string>
     <string name="stats_next_day">Next day</string>
 

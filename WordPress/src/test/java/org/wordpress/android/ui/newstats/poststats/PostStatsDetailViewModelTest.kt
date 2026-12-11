@@ -2,6 +2,7 @@ package org.wordpress.android.ui.newstats.poststats
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -20,9 +21,11 @@ import org.wordpress.android.ui.engagement.GetLikesUseCase
 import org.wordpress.android.ui.engagement.GetLikesUseCase.GetLikesState
 import org.wordpress.android.ui.engagement.GetLikesUseCase.PagingInfo
 import org.wordpress.android.ui.mysite.SelectedSiteRepository
+import org.wordpress.android.ui.newstats.datasource.PostEmailStatsData
 import org.wordpress.android.ui.newstats.datasource.PostViewsDailyView
 import org.wordpress.android.ui.newstats.datasource.PostViewsData
 import org.wordpress.android.ui.newstats.datasource.PostViewsPost
+import org.wordpress.android.ui.newstats.repository.PostEmailStatsResult
 import org.wordpress.android.ui.newstats.repository.PostViewsResult
 import org.wordpress.android.ui.newstats.repository.StatsRepository
 import org.wordpress.android.ui.utils.UiString.UiStringText
@@ -74,6 +77,15 @@ class PostStatsDetailViewModelTest : BaseUnitTest() {
                 R.string.stats_error_unknown
             )
         ).thenReturn(ERROR)
+        runBlocking {
+            lenient().`when`(
+                statsRepository.fetchPostEmailStats(
+                    any(), any()
+                )
+            ).thenReturn(
+                PostEmailStatsResult.Error("not emailed")
+            )
+        }
         viewModel = PostStatsDetailViewModel(
             selectedSiteRepository,
             statsRepository,
@@ -356,6 +368,103 @@ class PostStatsDetailViewModelTest : BaseUnitTest() {
             assertThat(loadedState().likerAvatarUrls)
                 .containsExactly("avatar-1")
         }
+
+    @Test
+    fun `when the post went out by email, then its figures reach the loaded state`() =
+        test {
+            givenEmailStatsReturn(
+                PostEmailStatsResult.Success(
+                    PostEmailStatsData(
+                        totalSends = 3L,
+                        uniqueOpens = 1L,
+                        totalOpens = 2L,
+                        opensRate = 0.3333
+                    )
+                )
+            )
+            givenLoadedPost()
+
+            val emailStats = loadedState().emailStats
+
+            assertThat(emailStats?.totalSends).isEqualTo(3L)
+            assertThat(emailStats?.uniqueOpens).isEqualTo(1L)
+            assertThat(emailStats?.totalOpens).isEqualTo(2L)
+            assertThat(emailStats?.opensRate)
+                .isEqualTo(0.3333)
+        }
+
+    /**
+     * The card is shown whatever the figures say, so a post with no newsletter behind it gets
+     * one reading zero rather than none at all.
+     */
+    @Test
+    fun `when the post never went out by email, then the figures are still shown`() =
+        test {
+            givenEmailStatsReturn(
+                PostEmailStatsResult.Success(
+                    PostEmailStatsData(
+                        totalSends = null,
+                        uniqueOpens = null,
+                        totalOpens = 0L,
+                        opensRate = null
+                    )
+                )
+            )
+            givenLoadedPost()
+
+            val emailStats = loadedState().emailStats
+
+            assertThat(emailStats).isNotNull
+            assertThat(emailStats?.totalSends).isNull()
+            assertThat(emailStats?.totalOpens).isEqualTo(0L)
+        }
+
+    @Test
+    fun `when the email request fails, then the rest of the screen is still loaded`() =
+        test {
+            givenEmailStatsReturn(
+                PostEmailStatsResult.Error("boom")
+            )
+            givenLoadedPost()
+
+            val state = loadedState()
+
+            assertThat(state.emailStats).isNull()
+            assertThat(state.data.totalViews).isEqualTo(100L)
+        }
+
+    @Test
+    fun `when the item is the home page, then its email stats are not fetched`() =
+        test {
+            // The home page is not a post and was never emailed, so there is nothing to ask for.
+            givenLoaded(days = 1)
+
+            verify(statsRepository, never())
+                .fetchPostEmailStats(any(), any())
+            assertThat(loadedState().emailStats).isNull()
+        }
+
+    private suspend fun givenEmailStatsReturn(
+        result: PostEmailStatsResult
+    ) {
+        whenever(
+            statsRepository.fetchPostEmailStats(
+                TEST_SITE_ID,
+                TEST_POST_ID
+            )
+        ).thenReturn(result)
+    }
+
+    /** Loads an item that is a post, which is what carries email stats. */
+    private suspend fun givenLoadedPost() {
+        givenFetchReturns(
+            PostViewsResult.Success(
+                createPostViewsData(1)
+                    .copy(post = createPost(likeCount = 0L))
+            )
+        )
+        viewModel.loadData(TEST_POST_ID)
+    }
 
     private fun createPost(likeCount: Long) = PostViewsPost(
         title = "A post",

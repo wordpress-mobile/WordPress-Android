@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -73,12 +74,14 @@ import org.wordpress.android.ui.stats.refresh.utils.StatsLaunchedFrom
 import org.wordpress.android.ui.stats.refresh.utils.trackStatsAccessed
 import org.wordpress.android.ui.newstats.components.StatsDayViewsChart
 import org.wordpress.android.ui.newstats.components.StatsCardContainer
+import org.wordpress.android.ui.newstats.datasource.PostEmailStatsData
 import org.wordpress.android.ui.newstats.datasource.PostViewsDailyView
 import org.wordpress.android.ui.newstats.datasource.PostViewsData
 import org.wordpress.android.ui.newstats.util.ProvideShimmerBrush
 import org.wordpress.android.ui.newstats.util.ShimmerBox
 import org.wordpress.android.ui.newstats.util.formatChangePercentage
 import org.wordpress.android.ui.newstats.util.TEN_THOUSAND
+import org.wordpress.android.ui.newstats.util.formatPercentage
 import org.wordpress.android.ui.newstats.util.formatStatValue
 import org.wordpress.android.ui.newstats.util.formatStatsDate
 import org.wordpress.android.ui.newstats.util.formatStatsDateTime
@@ -514,6 +517,26 @@ private fun LoadedContent(
             }
         }
 
+        // Where iOS puts it: under the chart, ahead of the calendars. The card is absent only
+        // until the call behind it lands -- a post with no newsletter behind it still gets one,
+        // reading zero, rather than leaving the reader wondering where the figures went.
+        val emailStats = state.emailStats
+        if (emailStats != null) {
+            item {
+                StatsCardContainer {
+                    Column(
+                        modifier = Modifier
+                            .padding(CardPadding)
+                    ) {
+                        SectionTitle(
+                            R.string.stats_post_detail_emails
+                        )
+                        EmailMetrics(stats = emailStats)
+                    }
+                }
+            }
+        }
+
         val drawnWeeks = data.weeks.filter { it.days.isNotEmpty() }
         if (drawnWeeks.isNotEmpty()) {
             item {
@@ -936,7 +959,9 @@ private fun HeaderMetric(
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null
 ) {
-    Column(
+    MetricColumn(
+        labelResId = labelResId,
+        value = formatStatValue(value, TEN_THOUSAND),
         modifier = modifier
             // The ripple takes the column's own bounds rather than a padded box, so the
             // metrics stay aligned whether or not any of them is tappable.
@@ -952,8 +977,30 @@ private fun HeaderMetric(
                 } else {
                     Modifier
                 }
-            )
-    ) {
+            ),
+        // Tinted like the title above, and for the same reason: on this card a coloured
+        // figure is one that goes somewhere. A count of zero has nothing to open, so it is
+        // left as plain as the views beside it rather than tinted and inert.
+        valueColor = if (onClick != null) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+    )
+}
+
+/**
+ * A quiet label over a display-sized figure: the shape a total takes on this screen, in the
+ * header's strip and in the emails grid alike.
+ */
+@Composable
+private fun MetricColumn(
+    @StringRes labelResId: Int,
+    value: String,
+    modifier: Modifier = Modifier,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface
+) {
+    Column(modifier = modifier) {
         Text(
             text = stringResource(labelResId),
             style = MaterialTheme.typography.labelMedium,
@@ -962,20 +1009,65 @@ private fun HeaderMetric(
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = formatStatValue(value, TEN_THOUSAND),
+            text = value,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            // Tinted like the title above, and for the same reason: on this card a coloured
-            // figure is one that goes somewhere. A count of zero has nothing to open, so it is
-            // left as plain as the views beside it rather than tinted and inert.
-            color = if (onClick != null) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            }
+            color = valueColor
         )
     }
 }
+
+/**
+ * How the post's newsletter email did, as the 2x2 grid iOS shows: what went out, then what came
+ * of it.
+ *
+ * Every figure is read as the API sends it, including a zero -- an emailed post nobody opened is
+ * exactly that, and saying so is the point of the card. A *count* the API leaves out is read as
+ * zero too, since there is nothing else for an absent count to mean here. The rate is the one
+ * figure that cannot be stood in for: no sends leaves nothing to take a share of, so it is
+ * written as a dash rather than as a misleading 0%.
+ */
+@Composable
+private fun EmailMetrics(stats: PostEmailStatsData) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            MetricColumn(
+                labelResId = R.string
+                    .stats_post_detail_emails_sent,
+                value = formatEmailFigure(stats.totalSends),
+                modifier = Modifier.weight(1f)
+            )
+            MetricColumn(
+                labelResId = R.string
+                    .stats_post_detail_open_rate,
+                // The API sends this as a fraction, unlike the percentage the Emails card in
+                // Subscribers reads from a different endpoint.
+                value = stats.opensRate
+                    ?.let { formatPercentage(it) }
+                    ?: NO_FIGURE,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            MetricColumn(
+                labelResId = R.string
+                    .stats_post_detail_unique_opens,
+                value = formatEmailFigure(stats.uniqueOpens),
+                modifier = Modifier.weight(1f)
+            )
+            MetricColumn(
+                labelResId = R.string
+                    .stats_post_detail_total_opens,
+                value = formatEmailFigure(stats.totalOpens),
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+private fun formatEmailFigure(value: Long?): String =
+    formatStatValue(value ?: 0L, TEN_THOUSAND)
 
 /** Reuses the likes list screen's own title, so the row and the screen it opens read alike. */
 @Composable
@@ -1167,3 +1259,6 @@ private fun DetailRow(
 }
 
 private const val INFINITY = "∞"
+
+/** Stands in for the open rate when there were no sends to work one out from, as iOS writes it. */
+private const val NO_FIGURE = "–"
