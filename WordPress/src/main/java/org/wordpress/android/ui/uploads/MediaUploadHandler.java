@@ -57,6 +57,11 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
         synchronized (sInProgressUploads) {
             sInProgressUploads.clear();
         }
+        // Media still queued when the service stopped early (a foreground-service timeout) is marked interrupted
+        // and resumed from the database, so uploading these stale copies would bring back media deleted since.
+        synchronized (sPendingUploads) {
+            sPendingUploads.clear();
+        }
         sUploadStartTimeByMediaId.clear();
         mDispatcher.register(this);
         EventBus.getDefault().register(this);

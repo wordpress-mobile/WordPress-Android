@@ -14,7 +14,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Type:** Changed
   - **Availability:** Everyone
   - **Where:** My Site → Media (uploads added from the media library, not from inside a post)
-  - **Notes:** Uploads cancelled by the user are never resumed. Uploads that had already failed before updating to this version aren't resumed either. When the app was closed mid-upload, only uploads to the site selected when it reopens are picked up. Media inside a post still resumes with the post, as before.
+  - **Notes:** Uploads cancelled by the user are never resumed. Uploads that had already failed or got stuck before updating to this version aren't resumed either. Uploads left behind when the app was closed are picked up for every site, not just the selected one. Media inside a post still resumes with the post, as before.
 
 - **Media type filters stay in sync with the site**
   Refreshing Documents now picks up .txt files uploaded elsewhere and removes ones deleted on the site, without loading All first. On self-hosted sites signed in with an application password, the Images, Videos, Audio and Documents filters now load only that type, and loading more no longer repeats or skips items.

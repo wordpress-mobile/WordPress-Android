@@ -2120,6 +2120,12 @@ open class WellSqlConfig : DefaultWellConfig {
                         "ALTER TABLE MediaUploadModel ADD NUMBER_OF_AUTO_UPLOAD_ATTEMPTS INTEGER NOT NULL DEFAULT 0"
                     )
                     db.execSQL("UPDATE MediaUploadModel SET NUMBER_OF_AUTO_UPLOAD_ATTEMPTS = 3")
+                    // Standalone media already stuck queued or uploading is marked failed, as the state reset did
+                    // before, rather than given a fresh upload row and resumed after the update
+                    db.execSQL(
+                        "UPDATE MediaModel SET UPLOAD_STATE = 'FAILED' " +
+                            "WHERE LOCAL_POST_ID = 0 AND UPLOAD_STATE IN ('QUEUED', 'UPLOADING')"
+                    )
                 }
             }
         }
