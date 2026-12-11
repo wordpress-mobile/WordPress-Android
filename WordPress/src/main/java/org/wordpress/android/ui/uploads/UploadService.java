@@ -82,7 +82,7 @@ public class UploadService extends Service {
      * Media the service has been asked to upload but hasn't received yet. Until onStartCommand hands it to the
      * MediaUploadHandler nothing else shows it's on its way, so sanitizing would mark it interrupted.
      */
-    private static final Set<Integer> sStartRequestedMediaIds = ConcurrentHashMap.newKeySet();
+    private static final Set<Integer> START_REQUESTED_MEDIA_IDS = ConcurrentHashMap.newKeySet();
 
     private MediaUploadHandler mMediaUploadHandler;
     private PostUploadHandler mPostUploadHandler;
@@ -325,7 +325,7 @@ public class UploadService extends Service {
         }
         if (mediaList != null) {
             for (MediaModel media : mediaList) {
-                sStartRequestedMediaIds.remove(media.getId());
+                START_REQUESTED_MEDIA_IDS.remove(media.getId());
             }
         }
     }
@@ -526,11 +526,11 @@ public class UploadService extends Service {
         for (MediaModel media : mediaList) {
             mediaIds.add(media.getId());
         }
-        sStartRequestedMediaIds.addAll(mediaIds);
+        START_REQUESTED_MEDIA_IDS.addAll(mediaIds);
         try {
             context.startService(intent);
         } catch (IllegalStateException | SecurityException e) {
-            sStartRequestedMediaIds.removeAll(mediaIds);
+            START_REQUESTED_MEDIA_IDS.removeAll(mediaIds);
             throw e;
         }
     }
@@ -696,7 +696,7 @@ public class UploadService extends Service {
     }
 
     public static boolean isPendingOrInProgressMediaUpload(@NonNull MediaModel media) {
-        if (sStartRequestedMediaIds.contains(media.getId())) {
+        if (START_REQUESTED_MEDIA_IDS.contains(media.getId())) {
             return true;
         }
         // The handler's lists are static and can keep cancelled media after the service stops (e.g. on a timeout)
