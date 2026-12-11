@@ -11,7 +11,6 @@ import org.wordpress.android.analytics.AnalyticsTracker;
 import org.wordpress.android.fluxc.Dispatcher;
 import org.wordpress.android.fluxc.generated.MediaActionBuilder;
 import org.wordpress.android.fluxc.model.MediaModel;
-import org.wordpress.android.fluxc.model.MediaModel.MediaUploadState;
 import org.wordpress.android.fluxc.model.PostImmutableModel;
 import org.wordpress.android.fluxc.model.SiteModel;
 import org.wordpress.android.fluxc.store.MediaStore;
@@ -49,6 +48,9 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
     @Inject MediaStore mMediaStore;
     @Inject NetworkUtilsWrapper mNetworkUtilsWrapper;
 
+    /** Set once the service has stopped, e.g. on a foreground-service timeout that cancelled its uploads */
+    private volatile boolean mUnregistered;
+
     MediaUploadHandler() {
         ((WordPress) WordPress.getContext().getApplicationContext()).component().inject(this);
         AppLog.i(T.MEDIA, "MediaUploadHandler > Created");
@@ -70,6 +72,7 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
     }
 
     void unregister() {
+        mUnregistered = true;
         sOptimizationProgressByMediaId.clear();
         mDispatcher.unregister(this);
         EventBus.getDefault().unregister(this);
@@ -529,11 +532,16 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
             AppLog.d(T.MEDIA, "MediaUploadHandler > skipping upload of optimized media");
             return;
         }
-        // A cancel or delete during optimization finds no upload call to stop, so the network client never reports
-        // it. Report it here instead of uploading, which would bring back deleted media.
-        MediaModel current = mMediaStore.getMediaWithLocalId(media.getId());
-        if (current == null || MediaUploadState.FAILED.toString().equals(current.getUploadState())) {
-            AppLog.d(T.MEDIA, "MediaUploadHandler > optimized media was cancelled or deleted, not uploading it");
+        // The service stopped during optimization and cancelled its uploads; the media is resumed later instead
+        if (mUnregistered) {
+            AppLog.d(T.MEDIA, "MediaUploadHandler > upload service stopped, not uploading optimized media");
+            return;
+        }
+        // A delete during optimization finds no upload call to cancel, so the network client never reports it.
+        // Report it here instead of uploading, which would bring back the deleted media. (The media's state can't
+        // be used: a retry of failed media is still FAILED at this point.)
+        if (mMediaStore.getMediaWithLocalId(media.getId()) == null) {
+            AppLog.d(T.MEDIA, "MediaUploadHandler > optimized media was deleted, not uploading it");
             mDispatcher.dispatch(MediaActionBuilder.newCanceledMediaUploadAction(
                     new ProgressPayload(media, 0f, false, true)));
             return;
