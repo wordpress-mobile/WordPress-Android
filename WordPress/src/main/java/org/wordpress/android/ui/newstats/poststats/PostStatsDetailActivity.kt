@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -63,7 +63,6 @@ import org.wordpress.android.R
 import org.wordpress.android.WordPress
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.store.SiteStore
-import org.wordpress.android.ui.ActivityLauncher
 import org.wordpress.android.ui.ActivityNavigator
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.engagement.EngagedPeopleListActivity
@@ -123,7 +122,10 @@ private val EmailMetricsRowSpacing = 12.dp
 /** A label and a figure, so the card does not resize when the real pair replaces it. */
 private val EmailPlaceholderRowHeight = 44.dp
 private const val EMAIL_METRIC_ROWS = 2
-private val LearnMoreVerticalPadding = 10.dp
+/** Matches the gap a feature-gated stats card leaves above its own button. */
+private val LearnMoreTopSpacing = 16.dp
+/** As wide as the feature-gate upsell lets its message run, for the same reason. */
+private val EmailsNotSentMessageMaxWidth = 240.dp
 
 @AndroidEntryPoint
 class PostStatsDetailActivity : BaseAppCompatActivity() {
@@ -186,11 +188,23 @@ class PostStatsDetailActivity : BaseAppCompatActivity() {
                     onShowLikes = { likeCount ->
                         showLikes(postId, likeCount)
                     },
-                    onShowComments = { showComments(postId) }
+                    onShowComments = { showComments(postId) },
+                    onLearnMoreAboutNewsletter =
+                        ::openNewsletterSupport
                 )
             }
         }
     }
+
+    /**
+     * Opens the newsletter page behind the Emails card's "Learn more", in the same custom tab
+     * the rest of this screen's links use rather than handing the reader to another app.
+     */
+    private fun openNewsletterSupport() =
+        activityNavigator.openInCustomTab(
+            this,
+            NEWSLETTER_SUPPORT_URL
+        )
 
     private fun selectSiteFromIntentIfNeeded() = selectNewStatsSiteIfNeeded(
         intent?.getIntExtra(WordPress.LOCAL_SITE_ID, 0) ?: 0,
@@ -331,7 +345,8 @@ private fun PostStatsDetailScreen(
     onNextDay: () -> Unit,
     onOpenItem: (action: PostHeaderAction.Open) -> Unit,
     onShowLikes: (likeCount: Long) -> Unit,
-    onShowComments: () -> Unit
+    onShowComments: () -> Unit,
+    onLearnMoreAboutNewsletter: () -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -381,7 +396,9 @@ private fun PostStatsDetailScreen(
                         onNextDay = onNextDay,
                         onOpenItem = onOpenItem,
                         onShowLikes = onShowLikes,
-                        onShowComments = onShowComments
+                        onShowComments = onShowComments,
+                        onLearnMoreAboutNewsletter =
+                            onLearnMoreAboutNewsletter
                     )
             }
         }
@@ -450,7 +467,8 @@ private fun LoadedContent(
     onNextDay: () -> Unit,
     onOpenItem: (action: PostHeaderAction.Open) -> Unit,
     onShowLikes: (likeCount: Long) -> Unit,
-    onShowComments: () -> Unit
+    onShowComments: () -> Unit,
+    onLearnMoreAboutNewsletter: () -> Unit
 ) {
     val data = state.data
     // One card per section, the way every other New Stats surface is built: the cards supply
@@ -539,7 +557,10 @@ private fun LoadedContent(
                                     stats = emailStats.data
                                 )
                             EmailStatsUiState.NotSent ->
-                                EmailsNotSent()
+                                EmailsNotSent(
+                                    onLearnMore =
+                                        onLearnMoreAboutNewsletter
+                                )
                             EmailStatsUiState.Loading ->
                                 EmailMetricsPlaceholder()
                             // Unreachable: a hidden card is not
@@ -1127,20 +1148,24 @@ private fun ShimmerRows(
 }
 
 /**
- * What a post that never went out as a newsletter gets instead of a grid of zeroes: the same thing
- * the web reader is told, down to where "Learn more" goes.
+ * What a post that never went out as a newsletter gets instead of a grid of zeroes: what the web
+ * reader is told, laid out the way a stats card already explains a stat it cannot show -- centred
+ * under the title, with the way out as a button. See `StatsCardFeatureGateContent`.
  */
 @Composable
-private fun EmailsNotSent() {
-    val context = LocalContext.current
-    Column(modifier = Modifier.fillMaxWidth()) {
+private fun EmailsNotSent(onLearnMore: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(
             text = stringResource(
                 R.string.stats_post_detail_emails_not_sent
             ),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -1148,26 +1173,19 @@ private fun EmailsNotSent() {
                 R.string.stats_post_detail_emails_not_sent_description
             ),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.learn_more),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            // Held in from the card's edges, so a centred line breaks near the middle rather
+            // than leaving one word stranded on a second row.
             modifier = Modifier
-                .clip(RoundedCornerShape(HeaderCornerRadius))
-                .clickable {
-                    ActivityLauncher.openUrlExternal(
-                        context,
-                        NEWSLETTER_SUPPORT_URL
-                    )
-                }
-                // A line of text is a thin thing to aim at, so the row it sits in is padded out
-                // towards a finger-sized target rather than the link being drawn any larger.
-                .padding(vertical = LearnMoreVerticalPadding)
+                .widthIn(max = EmailsNotSentMessageMaxWidth)
         )
+        Spacer(
+            modifier = Modifier.height(LearnMoreTopSpacing)
+        )
+        Button(onClick = onLearnMore) {
+            Text(text = stringResource(R.string.learn_more))
+        }
     }
 }
 
