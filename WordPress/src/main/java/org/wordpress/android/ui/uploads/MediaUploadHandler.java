@@ -11,11 +11,13 @@ import org.wordpress.android.analytics.AnalyticsTracker;
 import org.wordpress.android.fluxc.Dispatcher;
 import org.wordpress.android.fluxc.generated.MediaActionBuilder;
 import org.wordpress.android.fluxc.model.MediaModel;
+import org.wordpress.android.fluxc.model.MediaModel.MediaUploadState;
 import org.wordpress.android.fluxc.model.PostImmutableModel;
 import org.wordpress.android.fluxc.model.SiteModel;
 import org.wordpress.android.fluxc.store.MediaStore;
 import org.wordpress.android.fluxc.store.MediaStore.CancelMediaPayload;
 import org.wordpress.android.fluxc.store.MediaStore.OnMediaUploaded;
+import org.wordpress.android.fluxc.store.MediaStore.ProgressPayload;
 import org.wordpress.android.fluxc.store.MediaStore.UploadMediaPayload;
 import org.wordpress.android.fluxc.store.SiteStore;
 import org.wordpress.android.ui.prefs.AppPrefs;
@@ -523,10 +525,19 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
     public void onVideoOptimizationCompleted(@NonNull MediaModel media) {
         sOptimizationProgressByMediaId.remove(media.getId());
         // make sure this media should still be uploaded (may have been cancelled during optimization)
-        if (sInProgressUploads.contains(media)) {
-            dispatchUploadAction(media);
-        } else {
+        if (!sInProgressUploads.contains(media)) {
             AppLog.d(T.MEDIA, "MediaUploadHandler > skipping upload of optimized media");
+            return;
         }
+        // A cancel or delete during optimization finds no upload call to stop, so the network client never reports
+        // it. Report it here instead of uploading, which would bring back deleted media.
+        MediaModel current = mMediaStore.getMediaWithLocalId(media.getId());
+        if (current == null || MediaUploadState.FAILED.toString().equals(current.getUploadState())) {
+            AppLog.d(T.MEDIA, "MediaUploadHandler > optimized media was cancelled or deleted, not uploading it");
+            mDispatcher.dispatch(MediaActionBuilder.newCanceledMediaUploadAction(
+                    new ProgressPayload(media, 0f, false, true)));
+            return;
+        }
+        dispatchUploadAction(media);
     }
 }

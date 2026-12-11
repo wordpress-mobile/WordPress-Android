@@ -9,7 +9,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 <!-- Add new entries directly below this line. -->
 
 - **Interrupted media library uploads resume on their own**
-  Media added to the media library that failed because the connection dropped or timed out, or that was stopped because the app was closed or the system ended the upload, now starts uploading again by itself the next time the app comes to the foreground or the connection returns. Each item is resumed at most three times; after that it stays failed until the user taps Retry.
+  Media added to the media library that failed because the connection dropped or timed out, or that was stopped because the app was closed or the system ended the upload, now starts uploading again by itself the next time the app comes to the foreground or the connection returns. Each item is resumed at most three times in a row; after that it stays failed until the user taps Retry, which starts the count again.
   - **Apps:** Both
   - **Type:** Changed
   - **Availability:** Everyone

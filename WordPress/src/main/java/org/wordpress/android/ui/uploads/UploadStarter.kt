@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.generated.UploadActionBuilder
+import org.wordpress.android.fluxc.model.MediaModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.store.PageStore
 import org.wordpress.android.fluxc.store.PostStore
@@ -207,15 +208,26 @@ class UploadStarter @Inject constructor(
             return
         }
         AppLog.d(T.MEDIA, "UploadStarter resuming ${mediaList.size} media uploads for site ${site.id}")
-        // Claimed before the service starts, while this pass still holds the mutex, so the next pass skips them
-        withContext(ioDispatcher) { mediaList.forEach { uploadStore.claimMediaForAutoResume(it) } }
+        // Batched, so a long list can't make the service intent too large to send
+        mediaList.chunked(MAX_MEDIA_PER_RESUME).forEach { resumeMediaBatch(it) }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun resumeMediaBatch(mediaList: List<MediaModel>) {
+        // Claimed before the service starts, while this pass still holds the mutex, so the next pass skips them.
+        // Media deleted since it was read can't be claimed, so it isn't uploaded.
+        val claimed = withContext(ioDispatcher) { mediaList.filter { uploadStore.claimMediaForAutoResume(it) } }
+        if (claimed.isEmpty()) {
+            return
+        }
         try {
-            uploadServiceFacade.uploadMedia(ArrayList(mediaList), sourceForLogging = "UploadStarter#resumeMedia")
-        } catch (e: IllegalStateException) {
+            uploadServiceFacade.uploadMedia(ArrayList(claimed), sourceForLogging = "UploadStarter#resumeMedia")
+        } catch (e: RuntimeException) {
             // UploadWorker and connectivity changes can run while the app is in the background, where the service
-            // can't be started. The attempt isn't counted, and the next trigger in the foreground tries again.
+            // can't be started (IllegalStateException). Whatever the reason, the attempt isn't counted, and the next
+            // trigger tries again.
             AppLog.w(T.MEDIA, "UploadStarter couldn't start the upload service to resume media: $e")
-            withContext(ioDispatcher) { mediaList.forEach { uploadStore.releaseMediaAutoResumeClaim(it) } }
+            withContext(ioDispatcher) { claimed.forEach { uploadStore.releaseMediaAutoResumeClaim(it) } }
         }
     }
 
@@ -231,5 +243,10 @@ class UploadStarter @Inject constructor(
                 "post_status" to status
             )
         )
+    }
+
+    companion object {
+        /** Media sent to the upload service per start, well within the size limit for the intent's media list */
+        private const val MAX_MEDIA_PER_RESUME = 50
     }
 }

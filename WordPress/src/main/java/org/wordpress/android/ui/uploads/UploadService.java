@@ -292,8 +292,16 @@ public class UploadService extends Service {
                 mMediaBatchUploaded.addAll(mediaList);
             }
 
+            boolean isRetry = intent.getBooleanExtra(KEY_SHOULD_RETRY, false);
+            if (isRetry) {
+                // Only the user retries (automatic resumes don't set it), which restarts the automatic attempts
+                for (MediaModel media : mediaList) {
+                    mUploadStore.resetMediaAutoUploadAttempts(media);
+                }
+            }
+
             // if this media belongs to some post, register such Post
-            registerPostModelsForMedia(mediaList, intent.getBooleanExtra(KEY_SHOULD_RETRY, false));
+            registerPostModelsForMedia(mediaList, isRetry);
 
             ArrayList<MediaModel> toBeUploadedMediaList = new ArrayList<>();
             for (MediaModel media : mediaList) {

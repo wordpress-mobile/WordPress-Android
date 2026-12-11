@@ -274,8 +274,15 @@ public class UploadStore extends Store {
     /**
      * Takes media returned by {@link #getAutoResumableMedia} for an automatic attempt: counts it and marks it queued,
      * synchronously, so a concurrent pass can't pick it again before the upload service registers it.
+     *
+     * @return false if the media no longer exists, e.g. because it was deleted since it was read
      */
-    public void claimMediaForAutoResume(@NonNull MediaModel media) {
+    public boolean claimMediaForAutoResume(@NonNull MediaModel media) {
+        // Only the state is written, so a stale snapshot can neither bring back a deleted item nor undo other changes
+        if (MediaSqlUtils.updateMediaUploadState(media.getId(), MediaUploadState.QUEUED) == 0) {
+            return false;
+        }
+        media.setUploadState(MediaUploadState.QUEUED);
         MediaUploadModel mediaUploadModel = UploadSqlUtils.getMediaUploadModelForLocalId(media.getId());
         if (mediaUploadModel != null) {
             mediaUploadModel.setUploadState(MediaUploadModel.UPLOADING);
@@ -283,12 +290,15 @@ public class UploadStore extends Store {
             mediaUploadModel.incNumberOfAutoUploadAttempts();
             UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
         }
-        media.setUploadState(MediaUploadState.QUEUED);
-        MediaSqlUtils.insertOrUpdateMedia(media);
+        return true;
     }
 
     /** Undoes {@link #claimMediaForAutoResume} when the upload couldn't be started. */
     public void releaseMediaAutoResumeClaim(@NonNull MediaModel media) {
+        if (MediaSqlUtils.updateMediaUploadState(media.getId(), MediaUploadState.FAILED) == 0) {
+            return;
+        }
+        media.setUploadState(MediaUploadState.FAILED);
         MediaUploadModel mediaUploadModel = UploadSqlUtils.getMediaUploadModelForLocalId(media.getId());
         if (mediaUploadModel != null) {
             mediaUploadModel.setUploadState(MediaUploadModel.FAILED);
@@ -297,8 +307,18 @@ public class UploadStore extends Store {
                     Math.max(0, mediaUploadModel.getNumberOfAutoUploadAttempts() - 1));
             UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
         }
-        media.setUploadState(MediaUploadState.FAILED);
-        MediaSqlUtils.insertOrUpdateMedia(media);
+    }
+
+    /**
+     * Gives {@code media} a fresh set of automatic attempts. Called when the user retries it, so the cap limits
+     * automatic attempts in a row rather than over the item's lifetime.
+     */
+    public void resetMediaAutoUploadAttempts(@NonNull MediaModel media) {
+        MediaUploadModel mediaUploadModel = UploadSqlUtils.getMediaUploadModelForLocalId(media.getId());
+        if (mediaUploadModel != null && mediaUploadModel.getNumberOfAutoUploadAttempts() > 0) {
+            mediaUploadModel.setNumberOfAutoUploadAttempts(0);
+            UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
+        }
     }
 
     /**

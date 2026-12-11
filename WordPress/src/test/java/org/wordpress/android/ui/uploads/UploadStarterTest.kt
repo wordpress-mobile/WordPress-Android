@@ -564,6 +564,65 @@ class UploadStarterTest : BaseUnitTest() {
         verify(uploadStore).releaseMediaAutoResumeClaim(media)
     }
 
+    @Test
+    fun `releases the media claim whatever stops the upload service from starting`() = test {
+        // Given
+        val site = createSiteModel()
+        noPostsOrPagesSetup(site)
+        val media = MediaModel(site.id, 1L)
+        val uploadStore = createMockedUploadStore(0).apply {
+            whenever(getAutoResumableMedia(site)).thenReturn(listOf(media))
+        }
+        val uploadServiceFacade = createMockedUploadServiceFacade().apply {
+            whenever(uploadMedia(any(), any(), any())).doThrow(SecurityException("not allowed"))
+        }
+
+        // When
+        createUploadStarter(uploadServiceFacade = uploadServiceFacade, uploadStore = uploadStore)
+            .queueUploadFromSite(site)
+
+        // Then
+        verify(uploadStore).releaseMediaAutoResumeClaim(media)
+    }
+
+    @Test
+    fun `doesn't upload media that couldn't be claimed`() = test {
+        // Given
+        val site = createSiteModel()
+        noPostsOrPagesSetup(site)
+        val deleted = MediaModel(site.id, 1L)
+        val uploadStore = createMockedUploadStore(0).apply {
+            whenever(getAutoResumableMedia(site)).thenReturn(listOf(deleted))
+            whenever(claimMediaForAutoResume(deleted)).thenReturn(false)
+        }
+
+        // When
+        createUploadStarter(uploadStore = uploadStore).queueUploadFromSite(site)
+
+        // Then
+        verify(uploadServiceFacade, never()).uploadMedia(any(), any(), any())
+    }
+
+    @Test
+    fun `resumes a long list of media in batches`() = test {
+        // Given
+        val site = createSiteModel()
+        noPostsOrPagesSetup(site)
+        val mediaList = (1L..60L).map { MediaModel(site.id, it) }
+        val uploadStore = createMockedUploadStore(0).apply {
+            whenever(getAutoResumableMedia(site)).thenReturn(mediaList)
+        }
+
+        // When
+        createUploadStarter(uploadStore = uploadStore).queueUploadFromSite(site)
+
+        // Then
+        argumentCaptor<ArrayList<MediaModel>>().apply {
+            verify(uploadServiceFacade, times(2)).uploadMedia(capture(), any(), any())
+            Assertions.assertThat(allValues.map { it.size }).containsExactly(50, 10)
+        }
+    }
+
     private fun noPostsOrPagesSetup(siteModel: SiteModel) = test {
         whenever(postStore.getPostsWithLocalChanges(siteModel)).thenReturn(emptyList())
         whenever(pageStore.getPagesWithLocalChanges(siteModel)).thenReturn(emptyList())
@@ -614,6 +673,7 @@ class UploadStarterTest : BaseUnitTest() {
 
         fun createMockedUploadStore(numberOfAutoUploadAttempts: Int) = mock<UploadStore> {
             on { getNumberOfPostAutoUploadAttempts(any()) } doReturn numberOfAutoUploadAttempts
+            on { claimMediaForAutoResume(any()) } doReturn true
         }
 
         fun createMockedUploadServiceFacade() = mock<UploadServiceFacade> {

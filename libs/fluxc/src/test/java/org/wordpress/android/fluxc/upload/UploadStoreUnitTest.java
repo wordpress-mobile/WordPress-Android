@@ -299,6 +299,34 @@ public class UploadStoreUnitTest {
     }
 
     @Test
+    public void testClaimingDeletedMediaFailsWithoutBringingItBack() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = startUpload(0);
+        cancelUpload(site, media, true);
+        MediaSqlUtils.deleteMedia(media);
+
+        assertFalse(mUploadStore.claimMediaForAutoResume(media));
+        mUploadStore.releaseMediaAutoResumeClaim(media);
+
+        assertNull(MediaSqlUtils.getMediaWithLocalId(media.getId()));
+    }
+
+    @Test
+    public void testResettingAttemptsMakesMediaAtTheCapResumableAgain() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = startUpload(0);
+        MediaUploadModel mediaUploadModel = UploadTestUtils.getMediaUploadModelForMediaModel(media);
+        mediaUploadModel.setNumberOfAutoUploadAttempts(UploadStore.MAX_MEDIA_AUTO_UPLOAD_ATTEMPTS);
+        UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
+        cancelUpload(site, media, true);
+        assertTrue(mUploadStore.getAutoResumableMedia(site).isEmpty());
+
+        mUploadStore.resetMediaAutoUploadAttempts(media);
+
+        assertEquals(1, mUploadStore.getAutoResumableMedia(site).size());
+    }
+
+    @Test
     public void testMediaInAPostIsNotAutoResumable() {
         SiteModel site = UploadTestUtils.getTestSite();
         MediaModel media = startUpload(55);
