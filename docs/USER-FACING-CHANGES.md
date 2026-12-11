@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Sharing a link with a `$` into the app no longer crashes**
+  Sharing text into the app to start a new post no longer crashes the editor when a link in the text contains `$` or `\`. The link appears in the post as it does for any other shared link.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Another app's share sheet → WordPress or Jetpack → new post
+  - **Notes:** Before, the editor crashed while opening, the shared text was lost, and sharing the same text again crashed again. Both the new block editor and the previous editor were affected.
+
 - **Delete and preview posts that haven't been uploaded**
   Each post in the "Not uploaded" sheet now shows up to two lines of its text under the title, or "No content" when it has no title, content, excerpt or featured image. Each post's menu also has Delete, which removes it from the device after a confirmation that names the post.
   - **Apps:** Both
