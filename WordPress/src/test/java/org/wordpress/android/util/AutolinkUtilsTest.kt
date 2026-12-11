@@ -18,7 +18,7 @@ class AutolinkUtilsTest {
     fun `given text with a url, when creating links, then the url is wrapped in an anchor`() {
         val result = AutolinkUtils.autoCreateLinks("Read https://example.com/post today")
 
-        assertThat(result).isEqualTo("Read <a href=\"https://example.com/post\">https://example.com/post</a> today")
+        assertThat(result).isEqualTo("Read ${link("https://example.com/post")} today")
     }
 
     @Test
@@ -77,9 +77,7 @@ class AutolinkUtilsTest {
 
         val result = AutolinkUtils.autoCreateLinks(text)
 
-        assertThat(result).isEqualTo(
-            "$TEST_LINK http://www.youtube.com/watch?test $TEST_LINK http://youtu.be/wat"
-        )
+        assertThat(result).isEqualTo("$TEST_LINK http://www.youtube.com/watch?test $TEST_LINK http://youtu.be/wat")
     }
 
     @Test
@@ -107,7 +105,7 @@ class AutolinkUtilsTest {
 
         val result = AutolinkUtils.autoCreateLinks("See $url")
 
-        assertThat(result).isEqualTo("See <a href=\"$url\">$url</a>")
+        assertThat(result).isEqualTo("See ${link(url)}")
     }
 
     @Test
@@ -116,7 +114,7 @@ class AutolinkUtilsTest {
 
         val result = AutolinkUtils.autoCreateLinks("See $url")
 
-        assertThat(result).isEqualTo("See <a href=\"$url\">$url</a>")
+        assertThat(result).isEqualTo("See ${link(url)}")
     }
 
     @Test
@@ -125,7 +123,7 @@ class AutolinkUtilsTest {
 
         val result = AutolinkUtils.autoCreateLinks("See $url")
 
-        assertThat(result).isEqualTo("See <a href=\"$url\">$url</a>")
+        assertThat(result).isEqualTo("See ${link(url)}")
     }
 
     @Test
@@ -134,6 +132,8 @@ class AutolinkUtilsTest {
 
         assertThat(AutolinkUtils.autoCreateLinks(text)).isEqualTo(text)
     }
+
+    private fun link(url: String) = "<a href=\"$url\">$url</a>"
 
     companion object {
         private const val TEST_LINK = "<a href=\"http://test.com\">http://test.com</a>"
