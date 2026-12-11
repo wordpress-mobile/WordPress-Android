@@ -615,6 +615,7 @@ class PluginDetailViewModel @Inject constructor(
         val isAutoManaged = PluginUtils.isAutoManaged(site, this)
         val isUpdateAvailable = PluginUtils.isUpdateAvailable(this)
         return PluginDetailUiState(
+            slug = this@PluginDetailViewModel.slug,
             name = displayName.orEmpty(),
             iconUrl = icon.orEmpty(),
             bannerUrl = banner.orEmpty(),
@@ -702,6 +703,7 @@ class PluginDetailViewModel @Inject constructor(
 }
 
 data class PluginDetailUiState(
+    val slug: String,
     val name: String,
     val iconUrl: String,
     val bannerUrl: String,

@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -58,9 +59,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -77,6 +80,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import kotlinx.coroutines.flow.Flow
 import org.wordpress.android.R
+import org.wordpress.android.ui.reader.accent.ReaderImageAccentSampler
 import org.wordpress.android.ui.reader.views.compose.article.ReaderOverlayButton
 import org.wordpress.android.ui.rs.RsSnackbarMessage
 import org.wordpress.android.ui.rs.contentlist.ContentListConfirmationDialog
@@ -89,10 +93,16 @@ import java.util.Locale
 import java.util.TimeZone
 
 private val BANNER_HEIGHT = 200.dp
+
+// Without a banner a shorter block of colour still sits behind the bar, as in Reader's post detail
+private val NO_BANNER_HEIGHT = 96.dp
 private val HEADER_ICON_SIZE = 40.dp
 private val SCREEN_PADDING = 16.dp
 private val CARD_RADIUS = 12.dp
 private const val SCRIM_ALPHA = 0.5f
+
+// The rounded top of the sheet the text sits on, overlapping the banner as in Reader's post detail
+private val SHEET_RADIUS = 26.dp
 
 // The legacy toolbar's height (?attr/actionBarSize) rather than M3's 64dp, which sat the icons lower over the banner
 private val TOOLBAR_HEIGHT = 56.dp
@@ -129,11 +139,8 @@ fun PluginDetailScreen(
     BackHandler(onBack = actions.onNavigateBack)
 
     val listState = rememberLazyListState()
-    val hasBanner = state.bannerUrl.isNotBlank()
     // Over the banner the bar is transparent; once the banner scrolls away it takes the surface colour
-    val isOverBanner by remember(hasBanner) {
-        derivedStateOf { hasBanner && listState.firstVisibleItemIndex == 0 }
-    }
+    val isOverBanner by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     val barColor by animateColorAsState(
         if (isOverBanner) Color.Transparent else MaterialTheme.colorScheme.surface,
         label = "barColor"
@@ -148,15 +155,10 @@ fun PluginDetailScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = WindowInsets.navigationBars.asPaddingValues()
         ) {
-            item(key = "banner") {
-                if (hasBanner) {
-                    Banner(state.bannerUrl)
-                } else {
-                    Spacer(Modifier.height(TOOLBAR_HEIGHT))
-                }
-            }
+            item(key = "banner") { Banner(state.bannerUrl, state.slug) }
             item(key = "header") {
-                DetailCard {
+                // The header continues the banner's rounded sheet, so it has no shadow of its own
+                DetailCard(isFlat = true) {
                     Header(state)
                     VersionRow(state, actions, onShowInfo = { showInfo = true })
                 }
@@ -238,20 +240,40 @@ private fun BarButton(
 }
 
 @Composable
-private fun Banner(url: String) {
-    Box(modifier = Modifier.fillMaxWidth().height(BANNER_HEIGHT)) {
-        AsyncImage(
-            model = url,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-        // Keeps the bar's icons readable over a light banner
+private fun Banner(url: String, slug: String) {
+    val hasImage = url.isNotBlank()
+    // Each plugin keeps the same colour, which also shows while its banner loads
+    val color = remember(slug) { Color(ReaderImageAccentSampler.fallbackAccent(slug)) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(if (hasImage) BANNER_HEIGHT else NO_BANNER_HEIGHT)
+            .background(color)
+    ) {
+        if (hasImage) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            // Keeps the bar's icons readable over a light banner
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(BANNER_HEIGHT / 2)
+                    .background(
+                        Brush.verticalGradient(listOf(Color.Black.copy(alpha = SCRIM_ALPHA), Color.Transparent))
+                    )
+            )
+        }
         Box(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(BANNER_HEIGHT / 2)
-                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = SCRIM_ALPHA), Color.Transparent)))
+                .height(SHEET_RADIUS)
+                .clip(RoundedCornerShape(topStart = SHEET_RADIUS, topEnd = SHEET_RADIUS))
+                .background(MaterialTheme.colorScheme.surface)
         )
     }
 }
@@ -328,12 +350,12 @@ private fun VersionRow(state: PluginDetailUiState, actions: PluginDetailActions,
 }
 
 @Composable
-private fun DetailCard(content: @Composable () -> Unit) {
+private fun DetailCard(isFlat: Boolean = false, content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(bottom = SCREEN_PADDING),
-        shape = PluginCardShape,
+        shape = if (isFlat) RectangleShape else PluginCardShape,
         colors = pluginCardColors(),
-        elevation = pluginCardElevation()
+        elevation = if (isFlat) CardDefaults.cardElevation(defaultElevation = 0.dp) else pluginCardElevation()
     ) {
         Column { content() }
     }
