@@ -156,7 +156,6 @@ class PluginDetailViewModel @Inject constructor(
         if (isRegistered) {
             dispatcher.unregister(this)
         }
-        super.onCleared()
     }
 
     // User actions

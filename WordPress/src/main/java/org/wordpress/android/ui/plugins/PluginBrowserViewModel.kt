@@ -106,7 +106,6 @@ class PluginBrowserViewModel @Inject constructor(
 
     override fun onCleared() {
         dispatcher.unregister(this)
-        super.onCleared()
     }
 
     // Actions
