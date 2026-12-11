@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -61,6 +62,7 @@ import org.wordpress.android.R
 import org.wordpress.android.WordPress
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.store.SiteStore
+import org.wordpress.android.ui.ActivityLauncher
 import org.wordpress.android.ui.ActivityNavigator
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.engagement.EngagedPeopleListActivity
@@ -115,6 +117,13 @@ private val ChevronSize = 20.dp
 private const val LIKERS_STRIP_MAX = 5
 private const val LOADING_SHIMMER_CARD_COUNT = 3
 private const val LOADING_SHIMMER_ROW_COUNT = 3
+
+/** The gap between the emails grid's two rows, which its placeholder keeps to. */
+private val EmailMetricsRowSpacing = 12.dp
+/** A label and a figure, so the card does not resize when the real pair replaces it. */
+private val EmailPlaceholderRowHeight = 44.dp
+private const val EMAIL_METRIC_ROWS = 2
+private val LearnMoreVerticalPadding = 10.dp
 
 @AndroidEntryPoint
 class PostStatsDetailActivity : BaseAppCompatActivity() {
@@ -517,11 +526,11 @@ private fun LoadedContent(
             }
         }
 
-        // Where iOS puts it: under the chart, ahead of the calendars. The card is absent only
-        // until the call behind it lands -- a post with no newsletter behind it still gets one,
-        // reading zero, rather than leaving the reader wondering where the figures went.
+        // Where iOS puts it: under the chart, ahead of the calendars. The card takes its place
+        // as soon as we know the item is a post and shimmers until the figures land, so it never
+        // appears mid-list under a reader who has already scrolled past it.
         val emailStats = state.emailStats
-        if (emailStats != null) {
+        if (emailStats != EmailStatsUiState.Hidden) {
             item {
                 StatsCardContainer {
                     Column(
@@ -531,7 +540,15 @@ private fun LoadedContent(
                         SectionTitle(
                             R.string.stats_post_detail_emails
                         )
-                        EmailMetrics(stats = emailStats)
+                        when (emailStats) {
+                            is EmailStatsUiState.Sent ->
+                                EmailMetrics(
+                                    stats = emailStats.data
+                                )
+                            EmailStatsUiState.NotSent ->
+                                EmailsNotSent()
+                            else -> EmailMetricsPlaceholder()
+                        }
                     }
                 }
             }
@@ -1069,6 +1086,74 @@ private fun EmailMetrics(stats: PostEmailStatsData) {
 private fun formatEmailFigure(value: Long?): String =
     formatStatValue(value ?: 0L, TEN_THOUSAND)
 
+/**
+ * Holds the grid's place while the figures are on their way, in the two rows they will occupy, so
+ * the card settles into its final height instead of growing under whatever sits below it.
+ */
+@Composable
+private fun EmailMetricsPlaceholder() {
+    ProvideShimmerBrush {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement =
+                Arrangement.spacedBy(EmailMetricsRowSpacing)
+        ) {
+            repeat(EMAIL_METRIC_ROWS) {
+                ShimmerBox(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(EmailPlaceholderRowHeight)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * What a post that never went out as a newsletter gets instead of a grid of zeroes: the same thing
+ * the web reader is told, down to where "Learn more" goes.
+ */
+@Composable
+private fun EmailsNotSent() {
+    val context = LocalContext.current
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(
+                R.string.stats_post_detail_emails_not_sent
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(
+                R.string.stats_post_detail_emails_not_sent_description
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.learn_more),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .clip(RoundedCornerShape(HeaderCornerRadius))
+                .clickable {
+                    ActivityLauncher.openUrlExternal(
+                        context,
+                        NEWSLETTER_SUPPORT_URL
+                    )
+                }
+                // A line of text is a thin thing to aim at, so the row it sits in is padded out
+                // towards a finger-sized target rather than the link being drawn any larger.
+                .padding(vertical = LearnMoreVerticalPadding)
+        )
+    }
+}
+
 /** Reuses the likes list screen's own title, so the row and the screen it opens read alike. */
 @Composable
 private fun likesLabel(likeCount: Long): String = if (likeCount == 1L) {
@@ -1259,6 +1344,10 @@ private fun DetailRow(
 }
 
 private const val INFINITY = "∞"
+
+/** Where "Learn more" goes on a post that was never emailed, as the web card links it. */
+private const val NEWSLETTER_SUPPORT_URL =
+    "https://jetpack.com/support/newsletter/"
 
 /** Stands in for the open rate when there were no sends to work one out from, as iOS writes it. */
 private const val NO_FIGURE = "–"

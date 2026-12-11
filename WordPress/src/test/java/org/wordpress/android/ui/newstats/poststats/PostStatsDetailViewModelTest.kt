@@ -1,6 +1,7 @@
 package org.wordpress.android.ui.newstats.poststats
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
@@ -9,6 +10,7 @@ import org.junit.Test
 import org.mockito.Mock
 import org.mockito.Mockito.lenient
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -386,19 +388,21 @@ class PostStatsDetailViewModelTest : BaseUnitTest() {
 
             val emailStats = loadedState().emailStats
 
-            assertThat(emailStats?.totalSends).isEqualTo(3L)
-            assertThat(emailStats?.uniqueOpens).isEqualTo(1L)
-            assertThat(emailStats?.totalOpens).isEqualTo(2L)
-            assertThat(emailStats?.opensRate)
-                .isEqualTo(0.3333)
+            assertThat(emailStats)
+                .isInstanceOf(EmailStatsUiState.Sent::class.java)
+            val data = (emailStats as EmailStatsUiState.Sent).data
+            assertThat(data.totalSends).isEqualTo(3L)
+            assertThat(data.uniqueOpens).isEqualTo(1L)
+            assertThat(data.totalOpens).isEqualTo(2L)
+            assertThat(data.opensRate).isEqualTo(0.3333)
         }
 
     /**
-     * The card is shown whatever the figures say, so a post with no newsletter behind it gets
-     * one reading zero rather than none at all.
+     * The shape the API answers with for a post that was never emailed. Nothing in it says so
+     * outright, so the absent send count is what the card has to go on.
      */
     @Test
-    fun `when the post never went out by email, then the figures are still shown`() =
+    fun `when the post never went out by email, then the card explains itself`() =
         test {
             givenEmailStatsReturn(
                 PostEmailStatsResult.Success(
@@ -412,11 +416,28 @@ class PostStatsDetailViewModelTest : BaseUnitTest() {
             )
             givenLoadedPost()
 
-            val emailStats = loadedState().emailStats
+            assertThat(loadedState().emailStats)
+                .isEqualTo(EmailStatsUiState.NotSent)
+        }
 
-            assertThat(emailStats).isNotNull
-            assertThat(emailStats?.totalSends).isNull()
-            assertThat(emailStats?.totalOpens).isEqualTo(0L)
+    /** A send count of zero says the same thing an absent one does: no email went out. */
+    @Test
+    fun `when the post reports zero sends, then the card explains itself`() =
+        test {
+            givenEmailStatsReturn(
+                PostEmailStatsResult.Success(
+                    PostEmailStatsData(
+                        totalSends = 0L,
+                        uniqueOpens = 0L,
+                        totalOpens = 0L,
+                        opensRate = null
+                    )
+                )
+            )
+            givenLoadedPost()
+
+            assertThat(loadedState().emailStats)
+                .isEqualTo(EmailStatsUiState.NotSent)
         }
 
     @Test
@@ -429,8 +450,34 @@ class PostStatsDetailViewModelTest : BaseUnitTest() {
 
             val state = loadedState()
 
-            assertThat(state.emailStats).isNull()
+            assertThat(state.emailStats)
+                .isEqualTo(EmailStatsUiState.Hidden)
             assertThat(state.data.totalViews).isEqualTo(100L)
+        }
+
+    /**
+     * The card holds its place from the first frame, so it never drops into the list under a
+     * reader who has already scrolled past where it belongs.
+     */
+    @Test
+    fun `when the figures are still on their way, then the card holds its place`() =
+        test {
+            givenFetchReturns(
+                PostViewsResult.Success(
+                    createPostViewsData(1)
+                        .copy(post = createPost(likeCount = 0L))
+                )
+            )
+            whenever(
+                statsRepository.fetchPostEmailStats(
+                    TEST_SITE_ID, TEST_POST_ID
+                )
+            ).doSuspendableAnswer { awaitCancellation() }
+
+            viewModel.loadData(TEST_POST_ID)
+
+            assertThat(loadedState().emailStats)
+                .isEqualTo(EmailStatsUiState.Loading)
         }
 
     @Test
@@ -441,7 +488,29 @@ class PostStatsDetailViewModelTest : BaseUnitTest() {
 
             verify(statsRepository, never())
                 .fetchPostEmailStats(any(), any())
-            assertThat(loadedState().emailStats).isNull()
+            assertThat(loadedState().emailStats)
+                .isEqualTo(EmailStatsUiState.Hidden)
+        }
+
+    /** A page has a post row like any other item, but never had a newsletter behind it. */
+    @Test
+    fun `when the item is a page, then its email stats are not fetched`() =
+        test {
+            givenFetchReturns(
+                PostViewsResult.Success(
+                    createPostViewsData(1).copy(
+                        post = createPost(likeCount = 0L)
+                            .copy(type = "page")
+                    )
+                )
+            )
+
+            viewModel.loadData(TEST_POST_ID)
+
+            verify(statsRepository, never())
+                .fetchPostEmailStats(any(), any())
+            assertThat(loadedState().emailStats)
+                .isEqualTo(EmailStatsUiState.Hidden)
         }
 
     private suspend fun givenEmailStatsReturn(
