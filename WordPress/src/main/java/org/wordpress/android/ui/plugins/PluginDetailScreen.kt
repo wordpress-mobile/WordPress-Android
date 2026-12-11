@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -338,10 +339,10 @@ private fun VersionRow(state: PluginDetailUiState, actions: PluginDetailActions,
         }
         Box(modifier = Modifier.padding(horizontal = SCREEN_PADDING)) {
             when (state.primaryAction) {
-                PluginPrimaryAction.INSTALL -> TextButton(onClick = actions.onInstall) {
+                PluginPrimaryAction.INSTALL -> Button(onClick = actions.onInstall) {
                     Text(stringResource(R.string.plugin_install))
                 }
-                PluginPrimaryAction.UPDATE -> TextButton(onClick = actions.onUpdate) {
+                PluginPrimaryAction.UPDATE -> Button(onClick = actions.onUpdate) {
                     Text(stringResource(R.string.update_verb))
                 }
                 PluginPrimaryAction.INSTALLED -> FilledTonalButton(onClick = {}, enabled = false) {
