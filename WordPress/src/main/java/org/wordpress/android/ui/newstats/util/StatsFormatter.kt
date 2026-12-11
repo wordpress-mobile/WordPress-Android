@@ -103,19 +103,14 @@ fun formatStatValueExact(value: Long): String = NumberFormat
     .format(value)
 
 /**
- * Formats a fraction as a whole percentage, e.g. 0.3333 -> "33%", in the reader's own notation
- * (which decides where the sign and the "%" sit, and the digits they are written in).
+ * Formats a fraction as a whole percentage, e.g. 0.3333 -> "33%" and a change of -0.25 -> "-25%",
+ * in the reader's own notation (which decides where the sign and the "%" sit, and the digits they
+ * are written in).
  */
 fun formatPercentage(fraction: Double): String =
     NumberFormat.getPercentInstance(Locale.getDefault())
         .apply { maximumFractionDigits = 0 }
         .format(fraction)
-
-/**
- * Formats a fractional change as a percentage, e.g. -0.25 -> "-25%".
- */
-fun formatChangePercentage(fraction: Double): String =
-    formatPercentage(fraction)
 
 private const val FORMAT_DECIMAL = "%.1f"
 

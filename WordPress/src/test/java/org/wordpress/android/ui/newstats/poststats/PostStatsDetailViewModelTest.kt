@@ -462,19 +462,13 @@ class PostStatsDetailViewModelTest : BaseUnitTest() {
     @Test
     fun `when the figures are still on their way, then the card holds its place`() =
         test {
-            givenFetchReturns(
-                PostViewsResult.Success(
-                    createPostViewsData(1)
-                        .copy(post = createPost(likeCount = 0L))
-                )
-            )
             whenever(
                 statsRepository.fetchPostEmailStats(
                     TEST_SITE_ID, TEST_POST_ID
                 )
             ).doSuspendableAnswer { awaitCancellation() }
 
-            viewModel.loadData(TEST_POST_ID)
+            givenLoadedPost()
 
             assertThat(loadedState().emailStats)
                 .isEqualTo(EmailStatsUiState.Loading)
@@ -496,16 +490,10 @@ class PostStatsDetailViewModelTest : BaseUnitTest() {
     @Test
     fun `when the item is a page, then its email stats are not fetched`() =
         test {
-            givenFetchReturns(
-                PostViewsResult.Success(
-                    createPostViewsData(1).copy(
-                        post = createPost(likeCount = 0L)
-                            .copy(type = "page")
-                    )
-                )
+            givenLoadedItem(
+                createPost(likeCount = 0L)
+                    .copy(type = "page")
             )
-
-            viewModel.loadData(TEST_POST_ID)
 
             verify(statsRepository, never())
                 .fetchPostEmailStats(any(), any())
@@ -525,11 +513,14 @@ class PostStatsDetailViewModelTest : BaseUnitTest() {
     }
 
     /** Loads an item that is a post, which is what carries email stats. */
-    private suspend fun givenLoadedPost() {
+    private suspend fun givenLoadedPost() =
+        givenLoadedItem(createPost(likeCount = 0L))
+
+    /** Loads a day of views for [post], whose type decides whether email stats are asked for. */
+    private suspend fun givenLoadedItem(post: PostViewsPost?) {
         givenFetchReturns(
             PostViewsResult.Success(
-                createPostViewsData(1)
-                    .copy(post = createPost(likeCount = 0L))
+                createPostViewsData(1).copy(post = post)
             )
         )
         viewModel.loadData(TEST_POST_ID)

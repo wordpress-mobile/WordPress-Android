@@ -1477,11 +1477,6 @@ class StatsDataSourceImpl @Inject constructor(
 
         return when (result) {
             is WpRequestResult.Success -> {
-                AppLog.d(
-                    T.STATS,
-                    "StatsDataSourceImpl: " +
-                        "fetchPostEmailStats success"
-                )
                 val response = result.response.data
                 PostEmailStatsDataResult.Success(
                     PostEmailStatsData(

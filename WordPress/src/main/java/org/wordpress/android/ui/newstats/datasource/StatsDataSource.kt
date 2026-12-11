@@ -1032,7 +1032,10 @@ data class PostEmailStatsData(
      * cap it, so an old post whose fallback [uniqueOpens] counts repeats can report above 1.
      */
     val opensRate: Double?
-)
+) {
+    /** Whether the newsletter went out at all: see the note above on why the send count decides. */
+    val wasEmailed: Boolean get() = (totalSends ?: 0L) > 0L
+}
 
 /**
  * Result wrapper for stats subscribers fetch operation.

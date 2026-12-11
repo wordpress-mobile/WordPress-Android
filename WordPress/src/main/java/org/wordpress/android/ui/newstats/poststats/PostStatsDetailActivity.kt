@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import dagger.hilt.android.AndroidEntryPoint
@@ -81,7 +82,6 @@ import org.wordpress.android.ui.newstats.datasource.PostViewsDailyView
 import org.wordpress.android.ui.newstats.datasource.PostViewsData
 import org.wordpress.android.ui.newstats.util.ProvideShimmerBrush
 import org.wordpress.android.ui.newstats.util.ShimmerBox
-import org.wordpress.android.ui.newstats.util.formatChangePercentage
 import org.wordpress.android.ui.newstats.util.TEN_THOUSAND
 import org.wordpress.android.ui.newstats.util.formatPercentage
 import org.wordpress.android.ui.newstats.util.formatStatValue
@@ -402,19 +402,12 @@ private fun LoadingContent() {
         ) {
             repeat(LOADING_SHIMMER_CARD_COUNT) {
                 StatsCardContainer {
-                    Column(
-                        modifier = Modifier.padding(CardPadding),
-                        verticalArrangement =
-                            Arrangement.spacedBy(12.dp)
-                    ) {
-                        repeat(LOADING_SHIMMER_ROW_COUNT) {
-                            ShimmerBox(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(24.dp)
-                            )
-                        }
-                    }
+                    ShimmerRows(
+                        count = LOADING_SHIMMER_ROW_COUNT,
+                        rowHeight = 24.dp,
+                        spacing = 12.dp,
+                        modifier = Modifier.padding(CardPadding)
+                    )
                 }
             }
         }
@@ -547,7 +540,11 @@ private fun LoadedContent(
                                 )
                             EmailStatsUiState.NotSent ->
                                 EmailsNotSent()
-                            else -> EmailMetricsPlaceholder()
+                            EmailStatsUiState.Loading ->
+                                EmailMetricsPlaceholder()
+                            // Unreachable: a hidden card is not
+                            // in the list to begin with.
+                            EmailStatsUiState.Hidden -> Unit
                         }
                     }
                 }
@@ -1038,15 +1035,18 @@ private fun MetricColumn(
  * How the post's newsletter email did, as the 2x2 grid iOS shows: what went out, then what came
  * of it.
  *
- * Every figure is read as the API sends it, including a zero -- an emailed post nobody opened is
- * exactly that, and saying so is the point of the card. A *count* the API leaves out is read as
- * zero too, since there is nothing else for an absent count to mean here. The rate is the one
- * figure that cannot be stood in for: no sends leaves nothing to take a share of, so it is
- * written as a dash rather than as a misleading 0%.
+ * Only a post the newsletter actually went out for gets here, so every figure is read as the API
+ * sends it, including a zero -- an emailed post nobody opened is exactly that, and saying so is
+ * the point of the card. A *count* the API leaves out is read as zero too, since there is nothing
+ * else for an absent count to mean here. The rate is the one figure that cannot be stood in for,
+ * so when the API omits it we write a dash rather than a misleading 0%.
  */
 @Composable
 private fun EmailMetrics(stats: PostEmailStatsData) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(EmailMetricsRowSpacing)
+    ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             MetricColumn(
                 labelResId = R.string
@@ -1065,7 +1065,6 @@ private fun EmailMetrics(stats: PostEmailStatsData) {
                 modifier = Modifier.weight(1f)
             )
         }
-        Spacer(modifier = Modifier.height(12.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
             MetricColumn(
                 labelResId = R.string
@@ -1093,18 +1092,36 @@ private fun formatEmailFigure(value: Long?): String =
 @Composable
 private fun EmailMetricsPlaceholder() {
     ProvideShimmerBrush {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement =
-                Arrangement.spacedBy(EmailMetricsRowSpacing)
-        ) {
-            repeat(EMAIL_METRIC_ROWS) {
-                ShimmerBox(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(EmailPlaceholderRowHeight)
-                )
-            }
+        ShimmerRows(
+            count = EMAIL_METRIC_ROWS,
+            rowHeight = EmailPlaceholderRowHeight,
+            spacing = EmailMetricsRowSpacing
+        )
+    }
+}
+
+/**
+ * A stack of shimmering bars standing in for rows still on their way, at the height and spacing
+ * the real rows will take. Needs a [ProvideShimmerBrush] above it, so that several stacks on one
+ * screen shimmer together.
+ */
+@Composable
+private fun ShimmerRows(
+    count: Int,
+    rowHeight: Dp,
+    spacing: Dp,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing)
+    ) {
+        repeat(count) {
+            ShimmerBox(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(rowHeight)
+            )
         }
     }
 }
@@ -1253,9 +1270,9 @@ private fun SelectedDayViews(
 private fun DayChangeLabel(views: Long, previous: Long) {
     val difference = views - previous
     val percentage = when {
-        previous == views -> formatChangePercentage(0.0)
+        previous == views -> formatPercentage(0.0)
         previous == 0L -> INFINITY
-        else -> formatChangePercentage(
+        else -> formatPercentage(
             difference.toDouble() / previous
         )
     }
@@ -1349,5 +1366,5 @@ private const val INFINITY = "∞"
 private const val NEWSLETTER_SUPPORT_URL =
     "https://jetpack.com/support/newsletter/"
 
-/** Stands in for the open rate when there were no sends to work one out from, as iOS writes it. */
+/** Stands in for the open rate when the API does not give one, as iOS writes it. */
 private const val NO_FIGURE = "–"

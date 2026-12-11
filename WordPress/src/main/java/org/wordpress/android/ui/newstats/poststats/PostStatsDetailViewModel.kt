@@ -73,36 +73,12 @@ class PostStatsDetailViewModel @Inject constructor(
                         postId = postId
                     )
                 when (result) {
-                    is PostViewsResult.Success -> {
-                        // Only a post can have gone out as a newsletter. The same screen serves
-                        // pages and attachments, which have a post row like any other item, so
-                        // the type -- not the mere presence of that row -- is what decides.
-                        val isPost = result.data.post?.type ==
-                            StatsConstants.ITEM_TYPE_POST
-                        _uiState.value =
-                            PostStatsDetailUiState.Loaded(
-                                data = result.data,
-                                // The newest day is selected first, as the old screen does.
-                                selectedDayIndex = result.data
-                                    .dailyViews.lastIndex,
-                                emailStats = if (isPost) {
-                                    EmailStatsUiState.Loading
-                                } else {
-                                    EmailStatsUiState.Hidden
-                                }
-                            )
-                        loadLikers(
+                    is PostViewsResult.Success ->
+                        showPostViews(
                             siteId = site.siteId,
                             postId = postId,
-                            likeCount = result.data.post
-                                ?.likeCount ?: 0
+                            data = result.data
                         )
-                        loadEmailStats(
-                            siteId = site.siteId,
-                            postId = postId,
-                            isPost = isPost
-                        )
-                    }
                     is PostViewsResult.Error ->
                         showError(R.string.stats_error_api)
                 }
@@ -116,6 +92,42 @@ class PostStatsDetailViewModel @Inject constructor(
                 )
                 showError(R.string.stats_error_unknown)
             }
+        }
+    }
+
+    /**
+     * Puts the views on screen, then sends for the two things that decorate them and arrive in
+     * their own time: the likers strip and, for a post, its newsletter figures.
+     */
+    private fun showPostViews(
+        siteId: Long,
+        postId: Long,
+        data: PostViewsData
+    ) {
+        // Only a post can have gone out as a newsletter. The same screen serves pages and
+        // attachments, which have a post row like any other item, so the type -- not the mere
+        // presence of that row -- is what decides.
+        val isPost = data.post?.type == StatsConstants.ITEM_TYPE_POST
+        _uiState.value = PostStatsDetailUiState.Loaded(
+            data = data,
+            // The newest day is selected first, as the old screen does.
+            selectedDayIndex = data.dailyViews.lastIndex,
+            emailStats = if (isPost) {
+                EmailStatsUiState.Loading
+            } else {
+                EmailStatsUiState.Hidden
+            }
+        )
+        loadLikers(
+            siteId = siteId,
+            postId = postId,
+            likeCount = data.post?.likeCount ?: 0
+        )
+        if (isPost) {
+            loadEmailStats(
+                siteId = siteId,
+                postId = postId
+            )
         }
     }
 
@@ -154,14 +166,8 @@ class PostStatsDetailViewModel @Inject constructor(
                     like.likerAvatarUrl
                         ?.takeIf { it.isNotBlank() }
                 }
-                _uiState.update { current ->
-                    if (current is PostStatsDetailUiState.Loaded) {
-                        current.copy(
-                            likerAvatarUrls = avatarUrls
-                        )
-                    } else {
-                        current
-                    }
+                updateLoaded {
+                    it.copy(likerAvatarUrls = avatarUrls)
                 }
             }
         }
@@ -183,10 +189,8 @@ class PostStatsDetailViewModel @Inject constructor(
     )
     private fun loadEmailStats(
         siteId: Long,
-        postId: Long,
-        isPost: Boolean
+        postId: Long
     ) {
-        if (!isPost) return
         viewModelScope.launch {
             val result = try {
                 statsRepository.fetchPostEmailStats(
@@ -210,25 +214,35 @@ class PostStatsDetailViewModel @Inject constructor(
                 hideEmailStats()
                 return@launch
             }
-            // Nothing in the response says outright whether an email went out, and the endpoint
-            // answers for a post that never had one -- with a real zero for the total opens and
-            // nothing for the rest. A send count is the only figure that tells the two apart.
-            val emailStats = if ((data.totalSends ?: 0L) > 0L) {
-                EmailStatsUiState.Sent(data)
-            } else {
-                EmailStatsUiState.NotSent
-            }
-            updateEmailStats(emailStats)
+            updateEmailStats(
+                if (data.wasEmailed) {
+                    EmailStatsUiState.Sent(data)
+                } else {
+                    EmailStatsUiState.NotSent
+                }
+            )
         }
     }
 
     private fun hideEmailStats() =
         updateEmailStats(EmailStatsUiState.Hidden)
 
-    private fun updateEmailStats(emailStats: EmailStatsUiState) {
+    private fun updateEmailStats(emailStats: EmailStatsUiState) =
+        updateLoaded { it.copy(emailStats = emailStats) }
+
+    /**
+     * Applies [transform] to the loaded state, if that is still what is on screen. Everything
+     * that lands after the views -- the likers, the email figures, a step to another day -- can
+     * arrive once the screen has moved on to an error or a reload, and leaves it alone when it
+     * does.
+     */
+    private fun updateLoaded(
+        transform: (PostStatsDetailUiState.Loaded) ->
+            PostStatsDetailUiState
+    ) {
         _uiState.update { current ->
             if (current is PostStatsDetailUiState.Loaded) {
-                current.copy(emailStats = emailStats)
+                transform(current)
             } else {
                 current
             }
@@ -254,10 +268,7 @@ class PostStatsDetailViewModel @Inject constructor(
     fun selectNextDay() = shiftSelectedDay(1)
 
     private fun shiftSelectedDay(offset: Int) {
-        _uiState.update { state ->
-            if (state !is PostStatsDetailUiState.Loaded) {
-                return@update state
-            }
+        updateLoaded { state ->
             val target = state.selectedDayIndex + offset
             if (target in state.chartRange) {
                 state.copy(selectedDayIndex = target)
