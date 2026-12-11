@@ -127,8 +127,7 @@ class PluginDetailViewModel @Inject constructor(
             dispatcher.register(this)
             isRegistered = true
             if (!savedStateHandle.contains(KEY_IS_ACTIVE)) {
-                isActive = currentPlugin.isActive
-                isAutoUpdateEnabled = currentPlugin.isAutoUpdateEnabled
+                resetSwitchesFromPlugin()
                 // Refresh the wporg plugin, which also fetches fields such as descriptionAsHtml if they're missing
                 dispatcher.dispatch(PluginActionBuilder.newFetchWporgPluginAction(slug))
             }
@@ -173,7 +172,6 @@ class PluginDetailViewModel @Inject constructor(
             dispatchInstall()
         }
     }
-
 
     fun onRemoveClick() {
         if (!checkConnection()) return
@@ -359,15 +357,8 @@ class PluginDetailViewModel @Inject constructor(
     @Suppress("unused", "ReturnCount")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onSitePluginConfigured(event: OnSitePluginConfigured) {
-        val eventSite = event.site
-        val eventPluginName = event.pluginName
-        if (eventSite == null || eventPluginName == null) {
-            showSnackbar(
-                resourceProvider.getString(R.string.plugin_configuration_failed, errorMessage(event.error?.message))
-            )
-            return
-        }
-        if (!shouldHandleSitePluginEvent(eventSite, eventPluginName)) return
+        val failureResId = R.string.plugin_configuration_failed
+        if (!shouldHandleSitePluginEvent(event.site, event.pluginName, failureResId, event.error?.message)) return
 
         isConfiguring = false
         if (event.isError) {
@@ -412,11 +403,7 @@ class PluginDetailViewModel @Inject constructor(
         showSnackbar(resourceProvider.getString(R.string.plugin_configuration_failed, event.error.message.orEmpty()))
         // Go back to the plugin's last known state
         refreshPlugin()
-        plugin?.let {
-            isActive = it.isActive
-            isAutoUpdateEnabled = it.isAutoUpdateEnabled
-        }
-        if (isRemoving) cancelRemove()
+        if (isRemoving) cancelRemove() else resetSwitchesFromPlugin()
         publish()
     }
 
@@ -424,11 +411,15 @@ class PluginDetailViewModel @Inject constructor(
     private fun cancelRemove() {
         isRemoving = false
         _dialog.value = null
+        resetSwitchesFromPlugin()
+        showSnackbar(pluginString(R.string.plugin_remove_failed))
+    }
+
+    private fun resetSwitchesFromPlugin() {
         plugin?.let {
             isActive = it.isActive
             isAutoUpdateEnabled = it.isAutoUpdateEnabled
         }
-        showSnackbar(pluginString(R.string.plugin_remove_failed))
     }
 
     private fun trackConfigurationChanges(previous: ImmutablePluginModel, configured: ImmutablePluginModel) {
@@ -458,16 +449,11 @@ class PluginDetailViewModel @Inject constructor(
         }
     }
 
-    @Suppress("unused", "ReturnCount")
+    @Suppress("unused")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onSitePluginUpdated(event: OnSitePluginUpdated) {
-        val eventSite = event.site
-        val eventPluginName = event.pluginName
-        if (eventSite == null || eventPluginName == null) {
-            showSnackbar(resourceProvider.getString(R.string.plugin_updated_failed, errorMessage(event.error?.message)))
-            return
-        }
-        if (!shouldHandleSitePluginEvent(eventSite, eventPluginName)) return
+        val failureResId = R.string.plugin_updated_failed
+        if (!shouldHandleSitePluginEvent(event.site, event.pluginName, failureResId, event.error?.message)) return
 
         isUpdating = false
         if (event.isError) {
@@ -516,16 +502,11 @@ class PluginDetailViewModel @Inject constructor(
         analyticsTracker.track(Stat.PLUGIN_INSTALLED, site)
     }
 
-    @Suppress("unused", "ReturnCount")
+    @Suppress("unused")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onSitePluginDeleted(event: OnSitePluginDeleted) {
-        val eventSite = event.site
-        val eventPluginName = event.pluginName
-        if (eventSite == null || eventPluginName == null) {
-            showSnackbar(resourceProvider.getString(R.string.plugin_remove_failed, errorMessage(event.error?.message)))
-            return
-        }
-        if (!shouldHandleSitePluginEvent(eventSite, eventPluginName)) return
+        val failureResId = R.string.plugin_remove_failed
+        if (!shouldHandleSitePluginEvent(event.site, event.pluginName, failureResId, event.error?.message)) return
 
         val displayName = plugin?.displayName.orEmpty()
         isRemoving = false
@@ -551,12 +532,7 @@ class PluginDetailViewModel @Inject constructor(
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onSiteChanged(event: OnSiteChanged) {
         if (event.isError) return
-        val updatedSite = if (site.isUsingWpComRestApi) {
-            siteStore.getSiteBySiteId(site.siteId)
-        } else {
-            siteStore.getSiteByLocalId(site.id)
-        }
-        updatedSite?.let { site = it }
+        siteStore.reload(site)?.let { site = it }
     }
 
     @Suppress("unused")
@@ -572,10 +548,19 @@ class PluginDetailViewModel @Inject constructor(
 
     // Helpers
 
-    // Only for events about an installed plugin: configured, updated and deleted
-    private fun shouldHandleSitePluginEvent(eventSite: SiteModel, eventPluginName: String): Boolean {
-        val plugin = plugin ?: return false
-        return site.id == eventSite.id && plugin.isInstalled && plugin.name == eventPluginName
+    /** Only for events about an installed plugin: configured, updated and deleted. */
+    private fun shouldHandleSitePluginEvent(
+        eventSite: SiteModel?,
+        eventPluginName: String?,
+        @StringRes failureResId: Int,
+        error: String?
+    ): Boolean {
+        if (eventSite == null || eventPluginName == null) {
+            showSnackbar(resourceProvider.getString(failureResId, errorMessage(error)))
+            return false
+        }
+        val installedPluginName = plugin?.takeIf { it.isInstalled }?.name
+        return site.id == eventSite.id && installedPluginName == eventPluginName
     }
 
     private fun refreshPlugin() {
@@ -596,10 +581,7 @@ class PluginDetailViewModel @Inject constructor(
             previous.isInstalled != plugin.isInstalled ||
             previous.isActive != plugin.isActive ||
             previous.isAutoUpdateEnabled != plugin.isAutoUpdateEnabled
-        if (isChanged) {
-            isActive = plugin.isActive
-            isAutoUpdateEnabled = plugin.isAutoUpdateEnabled
-        }
+        if (isChanged) resetSwitchesFromPlugin()
     }
 
     private fun isStateChangedSinceLastConfigure(): Boolean {
@@ -608,12 +590,10 @@ class PluginDetailViewModel @Inject constructor(
             (plugin.isActive != isActive || plugin.isAutoUpdateEnabled != isAutoUpdateEnabled)
     }
 
-    private fun isAutoManaged(plugin: ImmutablePluginModel) = PluginUtils.isAutoManaged(site, plugin)
-
     // Jetpack can't be removed since the app would stop working with the site, nor can auto-managed plugins
     private fun canBeDisabledOrRemoved(): Boolean {
         val plugin = plugin ?: return false
-        return plugin.isInstalled && !PluginUtils.isJetpack(plugin) && !isAutoManaged(plugin)
+        return plugin.isInstalled && !PluginUtils.isJetpack(plugin) && !PluginUtils.isAutoManaged(site, plugin)
     }
 
     private fun checkConnection() = _snackbarMessages.checkNetwork(networkUtils, resourceProvider)
@@ -632,7 +612,7 @@ class PluginDetailViewModel @Inject constructor(
     }
 
     private fun ImmutablePluginModel.toUiState(): PluginDetailUiState {
-        val isAutoManaged = isAutoManaged(this)
+        val isAutoManaged = PluginUtils.isAutoManaged(site, this)
         val isUpdateAvailable = PluginUtils.isUpdateAvailable(this)
         return PluginDetailUiState(
             name = displayName.orEmpty(),

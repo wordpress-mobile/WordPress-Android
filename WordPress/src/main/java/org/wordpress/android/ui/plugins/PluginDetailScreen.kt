@@ -152,7 +152,7 @@ fun PluginDetailScreen(
                 if (hasBanner) {
                     Banner(state.bannerUrl)
                 } else {
-                    TopBarSpacer()
+                    Spacer(Modifier.height(TOOLBAR_HEIGHT))
                 }
             }
             item(key = "header") {
@@ -257,11 +257,6 @@ private fun Banner(url: String) {
 }
 
 @Composable
-private fun TopBarSpacer() {
-    Spacer(Modifier.height(TOOLBAR_HEIGHT))
-}
-
-@Composable
 private fun Header(state: PluginDetailUiState) {
     Row(
         modifier = Modifier.padding(start = SCREEN_PADDING, top = SCREEN_PADDING, end = SCREEN_PADDING),
@@ -351,7 +346,7 @@ private fun SiteSettingsCard(settings: PluginSiteSettingsUiState, actions: Plugi
             SwitchRow(R.string.plugin_detail_label_state_active, settings.isActive, actions.onActiveChanged)
         }
         if (settings.showAutoUpdateSwitch) {
-            if (settings.canDisableOrRemove) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (settings.canDisableOrRemove) HorizontalDivider()
             SwitchRow(
                 R.string.plugin_detail_label_state_autoupdates,
                 settings.isAutoUpdateEnabled,
@@ -400,11 +395,11 @@ private fun Links(state: PluginDetailUiState, actions: PluginDetailActions) {
     DetailCard {
         state.siteSettings?.settingsUrl?.let { url ->
             LinkRow(R.string.plugin_settings) { actions.onOpenUrl(url) }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider()
         }
         LinkRow(R.string.wordpress_dot_org_plugin_page) { actions.onOpenUrl(state.wpOrgUrl) }
         if (!state.homepageUrl.isNullOrBlank()) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider()
             LinkRow(R.string.plugin_home_page) { actions.onOpenUrl(state.homepageUrl) }
         }
     }
@@ -414,7 +409,7 @@ private fun Links(state: PluginDetailUiState, actions: PluginDetailActions) {
 private fun Sections(details: PluginWpOrgDetailsUiState) {
     DetailCard {
         details.sections.forEachIndexed { index, section ->
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (index > 0) HorizontalDivider()
             ExpandableSection(section)
         }
     }
@@ -496,7 +491,7 @@ private fun RatingsCard(ratings: PluginRatingsUiState, actions: PluginDetailActi
                 }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        HorizontalDivider()
         LinkRow(R.string.plugin_read_reviews) { actions.onOpenUrl(ratings.reviewsUrl) }
     }
 }

@@ -2,6 +2,7 @@ package org.wordpress.android.ui.plugins
 
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.model.plugin.ImmutablePluginModel
+import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.SiteUtils
 import org.wordpress.android.util.helpers.Version
@@ -23,9 +24,9 @@ object PluginUtils {
             !site.isPrivate
     }
 
-    fun isUpdateAvailable(plugin: ImmutablePluginModel?): Boolean {
-        val installedVersion = plugin?.installedVersion
-        val availableVersion = plugin?.wpOrgPluginVersion
+    fun isUpdateAvailable(plugin: ImmutablePluginModel): Boolean {
+        val installedVersion = plugin.installedVersion
+        val availableVersion = plugin.wpOrgPluginVersion
         if (installedVersion.isNullOrEmpty() || availableVersion.isNullOrEmpty()) {
             return false
         }
@@ -48,3 +49,7 @@ object PluginUtils {
     fun isAutoManaged(site: SiteModel, plugin: ImmutablePluginModel): Boolean =
         site.isAutomatedTransfer && plugin.isInstalled && plugin.name in AUTO_MANAGED_PLUGINS
 }
+
+/** Re-reads [site] from the store, looking it up the way the site was loaded. */
+internal fun SiteStore.reload(site: SiteModel): SiteModel? =
+    if (site.isUsingWpComRestApi) getSiteBySiteId(site.siteId) else getSiteByLocalId(site.id)

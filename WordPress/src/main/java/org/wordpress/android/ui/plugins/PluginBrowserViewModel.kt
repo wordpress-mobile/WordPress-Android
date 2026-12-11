@@ -6,12 +6,12 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -36,6 +36,7 @@ import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.store.SiteStore.OnSiteChanged
 import org.wordpress.android.models.networkresource.ListState
 import org.wordpress.android.ui.rs.RsSnackbarMessage
+import org.wordpress.android.ui.rs.checkNetwork
 import org.wordpress.android.ui.rs.contentlist.ContentListDefaults
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
@@ -81,14 +82,11 @@ class PluginBrowserViewModel @Inject constructor(
         ListState.Init()
     }.toMutableMap()
 
-    // Each list's rows with the data they were built from, so a list is only mapped again when its data changes
-    private val rowCache = mutableMapOf<PluginListType, Pair<List<ImmutablePluginModel>, List<PluginRowUiModel>>>()
-
     private val _uiState = MutableStateFlow(buildUiState())
     val uiState: StateFlow<PluginBrowserUiState> = _uiState.asStateFlow()
 
-    private val _snackbarMessages = MutableSharedFlow<RsSnackbarMessage>(extraBufferCapacity = 1)
-    val snackbarMessages: SharedFlow<RsSnackbarMessage> = _snackbarMessages.asSharedFlow()
+    private val _snackbarMessages = Channel<RsSnackbarMessage>(Channel.BUFFERED)
+    val snackbarMessages: Flow<RsSnackbarMessage> = _snackbarMessages.receiveAsFlow()
 
     private var searchJob: Job? = null
 
@@ -148,10 +146,7 @@ class PluginBrowserViewModel @Inject constructor(
 
     /** Refreshes the open list, or every home section when the home screen is shown. */
     fun onRefresh() {
-        if (!networkUtils.isNetworkAvailable()) {
-            showSnackbar(R.string.no_network_message)
-            return
-        }
+        if (!_snackbarMessages.checkNetwork(networkUtils, resourceProvider)) return
         val openList = openList()
         if (openList != null) {
             fetchPlugins(openList, loadMore = false)
@@ -297,16 +292,7 @@ class PluginBrowserViewModel @Inject constructor(
             // Safe to ignore since we are not triggering the action and there is nothing we need to do about it
             return
         }
-        val updatedSite = if (site.isUsingWpComRestApi) {
-            siteStore.getSiteBySiteId(site.siteId)
-        } else {
-            siteStore.getSiteByLocalId(site.id)
-        }
-        updatedSite?.let {
-            site = it
-            // Row statuses depend on the site (e.g. auto-managed plugins on Atomic sites)
-            rowCache.clear()
-        }
+        siteStore.reload(site)?.let { site = it }
     }
 
     // Keeping the data up to date
@@ -356,11 +342,8 @@ class PluginBrowserViewModel @Inject constructor(
         it in homeLists() || it == PluginListType.SEARCH
     }
 
-    private fun rows(type: PluginListType): List<PluginRowUiModel> {
-        val data = lists.getValue(type).data
-        rowCache[type]?.let { (cachedData, rows) -> if (cachedData === data) return rows }
-        return data.map { it.toPluginRowUiModel(site) }.also { rowCache[type] = data to it }
-    }
+    private fun rows(type: PluginListType): List<PluginRowUiModel> =
+        listState(type).data.map { it.toPluginRowUiModel(site) }
 
     private fun buildUiState(): PluginBrowserUiState {
         val homeLists = homeLists()
@@ -370,7 +353,7 @@ class PluginBrowserViewModel @Inject constructor(
         }
         // Each section stays hidden until it has plugins, so show progress until the first one does
         val isHomeLoading = sections.isEmpty() && homeLists.any {
-            val state = lists.getValue(it)
+            val state = listState(it)
             state is ListState.Init || state.isFetchingFirstPage()
         }
         return PluginBrowserUiState(
@@ -385,7 +368,7 @@ class PluginBrowserViewModel @Inject constructor(
     }
 
     private fun buildListUiState(type: PluginListType): PluginListUiState {
-        val state = lists.getValue(type)
+        val state = listState(type)
         val rows = rows(type)
         return PluginListUiState(
             type = type,
@@ -400,7 +383,7 @@ class PluginBrowserViewModel @Inject constructor(
     }
 
     private fun showSnackbar(messageResId: Int) {
-        _snackbarMessages.tryEmit(RsSnackbarMessage(resourceProvider.getString(messageResId)))
+        _snackbarMessages.trySend(RsSnackbarMessage(resourceProvider.getString(messageResId)))
     }
 }
 

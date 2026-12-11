@@ -150,7 +150,6 @@ fun PluginBrowserScreen(
                 key(openList) {
                     PluginList(
                         list = list,
-                        isSearch = list.type == PluginListType.SEARCH,
                         isQuerySearchable = state.isQuerySearchable,
                         onRefresh = onRefresh,
                         onLoadMore = onLoadMore,
@@ -259,12 +258,12 @@ private fun PluginCard(row: PluginRowUiModel, onClick: () -> Unit) {
 @Composable
 private fun PluginList(
     list: PluginListUiState,
-    isSearch: Boolean,
     isQuerySearchable: Boolean,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     onPluginClick: (String) -> Unit
 ) {
+    val isSearch = list.type == PluginListType.SEARCH
     when {
         // Nothing to show until the query is long enough to search
         isSearch && !isQuerySearchable -> Unit
@@ -286,7 +285,7 @@ private fun PluginList(
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     // No key: self-hosted (REST API) slugs come from the textdomain, which can be empty or shared
                     itemsIndexed(list.rows) { index, row ->
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        if (index > 0) HorizontalDivider()
                         PluginListRow(row = row, onClick = { onPluginClick(row.slug) })
                     }
                     if (list.isLoadingMore) {
