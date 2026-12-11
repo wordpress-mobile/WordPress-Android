@@ -45,13 +45,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -72,13 +69,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.components.LoadingState
 import org.wordpress.android.ui.compose.unit.Margin
 import org.wordpress.android.ui.compose.utils.uiStringText
-import org.wordpress.android.ui.reader.accent.ReaderImageAccentSampler
 import org.wordpress.android.ui.reader.accent.readerImageMeta
 import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiState
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
@@ -88,11 +82,14 @@ import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyButton
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListItem
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListUiState
+import org.wordpress.android.ui.reader.views.compose.ReaderTileCorner
+import org.wordpress.android.ui.reader.views.compose.ReaderTileImage
+import org.wordpress.android.ui.reader.views.compose.ReaderTileScrim
 import org.wordpress.android.ui.reader.views.compose.detail.MEDIUM_EMPHASIS_ALPHA
-import org.wordpress.android.ui.reader.views.compose.postcard.ReaderCardImageKeys
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
 import org.wordpress.android.ui.reader.views.compose.postcard.countText
 import org.wordpress.android.ui.reader.views.compose.postcard.readerPostTitleColor
+import org.wordpress.android.ui.reader.views.compose.readerTileAccent
 import org.wordpress.android.ui.rs.contentlist.ContentListPullToRefreshBox
 import org.wordpress.android.ui.rs.contentlist.LoadMoreOnScrollToEnd
 import org.wordpress.android.ui.rs.contentlist.contentListLoadingMoreItem
@@ -104,7 +101,6 @@ private const val MAX_COLUMNS = 5
 private val GRID_SPACING = 12.dp
 private val HERO_TEXT_MAX_WIDTH = 600.dp
 private val HERO_HEIGHT = 420.dp
-private val TILE_CORNER = 14.dp
 
 // tiles are kept between 4:5 and square, as in WPFolio; until an image is sampled they alternate
 private const val MIN_TILE_RATIO = 0.8f
@@ -310,16 +306,16 @@ private fun GalleryRow(
 @Composable
 private fun HeroTile(uiState: ReaderPostUiState) {
     val meta = readerImageMeta(uiState.featuredImageSourceUrl)
-    val accent = accentColor(uiState, meta?.accent)
+    val accent = readerTileAccent(uiState.blogId, uiState.postId, meta?.accent)
     TileMenuBox(uiState) { modifier ->
         Box(
             modifier = modifier.modifier
                 .fillMaxWidth()
                 .height(HERO_HEIGHT)
-                .clip(RoundedCornerShape(TILE_CORNER))
+                .clip(RoundedCornerShape(ReaderTileCorner))
                 .background(accent)
         ) {
-            TileImage(
+            ReaderTileImage(
                 uiState.featuredImageUncroppedUrl,
                 Modifier.fillMaxSize(),
                 sourceUrl = uiState.featuredImageSourceUrl,
@@ -327,12 +323,7 @@ private fun HeroTile(uiState: ReaderPostUiState) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.35f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.85f)
-                        )
-                    )
+                    .background(ReaderTileScrim)
             )
             Column(
                 modifier = Modifier
@@ -381,18 +372,18 @@ private fun ImageTile(uiState: ReaderPostUiState) {
     val ratio = remember(uiState.postId, uiState.blogId) {
         meta?.ratio?.coerceIn(MIN_TILE_RATIO, MAX_TILE_RATIO) ?: placeholderRatio(uiState)
     }
-    val accent = accentColor(uiState, meta?.accent)
+    val accent = readerTileAccent(uiState.blogId, uiState.postId, meta?.accent)
     TileMenuBox(uiState) { modifier ->
         Column(modifier = modifier.modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(ratio)
-                    .clip(RoundedCornerShape(TILE_CORNER))
+                    .clip(RoundedCornerShape(ReaderTileCorner))
                     .background(accent)
             ) {
                 // a gallery post has no featured image, so it shows the first of its gallery's
-                TileImage(
+                ReaderTileImage(
                     url = uiState.featuredImageTileUrl ?: uiState.firstStripImage(),
                     modifier = Modifier.fillMaxSize(),
                     // the first gallery image isn't the post's featured image, so it can't stand in for the hero
@@ -425,7 +416,7 @@ private fun ImageTile(uiState: ReaderPostUiState) {
  */
 @Composable
 private fun QuoteTile(uiState: ReaderPostUiState) {
-    val accent = accentColor(uiState, null)
+    val accent = readerTileAccent(uiState.blogId, uiState.postId, null)
     val excerpt = uiState.excerpt?.takeIf { it.isNotBlank() }
     val textColor = Color.White.copy(alpha = if (uiState.isSeen) MEDIUM_EMPHASIS_ALPHA else 1f)
     TileMenuBox(uiState) { modifier ->
@@ -433,7 +424,7 @@ private fun QuoteTile(uiState: ReaderPostUiState) {
             modifier = modifier.modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(TILE_CORNER))
+                .clip(RoundedCornerShape(ReaderTileCorner))
                 .background(accent)
                 .padding(16.dp)
         ) {
@@ -522,23 +513,6 @@ private fun SiteRow(uiState: ReaderPostUiState, color: Color, menu: TileScope, m
             menu.dropdown()
         }
     }
-}
-
-/**
- * A tile's image. [sourceUrl] is the featured image it's a copy of, which the post's hero then shows while its own
- * copy loads.
- */
-@Composable
-private fun TileImage(url: String?, modifier: Modifier, sourceUrl: String? = null) {
-    AsyncImage(
-        model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(true).build(),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier,
-        onSuccess = { state ->
-            ReaderCardImageKeys.put(sourceUrl, state.result.memoryCacheKey)
-        },
-    )
 }
 
 /**
@@ -694,7 +668,7 @@ private fun CoverMosaic(images: List<String>) {
         ?: 0
     @Composable
     fun Tile(index: Int, modifier: Modifier) {
-        TileImage(images.getOrNull(index), modifier.background(placeholder))
+        ReaderTileImage(images.getOrNull(index), modifier.background(placeholder))
     }
     Box(
         Modifier
@@ -739,9 +713,6 @@ private object GalleryColumns : StaggeredGridCells {
         return IntArray(count) { index -> cellSize + if (index < remainder) 1 else 0 }
     }
 }
-
-private fun accentColor(uiState: ReaderPostUiState, sampled: Int?) =
-    Color(sampled ?: ReaderImageAccentSampler.fallbackAccent(uiState.blogId, uiState.postId))
 
 // alternates square and 4:5 tiles until the image's own shape is known, so the grid still staggers
 private fun placeholderRatio(uiState: ReaderPostUiState): Float {

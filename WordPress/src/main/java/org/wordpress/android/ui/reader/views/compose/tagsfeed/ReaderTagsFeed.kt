@@ -2,8 +2,14 @@ package org.wordpress.android.ui.reader.views.compose.tagsfeed
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +34,6 @@ import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
-import androidx.compose.material.ripple
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -36,11 +41,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
@@ -67,10 +70,12 @@ import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewMod
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.TagChip
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.TagFeedItem
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.UiState
-
-import org.wordpress.android.ui.reader.views.compose.filter.ReaderFilterChip
+import org.wordpress.android.ui.reader.accent.readerImageMeta
+import org.wordpress.android.ui.reader.views.compose.ReaderTileCorner
+import org.wordpress.android.ui.reader.views.compose.ReaderTileImage
+import org.wordpress.android.ui.reader.views.compose.ReaderTileScrim
+import org.wordpress.android.ui.reader.views.compose.readerTileAccent
 import org.wordpress.android.ui.reader.views.compose.postlist.KeepTopInViewOnPrepend
-import org.wordpress.android.ui.utils.UiString
 
 @Composable
 fun ReaderTagsFeed(uiState: UiState) {
@@ -137,20 +142,12 @@ private fun Loaded(uiState: UiState.Loaded) {
                             bottom = Margin.ExtraExtraMediumLarge.value,
                         )
                 ) {
-                    // Tag chip UI
-                    ReaderFilterChip(
-                        modifier = Modifier.padding(
-                            start = Margin.Large.value,
-                        ),
-                        text = UiString.UiStringText(tagChip.tag.tagTitle),
-                        onClick = { tagChip.onTagChipClick(tagChip.tag) },
-                        height = 36.dp,
-                    )
-                    Spacer(modifier = Modifier.height(Margin.Large.value))
+                    TagHeader(tagChip, lead = (postList as? PostList.Loaded)?.items?.firstOrNull())
+                    Spacer(modifier = Modifier.height(Margin.Medium.value))
                     // Posts list UI
                     when (postList) {
                         is PostList.Initial, is PostList.Loading -> PostListLoading()
-                        is PostList.Loaded -> PostListLoaded(postList, tagChip, backgroundColor)
+                        is PostList.Loaded -> PostListLoaded(postList, tagChip)
                         is PostList.Error -> PostListError(postList, tagChip, backgroundColor)
                     }
                 }
@@ -189,24 +186,14 @@ private fun Loading() {
                 Box(
                     modifier = Modifier
                         .padding(start = Margin.Large.value)
-                        .width(75.dp)
-                        .height(36.dp)
-                        .clip(shape = RoundedCornerShape(16.dp))
+                        .width(120.dp)
+                        .height(28.dp)
+                        .clip(shape = RoundedCornerShape(8.dp))
                         .background(backgroundColor),
                 )
 
-                Spacer(modifier = Modifier.height(Margin.Large.value))
-                LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth(),
-                    userScrollEnabled = false,
-                    horizontalArrangement = Arrangement.spacedBy(Margin.Large.value),
-                    contentPadding = PaddingValues(horizontal = Margin.Large.value),
-                ) {
-                    items(ReaderTagsFeedComposeUtils.LOADING_POSTS_COUNT) {
-                        ReaderTagsFeedPostListItemLoading()
-                    }
-                }
+                Spacer(modifier = Modifier.height(Margin.Medium.value))
+                PostListLoading()
             }
         }
     }
@@ -311,15 +298,55 @@ private fun PostListLoading() {
                 contentDescription = loadingLabel
             },
         userScrollEnabled = false,
-        horizontalArrangement = Arrangement.spacedBy(Margin.ExtraMediumLarge.value),
-        contentPadding = PaddingValues(
-            start = Margin.Large.value,
-            end = Margin.Large.value
-        ),
+        horizontalArrangement = Arrangement.spacedBy(TileSpacing),
+        contentPadding = PaddingValues(horizontal = Margin.Large.value),
     ) {
-        items(ReaderTagsFeedComposeUtils.LOADING_POSTS_COUNT) {
-            ReaderTagsFeedPostListItemLoading()
+        items(ReaderTagsFeedComposeUtils.LOADING_POSTS_COUNT) { index ->
+            ReaderTagsFeedPostListItemLoading(lead = index == 0)
         }
+    }
+}
+
+/**
+ * The tag's name, which opens its stream, with a bar in the color of the row's [lead] post
+ */
+@Composable
+private fun TagHeader(tagChip: TagChip, lead: TagsFeedPostItem?) {
+    val accent = lead?.let {
+        val hasImage = it.postImageUrl.isNotBlank() && it.postImageSourceUrl.isNotBlank()
+        val meta = readerImageMeta(it.postImageSourceUrl.takeIf { hasImage })
+        readerTileAccent(it.blogId, it.postId, meta?.accent)
+    } ?: MaterialTheme.colorScheme.primary
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { tagChip.onTagChipClick(tagChip.tag) }
+            .padding(horizontal = Margin.Large.value, vertical = Margin.Small.value),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(22.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(accent)
+        )
+        Text(
+            text = tagChip.tag.tagTitle,
+            modifier = Modifier
+                .padding(start = Margin.Medium.value)
+                .weight(1f, fill = false),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -327,7 +354,6 @@ private fun PostListLoading() {
 private fun PostListLoaded(
     postList: PostList.Loaded,
     tagChip: TagChip,
-    backgroundColor: Color
 ) {
     val listState = rememberLazyListState()
     // keyed, so the card under the reader's thumb stays put when fresh posts replace cached ones; a row still at
@@ -342,73 +368,85 @@ private fun PostListLoaded(
         state = listState,
         modifier = Modifier
             .fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Margin.ExtraMediumLarge.value),
-        contentPadding = PaddingValues(
-            start = Margin.Large.value,
-            end = Margin.Large.value
-        ),
+        horizontalArrangement = Arrangement.spacedBy(TileSpacing),
+        contentPadding = PaddingValues(horizontal = Margin.Large.value),
+        // a fling settles with a tile at the row's start, rather than part way through one
+        flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
     ) {
-        items(
+        itemsIndexed(
             items = postList.items,
-            key = ::postKey,
-        ) { postItem ->
+            key = { _, item -> postKey(item) },
+        ) { index, postItem ->
+            val lead = index == 0
             ReaderTagsFeedPostListItem(
-                item = postItem
+                item = postItem,
+                modifier = Modifier.width(
+                    if (lead) ReaderTagsFeedComposeUtils.LeadItemWidth else ReaderTagsFeedComposeUtils.PostItemWidth
+                ),
+                lead = lead,
             )
         }
         item {
-            val baseColor = if (isSystemInDarkTheme()) AppColor.White else AppColor.Black
-            val primaryElementColor = baseColor.copy(
-                alpha = 0.87F
+            SeeMoreTile(
+                tagChip = tagChip,
+                images = postList.items.map { it.postImageUrl }.filter { it.isNotBlank() }.take(MOSAIC_IMAGES),
             )
-            Box(
-                modifier = Modifier
-                    .height(ReaderTagsFeedComposeUtils.PostItemHeight)
-                    .padding(
-                        start = Margin.ExtraLarge.value,
-                        end = Margin.ExtraLarge.value,
-                    )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(bounded = false),
-                            onClick = {
-                                tagChip.onMoreFromTagClick(tagChip.tag)
-                            }
-                        ),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        modifier = Modifier
-                            .drawBehind {
-                                drawCircle(
-                                    color = backgroundColor,
-                                    radius = this.size.maxDimension
-                                )
-                            },
-                        painter = painterResource(R.drawable.ic_arrow_right_white_24dp),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        contentDescription = null,
-                    )
-                    Spacer(modifier = Modifier.height(Margin.ExtraMediumLarge.value))
-                    Text(
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center,
-                        text = stringResource(
-                            id = R.string.reader_tags_feed_see_more_from_tag,
-                            tagChip.tag.tagDisplayName
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = primaryElementColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        }
+    }
+}
+
+/**
+ * The row's last tile, which opens the tag's stream: up to three of the row's images, under the words
+ */
+@Composable
+private fun SeeMoreTile(tagChip: TagChip, images: List<String>) {
+    Box(
+        modifier = Modifier
+            .width(ReaderTagsFeedComposeUtils.PostItemWidth)
+            .height(ReaderTagsFeedComposeUtils.PostItemHeight)
+            .clip(RoundedCornerShape(ReaderTileCorner))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(role = Role.Button) { tagChip.onMoreFromTagClick(tagChip.tag) },
+    ) {
+        if (images.isNotEmpty()) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MosaicGap)) {
+                ReaderTileImage(images[0], Modifier.weight(1f).fillMaxHeight())
+                if (images.size > 1) {
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(MosaicGap),
+                    ) {
+                        images.drop(1).forEach { ReaderTileImage(it, Modifier.weight(1f).fillMaxWidth()) }
+                    }
                 }
             }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(ReaderTileScrim)
+            )
+        }
+        val textColor = if (images.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else Color.White
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.reader_tags_feed_see_more_from_tag, tagChip.tag.tagDisplayName),
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = textColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = textColor,
+            )
         }
     }
 }
@@ -512,12 +550,18 @@ private fun ErrorMessage(
 
 private fun postKey(item: TagsFeedPostItem) = "${item.blogId}-${item.postId}"
 
+private const val MOSAIC_IMAGES = 3
+private val MosaicGap = 2.dp
+private val TileSpacing = 12.dp
+
 data class TagsFeedPostItem(
     val siteName: String,
     val postDateLine: String,
     val postTitle: String,
     val postExcerpt: String,
     val postImageUrl: String,
+    // the featured image [postImageUrl] is a copy of, which keys its accent color and the detail's placeholder
+    val postImageSourceUrl: String = "",
     val postNumberOfLikesText: String,
     val postNumberOfCommentsText: String,
     val isPostLiked: Boolean,

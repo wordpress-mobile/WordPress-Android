@@ -4,6 +4,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
@@ -11,9 +12,11 @@ import org.wordpress.android.models.ReaderPost
 import org.wordpress.android.models.ReaderPostList
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.models.ReaderTagType
+import org.wordpress.android.ui.reader.accent.ReaderImageAccentSampler
 import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.TagsFeedPostItem
 import org.wordpress.android.util.DateTimeUtilsWrapper
+import org.wordpress.android.util.DisplayUtilsWrapper
 import org.wordpress.android.util.UrlUtilsWrapper
 import java.util.Date
 
@@ -21,14 +24,22 @@ import java.util.Date
 class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
     private val dateTimeUtilsWrapper = mock<DateTimeUtilsWrapper>()
 
-    private val readerUtilsWrapper = mock<ReaderUtilsWrapper>()
+    private val readerUtilsWrapper = mock<ReaderUtilsWrapper> {
+        on { getResizedImageUrl(any(), any(), any(), any(), any()) } doReturn RESIZED_IMAGE_URL
+    }
 
     private val urlUtilsWrapper = mock<UrlUtilsWrapper>()
+
+    private val displayUtilsWrapper = mock<DisplayUtilsWrapper>()
+
+    private val imageAccentSampler = mock<ReaderImageAccentSampler>()
 
     private val classToTest: ReaderTagsFeedUiStateMapper = ReaderTagsFeedUiStateMapper(
         dateTimeUtilsWrapper = dateTimeUtilsWrapper,
         readerUtilsWrapper = readerUtilsWrapper,
         urlUtilsWrapper = urlUtilsWrapper,
+        displayUtilsWrapper = displayUtilsWrapper,
+        imageAccentSampler = imageAccentSampler,
     )
 
     @Suppress("LongMethod")
@@ -102,7 +113,8 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         postDateLine = dateLine,
                         postTitle = readerPost.title,
                         postExcerpt = readerPost.excerpt,
-                        postImageUrl = readerPost.featuredImage,
+                        postImageUrl = RESIZED_IMAGE_URL,
+                        postImageSourceUrl = readerPost.featuredImage,
                         postNumberOfLikesText = numberLikesText,
                         postNumberOfCommentsText = numberCommentsText,
                         isPostLiked = readerPost.isLikedByCurrentUser,
@@ -196,7 +208,8 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         postDateLine = dateLine,
                         postTitle = readerPost.title,
                         postExcerpt = readerPost.excerpt,
-                        postImageUrl = readerPost.featuredImage,
+                        postImageUrl = RESIZED_IMAGE_URL,
+                        postImageSourceUrl = readerPost.featuredImage,
                         postNumberOfLikesText = numberLikesText,
                         postNumberOfCommentsText = numberCommentsText,
                         isPostLiked = readerPost.isLikedByCurrentUser,
@@ -289,7 +302,8 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         postDateLine = dateLine,
                         postTitle = readerPost.title,
                         postExcerpt = readerPost.excerpt,
-                        postImageUrl = readerPost.featuredImage,
+                        postImageUrl = RESIZED_IMAGE_URL,
+                        postImageSourceUrl = readerPost.featuredImage,
                         postNumberOfLikesText = numberLikesText,
                         postNumberOfCommentsText = numberCommentsText,
                         isPostLiked = readerPost.isLikedByCurrentUser,
@@ -477,5 +491,9 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
             onRefresh = onRefresh,
         )
         assertEquals(expected, actual)
+    }
+
+    companion object {
+        private const val RESIZED_IMAGE_URL = "resizedUrl"
     }
 }

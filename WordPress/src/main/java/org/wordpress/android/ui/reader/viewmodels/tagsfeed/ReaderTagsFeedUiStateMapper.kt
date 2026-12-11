@@ -1,10 +1,13 @@
 package org.wordpress.android.ui.reader.viewmodels.tagsfeed
 
+import org.wordpress.android.models.ReaderPost
 import org.wordpress.android.models.ReaderPostList
 import org.wordpress.android.models.ReaderTag
+import org.wordpress.android.ui.reader.accent.ReaderImageAccentSampler
 import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.TagsFeedPostItem
 import org.wordpress.android.util.DateTimeUtilsWrapper
+import org.wordpress.android.util.DisplayUtilsWrapper
 import org.wordpress.android.util.UrlUtilsWrapper
 import javax.inject.Inject
 
@@ -12,6 +15,8 @@ class ReaderTagsFeedUiStateMapper @Inject constructor(
     private val dateTimeUtilsWrapper: DateTimeUtilsWrapper,
     private val readerUtilsWrapper: ReaderUtilsWrapper,
     private val urlUtilsWrapper: UrlUtilsWrapper,
+    private val displayUtilsWrapper: DisplayUtilsWrapper,
+    private val imageAccentSampler: ReaderImageAccentSampler,
 ) {
     @Suppress("LongParameterList")
     fun mapLoadedTagFeedItem(
@@ -44,7 +49,8 @@ class ReaderTagsFeedUiStateMapper @Inject constructor(
                     ),
                     postTitle = post.title,
                     postExcerpt = post.excerpt,
-                    postImageUrl = post.featuredImage,
+                    postImageUrl = tileImageUrl(post),
+                    postImageSourceUrl = post.featuredImage.orEmpty(),
                     postNumberOfLikesText = if (post.numLikes > 0) readerUtilsWrapper.getShortLikeLabelText(
                         numLikes = post.numLikes
                     ) else "",
@@ -65,6 +71,19 @@ class ReaderTagsFeedUiStateMapper @Inject constructor(
         ),
         onItemEnteredView = onItemEnteredView,
     )
+
+    /**
+     * The post's featured image at the width of the row's widest tile, rather than at full size. Starts sampling its
+     * accent color, which the tile shows while the image loads.
+     */
+    private fun tileImageUrl(post: ReaderPost): String {
+        val source = post.featuredImage?.takeIf { it.isNotBlank() } ?: return ""
+        // height 0 asks Photon for the width only, so the image keeps its shape
+        fun resized(width: Int) =
+            readerUtilsWrapper.getResizedImageUrl(source, width, 0, post.isPrivate, post.isPrivateAtomic)
+        imageAccentSampler.enqueue(source) { resized(ReaderImageAccentSampler.SAMPLE_SIZE_PX) }
+        return resized(displayUtilsWrapper.getDisplayPixelWidth())
+    }
 
     @Suppress("LongParameterList")
     fun mapErrorTagFeedItem(
