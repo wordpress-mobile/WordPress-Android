@@ -32,6 +32,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** New block editor in a language other than English
   - **Notes:** The editor's own messages stay in English until their translations ship with the app, which follows the usual translation cycle after these strings are merged into the app's strings at code freeze.
 
+- **Interrupted media library uploads resume on their own**
+  Media added to the media library that failed because the connection dropped or timed out, or that was stopped because the app was closed or the system ended the upload, now starts uploading again by itself the next time the app comes to the foreground or the connection returns. Each item is resumed at most three times in a row; after that it stays failed until the user taps Retry, which starts the count again.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site → Media (uploads added from the media library, not from inside a post)
+  - **Notes:** Uploads cancelled by the user are never resumed. Uploads that had already failed or got stuck before updating to this version aren't resumed either. Uploads left behind when the app was closed are picked up for every site, not just the selected one. Media inside a post still resumes with the post, as before.
+
 - **Delete and preview posts that haven't been uploaded**
   Each post in the "Not uploaded" sheet now shows up to two lines of its text under the title, or "No content" when it has no title, content, excerpt or featured image. Each post's menu also has Delete, which removes it from the device after a confirmation that names the post.
   - **Apps:** Both
