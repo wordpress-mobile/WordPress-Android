@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Sharing a link with a `$` into the app no longer crashes**
+  Sharing text into the app to start a new post no longer crashes the editor when a link in the text contains `$` or `\`. The link appears in the post as it does for any other shared link.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Another app's share sheet → WordPress or Jetpack → new post
+  - **Notes:** Before, the editor crashed while opening, the shared text was lost, and sharing the same text again crashed again. Both the new block editor and the previous editor were affected.
+
 - **Wide and full width alignments for top-level blocks in the new block editor**
   On sites whose theme sets content and wide widths, such as most block themes, the Align menu of a top-level block like an Image now offers Wide width and Full width, showing the theme's sizes. Before, both were listed as "Not available". Content and wide blocks are also sized to the theme's widths.
   - **Apps:** Both
