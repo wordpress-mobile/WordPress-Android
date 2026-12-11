@@ -1182,14 +1182,7 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
         }
         storePostViewModel.onFinish.observe(this) { finishEvent ->
             finishEvent.applyIfNotHandled {
-                when (this) {
-                    ActivityFinishState.SAVED_ONLINE -> saveResult(saved = true, uploadNotStarted = false)
-                    ActivityFinishState.SAVED_LOCALLY -> saveResult(saved = true, uploadNotStarted = true)
-                    ActivityFinishState.CANCELLED -> saveResult(saved = false, uploadNotStarted = true)
-                }
-                removePostOpenInEditorStickyEvent()
-                editorMedia.definitelyDeleteBackspaceDeletedMediaItemsAsync()
-                finish()
+                handleFinishState(this)
             }
         }
         editPostRepository.postChanged.observe(this
@@ -1271,6 +1264,31 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
                     incrementInteractions(Stat.APP_REVIEWS_EVENT_INCREMENTED_BY_PUBLISHING_POST_OR_PAGE)
                 }
             }
+        }
+    }
+
+    private fun handleFinishState(finishState: ActivityFinishState) {
+        when (finishState) {
+            ActivityFinishState.SAVED_ONLINE -> saveResult(saved = true, uploadNotStarted = false)
+            ActivityFinishState.SAVED_LOCALLY -> {
+                saveResult(saved = true, uploadNotStarted = true)
+                showOfflinePublishFeedbackIfNeeded()
+            }
+            ActivityFinishState.CANCELLED -> saveResult(saved = false, uploadNotStarted = true)
+        }
+        removePostOpenInEditorStickyEvent()
+        editorMedia.definitelyDeleteBackspaceDeletedMediaItemsAsync()
+        finish()
+    }
+
+    private fun showOfflinePublishFeedbackIfNeeded() {
+        if (!NetworkUtils.isNetworkAvailable(this) && !isFinishing) {
+            val waitingRes = if (editPostRepository.getPost()?.isPage == true) {
+                R.string.page_waiting_for_connection_publish
+            } else {
+                R.string.post_waiting_for_connection_publish
+            }
+            ToastUtils.showToast(this, waitingRes, ToastUtils.Duration.SHORT)
         }
     }
 
