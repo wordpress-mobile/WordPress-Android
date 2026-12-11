@@ -245,6 +245,17 @@ class ReaderPostRepository @Inject constructor(
         }
 
     /**
+     * Puts back a like the user made after a fetch was sent, since saving that fetch's answer overwrote it with the
+     * post's older like state. The likers list isn't part of a post's row, so it's already right.
+     */
+    suspend fun restoreLocalLike(blogId: Long, postId: Long, like: Boolean) = withContext(ioDispatcher) {
+        val post = ReaderPostTable.getBlogPost(blogId, postId, true) ?: return@withContext
+        if (post.isLikedByCurrentUser == like) return@withContext
+        val numLikes = (if (like) post.numLikes + 1 else post.numLikes - 1).coerceAtLeast(0)
+        ReaderPostTable.setLikesForPost(post, numLikes, like)
+    }
+
+    /**
      * Likes or unlikes the post on the server and returns whether it succeeded. If it fails, the local like
      * is reverted to the passed post's state, if there is one. This finishes even if the caller is cancelled.
      */

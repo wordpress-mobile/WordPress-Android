@@ -169,7 +169,10 @@ class ReaderTagsFeedViewModel @Inject constructor(
             // delay a bit before returning to NoConnection for a better feedback to the user
             launch {
                 delay(NO_CONNECTION_DELAY)
-                _uiStateFlow.value = UiState.NoConnection(::onNoConnectionRetryClick)
+                // the cached tags may have been shown meanwhile
+                _uiStateFlow.update {
+                    if (it is UiState.Loading) UiState.NoConnection(::onNoConnectionRetryClick) else it
+                }
             }
         }
     }
@@ -181,6 +184,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
     @Suppress("SwallowedException")
     private suspend fun fetchTag(tag: ReaderTag) {
         val hasCachedPosts = showCachedPosts(tag)
+        val cardsBeforeFetch = shownCards(tag)
         val posts = try {
             readerPostRepository.fetchNewerPostsForTag(tag)
         } catch (e: ReaderPostFetchException) {
@@ -188,8 +192,14 @@ class ReaderTagsFeedViewModel @Inject constructor(
         }
         when {
             !posts.isNullOrEmpty() -> {
+                // the fetch was answered before these likes, so it saved each post's older like state
+                val likedDuringFetch = shownCards(tag).filter { card ->
+                    val before = cardsBeforeFetch.firstOrNull { it.isSamePost(card) }
+                    before != null && before.isPostLiked != card.isPostLiked
+                }
+                likedDuringFetch.forEach { readerPostRepository.restoreLocalLike(it.blogId, it.postId, it.isPostLiked) }
                 val freshItem = mapLoadedTagFeedItem(tag, posts)
-                updateTagFeedItem(tag) { freshItem.keepingCardStateFrom(it) }
+                updateTagFeedItem(tag) { freshItem.keepingCardStateFrom(it, likedDuringFetch) }
             }
             // the cached cards stay as they are, with any like or open menu since they were shown
             hasCachedPosts -> Unit
@@ -238,16 +248,22 @@ class ReaderTagsFeedViewModel @Inject constructor(
     private fun findTagFeedItem(tag: ReaderTag) =
         (_uiStateFlow.value as? UiState.Loaded)?.data?.firstOrNull { it.tagChip.tag == tag }
 
+    private fun shownCards(tag: ReaderTag) = (findTagFeedItem(tag)?.postList as? PostList.Loaded)?.items.orEmpty()
+
     /**
-     * Fresh cards for posts the tag already shows keep a like that's still being sent and an open more menu, which
-     * the fresh posts know nothing about
+     * Fresh cards for posts the tag already shows keep a like that's still being sent or was made during the fetch
+     * ([likedDuringFetch]), and an open more menu, which the fresh posts know nothing about
      */
-    private fun TagFeedItem.keepingCardStateFrom(current: TagFeedItem): TagFeedItem {
+    private fun TagFeedItem.keepingCardStateFrom(
+        current: TagFeedItem,
+        likedDuringFetch: List<TagsFeedPostItem>,
+    ): TagFeedItem {
         val shown = (current.postList as? PostList.Loaded)?.items.orEmpty()
         val fresh = postList as? PostList.Loaded ?: return this
         return copy(postList = fresh.copy(items = fresh.items.map { item ->
             val old = shown.firstOrNull { it.isSamePost(item) }
-            if (old != null && (!old.isLikeButtonEnabled || old.moreMenu != null)) {
+            val isLikedDuringFetch = likedDuringFetch.any { it.isSamePost(item) }
+            if (old != null && (!old.isLikeButtonEnabled || old.moreMenu != null || isLikedDuringFetch)) {
                 item.copy(
                     isPostLiked = old.isPostLiked,
                     isLikeButtonEnabled = old.isLikeButtonEnabled,
