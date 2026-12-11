@@ -237,15 +237,23 @@ public class MediaStore extends Store {
         @NonNull public SiteModel site;
         @NonNull public MediaModel media;
         public boolean delete;
+        // The app stopped the upload, not the user, so it can be resumed later (only applies when not deleting)
+        public boolean interrupted;
 
         public CancelMediaPayload(@NonNull SiteModel site, @NonNull MediaModel media) {
             this(site, media, true);
         }
 
         public CancelMediaPayload(@NonNull SiteModel site, @NonNull MediaModel media, boolean delete) {
+            this(site, media, delete, false);
+        }
+
+        public CancelMediaPayload(@NonNull SiteModel site, @NonNull MediaModel media, boolean delete,
+                                  boolean interrupted) {
             this.site = site;
             this.media = media;
             this.delete = delete;
+            this.interrupted = interrupted;
         }
     }
 
@@ -501,6 +509,8 @@ public class MediaStore extends Store {
         EXCEEDS_MEMORY_LIMIT,
         EXCEEDS_SITE_SPACE_QUOTA_LIMIT,
         LOCATION_STRIP_FAILED,
+        // the upload was stopped by the app (service timeout or process death) rather than by the user or a server
+        INTERRUPTED,
 
         // network errors, occur in response to network requests
         AUTHORIZATION_REQUIRED,
@@ -528,6 +538,14 @@ public class MediaStore extends Store {
          */
         public boolean isRetryable() {
             return this == TIMEOUT || this == CONNECTION_ERROR;
+        }
+
+        /**
+         * Whether a failed upload with this error can be started again later without the user asking, e.g. once the
+         * app is back in the foreground or the connection returns.
+         */
+        public boolean isAutoResumable() {
+            return isRetryable() || this == INTERRUPTED;
         }
 
         @NonNull

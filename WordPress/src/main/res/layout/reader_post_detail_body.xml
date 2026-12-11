@@ -41,19 +41,13 @@
                 android:layout_marginStart="@dimen/reader_detail_margin"
                 android:layout_marginEnd="@dimen/reader_detail_margin">
 
-                <!--
-                    saveEnabled is off because the WebView's saved state (its serialized back/forward
-                    list) can reach megabytes and overflow the saved-state Binder transaction, crashing
-                    with TransactionTooLargeException. The post is always re-rendered from local data
-                    by ReaderPostRenderer, so this state is never used on restore.
-                -->
-                <org.wordpress.android.ui.reader.views.ReaderWebView
-                    android:id="@+id/reader_webview"
+                <!-- inflated only when the post renders in the WebView, see requireWebView() -->
+                <ViewStub
+                    android:id="@+id/reader_webview_stub"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/margin_extra_large"
-                    android:saveEnabled="false"
-                    android:scrollbars="none" />
+                    android:layout="@layout/reader_post_detail_webview" />
 
                 <ProgressBar
                     android:id="@+id/reader_progress_bar"

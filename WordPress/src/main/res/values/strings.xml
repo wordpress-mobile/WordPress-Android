@@ -1039,6 +1039,11 @@
     <string name="post_rs_local_drafts_subtitle">These posts are only on this device.</string>
     <string name="post_rs_local_drafts_upload_failed">Upload failed</string>
     <string name="post_rs_local_drafts_retry_description">Retry uploading \"%s\"</string>
+    <!-- Shown under a post in the "Not uploaded" sheet when it has no title, content or excerpt -->
+    <string name="post_rs_local_drafts_empty">No content</string>
+    <!-- Confirmation before deleting a post from the "Not uploaded" sheet. %s is the post's title, or "(Untitled)" -->
+    <string name="post_rs_local_drafts_confirm_delete_message">\"%s\" is only on this device, so deleting it can\'t be undone.</string>
+    <string name="post_rs_local_drafts_delete_uploaded">This post was uploaded to your site, so it wasn\'t deleted.</string>
     <string name="post_rs_published">Post published</string>
     <string name="post_rs_moved_to_draft">Post moved to drafts</string>
     <string name="post_rs_error_trash">Failed to trash post</string>
@@ -1643,6 +1648,20 @@
     <string name="stats_post_detail_total">Total</string>
     <!-- Row under the Avg. Views Per Day grid, giving the item's average over its whole life -->
     <string name="stats_post_detail_average">Average</string>
+    <!-- Title of the card showing how the post's newsletter email performed -->
+    <string name="stats_post_detail_emails">Emails</string>
+    <!-- Must be short! Label for how many copies of the post's email were sent -->
+    <string name="stats_post_detail_emails_sent">Emails Sent</string>
+    <!-- Must be short! Label for the share of the post's emails that were opened -->
+    <string name="stats_post_detail_open_rate">Open Rate</string>
+    <!-- Must be short! Label for how many recipients opened the post's email, counted once each -->
+    <string name="stats_post_detail_unique_opens">Unique Opens</string>
+    <!-- Must be short! Label for how many times the post's email was opened in total -->
+    <string name="stats_post_detail_total_opens">Total Opens</string>
+    <!-- Shown in the Emails card when the post was never sent out as a newsletter -->
+    <string name="stats_post_detail_emails_not_sent">This post hasn\'t been sent as a newsletter</string>
+    <!-- Follows stats_post_detail_emails_not_sent, above a "Learn more" link -->
+    <string name="stats_post_detail_emails_not_sent_description">Newsletters can help you reach subscribers in their inbox</string>
     <string name="stats_previous_day">Previous day</string>
     <string name="stats_next_day">Next day</string>
 

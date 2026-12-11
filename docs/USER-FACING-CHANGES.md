@@ -8,6 +8,62 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Post stats show the post's newsletter numbers**
+  A post's stats screen in the redesigned Stats now has an Emails card with Emails Sent, Open Rate, Unique Opens and Total Opens for the newsletter email that went out with that post, which the iOS app already showed and Android did not. A post that was never emailed gets the card too, explaining that it hasn't been sent as a newsletter with a Learn more button that opens what one is, the way the web does.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Flag: android_new_stats
+  - **Where:** My Site → Stats → a post (from Posts & Pages, for example) → Emails card, under the views chart
+  - **Notes:** Only posts get the card: pages and attachments, which share the same screen, do not. The figures come from a second request made once the views have loaded, so the card holds its place and shimmers for a moment before they land, and is left out altogether when that request fails rather than failing the screen. Whether an email went out is read from the send count, since nothing in the response says so outright. A post that went out but was never opened shows its sends with zeroes beside them, and Open Rate is shown as a dash when there is no rate to report. Unique Opens counts each recipient once, except on a post published on or before 16 August 2023, where WordPress.com has no per-subscriber data and repeats Total Opens there — so on an old post the two can agree, and Open Rate, which is worked out from Unique Opens, can read above 100%. The site-level Emails card under Subscribers, which lists opens and clicks per post, is unchanged.
+
+- **Sharing a link with a `$` into the app no longer crashes**
+  Sharing text into the app to start a new post no longer crashes the editor when a link in the text contains `$` or `\`. The link appears in the post as it does for any other shared link.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Another app's share sheet → WordPress or Jetpack → new post
+  - **Notes:** Before, the editor crashed while opening, the shared text was lost, and sharing the same text again crashed again. Both the new block editor and the previous editor were affected.
+
+- **Wide and full width alignments for top-level blocks in the new block editor**
+  On sites whose theme sets content and wide widths, such as most block themes, the Align menu of a top-level block like an Image now offers Wide width and Full width, showing the theme's sizes. Before, both were listed as "Not available". Content and wide blocks are also sized to the theme's widths.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit (or experimental_block_editor while gutenberg_kit is off)
+  - **Where:** New block editor → select an Image or other block → Align in the block toolbar
+  - **Notes:** Sites using a classic theme, which sets no widths, are unchanged.
+
+- **Playlist block opens the media library in the new block editor**
+  Tapping Media Library in a Playlist block, or Add track on an existing playlist, now opens the media library and adds the chosen file as a track. Before, nothing happened.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit (or experimental_block_editor while gutenberg_kit is off)
+  - **Where:** New block editor → Playlist block → Media Library or Add track
+  - **Notes:** The picker adds one audio file at a time.
+
+- **More of the new block editor is translated**
+  The message shown when the editor crashes now reads "The editor has encountered an unexpected error. Please reload." and is translated, as is the screen reader label of the button below the content, now "Add default block" instead of "Add paragraph block". The editor's own messages, such as the Working Offline badge, the load error screen, the plugin loading failure notice and the VideoPress settings notice, can now be translated by the app.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit (or experimental_block_editor while gutenberg_kit is off)
+  - **Where:** New block editor in a language other than English
+  - **Notes:** The editor's own messages stay in English until their translations ship with the app, which follows the usual translation cycle after these strings are merged into the app's strings at code freeze.
+
+- **Interrupted media library uploads resume on their own**
+  Media added to the media library that failed because the connection dropped or timed out, or that was stopped because the app was closed or the system ended the upload, now starts uploading again by itself the next time the app comes to the foreground or the connection returns. Each item is resumed at most three times in a row; after that it stays failed until the user taps Retry, which starts the count again.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site → Media (uploads added from the media library, not from inside a post)
+  - **Notes:** Uploads cancelled by the user are never resumed. Uploads that had already failed or got stuck before updating to this version aren't resumed either. Uploads left behind when the app was closed are picked up for every site, not just the selected one. Media inside a post still resumes with the post, as before.
+
+- **Delete and preview posts that haven't been uploaded**
+  Each post in the "Not uploaded" sheet now shows up to two lines of its text under the title, or "No content" when it has no title, content, excerpt or featured image. Each post's menu also has Delete, which removes it from the device after a confirmation that names the post.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Sites added with an Application Password; WordPress.com sites behind `Flag: android_wp_rs_wpcom`
+  - **Where:** My Site → Posts → banner above the tabs → a post's ⋮ menu → Delete
+  - **Notes:** Before, every untitled post read "(Untitled)", so telling them apart meant opening each one, and the only way to get rid of one, such as an empty post left behind when the app was closed while the editor was open, was to add content, upload it and then trash it. The preview comes from the post's excerpt or, without one, its content. These posts were never on the site, so a deleted one has no copy in the trash to restore. A post that is uploading can't be deleted: the sheet closes and says it's uploading. A post that finishes uploading while the confirmation is open isn't deleted, and a message says it was uploaded to the site. A post whose content is only media, such as a single image, shows no preview line and isn't marked "No content". This replaces the earlier note that these posts couldn't be deleted from the list.
+
 - **Media type filters stay in sync with the site**
   Refreshing Documents now picks up .txt files uploaded elsewhere and removes ones deleted on the site, without loading All first. On self-hosted sites signed in with an application password, the Images, Videos, Audio and Documents filters now load only that type, and loading more no longer repeats or skips items.
   - **Apps:** Both
