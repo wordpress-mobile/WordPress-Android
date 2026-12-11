@@ -108,6 +108,9 @@ private val BAR_BUTTON_SIZE = 48.dp
 
 // With the bar's own 4dp inset this puts the 40dp circles 14dp from the screen edges, as in Reader's post detail
 private val BAR_BUTTON_EDGE_PADDING = 6.dp
+
+// Block ends that fromHtml doesn't space out; lists already get a blank line before them
+private val BLOCK_END_TAG = Regex("</(p|h[1-6]|ul|ol|blockquote|pre)>(?!\\s*<(ul|ol)\\b)", RegexOption.IGNORE_CASE)
 private const val CHEVRON_EXPANDED_ROTATION = 180f
 
 data class PluginDetailActions(
@@ -528,7 +531,12 @@ private fun HtmlText(
 ) {
     val linkColor = MaterialTheme.colorScheme.primary
     val text = remember(html, linkColor) {
-        AnnotatedString.fromHtml(html.trim(), linkStyles = TextLinkStyles(style = SpanStyle(color = linkColor)))
+        // fromHtml separates blocks with a single line break, which runs paragraphs and headings together, so add
+        // a blank line after each block like the legacy screen's FROM_HTML_MODE_LEGACY did
+        val spaced = html.trim().replace(BLOCK_END_TAG, "$0<br>")
+        val linkStyles = TextLinkStyles(style = SpanStyle(color = linkColor))
+        val annotated = AnnotatedString.fromHtml(spaced, linkStyles = linkStyles)
+        annotated.subSequence(0, annotated.text.trimEnd().length)
     }
     Text(text = text, style = style, color = color)
 }
