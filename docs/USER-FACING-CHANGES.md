@@ -16,6 +16,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** My Site → Stats → a post (from Posts & Pages, for example) → Emails card, under the views chart
   - **Notes:** Only posts get the card: pages and attachments, which share the same screen, do not. The figures come from a second request made once the views have loaded, so the card holds its place and shimmers for a moment before they land, and is left out altogether when that request fails rather than failing the screen. Whether an email went out is read from the send count, since nothing in the response says so outright. A post that went out but was never opened shows its sends with zeroes beside them, and Open Rate is shown as a dash when there is no rate to report. Unique Opens counts each recipient once, except on a post published on or before 16 August 2023, where WordPress.com has no per-subscriber data and repeats Total Opens there — so on an old post the two can agree, and Open Rate, which is worked out from Unique Opens, can read above 100%. The site-level Emails card under Subscribers, which lists opens and clicks per post, is unchanged.
 
+- **Interrupted media library uploads resume on their own**
+  Media added to the media library that failed because the connection dropped or timed out, or that was stopped because the app was closed or the system ended the upload, now starts uploading again by itself the next time the app comes to the foreground or the connection returns. Each item is resumed at most three times in a row; after that it stays failed until the user taps Retry, which starts the count again.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site → Media (uploads added from the media library, not from inside a post)
+  - **Notes:** Uploads cancelled by the user are never resumed. Uploads that had already failed or got stuck before updating to this version aren't resumed either. Uploads left behind when the app was closed are picked up for every site, not just the selected one. Media inside a post still resumes with the post, as before.
+
 - **Delete and preview posts that haven't been uploaded**
   Each post in the "Not uploaded" sheet now shows up to two lines of its text under the title, or "No content" when it has no title, content, excerpt or featured image. Each post's menu also has Delete, which removes it from the device after a confirmation that names the post.
   - **Apps:** Both

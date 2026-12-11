@@ -61,6 +61,7 @@ import org.wordpress.android.fluxc.store.ListStore.RemoveExpiredListsPayload
 import org.wordpress.android.fluxc.store.MediaStore
 import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.store.StatsStore
+import org.wordpress.android.fluxc.store.UploadStore
 import org.wordpress.android.fluxc.tools.FluxCImageLoader
 import org.wordpress.android.fluxc.utils.ErrorUtils.OnUnexpectedError
 import org.wordpress.android.modules.APPLICATION_SCOPE
@@ -142,6 +143,9 @@ class AppInitializer @Inject constructor(
 
     @Inject
     lateinit var mediaStore: MediaStore
+
+    @Inject
+    lateinit var uploadStore: UploadStore
 
     @Inject
     lateinit var zendeskHelper: ZendeskHelper
@@ -559,7 +563,7 @@ class AppInitializer @Inject constructor(
         launchIo(T.MEDIA, "Failed to sanitize the media upload state") {
             // The site lookup is a database read (plus credential decryption), so keep it off the main thread
             val site = siteStore.getSiteByLocalId(selectedSiteLocalId) ?: return@launchIo
-            UploadService.sanitizeMediaUploadStateForSite(mediaStore, dispatcher, site)
+            UploadService.sanitizeMediaUploadStateForSite(mediaStore, uploadStore, dispatcher, site)
         }
     }
 

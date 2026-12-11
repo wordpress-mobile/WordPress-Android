@@ -60,6 +60,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.inject.Inject;
 
@@ -76,6 +77,12 @@ public class UploadService extends Service {
     private static final String KEY_SOURCE_FOR_LOGGING = "sourceForLogging";
 
     private static @Nullable UploadService sInstance;
+
+    /**
+     * Media the service has been asked to upload but hasn't received yet. Until onStartCommand hands it to the
+     * MediaUploadHandler nothing else shows it's on its way, so sanitizing would mark it interrupted.
+     */
+    private static final Set<Integer> START_REQUESTED_MEDIA_IDS = ConcurrentHashMap.newKeySet();
 
     private MediaUploadHandler mMediaUploadHandler;
     private PostUploadHandler mPostUploadHandler;
@@ -104,7 +111,6 @@ public class UploadService extends Service {
         AppLog.i(T.MAIN, "UploadService > Created");
         mDispatcher.register(this);
         sInstance = this;
-        // TODO: Recover any posts/media uploads that were interrupted by the service being stopped
 
         if (mMediaUploadHandler == null) {
             mMediaUploadHandler = new MediaUploadHandler();
@@ -269,32 +275,6 @@ public class UploadService extends Service {
     }
 
     private void unpackMediaIntent(@NonNull Intent intent) {
-        // TODO right now, in the case we had pending uploads and the app/service was restarted,
-        // we don't really have a way to tell which media was supposed to be added to which post,
-        // unless we open each draft post from the PostStore and try to see if there was any locally added media to try
-        // and match their IDs.
-        // So let's hold on a bit on this functionality, the service won't be recovering any
-        // pending / missing / cancelled / interrupted uploads for now
-
-// // add local queued media from store
-// List<MediaModel> localMedia = mMediaStore.getLocalSiteMedia(site);
-// if (localMedia != null && !localMedia.isEmpty()) {
-// // uploading is updated to queued, queued media added to the queue, failed media added to completed list
-// for (MediaModel mediaItem : localMedia) {
-//
-// if (MediaUploadState.UPLOADING.name().equals(mediaItem.getUploadState())) {
-// mediaItem.setUploadState(MediaUploadState.QUEUED.name());
-// mDispatcher.dispatch(MediaActionBuilder.newUpdateMediaAction(mediaItem));
-// }
-//
-// if (MediaUploadState.QUEUED.name().equals(mediaItem.getUploadState())) {
-// addUniqueMediaToQueue(mediaItem);
-// } else if (MediaUploadState.FAILED.name().equals(mediaItem.getUploadState())) {
-// getCompletedItems().add(mediaItem);
-// }
-// }
-// }
-
         // add new media
         @SuppressWarnings("unchecked")
         List<MediaModel> mediaList = (List<MediaModel>) intent.getSerializableExtra(KEY_MEDIA_LIST);
@@ -312,8 +292,16 @@ public class UploadService extends Service {
                 mMediaBatchUploaded.addAll(mediaList);
             }
 
+            boolean isRetry = intent.getBooleanExtra(KEY_SHOULD_RETRY, false);
+            if (isRetry) {
+                // Only the user retries (automatic resumes don't set it), which restarts the automatic attempts
+                for (MediaModel media : mediaList) {
+                    mUploadStore.resetMediaAutoUploadAttempts(media);
+                }
+            }
+
             // if this media belongs to some post, register such Post
-            registerPostModelsForMedia(mediaList, intent.getBooleanExtra(KEY_SHOULD_RETRY, false));
+            registerPostModelsForMedia(mediaList, isRetry);
 
             ArrayList<MediaModel> toBeUploadedMediaList = new ArrayList<>();
             for (MediaModel media : mediaList) {
@@ -333,6 +321,11 @@ public class UploadService extends Service {
 
             if (!toBeUploadedMediaList.isEmpty()) {
                 mPostUploadNotifier.addMediaInfoToForegroundNotification(toBeUploadedMediaList);
+            }
+        }
+        if (mediaList != null) {
+            for (MediaModel media : mediaList) {
+                START_REQUESTED_MEDIA_IDS.remove(media.getId());
             }
         }
     }
@@ -508,7 +501,7 @@ public class UploadService extends Service {
         Intent intent = new Intent(context, UploadService.class);
         intent.putExtra(UploadService.KEY_MEDIA_LIST, mediaList);
         intent.putExtra(KEY_SOURCE_FOR_LOGGING, sourceForLogging);
-        context.startService(intent);
+        startMediaUpload(context, intent, mediaList);
     }
 
     public static void uploadMediaFromEditor(Context context, @NonNull ArrayList<MediaModel> mediaList) {
@@ -520,7 +513,26 @@ public class UploadService extends Service {
         intent.putExtra(UploadService.KEY_MEDIA_LIST, mediaList);
         intent.putExtra(UploadService.KEY_UPLOAD_MEDIA_FROM_EDITOR, true);
         intent.putExtra(KEY_SOURCE_FOR_LOGGING, "UploadService#uploadMediaFromEditor");
-        context.startService(intent);
+        startMediaUpload(context, intent, mediaList);
+    }
+
+    /**
+     * Starts the service with a media upload {@code intent}, counting {@code mediaList} as pending from now rather
+     * than from when the service receives it.
+     */
+    public static void startMediaUpload(@NonNull Context context, @NonNull Intent intent,
+                                        @NonNull List<MediaModel> mediaList) {
+        List<Integer> mediaIds = new ArrayList<>();
+        for (MediaModel media : mediaList) {
+            mediaIds.add(media.getId());
+        }
+        START_REQUESTED_MEDIA_IDS.addAll(mediaIds);
+        try {
+            context.startService(intent);
+        } catch (IllegalStateException | SecurityException e) {
+            START_REQUESTED_MEDIA_IDS.removeAll(mediaIds);
+            throw e;
+        }
     }
 
     /**
@@ -684,15 +696,19 @@ public class UploadService extends Service {
     }
 
     public static boolean isPendingOrInProgressMediaUpload(@NonNull MediaModel media) {
-        return MediaUploadHandler.isPendingOrInProgressMediaUpload(media.getId());
+        if (START_REQUESTED_MEDIA_IDS.contains(media.getId())) {
+            return true;
+        }
+        // The handler's lists are static and can keep cancelled media after the service stops (e.g. on a timeout)
+        return sInstance != null && MediaUploadHandler.isPendingOrInProgressMediaUpload(media.getId());
     }
 
     /**
      * Rechecks all media in the MediaStore marked UPLOADING/QUEUED against the UploadingService to see
      * if it's actually uploading or queued and change it accordingly, to recover from an inconsistent state
      */
-    public static void sanitizeMediaUploadStateForSite(@NonNull MediaStore mediaStore, @NonNull Dispatcher dispatcher,
-                                                       @NonNull SiteModel site) {
+    public static void sanitizeMediaUploadStateForSite(@NonNull MediaStore mediaStore, @NonNull UploadStore uploadStore,
+                                                       @NonNull Dispatcher dispatcher, @NonNull SiteModel site) {
         List<MediaModel> uploadingMedia =
                 mediaStore.getSiteMediaWithState(site, MediaUploadState.UPLOADING);
         List<MediaModel> queuedMedia =
@@ -709,6 +725,7 @@ public class UploadService extends Service {
         for (final MediaModel media : uploadingOrQueuedMedia) {
             if (!UploadService.isPendingOrInProgressMediaUpload(media)) {
                 // it is NOT being uploaded or queued in the actual UploadService, mark it failed
+                uploadStore.markMediaInterrupted(media);
                 media.setUploadState(MediaUploadState.FAILED);
                 dispatcher.dispatch(MediaActionBuilder.newUpdateMediaAction(media));
             }

@@ -11,11 +11,14 @@ import org.mockito.Mockito;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.wordpress.android.fluxc.Dispatcher;
+import org.wordpress.android.fluxc.generated.MediaActionBuilder;
 import org.wordpress.android.fluxc.generated.UploadActionBuilder;
 import org.wordpress.android.fluxc.model.MediaModel;
+import org.wordpress.android.fluxc.model.MediaModel.MediaUploadState;
 import org.wordpress.android.fluxc.model.MediaUploadModel;
 import org.wordpress.android.fluxc.model.PostModel;
 import org.wordpress.android.fluxc.model.PostUploadModel;
+import org.wordpress.android.fluxc.model.SiteModel;
 import org.wordpress.android.fluxc.network.rest.wpapi.post.PostRsApiRestClient;
 import org.wordpress.android.fluxc.network.rest.wpcom.post.PostRestClient;
 import org.wordpress.android.fluxc.network.xmlrpc.post.PostXMLRPCClient;
@@ -23,8 +26,10 @@ import org.wordpress.android.fluxc.persistence.MediaSqlUtils;
 import org.wordpress.android.fluxc.persistence.PostSqlUtils;
 import org.wordpress.android.fluxc.persistence.UploadSqlUtils;
 import org.wordpress.android.fluxc.persistence.WellSqlConfig;
+import org.wordpress.android.fluxc.store.MediaStore.CancelMediaPayload;
 import org.wordpress.android.fluxc.store.MediaStore.MediaError;
 import org.wordpress.android.fluxc.store.MediaStore.MediaErrorType;
+import org.wordpress.android.fluxc.store.MediaStore.UploadMediaPayload;
 import org.wordpress.android.fluxc.store.PostStore;
 import org.wordpress.android.fluxc.store.PostStore.PostError;
 import org.wordpress.android.fluxc.store.PostStore.PostErrorType;
@@ -36,6 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -237,5 +243,136 @@ public class UploadStoreUnitTest {
 
         assertEquals(2, UploadSqlUtils.getPostUploadModelForLocalId(postModel.getId())
                                       .getNumberOfAutoUploadAttempts());
+    }
+
+    @Test
+    public void testUserCancelIsNotAutoResumable() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = startUpload(0);
+
+        cancelUpload(site, media, false);
+
+        assertNull(UploadTestUtils.getMediaUploadModelForMediaModel(media).getMediaError());
+        assertTrue(mUploadStore.getAutoResumableMedia(site).isEmpty());
+    }
+
+    @Test
+    public void testMarkingStillQueuedMediaInterruptedMakesItAutoResumable() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = UploadTestUtils.getLocalTestMedia();
+        media.setUploadState(MediaUploadState.QUEUED);
+        MediaSqlUtils.insertMediaForResult(media);
+
+        // No upload row yet, as for media still waiting in the service's queue, and the MediaModel isn't FAILED yet
+        mUploadStore.markMediaInterrupted(media);
+
+        assertEquals(MediaErrorType.INTERRUPTED,
+                UploadTestUtils.getMediaUploadModelForMediaModel(media).getMediaError().type);
+        assertEquals(1, mUploadStore.getAutoResumableMedia(site).size());
+    }
+
+    @Test
+    public void testFullySentUploadIsNotAutoResumable() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = startUpload(0);
+        MediaUploadModel mediaUploadModel = UploadTestUtils.getMediaUploadModelForMediaModel(media);
+        mediaUploadModel.setProgress(1F);
+        UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
+
+        mUploadStore.markMediaInterrupted(media);
+
+        assertTrue(mUploadStore.getAutoResumableMedia(site).isEmpty());
+    }
+
+    @Test
+    public void testReleasingAClaimMakesMediaResumableAgainWithoutCountingIt() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = startUpload(0);
+        cancelUpload(site, media, true);
+
+        mUploadStore.claimMediaForAutoResume(media);
+        assertTrue(mUploadStore.getAutoResumableMedia(site).isEmpty());
+
+        mUploadStore.releaseMediaAutoResumeClaim(media);
+        assertEquals(1, mUploadStore.getAutoResumableMedia(site).size());
+        assertEquals(0, UploadTestUtils.getMediaUploadModelForMediaModel(media).getNumberOfAutoUploadAttempts());
+    }
+
+    @Test
+    public void testClaimingDeletedMediaFailsWithoutBringingItBack() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = startUpload(0);
+        cancelUpload(site, media, true);
+        MediaSqlUtils.deleteMedia(media);
+
+        assertFalse(mUploadStore.claimMediaForAutoResume(media));
+        mUploadStore.releaseMediaAutoResumeClaim(media);
+
+        assertNull(MediaSqlUtils.getMediaWithLocalId(media.getId()));
+    }
+
+    @Test
+    public void testResettingAttemptsMakesMediaAtTheCapResumableAgain() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = startUpload(0);
+        MediaUploadModel mediaUploadModel = UploadTestUtils.getMediaUploadModelForMediaModel(media);
+        mediaUploadModel.setNumberOfAutoUploadAttempts(UploadStore.MAX_MEDIA_AUTO_UPLOAD_ATTEMPTS);
+        UploadSqlUtils.insertOrUpdateMedia(mediaUploadModel);
+        cancelUpload(site, media, true);
+        assertTrue(mUploadStore.getAutoResumableMedia(site).isEmpty());
+
+        mUploadStore.resetMediaAutoUploadAttempts(media);
+
+        assertEquals(1, mUploadStore.getAutoResumableMedia(site).size());
+    }
+
+    @Test
+    public void testMediaInAPostIsNotAutoResumable() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = startUpload(55);
+
+        cancelUpload(site, media, true);
+
+        assertTrue(mUploadStore.getAutoResumableMedia(site).isEmpty());
+    }
+
+    @Test
+    public void testMediaAutoUploadAttemptsSurviveANewAttemptAndStopAtTheCap() {
+        SiteModel site = UploadTestUtils.getTestSite();
+        MediaModel media = startUpload(0);
+
+        for (int i = 0; i < UploadStore.MAX_MEDIA_AUTO_UPLOAD_ATTEMPTS; i++) {
+            cancelUpload(site, media, true);
+            assertEquals(MediaErrorType.INTERRUPTED,
+                    UploadTestUtils.getMediaUploadModelForMediaModel(media).getMediaError().type);
+            assertFalse(mUploadStore.getAutoResumableMedia(site).isEmpty());
+            mUploadStore.claimMediaForAutoResume(media);
+            // A claimed item isn't offered again, and the resumed attempt's fresh row keeps the count
+            assertTrue(mUploadStore.getAutoResumableMedia(site).isEmpty());
+            mUploadStore.onAction(MediaActionBuilder.newUploadMediaAction(new UploadMediaPayload(site, media, false)));
+            assertEquals(i + 1,
+                    UploadTestUtils.getMediaUploadModelForMediaModel(media).getNumberOfAutoUploadAttempts());
+        }
+
+        cancelUpload(site, media, true);
+        assertTrue(mUploadStore.getAutoResumableMedia(site).isEmpty());
+    }
+
+    private MediaModel startUpload(int localPostId) {
+        MediaModel media = UploadTestUtils.getLocalTestMedia();
+        media.setLocalPostId(localPostId);
+        media.setUploadState(MediaUploadState.UPLOADING);
+        // The insert assigns the local id
+        MediaSqlUtils.insertMediaForResult(media);
+        UploadSqlUtils.insertOrUpdateMedia(new MediaUploadModel(media.getId()));
+        return media;
+    }
+
+    // MediaStore isn't registered here, so this also applies the MediaModel change it would make
+    private void cancelUpload(SiteModel site, MediaModel media, boolean interrupted) {
+        mUploadStore.onAction(MediaActionBuilder.newCancelMediaUploadAction(
+                new CancelMediaPayload(site, media, false, interrupted)));
+        media.setUploadState(MediaUploadState.FAILED);
+        MediaSqlUtils.insertOrUpdateMedia(media);
     }
 }

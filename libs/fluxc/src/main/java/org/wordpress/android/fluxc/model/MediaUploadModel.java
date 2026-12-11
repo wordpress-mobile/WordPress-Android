@@ -47,6 +47,8 @@ public class MediaUploadModel extends Payload<BaseNetworkError> implements Ident
     @Column private String mErrorMessage;
     @Column private String mErrorSubType;
 
+    @Column private int mNumberOfAutoUploadAttempts;
+
     public MediaUploadModel() {}
 
     public MediaUploadModel(int id) {
@@ -103,6 +105,18 @@ public class MediaUploadModel extends Payload<BaseNetworkError> implements Ident
         mErrorSubType = errorSubType;
     }
 
+    public int getNumberOfAutoUploadAttempts() {
+        return mNumberOfAutoUploadAttempts;
+    }
+
+    public void setNumberOfAutoUploadAttempts(int numberOfAutoUploadAttempts) {
+        mNumberOfAutoUploadAttempts = numberOfAutoUploadAttempts;
+    }
+
+    public void incNumberOfAutoUploadAttempts() {
+        mNumberOfAutoUploadAttempts += 1;
+    }
+
     public @Nullable MediaError getMediaError() {
         if (TextUtils.isEmpty(getErrorType())) {
             return null;
@@ -139,6 +153,7 @@ public class MediaUploadModel extends Payload<BaseNetworkError> implements Ident
                 && Float.compare(getProgress(), otherMedia.getProgress()) == 0
                 && StringUtils.equals(getErrorType(), otherMedia.getErrorType())
                 && StringUtils.equals(getErrorMessage(), otherMedia.getErrorMessage())
-               && StringUtils.equals(getErrorSubType(), otherMedia.getErrorSubType());
+                && StringUtils.equals(getErrorSubType(), otherMedia.getErrorSubType())
+                && getNumberOfAutoUploadAttempts() == otherMedia.getNumberOfAutoUploadAttempts();
     }
 }

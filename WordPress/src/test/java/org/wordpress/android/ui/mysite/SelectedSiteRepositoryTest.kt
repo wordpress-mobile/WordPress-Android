@@ -19,6 +19,7 @@ import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.action.EditorThemeAction
 import org.wordpress.android.fluxc.action.SiteAction
 import org.wordpress.android.fluxc.annotations.action.Action
+import org.wordpress.android.fluxc.model.MediaModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.ui.prefs.SiteSettingsInterfaceWrapper
@@ -271,6 +272,18 @@ class SelectedSiteRepositoryTest : BaseUnitTest() {
         assertThat(actions.last().type).isEqualTo(EditorSettingsAction.FETCH_EDITOR_SETTINGS)
     }
 
+    @Test
+    fun `finds the site icon media only among media with the site icon upload's id`() {
+        val iconMedia = MediaModel(selectedSiteId, 0).apply { id = 5 }
+        val otherMedia = MediaModel(selectedSiteId, 0).apply { id = 6 }
+
+        assertThat(selectedSiteRepository.findSiteIconUploadMedia(listOf(iconMedia))).isNull()
+
+        selectedSiteRepository.siteIconUploadMediaId = 5
+
+        assertThat(selectedSiteRepository.findSiteIconUploadMedia(listOf(otherMedia, iconMedia))).isSameAs(iconMedia)
+        assertThat(selectedSiteRepository.findSiteIconUploadMedia(listOf(otherMedia))).isNull()
+    }
 
     private fun initializeSiteAndSiteSettings() {
         selectedSiteRepository.updateSite(siteModel)

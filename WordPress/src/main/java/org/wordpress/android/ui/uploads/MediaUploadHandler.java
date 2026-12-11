@@ -16,6 +16,7 @@ import org.wordpress.android.fluxc.model.SiteModel;
 import org.wordpress.android.fluxc.store.MediaStore;
 import org.wordpress.android.fluxc.store.MediaStore.CancelMediaPayload;
 import org.wordpress.android.fluxc.store.MediaStore.OnMediaUploaded;
+import org.wordpress.android.fluxc.store.MediaStore.ProgressPayload;
 import org.wordpress.android.fluxc.store.MediaStore.UploadMediaPayload;
 import org.wordpress.android.fluxc.store.SiteStore;
 import org.wordpress.android.ui.prefs.AppPrefs;
@@ -47,6 +48,9 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
     @Inject MediaStore mMediaStore;
     @Inject NetworkUtilsWrapper mNetworkUtilsWrapper;
 
+    /** Set once the service has stopped, e.g. on a foreground-service timeout that cancelled its uploads */
+    private volatile boolean mUnregistered;
+
     MediaUploadHandler() {
         ((WordPress) WordPress.getContext().getApplicationContext()).component().inject(this);
         AppLog.i(T.MEDIA, "MediaUploadHandler > Created");
@@ -57,12 +61,18 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
         synchronized (sInProgressUploads) {
             sInProgressUploads.clear();
         }
+        // Media still queued when the service stopped early (a foreground-service timeout) is marked interrupted
+        // and resumed from the database, so uploading these stale copies would bring back media deleted since.
+        synchronized (sPendingUploads) {
+            sPendingUploads.clear();
+        }
         sUploadStartTimeByMediaId.clear();
         mDispatcher.register(this);
         EventBus.getDefault().register(this);
     }
 
     void unregister() {
+        mUnregistered = true;
         sOptimizationProgressByMediaId.clear();
         mDispatcher.unregister(this);
         EventBus.getDefault().unregister(this);
@@ -348,7 +358,8 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
     private void dispatchCancelAction(@NonNull final MediaModel media, @NonNull final SiteModel site, boolean delete) {
         AppLog.i(T.MEDIA, "MediaUploadHandler > Dispatching cancel upload action for media with local id: "
                           + media.getId() + " and path: " + media.getFilePath());
-        CancelMediaPayload payload = new CancelMediaPayload(site, media, delete);
+        // Media kept after a cancel here was stopped by the service, not the user, so UploadStarter resumes it
+        CancelMediaPayload payload = new CancelMediaPayload(site, media, delete, !delete);
         mDispatcher.dispatch(MediaActionBuilder.newCancelMediaUploadAction(payload));
     }
 
@@ -517,10 +528,24 @@ public class MediaUploadHandler implements UploadHandler<MediaModel>, VideoOptim
     public void onVideoOptimizationCompleted(@NonNull MediaModel media) {
         sOptimizationProgressByMediaId.remove(media.getId());
         // make sure this media should still be uploaded (may have been cancelled during optimization)
-        if (sInProgressUploads.contains(media)) {
-            dispatchUploadAction(media);
-        } else {
+        if (!sInProgressUploads.contains(media)) {
             AppLog.d(T.MEDIA, "MediaUploadHandler > skipping upload of optimized media");
+            return;
         }
+        // The service stopped during optimization and cancelled its uploads; the media is resumed later instead
+        if (mUnregistered) {
+            AppLog.d(T.MEDIA, "MediaUploadHandler > upload service stopped, not uploading optimized media");
+            return;
+        }
+        // A delete during optimization finds no upload call to cancel, so the network client never reports it.
+        // Report it here instead of uploading, which would bring back the deleted media. (The media's state can't
+        // be used: a retry of failed media is still FAILED at this point.)
+        if (mMediaStore.getMediaWithLocalId(media.getId()) == null) {
+            AppLog.d(T.MEDIA, "MediaUploadHandler > optimized media was deleted, not uploading it");
+            mDispatcher.dispatch(MediaActionBuilder.newCanceledMediaUploadAction(
+                    new ProgressPayload(media, 0f, false, true)));
+            return;
+        }
+        dispatchUploadAction(media);
     }
 }
