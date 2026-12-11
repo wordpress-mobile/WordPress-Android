@@ -177,7 +177,9 @@ private fun PluginBrowserHome(
         return
     }
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        items(state.sections, key = { it.type }) { section ->
+        // No key: sections appear as their lists load, and a keyed list would stay anchored to the first section
+        // shown, pushing one that loads later (e.g. Installed on a first visit) above it, out of view
+        items(state.sections) { section ->
             PluginSection(section, onListOpened, onPluginClick)
         }
     }
