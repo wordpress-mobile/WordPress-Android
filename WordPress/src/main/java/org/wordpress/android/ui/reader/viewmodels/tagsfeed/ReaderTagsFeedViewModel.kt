@@ -107,7 +107,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
                 currentState is UiState.Loaded -> {
                     val currentTags = currentState.data.map { it.tagChip.tag }
                     if (currentState.isRefreshing) {
-                        initialStateForTags(tags)
+                        refreshedStateForTags(currentState, tags)
                     } else if (currentTags != tags) {
                         updateLoadedStateWithTags(currentState, tags)
                     } else {
@@ -174,6 +174,24 @@ class ReaderTagsFeedViewModel @Inject constructor(
             currentTagsMap[tag.tagSlug] ?: initialTagFeedItem(tag)
         }
         return state.copy(data = updatedData)
+    }
+
+    /**
+     * After a pull to refresh, rows showing posts keep them and are fetched again as they come into view, so they
+     * don't flash their loading state or lose their place. A row still loading keeps its fetch, and the rest start
+     * over.
+     */
+    private fun refreshedStateForTags(state: UiState.Loaded, tags: List<ReaderTag>): UiState.Loaded {
+        val currentItems = state.data.associateBy { it.tagChip.tag.tagSlug }
+        val refreshedData = tags.map { tag ->
+            val current = currentItems[tag.tagSlug]
+            when (current?.postList) {
+                is PostList.Loaded -> current.withNeedsRefresh(true)
+                PostList.Loading -> current
+                else -> initialTagFeedItem(tag)
+            }
+        }
+        return state.copy(data = refreshedData, isRefreshing = false)
     }
 
     private fun onNoConnectionRetryClick() {

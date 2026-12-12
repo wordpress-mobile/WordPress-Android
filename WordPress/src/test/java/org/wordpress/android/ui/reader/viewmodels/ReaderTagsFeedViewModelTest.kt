@@ -485,7 +485,7 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
     }
 
     @Test
-    fun `given tags fetched, when onTagsChanged again refreshing, then move back to initial state`() =
+    fun `given tags fetched, when onTagsChanged again refreshing, then keep their posts and fetch them again`() =
         testCollectingUiStates {
             // Given
             val tag1 = ReaderTestUtils.createTag("tag1")
@@ -526,8 +526,8 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
             val loadedState = collectedUiStates.last() as ReaderTagsFeedViewModel.UiState.Loaded
             assertThat(loadedState.data).isEqualTo(
                 listOf(
-                    getInitialTagFeedItem(tag1),
-                    getInitialTagFeedItem(tag2)
+                    getCachedTagFeedItem(tag1),
+                    getCachedTagFeedItem(tag2)
                 )
             )
             assertThat(loadedState.isRefreshing).isFalse()
