@@ -17,6 +17,7 @@ import org.mockito.Mockito
 import org.mockito.Mockito.lenient
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doSuspendableAnswer
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -119,6 +120,7 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
             readerTracker = readerTracker,
             networkUtilsWrapper = networkUtilsWrapper,
             connectionStatus = connectionStatus,
+            savedPostsRepository = mock(),
         )
         whenever(readerPostCardActionsHandler.navigationEvents)
             .thenReturn(navigationEvents)
@@ -959,7 +961,7 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
         verify(readerTagsFeedUiStateMapper, never()).mapErrorTagFeedItem(any(), any(), any(), any(), any(), any())
         // only the cached cards were mapped, and they weren't replaced by a snapshot after the fetch failed
         verify(readerTagsFeedUiStateMapper, times(1)).mapLoadedTagFeedItem(
-            any(), any(), any(), any(), any(), any(), any(), any(), any()
+            any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
         )
         assertThat(collectedUiStates.last()).isEqualTo(
             ReaderTagsFeedViewModel.UiState.Loaded(data = listOf(getLoadedTagFeedItem(tag)))
@@ -1072,7 +1074,7 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
     private fun mockMapLoadedTagFeedItems(items: List<TagsFeedPostItem> = emptyList()) {
         whenever(
             readerTagsFeedUiStateMapper.mapLoadedTagFeedItem(
-                any(), any(), any(), any(), any(), any(), any(), any(), any()
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
             )
         ).thenAnswer {
             getLoadedTagFeedItem(it.getArgument(0), items)

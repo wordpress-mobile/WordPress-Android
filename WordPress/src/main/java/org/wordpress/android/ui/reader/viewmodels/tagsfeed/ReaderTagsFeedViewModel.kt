@@ -30,6 +30,7 @@ import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuild
 import org.wordpress.android.ui.reader.exceptions.ReaderPostFetchException
 import org.wordpress.android.ui.reader.repository.ReaderPostRepository
 import org.wordpress.android.ui.reader.repository.usecases.PostLikeUseCase
+import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.TagsFeedMoreMenu
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.TagsFeedPostItem
@@ -54,6 +55,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
     private val readerTracker: ReaderTracker,
     private val networkUtilsWrapper: NetworkUtilsWrapper,
     private val connectionStatus: LiveData<ConnectionStatus>,
+    private val savedPostsRepository: ReaderSavedPostsRepository,
 ) : ScopedViewModel(bgDispatcher) {
     private val _uiStateFlow: MutableStateFlow<UiState> = MutableStateFlow(UiState.Initial)
     val uiStateFlow: StateFlow<UiState> = _uiStateFlow
@@ -322,6 +324,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
             onPostCardClick = ::onPostCardClick,
             onPostLikeClick = ::onPostLikeClick,
             onPostMoreMenuClick = ::onPostMoreMenuClick,
+            onSaveClick = ::onSaveClick,
             onItemEnteredView = ::onItemEnteredView,
         )
 
@@ -540,9 +543,9 @@ class ReaderTagsFeedViewModel @Inject constructor(
     private suspend fun tileMenuItems(post: ReaderPost, postItem: TagsFeedPostItem): List<ReaderPostCardAction> {
         val save = PrimaryAction(
             isEnabled = true,
-            isSelected = post.isBookmarked,
+            isSelected = postItem.isSaved,
             type = ReaderPostCardActionType.BOOKMARK,
-            onClicked = ::onMoreMenuButtonClicked,
+            onClicked = { _, _, _ -> onSaveClick(postItem) },
         )
         val like = PrimaryAction(
             isEnabled = post.canLikePost() && postItem.isLikeButtonEnabled,
@@ -558,6 +561,28 @@ class ReaderTagsFeedViewModel @Inject constructor(
             onButtonClicked = ::onMoreMenuButtonClicked,
         ).filter { it.type == ReaderPostCardActionType.SHARE }
         return listOf(save, like).filter { it.isEnabled } + share
+    }
+
+    /**
+     * Saves or unsaves the post, showing it on every card at once, then as the saved posts have it once that's done,
+     * which undoes it if the save failed
+     */
+    private fun onSaveClick(postItem: TagsFeedPostItem) {
+        launch {
+            val post = findPost(postItem.postId, postItem.blogId) ?: return@launch
+            updateSavedState(postItem, !postItem.isSaved)
+            readerPostCardActionsHandler.onAction(
+                post,
+                ReaderPostCardActionType.BOOKMARK,
+                isBookmarkList = false,
+                source = ReaderTracker.SOURCE_TAGS_FEED,
+            )
+            updateSavedState(postItem, savedPostsRepository.isSaved(post))
+        }
+    }
+
+    private fun updateSavedState(postItem: TagsFeedPostItem, isSaved: Boolean) = updatePostItems { item ->
+        if (item.isSamePost(postItem)) item.copy(isSaved = isSaved) else item
     }
 
     private fun closeMoreMenu() = updatePostItems { it.withMoreMenu(null) }

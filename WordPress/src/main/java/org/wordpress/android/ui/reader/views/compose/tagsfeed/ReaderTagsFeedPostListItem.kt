@@ -14,18 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,10 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -45,7 +37,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.wordpress.android.R
@@ -56,6 +47,7 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SecondaryAc
 import org.wordpress.android.ui.reader.views.compose.ReaderTileCorner
 import org.wordpress.android.ui.reader.views.compose.ReaderTileImage
 import org.wordpress.android.ui.reader.views.compose.ReaderTileMenuActions
+import org.wordpress.android.ui.reader.views.compose.ReaderTileMoreButton
 import org.wordpress.android.ui.reader.views.compose.ReaderTileScrim
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
 import org.wordpress.android.ui.reader.views.compose.readerTileAccent
@@ -64,10 +56,6 @@ import org.wordpress.android.ui.reader.views.compose.tagsfeed.ReaderTagsFeedComp
 private const val TITLE_MAX_LINES = 3
 private val TilePadding = 14.dp
 private val SecondaryWhite = Color.White.copy(alpha = 0.8f)
-
-// the "⋮" icon is 20dp, as on the gallery's tiles, inside a 48dp touch target
-private val MoreIconSize = 20.dp
-private val MoreIconPadding = 14.dp
 
 /**
  * A post in a tag's row: its image full-bleed with the words over a scrim, or, without an image, its title and
@@ -139,12 +127,7 @@ fun ReaderTagsFeedPostListItem(
 /** The site and date, which open the site, and the "⋮" menu button, as on the gallery's tiles */
 @Composable
 private fun SiteRow(item: TagsFeedPostItem) = with(item) {
-    Row(
-        modifier = Modifier
-            // the button's touch target reaches past the tile's padding, so its icon sits at the padding's edge
-            .bleedEnd(MoreIconPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = "$siteName · $postDateLine",
             modifier = Modifier
@@ -163,20 +146,11 @@ private fun SiteRow(item: TagsFeedPostItem) = with(item) {
 private fun MoreMenu(item: TagsFeedPostItem) {
     // the menu sits in the button's box, so it drops down from the button rather than the tile's corner
     Box {
-        Icon(
-            imageVector = Icons.Rounded.MoreVert,
+        ReaderTileMoreButton(
             contentDescription = stringResource(R.string.show_more_desc),
             tint = SecondaryWhite,
-            modifier = Modifier
-                .minimumInteractiveComponentSize()
-                .clickable(
-                    interactionSource = null,
-                    indication = ripple(bounded = false),
-                    role = Role.Button,
-                    onClick = { item.onPostMoreMenuClick(item) },
-                )
-                .padding(MoreIconPadding)
-                .size(MoreIconSize),
+            onClick = { item.onPostMoreMenuClick(item) },
+            modifier = Modifier.padding(start = 4.dp),
         )
         // set once the post has been read, just after the tap
         val moreMenu = item.moreMenu
@@ -214,6 +188,8 @@ private fun Modifier.itemSemanticsModifier(item: TagsFeedPostItem): Modifier = c
         stringResource(R.string.reader_tags_feed_action_label_like_post)
     }
 
+    // as the gallery's tiles and the menu name it
+    val saveActionLabel = stringResource(if (item.isSaved) R.string.reader_secondary_bookmarked else R.string.save)
     val openMenuActionLabel = stringResource(R.string.reader_tags_feed_action_label_open_menu)
 
     clearAndSetSemantics {
@@ -225,6 +201,10 @@ private fun Modifier.itemSemanticsModifier(item: TagsFeedPostItem): Modifier = c
             },
             CustomAccessibilityAction(openBlogActionLabel) {
                 item.onSiteClick(item)
+                true
+            },
+            CustomAccessibilityAction(saveActionLabel) {
+                item.onSaveClick(item)
                 true
             },
             // not while a like is being sent, as the like button is disabled then
@@ -275,14 +255,5 @@ fun ReaderTagsFeedPostListItemPreview() {
                 )
             }
         }
-    }
-}
-
-/** Lets the row run [bleed] past its parent's width at its end */
-private fun Modifier.bleedEnd(bleed: Dp) = layout { measurable, constraints ->
-    val width = constraints.maxWidth + bleed.roundToPx()
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    layout(constraints.maxWidth, placeable.height) {
-        placeable.placeRelative(0, 0)
     }
 }

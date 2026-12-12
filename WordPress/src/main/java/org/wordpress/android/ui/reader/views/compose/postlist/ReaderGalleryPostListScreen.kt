@@ -26,13 +26,9 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,7 +48,6 @@ import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -81,6 +76,7 @@ import org.wordpress.android.ui.reader.views.compose.READER_MOSAIC_IMAGE_COUNT
 import org.wordpress.android.ui.reader.views.compose.ReaderTileCorner
 import org.wordpress.android.ui.reader.views.compose.ReaderTileImage
 import org.wordpress.android.ui.reader.views.compose.ReaderTileMenuActions
+import org.wordpress.android.ui.reader.views.compose.ReaderTileMoreButton
 import org.wordpress.android.ui.reader.views.compose.ReaderTileMosaic
 import org.wordpress.android.ui.reader.views.compose.ReaderTileScrim
 import org.wordpress.android.ui.reader.views.compose.detail.MEDIUM_EMPHASIS_ALPHA
@@ -487,24 +483,15 @@ private fun SiteRow(uiState: ReaderPostUiState, color: Color, menu: TileScope, m
         )
         // the menu sits in the button's box, so it drops down from the button rather than the tile's corner
         Box {
-            // a vertical ⋮, as elsewhere in the app, so it isn't mistaken for the "…" of truncated text beside it
-            Icon(
-                imageVector = Icons.Rounded.MoreVert,
+            ReaderTileMoreButton(
                 // names the post, so TalkBack's row of these buttons can be told apart
                 contentDescription = stringResource(
                     R.string.reader_gallery_tile_more,
                     uiState.title?.let { uiStringText(it) }.orEmpty()
                 ),
                 tint = color,
-                modifier = Modifier
-                    .padding(start = 4.dp)
-                    .size(20.dp)
-                    .clickable(
-                        interactionSource = null,
-                        indication = ripple(bounded = false),
-                        role = Role.Button,
-                        onClick = menu.onMoreClick,
-                    ),
+                onClick = menu.onMoreClick,
+                modifier = Modifier.padding(start = 4.dp),
             )
             menu.dropdown()
         }

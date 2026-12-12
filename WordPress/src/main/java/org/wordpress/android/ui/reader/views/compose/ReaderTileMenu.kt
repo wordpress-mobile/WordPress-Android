@@ -1,19 +1,55 @@
 package org.wordpress.android.ui.reader.views.compose
 
 import android.icu.text.CompactDecimalFormat
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import org.wordpress.android.R
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.views.compose.postcard.countText
+
+/**
+ * A tile's menu button, a vertical "⋮" so it isn't mistaken for the "…" of the truncated text beside it. It's laid
+ * out at the icon's 20dp so the footer stays short: Compose's hit testing still gives it a 48dp touch target, less
+ * any part of that over another clickable, such as the site name.
+ */
+@Composable
+internal fun ReaderTileMoreButton(
+    contentDescription: String,
+    tint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Icon(
+        imageVector = Icons.Rounded.MoreVert,
+        contentDescription = contentDescription,
+        tint = tint,
+        modifier = modifier
+            .size(20.dp)
+            .clickable(
+                interactionSource = null,
+                indication = ripple(bounded = false),
+                role = Role.Button,
+                onClick = onClick,
+            ),
+    )
+}
 
 /**
  * A tile menu's save and like, with the like count, which the gallery's and the Tags feed's tiles show before

@@ -4,6 +4,7 @@ import org.wordpress.android.models.ReaderPost
 import org.wordpress.android.models.ReaderPostList
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.ui.reader.accent.ReaderImageAccentSampler
+import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository
 import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.TagsFeedPostItem
 import org.wordpress.android.util.DateTimeUtilsWrapper
@@ -17,6 +18,7 @@ class ReaderTagsFeedUiStateMapper @Inject constructor(
     private val urlUtilsWrapper: UrlUtilsWrapper,
     private val displayUtilsWrapper: DisplayUtilsWrapper,
     private val imageAccentSampler: ReaderImageAccentSampler,
+    private val savedPostsRepository: ReaderSavedPostsRepository,
 ) {
     @Suppress("LongParameterList")
     fun mapLoadedTagFeedItem(
@@ -28,6 +30,7 @@ class ReaderTagsFeedUiStateMapper @Inject constructor(
         onPostCardClick: (TagsFeedPostItem) -> Unit,
         onPostLikeClick: (TagsFeedPostItem) -> Unit,
         onPostMoreMenuClick: (TagsFeedPostItem) -> Unit,
+        onSaveClick: (TagsFeedPostItem) -> Unit,
         onItemEnteredView: (ReaderTagsFeedViewModel.TagFeedItem) -> Unit,
     ) = ReaderTagsFeedViewModel.TagFeedItem(
         tagChip = ReaderTagsFeedViewModel.TagChip(
@@ -59,6 +62,9 @@ class ReaderTagsFeedUiStateMapper @Inject constructor(
                     onPostCardClick = onPostCardClick,
                     onPostLikeClick = onPostLikeClick,
                     onPostMoreMenuClick = onPostMoreMenuClick,
+                    // reads the saved posts' cache, as the gallery's tiles do, so it's called off the main thread
+                    isSaved = savedPostsRepository.isSaved(post),
+                    onSaveClick = onSaveClick,
                     tagSlug = tag.tagSlug,
                 )
             }

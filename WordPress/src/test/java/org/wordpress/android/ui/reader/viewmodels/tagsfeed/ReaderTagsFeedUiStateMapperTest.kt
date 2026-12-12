@@ -40,6 +40,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
         urlUtilsWrapper = urlUtilsWrapper,
         displayUtilsWrapper = displayUtilsWrapper,
         imageAccentSampler = imageAccentSampler,
+        savedPostsRepository = mock(),
     )
 
     @Suppress("LongMethod")
@@ -72,6 +73,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
         val onPostCardClick: (TagsFeedPostItem) -> Unit = {}
         val onPostLikeClick: (TagsFeedPostItem) -> Unit = {}
         val onPostMoreMenuClick: (TagsFeedPostItem) -> Unit = {}
+        val onSaveClick: (TagsFeedPostItem) -> Unit = {}
         val onItemEnteredView: (ReaderTagsFeedViewModel.TagFeedItem) -> Unit = {}
 
         val dateLine = "dateLine"
@@ -91,6 +93,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
             onPostCardClick = onPostCardClick,
             onPostLikeClick = onPostLikeClick,
             onPostMoreMenuClick = onPostMoreMenuClick,
+            onSaveClick = onSaveClick,
             onItemEnteredView = onItemEnteredView,
         )
         // Then
@@ -117,6 +120,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         onPostLikeClick = onPostLikeClick,
                         onPostCardClick = onPostCardClick,
                         onPostMoreMenuClick = onPostMoreMenuClick,
+                        onSaveClick = onSaveClick,
                         tagSlug = readerTag.tagSlug,
                     )
                 )
@@ -157,6 +161,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
         val onPostCardClick: (TagsFeedPostItem) -> Unit = {}
         val onPostLikeClick: (TagsFeedPostItem) -> Unit = {}
         val onPostMoreMenuClick: (TagsFeedPostItem) -> Unit = {}
+        val onSaveClick: (TagsFeedPostItem) -> Unit = {}
         val onItemEnteredView: (ReaderTagsFeedViewModel.TagFeedItem) -> Unit = {}
 
         val dateLine = "dateLine"
@@ -178,6 +183,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
             onPostCardClick = onPostCardClick,
             onPostLikeClick = onPostLikeClick,
             onPostMoreMenuClick = onPostMoreMenuClick,
+            onSaveClick = onSaveClick,
             onItemEnteredView = onItemEnteredView,
         )
         // Then
@@ -204,6 +210,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         onPostLikeClick = onPostLikeClick,
                         onPostCardClick = onPostCardClick,
                         onPostMoreMenuClick = onPostMoreMenuClick,
+                        onSaveClick = onSaveClick,
                         tagSlug = readerTag.tagSlug,
                     )
                 )
@@ -245,6 +252,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
         val onPostCardClick: (TagsFeedPostItem) -> Unit = {}
         val onPostLikeClick: (TagsFeedPostItem) -> Unit = {}
         val onPostMoreMenuClick: (TagsFeedPostItem) -> Unit = {}
+        val onSaveClick: (TagsFeedPostItem) -> Unit = {}
         val onItemEnteredView: (ReaderTagsFeedViewModel.TagFeedItem) -> Unit = {}
 
         val dateLine = "dateLine"
@@ -264,6 +272,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
             onPostCardClick = onPostCardClick,
             onPostLikeClick = onPostLikeClick,
             onPostMoreMenuClick = onPostMoreMenuClick,
+            onSaveClick = onSaveClick,
             onItemEnteredView = onItemEnteredView,
         )
         // Then
@@ -290,6 +299,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         onPostLikeClick = onPostLikeClick,
                         onPostCardClick = onPostCardClick,
                         onPostMoreMenuClick = onPostMoreMenuClick,
+                        onSaveClick = onSaveClick,
                         tagSlug = readerTag.tagSlug,
                     )
                 )
