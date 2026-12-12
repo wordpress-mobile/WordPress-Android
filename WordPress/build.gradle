@@ -585,6 +585,19 @@ dependencies {
     implementation(libs.automattic.tracks.crashlogging)
 }
 
+// Lustro debug inspector (network, logs, prefs, SQLite, screen; sources in src/lustro) is opt-in per developer via
+// `enable_lustro=true` in developer.properties, so it never reaches CI, lint or prototype builds
+if (gradle.ext.developerProperties["enable_lustro"]?.toBoolean() == true) {
+    android.sourceSets.debug.kotlin.srcDir("src/lustro/java")
+    dependencies {
+        debugImplementation(libs.lustro)
+        debugImplementation(libs.lustro.logs)
+        debugImplementation(libs.lustro.prefs)
+        debugImplementation(libs.lustro.screen)
+        debugImplementation(libs.lustro.sqlite)
+    }
+}
+
 dependencyAnalysis {
     issues {
         onUnusedDependencies {
