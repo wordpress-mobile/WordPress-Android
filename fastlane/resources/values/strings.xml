@@ -701,16 +701,19 @@
     <string name="site_settings_use_third_party_blocks_summary">Load third-party blocks from plugins installed on your site.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Your site doesn\'t support loading third-party blocks in the editor.</string>
     <string name="site_connectivity_banner_text">Unable to connect to your site. Some functionality might be limited.</string>
-    <string name="site_settings_gutenberg_kit_enabled">Try the new editor</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Opt in to the next-generation block editor for this site</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Switch to the block editor first to try the new editor.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">Use the new editor</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Use the next-generation block editor for this site</string>
+    <!-- %1$s is the "Use Block Editor" setting label (site_settings_gutenberg_default_for_new_posts) -->
+    <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Turn on %1$s to change this.</string>
 
-    <!-- GutenbergKit announcement -->
-    <string name="gutenberg_kit_announcement_title">A better block editor is coming</string>
-    <string name="gutenberg_kit_announcement_body_intro">The next-generation block editor is ready, and it brings more new features.</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">By the end of 2026, it will become the default editor for everyone. %1$s</string>
-    <string name="gutenberg_kit_announcement_activate">Activate</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Maybe later</string>
+    <!-- GutenbergKit default editor notice -->
+    <string name="gutenberg_kit_default_notice_title">You\'re on the new editor</string>
+    <string name="gutenberg_kit_default_notice_body">This site now uses the next-generation block editor, which brings more new features.</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">The previous editor will be retired in a future update. Until then, you can switch this site back in Site Settings. %1$s</string>
+    <!-- Shown when the user can't open Site Settings. %1$s is the "Switch back" button label, %2$s is "Learn more" -->
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">The previous editor will be retired in a future update. To keep using it until then, tap %1$s now. %2$s</string>
+    <string name="gutenberg_kit_default_notice_dismiss">Got it</string>
+    <string name="gutenberg_kit_default_notice_switch_back">Switch back</string>
     <string name="gutenberg_kit_announcement_learn_more">Learn more</string>
     <string name="gutenberg_kit_learn_more_url" translatable="false">https://wordpress.com/support/editors/</string>
     <string name="site_settings_password_updated">Password updated</string>
@@ -1036,6 +1039,11 @@
     <string name="post_rs_local_drafts_subtitle">These posts are only on this device.</string>
     <string name="post_rs_local_drafts_upload_failed">Upload failed</string>
     <string name="post_rs_local_drafts_retry_description">Retry uploading \"%s\"</string>
+    <!-- Shown under a post in the "Not uploaded" sheet when it has no title, content or excerpt -->
+    <string name="post_rs_local_drafts_empty">No content</string>
+    <!-- Confirmation before deleting a post from the "Not uploaded" sheet. %s is the post's title, or "(Untitled)" -->
+    <string name="post_rs_local_drafts_confirm_delete_message">\"%s\" is only on this device, so deleting it can\'t be undone.</string>
+    <string name="post_rs_local_drafts_delete_uploaded">This post was uploaded to your site, so it wasn\'t deleted.</string>
     <string name="post_rs_published">Post published</string>
     <string name="post_rs_moved_to_draft">Post moved to drafts</string>
     <string name="post_rs_error_trash">Failed to trash post</string>
@@ -1640,6 +1648,20 @@
     <string name="stats_post_detail_total">Total</string>
     <!-- Row under the Avg. Views Per Day grid, giving the item's average over its whole life -->
     <string name="stats_post_detail_average">Average</string>
+    <!-- Title of the card showing how the post's newsletter email performed -->
+    <string name="stats_post_detail_emails">Emails</string>
+    <!-- Must be short! Label for how many copies of the post's email were sent -->
+    <string name="stats_post_detail_emails_sent">Emails Sent</string>
+    <!-- Must be short! Label for the share of the post's emails that were opened -->
+    <string name="stats_post_detail_open_rate">Open Rate</string>
+    <!-- Must be short! Label for how many recipients opened the post's email, counted once each -->
+    <string name="stats_post_detail_unique_opens">Unique Opens</string>
+    <!-- Must be short! Label for how many times the post's email was opened in total -->
+    <string name="stats_post_detail_total_opens">Total Opens</string>
+    <!-- Shown in the Emails card when the post was never sent out as a newsletter -->
+    <string name="stats_post_detail_emails_not_sent">This post hasn\'t been sent as a newsletter</string>
+    <!-- Follows stats_post_detail_emails_not_sent, above a "Learn more" link -->
+    <string name="stats_post_detail_emails_not_sent_description">Newsletters can help you reach subscribers in their inbox</string>
     <string name="stats_previous_day">Previous day</string>
     <string name="stats_next_day">Next day</string>
 
@@ -2352,6 +2374,7 @@
     <string name="error_media_unauthorized">You don\'t have permission to view or edit media</string>
     <string name="error_media_parse_error">Unexpected response from server</string>
     <string name="error_media_upload">An error occurred while uploading media</string>
+    <string name="error_media_location_not_removed">Couldn\'t remove the location from this media, so it was not uploaded</string>
     <string name="error_media_refresh_no_connection">Connection required to refresh library</string>
     <string name="error_media_load">Unable to load media</string>
     <string name="error_media_video_duration_exceeds_limit">Video not uploaded! Uploading videos longer than 5 minutes requires a paid plan.</string>
@@ -2513,6 +2536,21 @@
     <string name="reader_label_new_posts_subtitle">Tap to show them</string>
     <string name="reader_label_added_tag">Added %s</string>
     <string name="reader_label_blog_subscribed">Blog subscribed</string>
+    <string name="reader_suggested_sites">Suggested sites</string>
+    <string name="reader_your_subscriptions">Your subscriptions</string>
+    <string name="reader_show_as_gallery">Show as a gallery</string>
+    <string name="reader_gallery_tile_more">Show more, %s</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;New!&lt;/b&gt; Toggle between Gallery mode and Reading mode.</string>
+    <string name="reader_show_as_list">Show as a list</string>
+    <string name="reader_share_quote">Share quote</string>
+    <string name="reader_share_quote_text">“%1$s”\n%2$s</string>
+    <string name="reader_article_play_video">Play video</string>
+    <string name="reader_article_video">Video</string>
+    <string name="reader_article_details">Details</string>
+    <string name="reader_article_embedded_content">Embedded content</string>
+    <string name="reader_article_open_original">Open original</string>
+    <string name="reader_article_use_web_renderer">Show with the web view</string>
+    <string name="reader_article_use_native_renderer">Show natively</string>
     <string name="reader_label_comments_closed">Comments are closed</string>
     <string name="reader_label_view_original">View original</string>
     <string name="reader_label_subscribers_count">%s subscribers</string>
@@ -4155,6 +4193,11 @@ translators: %s: Select control option value e.g: "Auto, 25%". -->
 
     <string name="install_play_store_to_get_jetpack">Please install Google Play Store to get the Jetpack app</string>
 
+    <!-- Notifications tab in the WordPress app, which points users to the Jetpack app -->
+    <string name="notifications_in_jetpack_title">Notifications are in the Jetpack app</string>
+    <string name="notifications_in_jetpack_message">Keep up with comments, likes and new followers on your sites with the free Jetpack app.</string>
+    <string name="notifications_in_jetpack_button">Go to the Jetpack app</string>
+
     <!-- Jetpack full plugin install onboarding -->
     <string name="jetpack_individual_plugin_support_onboarding_title">Please install the full Jetpack plugin</string>
     <!-- translators:
@@ -4470,6 +4513,7 @@ translators: %s: Select control option value e.g: "Auto, 25%". -->
     <string name="application_password_credentials_stored">Application password credentials stored for %1$s</string>
     <string name="application_password_credentials_storing_error">There was an error storing Application password credentials for %1$s</string>
     <string name="application_password_authorization_cancelled">Authorization cancelled</string>
+    <string name="application_password_authorization_header_blocked">Your server is blocking sign-in with application passwords. Contact your hosting provider for help.</string>
     <string name="application_password_title">Authenticate using Application Password</string>
     <string name="application_password_not_supported_error" a8c-src-lib="module:login">The provided site does not support Application Password authentication.</string>
     <string name="application_password_private_site_error">This site is private, so we can\'t read its settings to sign you in.</string>
@@ -5075,4 +5119,12 @@ translators: %s: Select control option value e.g: "Auto, 25%". -->
     <string name="gbk_editor_crashed_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">The editor stopped working</string>
     <string name="gbk_editor_crashed_description" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Reload the editor to continue editing.</string>
     <string name="gbk_editor_crashed_reload" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Reload Editor</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Update Android System WebView to use the editor.</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Working Offline</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Network connection lost, working offline</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Editor load error</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Sorry, loading the editor failed. Please try again.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Tap to view error details</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Loading plugins failed, using default editor configuration.</string>
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Editing VideoPress settings is not yet supported in the app. To make changes, edit the post on the web.</string>
 </resources>
