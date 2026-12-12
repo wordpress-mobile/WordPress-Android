@@ -29,11 +29,8 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,6 +41,7 @@ import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.reader.accent.readerImageMeta
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SecondaryAction
+import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.views.compose.ReaderTileCorner
 import org.wordpress.android.ui.reader.views.compose.ReaderTileImage
 import org.wordpress.android.ui.reader.views.compose.ReaderTileMenuActions
@@ -51,6 +49,7 @@ import org.wordpress.android.ui.reader.views.compose.ReaderTileMoreButton
 import org.wordpress.android.ui.reader.views.compose.ReaderTileScrim
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
 import org.wordpress.android.ui.reader.views.compose.readerTileAccent
+import org.wordpress.android.ui.reader.views.compose.readerTileAccessibilityActions
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.ReaderTagsFeedComposeUtils.PostItemHeight
 
 private const val TITLE_MAX_LINES = 3
@@ -147,7 +146,8 @@ private fun MoreMenu(item: TagsFeedPostItem) {
     // the menu sits in the button's box, so it drops down from the button rather than the tile's corner
     Box {
         ReaderTileMoreButton(
-            contentDescription = stringResource(R.string.show_more_desc),
+            // names the post, as the gallery's tiles do, so TalkBack's row of these buttons can be told apart
+            contentDescription = stringResource(R.string.reader_gallery_tile_more, item.postTitle),
             tint = SecondaryWhite,
             onClick = { item.onPostMoreMenuClick(item) },
             modifier = Modifier.padding(start = 4.dp),
@@ -177,48 +177,21 @@ private fun MoreMenu(item: TagsFeedPostItem) {
     }
 }
 
+/** The gallery tiles' TalkBack actions, which match the menu: save, like if the post takes likes, and the menu */
 private fun Modifier.itemSemanticsModifier(item: TagsFeedPostItem): Modifier = composed {
-    val openPostActionLabel = stringResource(R.string.reader_tags_feed_action_label_open_post)
-    val openBlogActionLabel = stringResource(R.string.reader_tags_feed_action_label_open_blog)
-
-    val likeStateDescription = if (item.isPostLiked) stringResource(R.string.mnu_comment_liked) else null
-    val likeActionLabel = if (item.isPostLiked) {
-        stringResource(R.string.reader_tags_feed_action_label_unlike_post)
-    } else {
-        stringResource(R.string.reader_tags_feed_action_label_like_post)
-    }
-
-    // as the gallery's tiles and the menu name it
-    val saveActionLabel = stringResource(if (item.isSaved) R.string.reader_secondary_bookmarked else R.string.save)
-    val openMenuActionLabel = stringResource(R.string.reader_tags_feed_action_label_open_menu)
-
-    clearAndSetSemantics {
-        contentDescription = "${item.siteName}, ${item.postDateLine}, ${item.postTitle}"
-        customActions = listOfNotNull(
-            CustomAccessibilityAction(openPostActionLabel) {
-                item.onPostCardClick(item)
-                true
-            },
-            CustomAccessibilityAction(openBlogActionLabel) {
-                item.onSiteClick(item)
-                true
-            },
-            CustomAccessibilityAction(saveActionLabel) {
-                item.onSaveClick(item)
-                true
-            },
-            // not while a like is being sent, as the like button is disabled then
-            CustomAccessibilityAction(likeActionLabel) {
-                item.onPostLikeClick(item)
-                true
-            }.takeIf { item.isLikeButtonEnabled },
-            CustomAccessibilityAction(openMenuActionLabel) {
-                item.onPostMoreMenuClick(item)
-                true
-            },
-        )
-        likeStateDescription?.let { stateDescription = it }
-    }
+    val actions = listOfNotNull(
+        PrimaryAction(isEnabled = true, isSelected = item.isSaved, type = ReaderPostCardActionType.BOOKMARK),
+        PrimaryAction(isEnabled = item.canLike, isSelected = item.isPostLiked, type = ReaderPostCardActionType.LIKE)
+            .takeIf { it.isEnabled },
+    )
+    val accessibilityActions = readerTileAccessibilityActions(
+        actions = actions,
+        onActionClick = { action ->
+            if (action.type == ReaderPostCardActionType.BOOKMARK) item.onSaveClick(item) else item.onPostLikeClick(item)
+        },
+        onMoreClick = { item.onPostMoreMenuClick(item) },
+    )
+    semantics { customActions = accessibilityActions }
 }
 
 @Preview
@@ -233,7 +206,6 @@ fun ReaderTagsFeedPostListItemPreview() {
                 "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
         postImageUrl = "",
         isPostLiked = true,
-        isLikeButtonEnabled = true,
         blogId = 123L,
         postId = 123L,
         onSiteClick = {},

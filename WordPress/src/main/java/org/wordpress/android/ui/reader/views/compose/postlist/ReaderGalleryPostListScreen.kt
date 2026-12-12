@@ -47,7 +47,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -83,7 +82,7 @@ import org.wordpress.android.ui.reader.views.compose.detail.MEDIUM_EMPHASIS_ALPH
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
 import org.wordpress.android.ui.reader.views.compose.postcard.readerPostTitleColor
 import org.wordpress.android.ui.reader.views.compose.readerTileAccent
-import org.wordpress.android.ui.reader.views.compose.readerTileActionLabel
+import org.wordpress.android.ui.reader.views.compose.readerTileAccessibilityActions
 import org.wordpress.android.ui.rs.contentlist.ContentListPullToRefreshBox
 import org.wordpress.android.ui.rs.contentlist.LoadMoreOnScrollToEnd
 import org.wordpress.android.ui.rs.contentlist.contentListLoadingMoreItem
@@ -526,8 +525,11 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
         isMenuOpen = false
         if (uiState.moreMenuItems != null) uiState.onMoreDismissed(uiState)
     }
-    val moreLabel = stringResource(R.string.show_more_desc)
-    val actionLabels = primaryActions.map { readerTileActionLabel(it) }
+    val accessibilityActions = readerTileAccessibilityActions(
+        actions = primaryActions,
+        onActionClick = { it.onClicked?.invoke(uiState.postId, uiState.blogId, it.type) },
+        onMoreClick = openMenu,
+    )
     Box {
         content(
             TileScope(
@@ -536,17 +538,7 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
                         onClick = { uiState.onItemClicked(uiState.postId, uiState.blogId) },
                         onLongClick = openMenu,
                     )
-                    .semantics {
-                        customActions = primaryActions.mapIndexed { index, action ->
-                            CustomAccessibilityAction(actionLabels[index]) {
-                                action.onClicked?.invoke(uiState.postId, uiState.blogId, action.type)
-                                true
-                            }
-                        } + CustomAccessibilityAction(moreLabel) {
-                            openMenu()
-                            true
-                        }
-                    },
+                    .semantics { customActions = accessibilityActions },
                 onMoreClick = openMenu,
                 dropdown = {
                     DropdownMenu(expanded = isMenuOpen, onDismissRequest = closeMenu) {

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.wordpress.android.R
@@ -49,6 +50,29 @@ internal fun ReaderTileMoreButton(
                 onClick = onClick,
             ),
     )
+}
+
+/**
+ * A tile's TalkBack actions, the same in every feed: its menu's save and like, named as the menu names them, then
+ * the menu itself
+ */
+@Composable
+internal fun readerTileAccessibilityActions(
+    actions: List<PrimaryAction>,
+    onActionClick: (PrimaryAction) -> Unit,
+    onMoreClick: () -> Unit,
+): List<CustomAccessibilityAction> {
+    val labels = actions.map { readerTileActionLabel(it) }
+    val moreLabel = stringResource(R.string.show_more_desc)
+    return actions.mapIndexed { index, action ->
+        CustomAccessibilityAction(labels[index]) {
+            onActionClick(action)
+            true
+        }
+    } + CustomAccessibilityAction(moreLabel) {
+        onMoreClick()
+        true
+    }
 }
 
 /**

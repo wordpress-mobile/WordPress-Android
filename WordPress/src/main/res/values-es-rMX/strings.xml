@@ -541,11 +541,6 @@ Language: es_MX
     <string name="in_app_update_restart">Reiniciar</string>
     <string name="in_app_update_available">Actualización descargada. Reinicia para aplicarla.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">Entrada desde audio</string>
-    <string name="reader_tags_feed_action_label_open_menu">abrir menú</string>
-    <string name="reader_tags_feed_action_label_unlike_post">quitar me gusta de la entrada</string>
-    <string name="reader_tags_feed_action_label_like_post">dar me gusta a la entrada</string>
-    <string name="reader_tags_feed_action_label_open_blog">abrir blog</string>
-    <string name="reader_tags_feed_action_label_open_post">abrir entrada</string>
     <string name="reader_tags_feed_error_retry">Reintentar</string>
     <string name="reader_tags_feed_no_content_error_description">No pudimos encontrar ninguna entrada etiquetada con %s en este momento</string>
     <string name="reader_tags_feed_loading_error_description">No pudimos cargar entradas de esta etiqueta en este momento</string>

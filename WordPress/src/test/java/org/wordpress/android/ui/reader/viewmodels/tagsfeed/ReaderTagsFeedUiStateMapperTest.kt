@@ -113,7 +113,6 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         postImageUrl = RESIZED_IMAGE_URL,
                         postImageSourceUrl = readerPost.featuredImage,
                         isPostLiked = readerPost.isLikedByCurrentUser,
-                        isLikeButtonEnabled = true,
                         postId = 0L,
                         blogId = 0L,
                         onSiteClick = onSiteClick,
@@ -121,6 +120,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         onPostCardClick = onPostCardClick,
                         onPostMoreMenuClick = onPostMoreMenuClick,
                         onSaveClick = onSaveClick,
+                        canLike = readerPost.canLikePost(),
                         tagSlug = readerTag.tagSlug,
                     )
                 )
@@ -203,7 +203,6 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         postImageUrl = RESIZED_IMAGE_URL,
                         postImageSourceUrl = readerPost.featuredImage,
                         isPostLiked = readerPost.isLikedByCurrentUser,
-                        isLikeButtonEnabled = true,
                         postId = 0L,
                         blogId = 0L,
                         onSiteClick = onSiteClick,
@@ -211,6 +210,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         onPostCardClick = onPostCardClick,
                         onPostMoreMenuClick = onPostMoreMenuClick,
                         onSaveClick = onSaveClick,
+                        canLike = readerPost.canLikePost(),
                         tagSlug = readerTag.tagSlug,
                     )
                 )
@@ -292,7 +292,6 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         postImageUrl = RESIZED_IMAGE_URL,
                         postImageSourceUrl = readerPost.featuredImage,
                         isPostLiked = readerPost.isLikedByCurrentUser,
-                        isLikeButtonEnabled = true,
                         postId = 0L,
                         blogId = 0L,
                         onSiteClick = onSiteClick,
@@ -300,6 +299,7 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         onPostCardClick = onPostCardClick,
                         onPostMoreMenuClick = onPostMoreMenuClick,
                         onSaveClick = onSaveClick,
+                        canLike = readerPost.canLikePost(),
                         tagSlug = readerTag.tagSlug,
                     )
                 )

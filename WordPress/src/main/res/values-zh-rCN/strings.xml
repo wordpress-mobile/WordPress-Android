@@ -653,11 +653,6 @@ Language: zh_CN
     <string name="in_app_update_restart">重新启动</string>
     <string name="in_app_update_available">更新内容已下载。 重新启动以应用修改。</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">从音频创建的文章</string>
-    <string name="reader_tags_feed_action_label_open_menu">打开菜单</string>
-    <string name="reader_tags_feed_action_label_unlike_post">删除文章点赞</string>
-    <string name="reader_tags_feed_action_label_like_post">点赞文章</string>
-    <string name="reader_tags_feed_action_label_open_blog">打开博客</string>
-    <string name="reader_tags_feed_action_label_open_post">打开文章</string>
     <string name="reader_tags_feed_error_retry">重试</string>
     <string name="reader_tags_feed_no_content_error_description">我们现在无法找到任何标签为 %s 的文章</string>
     <string name="reader_tags_feed_loading_error_description">我们现在无法加载此标签下的文章</string>

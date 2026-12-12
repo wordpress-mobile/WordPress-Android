@@ -4,10 +4,10 @@ import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
@@ -17,6 +17,7 @@ import org.mockito.Mockito
 import org.mockito.Mockito.lenient
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doSuspendableAnswer
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -37,11 +38,11 @@ import org.wordpress.android.models.ReaderTagType
 import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.reader.ReaderTestUtils
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents
+import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionsHandler
 import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuilder
 import org.wordpress.android.ui.reader.exceptions.ReaderPostFetchException
 import org.wordpress.android.ui.reader.repository.ReaderPostRepository
-import org.wordpress.android.ui.reader.repository.usecases.PostLikeUseCase
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedUiStateMapper
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel
@@ -69,9 +70,6 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
 
     @Mock
     lateinit var readerTagTableWrapper: ReaderTagTableWrapper
-
-    @Mock
-    lateinit var postLikeUseCase: PostLikeUseCase
 
     @Mock
     lateinit var readerPostMoreButtonUiStateBuilder: ReaderPostMoreButtonUiStateBuilder
@@ -115,7 +113,6 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
             readerPostCardActionsHandler = readerPostCardActionsHandler,
             readerPostTableWrapper = readerPostTableWrapper,
             readerTagTableWrapper = readerTagTableWrapper,
-            postLikeUseCase = postLikeUseCase,
             readerPostMoreButtonUiStateBuilder = readerPostMoreButtonUiStateBuilder,
             readerTracker = readerTracker,
             networkUtilsWrapper = networkUtilsWrapper,
@@ -351,7 +348,6 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
             postExcerpt = "",
             postImageUrl = "",
             isPostLiked = true,
-            isLikeButtonEnabled = true,
             postId = 123L,
             blogId = 123L,
             onSiteClick = {},
@@ -660,7 +656,6 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
             postExcerpt = "",
             postImageUrl = "",
             isPostLiked = false,
-            isLikeButtonEnabled = true,
             postId = 123L,
             blogId = 123L,
             onSiteClick = {},
@@ -678,6 +673,9 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
             delay(100)
             posts
         }
+        whenever(readerPostTableWrapper.getBlogPost(any(), any(), any())).thenReturn(ReaderPost())
+        whenever(readerPostCardActionsHandler.onAction(any(), eq(ReaderPostCardActionType.LIKE), any(), any()))
+            .doSuspendableAnswer { delay(100) }
 
         // When
         viewModel.onTagsChanged(listOf(tag))
@@ -685,6 +683,7 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
         viewModel.onItemEnteredView(getInitialTagFeedItem(tag))
         advanceUntilIdle()
         viewModel.onPostLikeClick(tagsFeedPostItem)
+        advanceTimeBy(50)
 
         // Then
         val latestUiState = collectedUiStates.last() as ReaderTagsFeedViewModel.UiState.Loaded
@@ -693,7 +692,7 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
     }
 
     @Test
-    fun `Should send update like status request when like button is tapped`() = testCollectingUiStates {
+    fun `Should like through the card actions handler when like is tapped`() = testCollectingUiStates {
         // Given
         val tagsFeedPostItem = TagsFeedPostItem(
             siteName = "",
@@ -702,7 +701,6 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
             postExcerpt = "",
             postImageUrl = "",
             isPostLiked = false,
-            isLikeButtonEnabled = true,
             postId = 123L,
             blogId = 123L,
             onSiteClick = {},
@@ -721,16 +719,20 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
         }
         whenever(readerPostTableWrapper.getBlogPost(any(), any(), any()))
             .thenReturn(ReaderPost())
-        whenever(postLikeUseCase.perform(any(), any(), any()))
-            .thenReturn(flowOf())
 
         // When
         viewModel.onTagsChanged(listOf(tag))
         advanceUntilIdle()
         viewModel.onPostLikeClick(tagsFeedPostItem)
+        advanceUntilIdle()
 
         // Then
-        verify(postLikeUseCase).perform(any(), any(), any())
+        verify(readerPostCardActionsHandler).onAction(
+            any(),
+            eq(ReaderPostCardActionType.LIKE),
+            eq(false),
+            eq(ReaderTracker.SOURCE_TAGS_FEED),
+        )
     }
 
     @Test
@@ -776,7 +778,6 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
                 postExcerpt = "",
                 postImageUrl = "",
                 isPostLiked = true,
-                isLikeButtonEnabled = true,
                 postId = 123L,
                 blogId = 123L,
                 onSiteClick = {},

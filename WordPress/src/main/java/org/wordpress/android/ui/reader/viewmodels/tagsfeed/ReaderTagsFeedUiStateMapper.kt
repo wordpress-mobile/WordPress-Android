@@ -55,7 +55,6 @@ class ReaderTagsFeedUiStateMapper @Inject constructor(
                     postImageUrl = tileImageUrl(post),
                     postImageSourceUrl = post.featuredImage.takeIf { it.isNotBlank() },
                     isPostLiked = post.isLikedByCurrentUser,
-                    isLikeButtonEnabled = true,
                     postId = post.postId,
                     blogId = post.blogId,
                     onSiteClick = onSiteClick,
@@ -65,6 +64,7 @@ class ReaderTagsFeedUiStateMapper @Inject constructor(
                     // reads the saved posts' cache, as the gallery's tiles do, so it's called off the main thread
                     isSaved = savedPostsRepository.isSaved(post),
                     onSaveClick = onSaveClick,
+                    canLike = post.canLikePost(),
                     tagSlug = tag.tagSlug,
                 )
             }

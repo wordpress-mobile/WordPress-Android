@@ -656,11 +656,6 @@ Language: ru
     <string name="in_app_update_restart">Перезапуск</string>
     <string name="in_app_update_available">Обновите загруженное. Выполните перезагрузку, чтобы обновления вступили в силу.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">Публикация из аудио</string>
-    <string name="reader_tags_feed_action_label_open_menu">открыть меню</string>
-    <string name="reader_tags_feed_action_label_unlike_post">удалить отметку «Нравится» в публикации</string>
-    <string name="reader_tags_feed_action_label_like_post">поставить отметку «Нравится»</string>
-    <string name="reader_tags_feed_action_label_open_blog">открыть блог</string>
-    <string name="reader_tags_feed_action_label_open_post">открыть запись</string>
     <string name="reader_tags_feed_error_retry">Повторить</string>
     <string name="reader_tags_feed_no_content_error_description">Не удалось найти записи с метками %s</string>
     <string name="reader_tags_feed_loading_error_description">Не удалось загрузить записи с этой меткой</string>

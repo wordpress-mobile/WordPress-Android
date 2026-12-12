@@ -637,11 +637,6 @@ Language: ar
     <string name="in_app_update_restart">إعادة البدء</string>
     <string name="in_app_update_available">تم تنزيل التحديث. أعد التشغيل للتطبيق.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">تدوينة من ملف صوتي</string>
-    <string name="reader_tags_feed_action_label_open_menu">فتح قائمة</string>
-    <string name="reader_tags_feed_action_label_unlike_post">إزالة تدوينة تنال الإعجاب</string>
-    <string name="reader_tags_feed_action_label_like_post">الإعجاب بتدوينة</string>
-    <string name="reader_tags_feed_action_label_open_blog">فتح مدونة</string>
-    <string name="reader_tags_feed_action_label_open_post">فتح تدوينة</string>
     <string name="reader_tags_feed_error_retry">إعادة المحاولة</string>
     <string name="reader_tags_feed_no_content_error_description">يتعذر علينا العثور على أي تدوينات موسومة بـ %s الآن</string>
     <string name="reader_tags_feed_loading_error_description">يتعذر علينا تحميل التدوينات من هذا الوسم الآن</string>

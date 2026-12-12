@@ -29,7 +29,6 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardActionsHandler
 import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuilder
 import org.wordpress.android.ui.reader.exceptions.ReaderPostFetchException
 import org.wordpress.android.ui.reader.repository.ReaderPostRepository
-import org.wordpress.android.ui.reader.repository.usecases.PostLikeUseCase
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.TagsFeedMoreMenu
@@ -48,7 +47,6 @@ class ReaderTagsFeedViewModel @Inject constructor(
     private val readerPostRepository: ReaderPostRepository,
     private val readerTagsFeedUiStateMapper: ReaderTagsFeedUiStateMapper,
     private val readerPostCardActionsHandler: ReaderPostCardActionsHandler,
-    private val postLikeUseCase: PostLikeUseCase,
     private val readerPostTableWrapper: ReaderPostTableWrapper,
     private val readerTagTableWrapper: ReaderTagTableWrapper,
     private val readerPostMoreButtonUiStateBuilder: ReaderPostMoreButtonUiStateBuilder,
@@ -288,8 +286,8 @@ class ReaderTagsFeedViewModel @Inject constructor(
     private fun shownCards(tag: ReaderTag) = (findTagFeedItem(tag)?.postList as? PostList.Loaded)?.items.orEmpty()
 
     /**
-     * Fresh cards for posts the tag already shows keep a like that's still being sent or was made during the fetch
-     * ([likedDuringFetch]), and an open more menu, which the fresh posts know nothing about
+     * Fresh cards for posts the tag already shows keep a like made during the fetch ([likedDuringFetch]), and an open
+     * more menu, which the fresh posts know nothing about
      */
     private fun TagFeedItem.keepingCardStateFrom(
         current: TagFeedItem,
@@ -303,11 +301,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
             when {
                 old == null -> item
                 // the like's state as the card shows it, which the fetch's posts predate
-                !old.isLikeButtonEnabled || isLikedDuringFetch -> item.copy(
-                    isPostLiked = old.isPostLiked,
-                    isLikeButtonEnabled = old.isLikeButtonEnabled,
-                    moreMenu = old.moreMenu,
-                )
+                isLikedDuringFetch -> item.copy(isPostLiked = old.isPostLiked, moreMenu = old.moreMenu)
                 // only the menu: the fresh post's like state is newer than the card's
                 else -> item.copy(moreMenu = old.moreMenu)
             }
@@ -445,82 +439,28 @@ class ReaderTagsFeedViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Likes or unlikes the post as the gallery's tiles do, through the card actions handler, which shows any error.
+     * Every card showing the post changes at once, then shows the post's like as saved once that's done, which undoes
+     * it if the like failed.
+     */
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     fun onPostLikeClick(postItem: TagsFeedPostItem) {
-        // Immediately update the UI and disable the like button. If the request fails, show error and revert UI state.
-        // If the request fails or succeeds, the like button is enabled again.
-        val isPostLikedUpdated = !postItem.isPostLiked
-        updatePostItemUI(
-            postItemToUpdate = postItem,
-            isPostLikedUpdated = isPostLikedUpdated,
-            isLikeButtonEnabled = false,
-        )
-
-        // After updating the like button UI to the intended state and disabling the like button, send a request to the
-        // like endpoint by using the PostLikeUseCase
-        likePostRemote(postItem, isPostLikedUpdated)
-    }
-
-    /*
-     * sets the like state on every card showing the post, starting from each card as it is now
-     */
-    private fun updatePostItemUI(
-        postItemToUpdate: TagsFeedPostItem,
-        isPostLikedUpdated: Boolean,
-        isLikeButtonEnabled: Boolean,
-    ) = updatePostItems { item ->
-        if (item.isSamePost(postItemToUpdate)) {
-            item.copy(isPostLiked = isPostLikedUpdated, isLikeButtonEnabled = isLikeButtonEnabled)
-        } else {
-            item
-        }
-    }
-
-    private fun likePostRemote(postItem: TagsFeedPostItem, isPostLikedUpdated: Boolean) {
         launch {
-            findPost(postItem.postId, postItem.blogId)?.let { post ->
-                postLikeUseCase.perform(
-                    post,
-                    !post.isLikedByCurrentUser,
-                    ReaderTracker.SOURCE_TAGS_FEED
-                ).collect {
-                    when (it) {
-                        is PostLikeUseCase.PostLikeState.Success -> {
-                            // Re-enable like button without changing the current post item UI.
-                            updatePostItemUI(
-                                postItemToUpdate = postItem,
-                                isPostLikedUpdated = isPostLikedUpdated,
-                                isLikeButtonEnabled = true,
-                            )
-                        }
-
-                        is PostLikeUseCase.PostLikeState.Failed.NoNetwork -> {
-                            // Revert post item like button UI to the previous state and re-enable like button.
-                            updatePostItemUI(
-                                postItemToUpdate = postItem,
-                                isPostLikedUpdated = !isPostLikedUpdated,
-                                isLikeButtonEnabled = true,
-                            )
-                            _errorMessageEvents.postValue(Event(R.string.no_network_message))
-                        }
-
-                        is PostLikeUseCase.PostLikeState.Failed.RequestFailed -> {
-                            // Revert post item like button UI to the previous state and re-enable like button.
-                            updatePostItemUI(
-                                postItemToUpdate = postItem,
-                                isPostLikedUpdated = !isPostLikedUpdated,
-                                isLikeButtonEnabled = true,
-                            )
-                            _errorMessageEvents.postValue(Event(R.string.reader_error_request_failed_title))
-                        }
-
-                        else -> {
-                            // no-op
-                        }
-                    }
-                }
-            }
+            val post = findPost(postItem.postId, postItem.blogId) ?: return@launch
+            updateLikedState(postItem, !post.isLikedByCurrentUser)
+            readerPostCardActionsHandler.onAction(
+                post,
+                ReaderPostCardActionType.LIKE,
+                isBookmarkList = false,
+                source = ReaderTracker.SOURCE_TAGS_FEED,
+            )
+            findPost(postItem.postId, postItem.blogId)?.let { updateLikedState(postItem, it.isLikedByCurrentUser) }
         }
+    }
+
+    private fun updateLikedState(postItem: TagsFeedPostItem, isLiked: Boolean) = updatePostItems { item ->
+        if (item.isSamePost(postItem)) item.copy(isPostLiked = isLiked) else item
     }
 
     private fun onPostMoreMenuClick(postItem: TagsFeedPostItem) {
@@ -548,7 +488,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
             onClicked = { _, _, _ -> onSaveClick(postItem) },
         )
         val like = PrimaryAction(
-            isEnabled = post.canLikePost() && postItem.isLikeButtonEnabled,
+            isEnabled = postItem.canLike,
             isSelected = postItem.isPostLiked,
             count = post.numLikes,
             type = ReaderPostCardActionType.LIKE,
