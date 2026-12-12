@@ -490,7 +490,6 @@ private fun SiteRow(uiState: ReaderPostUiState, color: Color, menu: TileScope, m
                 ),
                 tint = color,
                 onClick = menu.onMoreClick,
-                modifier = Modifier.padding(start = 4.dp),
             )
             menu.dropdown()
         }
@@ -526,8 +525,9 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
         if (uiState.moreMenuItems != null) uiState.onMoreDismissed(uiState)
     }
     val accessibilityActions = readerTileAccessibilityActions(
+        postId = uiState.postId,
+        blogId = uiState.blogId,
         actions = primaryActions,
-        onActionClick = { it.onClicked?.invoke(uiState.postId, uiState.blogId, it.type) },
         onMoreClick = openMenu,
     )
     Box {

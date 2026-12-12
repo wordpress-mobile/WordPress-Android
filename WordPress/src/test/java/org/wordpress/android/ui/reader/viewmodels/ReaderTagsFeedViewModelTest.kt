@@ -7,7 +7,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
@@ -88,6 +87,8 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
 
     private val connectionStatus = MutableLiveData<ConnectionStatus>()
 
+    private val refreshPosts = MutableLiveData<Event<Unit>>()
+
     private lateinit var viewModel: ReaderTagsFeedViewModel
 
     private val collectedUiStates: MutableList<ReaderTagsFeedViewModel.UiState> = mutableListOf()
@@ -123,6 +124,7 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
             .thenReturn(navigationEvents)
         whenever(readerPostCardActionsHandler.snackbarEvents)
             .thenReturn(snackbarEvents)
+        lenient().whenever(readerPostCardActionsHandler.refreshPosts).thenReturn(refreshPosts)
         // nothing cached by default
         lenient().whenever(readerPostRepository.getCachedPostsForTag(any(), any())).thenReturn(ReaderPostList())
         lenient().whenever(readerTagTableWrapper.getFollowedTags()).thenReturn(ReaderTagList())
@@ -647,7 +649,7 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
     }
 
     @Test
-    fun `Should update UI immediately when like button is tapped`() = testCollectingUiStates {
+    fun `Should show the post's like when the card actions handler changes a post`() = testCollectingUiStates {
         // Given
         val tagsFeedPostItem = TagsFeedPostItem(
             siteName = "",
@@ -673,17 +675,17 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
             delay(100)
             posts
         }
-        whenever(readerPostTableWrapper.getBlogPost(any(), any(), any())).thenReturn(ReaderPost())
-        whenever(readerPostCardActionsHandler.onAction(any(), eq(ReaderPostCardActionType.LIKE), any(), any()))
-            .doSuspendableAnswer { delay(100) }
+        whenever(readerPostTableWrapper.getBlogPost(any(), any(), any()))
+            .thenReturn(ReaderPost().apply { isLikedByCurrentUser = true })
 
         // When
+        viewModel.onViewCreated()
         viewModel.onTagsChanged(listOf(tag))
         advanceUntilIdle()
         viewModel.onItemEnteredView(getInitialTagFeedItem(tag))
         advanceUntilIdle()
-        viewModel.onPostLikeClick(tagsFeedPostItem)
-        advanceTimeBy(50)
+        refreshPosts.value = Event(Unit)
+        advanceUntilIdle()
 
         // Then
         val latestUiState = collectedUiStates.last() as ReaderTagsFeedViewModel.UiState.Loaded

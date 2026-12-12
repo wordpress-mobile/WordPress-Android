@@ -41,7 +41,6 @@ import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.reader.accent.readerImageMeta
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SecondaryAction
-import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.views.compose.ReaderTileCorner
 import org.wordpress.android.ui.reader.views.compose.ReaderTileImage
 import org.wordpress.android.ui.reader.views.compose.ReaderTileMenuActions
@@ -150,7 +149,6 @@ private fun MoreMenu(item: TagsFeedPostItem) {
             contentDescription = stringResource(R.string.reader_gallery_tile_more, item.postTitle),
             tint = SecondaryWhite,
             onClick = { item.onPostMoreMenuClick(item) },
-            modifier = Modifier.padding(start = 4.dp),
         )
         // set once the post has been read, just after the tap
         val moreMenu = item.moreMenu
@@ -179,16 +177,10 @@ private fun MoreMenu(item: TagsFeedPostItem) {
 
 /** The gallery tiles' TalkBack actions, which match the menu: save, like if the post takes likes, and the menu */
 private fun Modifier.itemSemanticsModifier(item: TagsFeedPostItem): Modifier = composed {
-    val actions = listOfNotNull(
-        PrimaryAction(isEnabled = true, isSelected = item.isSaved, type = ReaderPostCardActionType.BOOKMARK),
-        PrimaryAction(isEnabled = item.canLike, isSelected = item.isPostLiked, type = ReaderPostCardActionType.LIKE)
-            .takeIf { it.isEnabled },
-    )
     val accessibilityActions = readerTileAccessibilityActions(
-        actions = actions,
-        onActionClick = { action ->
-            if (action.type == ReaderPostCardActionType.BOOKMARK) item.onSaveClick(item) else item.onPostLikeClick(item)
-        },
+        postId = item.postId,
+        blogId = item.blogId,
+        actions = item.tilePrimaryActions(),
         onMoreClick = { item.onPostMoreMenuClick(item) },
     )
     semantics { customActions = accessibilityActions }

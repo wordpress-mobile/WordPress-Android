@@ -23,7 +23,6 @@ import org.wordpress.android.modules.BG_THREAD
 import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction
-import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionsHandler
 import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuilder
@@ -33,6 +32,7 @@ import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.TagsFeedMoreMenu
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.TagsFeedPostItem
+import org.wordpress.android.ui.reader.views.compose.tagsfeed.tilePrimaryActions
 import org.wordpress.android.util.NetworkUtilsWrapper
 import org.wordpress.android.viewmodel.Event
 import org.wordpress.android.viewmodel.ScopedViewModel
@@ -84,6 +84,30 @@ class ReaderTagsFeedViewModel @Inject constructor(
             initSnackbarEvents()
             initUiState()
             refreshCachedRowsOnReconnect()
+            syncCardsOnPostChanges()
+        }
+    }
+
+    /**
+     * Shows each card's like and save as its post now has them whenever the card actions handler changes a post, as
+     * the gallery's tiles do: at once for the local change, and again if the server undoes it
+     */
+    private fun syncCardsOnPostChanges() {
+        launch {
+            readerPostCardActionsHandler.refreshPosts.asFlow().collect {
+                val shown = (_uiStateFlow.value as? UiState.Loaded)?.data.orEmpty()
+                    .flatMap { (it.postList as? PostList.Loaded)?.items.orEmpty() }
+                    .distinctBy { it.blogId to it.postId }
+                val states = shown.mapNotNull { card ->
+                    val post = findPost(card.postId, card.blogId) ?: return@mapNotNull null
+                    (card.blogId to card.postId) to (post.isLikedByCurrentUser to savedPostsRepository.isSaved(post))
+                }.toMap()
+                updatePostItems { item ->
+                    states[item.blogId to item.postId]
+                        ?.let { (isLiked, isSaved) -> item.copy(isPostLiked = isLiked, isSaved = isSaved) }
+                        ?: item
+                }
+            }
         }
     }
 
@@ -439,29 +463,13 @@ class ReaderTagsFeedViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Likes or unlikes the post as the gallery's tiles do, through the card actions handler, which shows any error.
-     * Every card showing the post changes at once, then shows the post's like as saved once that's done, which undoes
-     * it if the like failed.
-     */
+    /** Likes or unlikes the post through the card actions handler, as the gallery's tiles do */
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-    fun onPostLikeClick(postItem: TagsFeedPostItem) {
-        launch {
-            val post = findPost(postItem.postId, postItem.blogId) ?: return@launch
-            updateLikedState(postItem, !post.isLikedByCurrentUser)
-            readerPostCardActionsHandler.onAction(
-                post,
-                ReaderPostCardActionType.LIKE,
-                isBookmarkList = false,
-                source = ReaderTracker.SOURCE_TAGS_FEED,
-            )
-            findPost(postItem.postId, postItem.blogId)?.let { updateLikedState(postItem, it.isLikedByCurrentUser) }
-        }
-    }
+    fun onPostLikeClick(postItem: TagsFeedPostItem) =
+        onCardAction(postItem.postId, postItem.blogId, ReaderPostCardActionType.LIKE)
 
-    private fun updateLikedState(postItem: TagsFeedPostItem, isLiked: Boolean) = updatePostItems { item ->
-        if (item.isSamePost(postItem)) item.copy(isPostLiked = isLiked) else item
-    }
+    private fun onSaveClick(postItem: TagsFeedPostItem) =
+        onCardAction(postItem.postId, postItem.blogId, ReaderPostCardActionType.BOOKMARK)
 
     private fun onPostMoreMenuClick(postItem: TagsFeedPostItem) {
         readerTracker.track(AnalyticsTracker.Stat.POST_CARD_MORE_TAPPED)
@@ -481,48 +489,12 @@ class ReaderTagsFeedViewModel @Inject constructor(
      * The gallery tiles' menu: save and like, with the like count, then the card menu's share
      */
     private suspend fun tileMenuItems(post: ReaderPost, postItem: TagsFeedPostItem): List<ReaderPostCardAction> {
-        val save = PrimaryAction(
-            isEnabled = true,
-            isSelected = postItem.isSaved,
-            type = ReaderPostCardActionType.BOOKMARK,
-            onClicked = { _, _, _ -> onSaveClick(postItem) },
-        )
-        val like = PrimaryAction(
-            isEnabled = postItem.canLike,
-            isSelected = postItem.isPostLiked,
-            count = post.numLikes,
-            type = ReaderPostCardActionType.LIKE,
-            // the card's own like, which updates every card showing the post as the visible button did
-            onClicked = { _, _, _ -> onPostLikeClick(postItem) },
-        )
         val share = readerPostMoreButtonUiStateBuilder.buildMoreMenuItems(
             post = post,
             includeBookmark = false,
-            onButtonClicked = ::onMoreMenuButtonClicked,
+            onButtonClicked = ::onCardAction,
         ).filter { it.type == ReaderPostCardActionType.SHARE }
-        return listOf(save, like).filter { it.isEnabled } + share
-    }
-
-    /**
-     * Saves or unsaves the post, showing it on every card at once, then as the saved posts have it once that's done,
-     * which undoes it if the save failed
-     */
-    private fun onSaveClick(postItem: TagsFeedPostItem) {
-        launch {
-            val post = findPost(postItem.postId, postItem.blogId) ?: return@launch
-            updateSavedState(postItem, !postItem.isSaved)
-            readerPostCardActionsHandler.onAction(
-                post,
-                ReaderPostCardActionType.BOOKMARK,
-                isBookmarkList = false,
-                source = ReaderTracker.SOURCE_TAGS_FEED,
-            )
-            updateSavedState(postItem, savedPostsRepository.isSaved(post))
-        }
-    }
-
-    private fun updateSavedState(postItem: TagsFeedPostItem, isSaved: Boolean) = updatePostItems { item ->
-        if (item.isSamePost(postItem)) item.copy(isSaved = isSaved) else item
+        return postItem.tilePrimaryActions(likeCount = post.numLikes) + share
     }
 
     private fun closeMoreMenu() = updatePostItems { it.withMoreMenu(null) }
@@ -540,7 +512,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
         tagFeedItem.copy(postList = postList.copy(items = postList.items.map(transform)))
     }
 
-    private fun onMoreMenuButtonClicked(
+    private fun onCardAction(
         postId: Long,
         blogId: Long,
         type: ReaderPostCardActionType

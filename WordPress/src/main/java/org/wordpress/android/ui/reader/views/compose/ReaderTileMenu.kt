@@ -2,6 +2,7 @@ package org.wordpress.android.ui.reader.views.compose
 
 import android.icu.text.CompactDecimalFormat
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
@@ -42,6 +43,7 @@ internal fun ReaderTileMoreButton(
         contentDescription = contentDescription,
         tint = tint,
         modifier = modifier
+            .padding(start = 4.dp)
             .size(20.dp)
             .clickable(
                 interactionSource = null,
@@ -58,15 +60,15 @@ internal fun ReaderTileMoreButton(
  */
 @Composable
 internal fun readerTileAccessibilityActions(
+    postId: Long,
+    blogId: Long,
     actions: List<PrimaryAction>,
-    onActionClick: (PrimaryAction) -> Unit,
     onMoreClick: () -> Unit,
 ): List<CustomAccessibilityAction> {
-    val labels = actions.map { readerTileActionLabel(it) }
     val moreLabel = stringResource(R.string.show_more_desc)
-    return actions.mapIndexed { index, action ->
-        CustomAccessibilityAction(labels[index]) {
-            onActionClick(action)
+    return actions.map { action ->
+        CustomAccessibilityAction(readerTileActionLabel(action)) {
+            action.onClicked?.invoke(postId, blogId, action.type)
             true
         }
     } + CustomAccessibilityAction(moreLabel) {

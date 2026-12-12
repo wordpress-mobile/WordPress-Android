@@ -67,6 +67,8 @@ import org.wordpress.android.ui.compose.theme.AppColor
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.compose.unit.Margin
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction
+import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
+import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.ErrorType
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.PostList
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel.TagChip
@@ -528,6 +530,23 @@ data class TagsFeedPostItem(
     val tagSlug: String = "",
     // set by the view model while this card's more menu is open
     val moreMenu: TagsFeedMoreMenu? = null,
+)
+
+/** The tile's save, and its like if the post takes likes, which its menu and TalkBack both offer */
+fun TagsFeedPostItem.tilePrimaryActions(likeCount: Int = 0): List<PrimaryAction> = listOfNotNull(
+    PrimaryAction(
+        isEnabled = true,
+        isSelected = isSaved,
+        type = ReaderPostCardActionType.BOOKMARK,
+        onClicked = { _, _, _ -> onSaveClick(this) },
+    ),
+    PrimaryAction(
+        isEnabled = true,
+        isSelected = isPostLiked,
+        count = likeCount,
+        type = ReaderPostCardActionType.LIKE,
+        onClicked = { _, _, _ -> onPostLikeClick(this) },
+    ).takeIf { canLike },
 )
 
 data class TagsFeedMoreMenu(
