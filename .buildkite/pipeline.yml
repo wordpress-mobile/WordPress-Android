@@ -40,6 +40,11 @@ steps:
         agents:
           queue: "linter"
 
+      - label: ":closed_lock_with_key: Gitleaks"
+        command: gitleaks
+        agents:
+          queue: "linter"
+
       - label: "🕵️ checkstyle"
         skip: "$SKIP_VALIDATION"
         command: ./gradlew checkstyle
