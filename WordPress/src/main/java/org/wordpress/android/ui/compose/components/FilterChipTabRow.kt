@@ -39,6 +39,7 @@ import org.wordpress.android.ui.compose.unit.Margin
  * @param modifier applied to the row itself
  * @param contentPadding padding around the row, so callers can line the chips up with their content
  * @param enabled whether the chips respond to taps; disabled chips are drawn and announced as disabled
+ * @param trailingContent drawn after the last chip, outside the tabs, such as an action that adds a tab
  */
 @Composable
 fun FilterChipTabRow(
@@ -47,7 +48,8 @@ fun FilterChipTabRow(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = FilterChipTabRowDefaults.ContentPadding,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    trailingContent: (@Composable () -> Unit)? = null
 ) {
     val listState = rememberLazyListState()
 
@@ -101,6 +103,7 @@ fun FilterChipTabRow(
                 )
             )
         }
+        trailingContent?.let { item { it() } }
     }
 }
 

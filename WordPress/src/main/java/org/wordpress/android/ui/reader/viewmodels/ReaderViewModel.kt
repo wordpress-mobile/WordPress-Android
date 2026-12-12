@@ -454,10 +454,9 @@ class ReaderViewModel @Inject constructor(
     }
 
     private fun shouldShowTagsFilter(readerTag: ReaderTag): Boolean {
+        // the Tags feed has its own row of tag chips
         val showForFollowedSites = readerTag.isFollowedSites && !readerTagsFeedFeatureConfig.isEnabled()
-        val showForTags = readerTag.isTags
-
-        return readerTag.isFilterable && (showForFollowedSites || showForTags)
+        return readerTag.isFilterable && showForFollowedSites
     }
 
     data class TopBarUiState(

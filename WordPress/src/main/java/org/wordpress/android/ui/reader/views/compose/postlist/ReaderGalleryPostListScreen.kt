@@ -1,6 +1,5 @@
 package org.wordpress.android.ui.reader.views.compose.postlist
 
-import android.icu.text.CompactDecimalFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,14 +26,9 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,22 +38,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -72,13 +58,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.components.LoadingState
 import org.wordpress.android.ui.compose.unit.Margin
 import org.wordpress.android.ui.compose.utils.uiStringText
-import org.wordpress.android.ui.reader.accent.ReaderImageAccentSampler
 import org.wordpress.android.ui.reader.accent.readerImageMeta
 import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiState
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
@@ -88,11 +71,18 @@ import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyButton
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListItem
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListUiState
+import org.wordpress.android.ui.reader.views.compose.READER_MOSAIC_IMAGE_COUNT
+import org.wordpress.android.ui.reader.views.compose.ReaderTileCorner
+import org.wordpress.android.ui.reader.views.compose.ReaderTileImage
+import org.wordpress.android.ui.reader.views.compose.ReaderTileMenuActions
+import org.wordpress.android.ui.reader.views.compose.ReaderTileMoreButton
+import org.wordpress.android.ui.reader.views.compose.ReaderTileMosaic
+import org.wordpress.android.ui.reader.views.compose.ReaderTileScrim
 import org.wordpress.android.ui.reader.views.compose.detail.MEDIUM_EMPHASIS_ALPHA
-import org.wordpress.android.ui.reader.views.compose.postcard.ReaderCardImageKeys
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
-import org.wordpress.android.ui.reader.views.compose.postcard.countText
 import org.wordpress.android.ui.reader.views.compose.postcard.readerPostTitleColor
+import org.wordpress.android.ui.reader.views.compose.readerTileAccent
+import org.wordpress.android.ui.reader.views.compose.readerTileAccessibilityActions
 import org.wordpress.android.ui.rs.contentlist.ContentListPullToRefreshBox
 import org.wordpress.android.ui.rs.contentlist.LoadMoreOnScrollToEnd
 import org.wordpress.android.ui.rs.contentlist.contentListLoadingMoreItem
@@ -104,7 +94,6 @@ private const val MAX_COLUMNS = 5
 private val GRID_SPACING = 12.dp
 private val HERO_TEXT_MAX_WIDTH = 600.dp
 private val HERO_HEIGHT = 420.dp
-private val TILE_CORNER = 14.dp
 
 // tiles are kept between 4:5 and square, as in WPFolio; until an image is sampled they alternate
 private const val MIN_TILE_RATIO = 0.8f
@@ -114,13 +103,11 @@ private const val TITLE_MAX_LINES = 3
 private const val HERO_EXCERPT_MAX_LINES = 3
 private const val QUOTE_MAX_LINES = 9
 private const val EXCERPT_ALPHA = 0.85f
-private const val MOSAIC_IMAGE_COUNT = 3
 /** The height of a blog preview's cover below the status bar, as WPFolio's */
 internal val ReaderGalleryCoverHeight = 220.dp
 
 // about the height of a site's header below its cover, held while it loads
 private val HEADER_PLACEHOLDER_HEIGHT = 240.dp
-private val MOSAIC_GAP = 2.dp
 private const val MOSAIC_LEAD_WEIGHT = 1.4f
 
 /**
@@ -184,7 +171,7 @@ private fun GalleryGrid(
     val mosaicImages = remember(allItems) {
         allItems.filterIsInstance<ReaderPostListItem.Post>()
             .mapNotNull { it.uiState.featuredImageTileUrl }
-            .take(MOSAIC_IMAGE_COUNT)
+            .take(READER_MOSAIC_IMAGE_COUNT)
     }
 
     // a grid item has no fillParentMaxSize, so a centred empty state is given the grid's visible height
@@ -310,16 +297,16 @@ private fun GalleryRow(
 @Composable
 private fun HeroTile(uiState: ReaderPostUiState) {
     val meta = readerImageMeta(uiState.featuredImageSourceUrl)
-    val accent = accentColor(uiState, meta?.accent)
+    val accent = readerTileAccent(uiState.blogId, uiState.postId, meta?.accent)
     TileMenuBox(uiState) { modifier ->
         Box(
             modifier = modifier.modifier
                 .fillMaxWidth()
                 .height(HERO_HEIGHT)
-                .clip(RoundedCornerShape(TILE_CORNER))
+                .clip(RoundedCornerShape(ReaderTileCorner))
                 .background(accent)
         ) {
-            TileImage(
+            ReaderTileImage(
                 uiState.featuredImageUncroppedUrl,
                 Modifier.fillMaxSize(),
                 sourceUrl = uiState.featuredImageSourceUrl,
@@ -327,12 +314,7 @@ private fun HeroTile(uiState: ReaderPostUiState) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.35f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.85f)
-                        )
-                    )
+                    .background(ReaderTileScrim)
             )
             Column(
                 modifier = Modifier
@@ -381,18 +363,18 @@ private fun ImageTile(uiState: ReaderPostUiState) {
     val ratio = remember(uiState.postId, uiState.blogId) {
         meta?.ratio?.coerceIn(MIN_TILE_RATIO, MAX_TILE_RATIO) ?: placeholderRatio(uiState)
     }
-    val accent = accentColor(uiState, meta?.accent)
+    val accent = readerTileAccent(uiState.blogId, uiState.postId, meta?.accent)
     TileMenuBox(uiState) { modifier ->
         Column(modifier = modifier.modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(ratio)
-                    .clip(RoundedCornerShape(TILE_CORNER))
+                    .clip(RoundedCornerShape(ReaderTileCorner))
                     .background(accent)
             ) {
                 // a gallery post has no featured image, so it shows the first of its gallery's
-                TileImage(
+                ReaderTileImage(
                     url = uiState.featuredImageTileUrl ?: uiState.firstStripImage(),
                     modifier = Modifier.fillMaxSize(),
                     // the first gallery image isn't the post's featured image, so it can't stand in for the hero
@@ -425,7 +407,7 @@ private fun ImageTile(uiState: ReaderPostUiState) {
  */
 @Composable
 private fun QuoteTile(uiState: ReaderPostUiState) {
-    val accent = accentColor(uiState, null)
+    val accent = readerTileAccent(uiState.blogId, uiState.postId, null)
     val excerpt = uiState.excerpt?.takeIf { it.isNotBlank() }
     val textColor = Color.White.copy(alpha = if (uiState.isSeen) MEDIUM_EMPHASIS_ALPHA else 1f)
     TileMenuBox(uiState) { modifier ->
@@ -433,7 +415,7 @@ private fun QuoteTile(uiState: ReaderPostUiState) {
             modifier = modifier.modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(TILE_CORNER))
+                .clip(RoundedCornerShape(ReaderTileCorner))
                 .background(accent)
                 .padding(16.dp)
         ) {
@@ -500,45 +482,18 @@ private fun SiteRow(uiState: ReaderPostUiState, color: Color, menu: TileScope, m
         )
         // the menu sits in the button's box, so it drops down from the button rather than the tile's corner
         Box {
-            // a vertical ⋮, as elsewhere in the app, so it isn't mistaken for the "…" of truncated text beside it
-            Icon(
-                imageVector = Icons.Rounded.MoreVert,
+            ReaderTileMoreButton(
                 // names the post, so TalkBack's row of these buttons can be told apart
                 contentDescription = stringResource(
                     R.string.reader_gallery_tile_more,
                     uiState.title?.let { uiStringText(it) }.orEmpty()
                 ),
                 tint = color,
-                modifier = Modifier
-                    .padding(start = 4.dp)
-                    .size(20.dp)
-                    .clickable(
-                        interactionSource = null,
-                        indication = ripple(bounded = false),
-                        role = Role.Button,
-                        onClick = menu.onMoreClick,
-                    ),
+                onClick = menu.onMoreClick,
             )
             menu.dropdown()
         }
     }
-}
-
-/**
- * A tile's image. [sourceUrl] is the featured image it's a copy of, which the post's hero then shows while its own
- * copy loads.
- */
-@Composable
-private fun TileImage(url: String?, modifier: Modifier, sourceUrl: String? = null) {
-    AsyncImage(
-        model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(true).build(),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier,
-        onSuccess = { state ->
-            ReaderCardImageKeys.put(sourceUrl, state.result.memoryCacheKey)
-        },
-    )
 }
 
 /**
@@ -569,8 +524,12 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
         isMenuOpen = false
         if (uiState.moreMenuItems != null) uiState.onMoreDismissed(uiState)
     }
-    val moreLabel = stringResource(R.string.show_more_desc)
-    val actionLabels = primaryActions.map { primaryActionLabel(it) }
+    val accessibilityActions = readerTileAccessibilityActions(
+        postId = uiState.postId,
+        blogId = uiState.blogId,
+        actions = primaryActions,
+        onMoreClick = openMenu,
+    )
     Box {
         content(
             TileScope(
@@ -579,21 +538,11 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
                         onClick = { uiState.onItemClicked(uiState.postId, uiState.blogId) },
                         onLongClick = openMenu,
                     )
-                    .semantics {
-                        customActions = primaryActions.mapIndexed { index, action ->
-                            CustomAccessibilityAction(actionLabels[index]) {
-                                action.onClicked?.invoke(uiState.postId, uiState.blogId, action.type)
-                                true
-                            }
-                        } + CustomAccessibilityAction(moreLabel) {
-                            openMenu()
-                            true
-                        }
-                    },
+                    .semantics { customActions = accessibilityActions },
                 onMoreClick = openMenu,
                 dropdown = {
                     DropdownMenu(expanded = isMenuOpen, onDismissRequest = closeMenu) {
-                        TileMenuActions(uiState, primaryActions, onActionClick = closeMenu)
+                        ReaderTileMenuActions(uiState.postId, uiState.blogId, primaryActions, onActionClick = closeMenu)
                         // only Share from the card's more menu, which the view model fills in when the menu opens
                         uiState.moreMenuItems
                             ?.filter { it is SecondaryAction && it.type == ReaderPostCardActionType.SHARE }
@@ -610,65 +559,9 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
     }
 }
 
-/** Save and like, from the card's action row, with the like count */
-@Composable
-private fun TileMenuActions(
-    uiState: ReaderPostUiState,
-    actions: List<PrimaryAction>,
-    onActionClick: () -> Unit,
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    val countFormat = remember(locale) {
-        CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
-    }
-    actions.forEach { action ->
-        val tint = if (action.isSelected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
-        DropdownMenuItem(
-            text = { Text(primaryActionLabel(action)) },
-            leadingIcon = {
-                Icon(painterResource(primaryActionIcon(action)), contentDescription = null, tint = tint)
-            },
-            trailingIcon = countText(action, countFormat)?.takeIf { action.count > 0 }?.let { count ->
-                { Text(count, style = MaterialTheme.typography.labelMedium) }
-            },
-            onClick = {
-                onActionClick()
-                action.onClicked?.invoke(uiState.postId, uiState.blogId, action.type)
-            },
-        )
-    }
-}
-
 /** The card's actions a tile offers, save and like, when they can be used */
 private fun ReaderPostUiState.tilePrimaryActions(): List<PrimaryAction> =
     listOf(bookmarkAction, likeAction).filter { it.isEnabled && it.onClicked != null }
-
-@Composable
-private fun primaryActionLabel(action: PrimaryAction): String = stringResource(
-    when (action.type) {
-        ReaderPostCardActionType.BOOKMARK -> {
-            if (action.isSelected) R.string.reader_secondary_bookmarked else R.string.save
-        }
-        else -> if (action.isSelected) R.string.mnu_comment_liked else R.string.like
-    }
-)
-
-private fun primaryActionIcon(action: PrimaryAction): Int = when (action.type) {
-    ReaderPostCardActionType.BOOKMARK -> if (action.isSelected) {
-        R.drawable.ic_bookmark_fill_new_24dp
-    } else {
-        R.drawable.ic_bookmark_outline_new_24dp
-    }
-    else -> if (action.isSelected) {
-        R.drawable.ic_like_fill_new_24dp
-    } else {
-        R.drawable.ic_like_outline_new_24dp
-    }
-}
 
 /** The first image of a gallery post's strip, at tile width, for the tile to show */
 @Composable
@@ -692,10 +585,6 @@ private fun CoverMosaic(images: List<String>) {
     val statusBarPx = WindowInsets.statusBars.getTop(density).takeIf { it > 0 }
         ?: ViewCompat.getRootWindowInsets(view)?.getInsets(WindowInsetsCompat.Type.statusBars())?.top
         ?: 0
-    @Composable
-    fun Tile(index: Int, modifier: Modifier) {
-        TileImage(images.getOrNull(index), modifier.background(placeholder))
-    }
     Box(
         Modifier
             // past the grid's padding, to the screen's edges and the top bar
@@ -704,18 +593,12 @@ private fun CoverMosaic(images: List<String>) {
             .height(ReaderGalleryCoverHeight + with(density) { statusBarPx.toDp() })
             .background(placeholder)
     ) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MOSAIC_GAP)) {
-            Tile(0, Modifier.weight(MOSAIC_LEAD_WEIGHT).fillMaxHeight())
-            if (images.size > 1) {
-                Column(
-                    Modifier.weight(1f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(MOSAIC_GAP)
-                ) {
-                    Tile(1, Modifier.weight(1f).fillMaxWidth())
-                    if (images.size > 2) Tile(2, Modifier.weight(1f).fillMaxWidth())
-                }
-            }
-        }
+        ReaderTileMosaic(
+            images,
+            Modifier.fillMaxSize(),
+            leadWeight = MOSAIC_LEAD_WEIGHT,
+            imageModifier = Modifier.background(placeholder),
+        )
     }
 }
 
@@ -739,9 +622,6 @@ private object GalleryColumns : StaggeredGridCells {
         return IntArray(count) { index -> cellSize + if (index < remainder) 1 else 0 }
     }
 }
-
-private fun accentColor(uiState: ReaderPostUiState, sampled: Int?) =
-    Color(sampled ?: ReaderImageAccentSampler.fallbackAccent(uiState.blogId, uiState.postId))
 
 // alternates square and 4:5 tiles until the image's own shape is known, so the grid still staggers
 private fun placeholderRatio(uiState: ReaderPostUiState): Float {

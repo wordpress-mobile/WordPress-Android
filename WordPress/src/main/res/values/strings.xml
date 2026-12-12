@@ -2675,16 +2675,8 @@
     <string name="reader_save_posts_locally_dialog_message">Save this post, and come back to read it whenever you\'d like. It will only be available on this device — saved posts don\'t sync to your other devices.</string>
 
     <!-- Reader tags feed -->
-    <string name="reader_tags_feed_see_more_from_tag">More from %s</string>
-    <string name="reader_tags_feed_error_title">No posts found for %s</string>
-    <string name="reader_tags_feed_loading_error_description">We couldn\'t load posts from this tag right now</string>
-    <string name="reader_tags_feed_no_content_error_description">We couldn\'t find any posts tagged %s right now</string>
-    <string name="reader_tags_feed_error_retry">Retry</string>
-    <string name="reader_tags_feed_action_label_open_post">open post</string>
-    <string name="reader_tags_feed_action_label_open_blog">open blog</string>
-    <string name="reader_tags_feed_action_label_like_post">like post</string>
-    <string name="reader_tags_feed_action_label_unlike_post">remove post like</string>
-    <string name="reader_tags_feed_action_label_open_menu">open menu</string>
+    <string name="reader_tags_feed_all">All</string>
+    <string name="reader_tags_feed_manage_tags">Manage tags</string>
 
     <!-- connection bar which appears on main activity when there's no connection -->
     <string name="connectionbar_no_connection">No connection</string>

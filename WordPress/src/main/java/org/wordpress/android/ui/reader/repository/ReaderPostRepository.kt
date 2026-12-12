@@ -12,7 +12,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
@@ -36,7 +35,6 @@ import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.ui.reader.ReaderConstants
 import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResult
 import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResultListener
-import org.wordpress.android.ui.reader.exceptions.ReaderPostFetchException
 import org.wordpress.android.ui.reader.models.ReaderSimplePost
 import org.wordpress.android.ui.reader.models.ReaderSimplePostList
 import org.wordpress.android.ui.reader.repository.usecases.ParseDiscoverCardsJsonUseCase
@@ -54,7 +52,6 @@ import java.util.function.Consumer
 import javax.inject.Inject
 import javax.inject.Named
 import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlin.random.Random
 
 @Reusable
@@ -70,26 +67,6 @@ class ReaderPostRepository @Inject constructor(
 ) {
     // runs on the app scope's dispatcher, under a supervisor of its own
     private val outlivingScope = CoroutineScope(applicationScope.coroutineContext.minusKey(Job) + SupervisorJob())
-
-    /**
-     * Fetches and returns the most recent posts for the passed tag, respecting the maxPosts limit.
-     * It always fetches the most recent posts, saves them to the local DB and returns the latest from that cache.
-     */
-    suspend fun fetchNewerPostsForTag(tag: ReaderTag, maxPosts: Int = 10): ReaderPostList = withContext(ioDispatcher) {
-        suspendCancellableCoroutine { cont ->
-            val resultListener = UpdateResultListener { result ->
-                if (result == UpdateResult.FAILED) {
-                    cont.resumeWithException(
-                        ReaderPostFetchException("Failed to fetch newer posts for tag: ${tag.tagSlug}")
-                    )
-                } else {
-                    val posts = ReaderPostTable.getPostsWithTag(tag, maxPosts, false)
-                    cont.resume(posts)
-                }
-            }
-            requestPostsWithTag(tag, UpdateAction.REQUEST_NEWER, resultListener)
-        }
-    }
 
     fun requestPostsWithTag(
         tag: ReaderTag,

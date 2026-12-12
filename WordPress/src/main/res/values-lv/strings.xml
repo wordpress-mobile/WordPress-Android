@@ -90,16 +90,6 @@ Language: lv
     <string name="voice_to_content_permissions_required_msg">Lai ierakstītu audio, šai lietotnei ir nepieciešama atļauja piekļūt jūsu mikrofonam. Jūs iepriekš esat liedzis šo atļauju. Lai izmantotu šo funkciju, lūdzu, aktivizējiet mikrofona atļauju lietotnes iestatījumos.</string>
     <string name="gutenberg_native_tap_to_edit" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Pieskarieties, lai rediģētu</string>
     <string name="reader_tags_display_name">Birkas</string>
-    <string name="reader_tags_feed_see_more_from_tag">Vairāk no %s</string>
-    <string name="reader_tags_feed_error_title">Nav atrastas ziņas par tēmu %s</string>
-    <string name="reader_tags_feed_loading_error_description">Šobrīd nevarējām ielādēt ierakstus no šīs birkas.</string>
-    <string name="reader_tags_feed_no_content_error_description">Šobrīd nevarējām atrast nevienu ierakstu ar atzīmi %s.</string>
-    <string name="reader_tags_feed_error_retry">Mēģināt vēlreiz</string>
-    <string name="reader_tags_feed_action_label_open_post">atvērt ierakstu</string>
-    <string name="reader_tags_feed_action_label_open_blog">atvērt emuāru</string>
-    <string name="reader_tags_feed_action_label_like_post">patīk ieraksts</string>
-    <string name="reader_tags_feed_action_label_unlike_post">noņemt ierakstu ar “Patīk”</string>
-    <string name="reader_tags_feed_action_label_open_menu">atvērt izvēlni</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">Ieraksts no audio</string>
     <string name="in_app_update_available">Atjauninājums ir lejupielādēts. Lai lietotu, restartējiet.</string>
     <string name="in_app_update_restart">Restartēt</string>
