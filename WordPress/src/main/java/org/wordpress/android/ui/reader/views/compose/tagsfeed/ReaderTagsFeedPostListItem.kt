@@ -237,7 +237,7 @@ private fun Modifier.itemSemanticsModifier(item: TagsFeedPostItem): Modifier = c
 
     clearAndSetSemantics {
         contentDescription = "${item.siteName}, ${item.postDateLine}, ${item.postTitle}"
-        customActions = listOf(
+        customActions = listOfNotNull(
             CustomAccessibilityAction(openPostActionLabel) {
                 item.onPostCardClick(item)
                 true
@@ -246,10 +246,11 @@ private fun Modifier.itemSemanticsModifier(item: TagsFeedPostItem): Modifier = c
                 item.onSiteClick(item)
                 true
             },
+            // not while a like is being sent, as the like button is disabled then
             CustomAccessibilityAction(likeActionLabel) {
                 item.onPostLikeClick(item)
                 true
-            },
+            }.takeIf { item.isLikeButtonEnabled },
             CustomAccessibilityAction(openMenuActionLabel) {
                 item.onPostMoreMenuClick(item)
                 true

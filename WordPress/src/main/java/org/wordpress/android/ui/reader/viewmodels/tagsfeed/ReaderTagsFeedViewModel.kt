@@ -3,12 +3,14 @@ package org.wordpress.android.ui.reader.viewmodels.tagsfeed
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
+import androidx.lifecycle.asFlow
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import org.wordpress.android.R
 import org.wordpress.android.analytics.AnalyticsTracker
@@ -27,13 +29,13 @@ import org.wordpress.android.ui.reader.exceptions.ReaderPostFetchException
 import org.wordpress.android.ui.reader.repository.ReaderPostRepository
 import org.wordpress.android.ui.reader.repository.usecases.PostLikeUseCase
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
-
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.TagsFeedMoreMenu
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.TagsFeedPostItem
 import org.wordpress.android.util.NetworkUtilsWrapper
 import org.wordpress.android.viewmodel.Event
 import org.wordpress.android.viewmodel.ScopedViewModel
 import org.wordpress.android.viewmodel.SingleLiveEvent
+import org.wordpress.android.viewmodel.helpers.ConnectionStatus
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -49,7 +51,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
     private val readerPostMoreButtonUiStateBuilder: ReaderPostMoreButtonUiStateBuilder,
     private val readerTracker: ReaderTracker,
     private val networkUtilsWrapper: NetworkUtilsWrapper,
-
+    private val connectionStatus: LiveData<ConnectionStatus>,
 ) : ScopedViewModel(bgDispatcher) {
     private val _uiStateFlow: MutableStateFlow<UiState> = MutableStateFlow(UiState.Initial)
     val uiStateFlow: StateFlow<UiState> = _uiStateFlow
@@ -79,6 +81,19 @@ class ReaderTagsFeedViewModel @Inject constructor(
             initNavigationEvents()
             initSnackbarEvents()
             initUiState()
+            refreshCachedRowsOnReconnect()
+        }
+    }
+
+    /**
+     * A cached row whose fetch failed keeps its posts and isn't fetched again, so once the connection is back every
+     * row with posts is fetched again as it comes into view
+     */
+    private fun refreshCachedRowsOnReconnect() {
+        launch {
+            connectionStatus.asFlow()
+                .filter { it == ConnectionStatus.AVAILABLE }
+                .collect { updateTagFeedItems { it.withNeedsRefresh(true) } }
         }
     }
 

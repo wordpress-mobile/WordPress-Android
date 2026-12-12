@@ -20,6 +20,8 @@ object ReaderTagsFeedComposeUtils {
     private const val POST_ITEM_WIDTH_PERCENTAGE = 0.7f
     private val LEAD_ITEM_MAX_WIDTH = 420.dp
     private const val LEAD_ITEM_WIDTH_PERCENTAGE = 0.86f
+    // of the window's height, so a tile and its buttons fit on screen at large font sizes and in landscape
+    private const val POST_ITEM_MAX_HEIGHT_PERCENTAGE = 0.8f
 
     /** The tags feed's loading placeholders and error icon background */
     val PlaceholderColor: Color
@@ -32,7 +34,10 @@ object ReaderTagsFeedComposeUtils {
 
     val PostItemHeight: Dp
         @Composable
-        get() = with(LocalDensity.current) { POST_ITEM_HEIGHT.toDp() }
+        get() = with(LocalDensity.current) {
+            val maxHeight = LocalWindowInfo.current.containerSize.height.toDp() * POST_ITEM_MAX_HEIGHT_PERCENTAGE
+            min(POST_ITEM_HEIGHT.toDp(), maxHeight)
+        }
 
     private val PostItemWidth: Dp
         @Composable
