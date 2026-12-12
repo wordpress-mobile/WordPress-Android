@@ -22,6 +22,8 @@ import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.modules.BG_THREAD
 import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents
+import org.wordpress.android.ui.reader.discover.ReaderPostCardAction
+import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionsHandler
 import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuilder
@@ -522,12 +524,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
         readerTracker.track(AnalyticsTracker.Stat.POST_CARD_MORE_TAPPED)
         launch {
             findPost(postItem.postId, postItem.blogId)?.let { post ->
-                val items = readerPostMoreButtonUiStateBuilder.buildMoreMenuItems(
-                    post = post,
-                    includeBookmark = true,
-                    onButtonClicked = ::onMoreMenuButtonClicked,
-                )
-                val moreMenu = TagsFeedMoreMenu(items, onDismiss = ::closeMoreMenu)
+                val moreMenu = TagsFeedMoreMenu(tileMenuItems(post, postItem), onDismiss = ::closeMoreMenu)
                 // only the tapped card, since a post under two tags has a card in each row
                 updatePostItems { item ->
                     val isCard = item.tagSlug == postItem.tagSlug && item.isSamePost(postItem)
@@ -535,6 +532,32 @@ class ReaderTagsFeedViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * The gallery tiles' menu: save and like, with the like count, then the card menu's share
+     */
+    private suspend fun tileMenuItems(post: ReaderPost, postItem: TagsFeedPostItem): List<ReaderPostCardAction> {
+        val save = PrimaryAction(
+            isEnabled = true,
+            isSelected = post.isBookmarked,
+            type = ReaderPostCardActionType.BOOKMARK,
+            onClicked = ::onMoreMenuButtonClicked,
+        )
+        val like = PrimaryAction(
+            isEnabled = post.canLikePost() && postItem.isLikeButtonEnabled,
+            isSelected = postItem.isPostLiked,
+            count = post.numLikes,
+            type = ReaderPostCardActionType.LIKE,
+            // the card's own like, which updates every card showing the post as the visible button did
+            onClicked = { _, _, _ -> onPostLikeClick(postItem) },
+        )
+        val share = readerPostMoreButtonUiStateBuilder.buildMoreMenuItems(
+            post = post,
+            includeBookmark = false,
+            onButtonClicked = ::onMoreMenuButtonClicked,
+        ).filter { it.type == ReaderPostCardActionType.SHARE }
+        return listOf(save, like).filter { it.isEnabled } + share
     }
 
     private fun closeMoreMenu() = updatePostItems { it.withMoreMenu(null) }

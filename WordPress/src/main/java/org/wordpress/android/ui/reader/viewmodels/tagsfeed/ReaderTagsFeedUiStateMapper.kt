@@ -51,12 +51,6 @@ class ReaderTagsFeedUiStateMapper @Inject constructor(
                     postExcerpt = post.excerpt,
                     postImageUrl = tileImageUrl(post),
                     postImageSourceUrl = post.featuredImage.takeIf { it.isNotBlank() },
-                    postNumberOfLikesText = if (post.numLikes > 0) readerUtilsWrapper.getShortLikeLabelText(
-                        numLikes = post.numLikes
-                    ) else "",
-                    postNumberOfCommentsText = if (post.numReplies > 0) readerUtilsWrapper.getShortCommentLabelText(
-                        numComments = post.numReplies
-                    ) else "",
                     isPostLiked = post.isLikedByCurrentUser,
                     isLikeButtonEnabled = true,
                     postId = post.postId,

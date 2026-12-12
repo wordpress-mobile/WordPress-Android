@@ -1,6 +1,5 @@
 package org.wordpress.android.ui.reader.views.compose.postlist
 
-import android.icu.text.CompactDecimalFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,13 +45,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -84,13 +80,14 @@ import org.wordpress.android.ui.reader.viewmodels.ReaderPostListUiState
 import org.wordpress.android.ui.reader.views.compose.READER_MOSAIC_IMAGE_COUNT
 import org.wordpress.android.ui.reader.views.compose.ReaderTileCorner
 import org.wordpress.android.ui.reader.views.compose.ReaderTileImage
+import org.wordpress.android.ui.reader.views.compose.ReaderTileMenuActions
 import org.wordpress.android.ui.reader.views.compose.ReaderTileMosaic
 import org.wordpress.android.ui.reader.views.compose.ReaderTileScrim
 import org.wordpress.android.ui.reader.views.compose.detail.MEDIUM_EMPHASIS_ALPHA
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
-import org.wordpress.android.ui.reader.views.compose.postcard.countText
 import org.wordpress.android.ui.reader.views.compose.postcard.readerPostTitleColor
 import org.wordpress.android.ui.reader.views.compose.readerTileAccent
+import org.wordpress.android.ui.reader.views.compose.readerTileActionLabel
 import org.wordpress.android.ui.rs.contentlist.ContentListPullToRefreshBox
 import org.wordpress.android.ui.rs.contentlist.LoadMoreOnScrollToEnd
 import org.wordpress.android.ui.rs.contentlist.contentListLoadingMoreItem
@@ -543,7 +540,7 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
         if (uiState.moreMenuItems != null) uiState.onMoreDismissed(uiState)
     }
     val moreLabel = stringResource(R.string.show_more_desc)
-    val actionLabels = primaryActions.map { primaryActionLabel(it) }
+    val actionLabels = primaryActions.map { readerTileActionLabel(it) }
     Box {
         content(
             TileScope(
@@ -566,7 +563,7 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
                 onMoreClick = openMenu,
                 dropdown = {
                     DropdownMenu(expanded = isMenuOpen, onDismissRequest = closeMenu) {
-                        TileMenuActions(uiState, primaryActions, onActionClick = closeMenu)
+                        ReaderTileMenuActions(uiState.postId, uiState.blogId, primaryActions, onActionClick = closeMenu)
                         // only Share from the card's more menu, which the view model fills in when the menu opens
                         uiState.moreMenuItems
                             ?.filter { it is SecondaryAction && it.type == ReaderPostCardActionType.SHARE }
@@ -583,65 +580,9 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
     }
 }
 
-/** Save and like, from the card's action row, with the like count */
-@Composable
-private fun TileMenuActions(
-    uiState: ReaderPostUiState,
-    actions: List<PrimaryAction>,
-    onActionClick: () -> Unit,
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    val countFormat = remember(locale) {
-        CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
-    }
-    actions.forEach { action ->
-        val tint = if (action.isSelected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
-        DropdownMenuItem(
-            text = { Text(primaryActionLabel(action)) },
-            leadingIcon = {
-                Icon(painterResource(primaryActionIcon(action)), contentDescription = null, tint = tint)
-            },
-            trailingIcon = countText(action, countFormat)?.takeIf { action.count > 0 }?.let { count ->
-                { Text(count, style = MaterialTheme.typography.labelMedium) }
-            },
-            onClick = {
-                onActionClick()
-                action.onClicked?.invoke(uiState.postId, uiState.blogId, action.type)
-            },
-        )
-    }
-}
-
 /** The card's actions a tile offers, save and like, when they can be used */
 private fun ReaderPostUiState.tilePrimaryActions(): List<PrimaryAction> =
     listOf(bookmarkAction, likeAction).filter { it.isEnabled && it.onClicked != null }
-
-@Composable
-private fun primaryActionLabel(action: PrimaryAction): String = stringResource(
-    when (action.type) {
-        ReaderPostCardActionType.BOOKMARK -> {
-            if (action.isSelected) R.string.reader_secondary_bookmarked else R.string.save
-        }
-        else -> if (action.isSelected) R.string.mnu_comment_liked else R.string.like
-    }
-)
-
-private fun primaryActionIcon(action: PrimaryAction): Int = when (action.type) {
-    ReaderPostCardActionType.BOOKMARK -> if (action.isSelected) {
-        R.drawable.ic_bookmark_fill_new_24dp
-    } else {
-        R.drawable.ic_bookmark_outline_new_24dp
-    }
-    else -> if (action.isSelected) {
-        R.drawable.ic_like_fill_new_24dp
-    } else {
-        R.drawable.ic_like_outline_new_24dp
-    }
-}
 
 /** The first image of a gallery post's strip, at tile width, for the tile to show */
 @Composable

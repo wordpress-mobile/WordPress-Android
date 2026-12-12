@@ -75,18 +75,12 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
         val onItemEnteredView: (ReaderTagsFeedViewModel.TagFeedItem) -> Unit = {}
 
         val dateLine = "dateLine"
-        val numberLikesText = "numberLikesText"
-        val numberCommentsText = "numberCommentsText"
 
         // When
         whenever(dateTimeUtilsWrapper.dateFromIso8601(any()))
             .thenReturn(Date(0))
         whenever(dateTimeUtilsWrapper.javaDateToTimeSpan(any()))
             .thenReturn(dateLine)
-        whenever(readerUtilsWrapper.getShortLikeLabelText(readerPost.numLikes))
-            .thenReturn(numberLikesText)
-        whenever(readerUtilsWrapper.getShortCommentLabelText(readerPost.numReplies))
-            .thenReturn(numberCommentsText)
 
         val actual = classToTest.mapLoadedTagFeedItem(
             tag = readerTag,
@@ -115,8 +109,6 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         postExcerpt = readerPost.excerpt,
                         postImageUrl = RESIZED_IMAGE_URL,
                         postImageSourceUrl = readerPost.featuredImage,
-                        postNumberOfLikesText = numberLikesText,
-                        postNumberOfCommentsText = numberCommentsText,
                         isPostLiked = readerPost.isLikedByCurrentUser,
                         isLikeButtonEnabled = true,
                         postId = 0L,
@@ -168,18 +160,12 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
         val onItemEnteredView: (ReaderTagsFeedViewModel.TagFeedItem) -> Unit = {}
 
         val dateLine = "dateLine"
-        val numberLikesText = "numberLikesText"
-        val numberCommentsText = "numberCommentsText"
 
         // When
         whenever(dateTimeUtilsWrapper.dateFromIso8601(any()))
             .thenReturn(Date(0))
         whenever(dateTimeUtilsWrapper.javaDateToTimeSpan(any()))
             .thenReturn(dateLine)
-        whenever(readerUtilsWrapper.getShortLikeLabelText(readerPost.numLikes))
-            .thenReturn(numberLikesText)
-        whenever(readerUtilsWrapper.getShortCommentLabelText(readerPost.numReplies))
-            .thenReturn(numberCommentsText)
         whenever(urlUtilsWrapper.removeScheme(readerPost.blogUrl))
             .thenReturn("blogurl.wordpress.com")
 
@@ -210,8 +196,6 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         postExcerpt = readerPost.excerpt,
                         postImageUrl = RESIZED_IMAGE_URL,
                         postImageSourceUrl = readerPost.featuredImage,
-                        postNumberOfLikesText = numberLikesText,
-                        postNumberOfCommentsText = numberCommentsText,
                         isPostLiked = readerPost.isLikedByCurrentUser,
                         isLikeButtonEnabled = true,
                         postId = 0L,
@@ -264,18 +248,12 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
         val onItemEnteredView: (ReaderTagsFeedViewModel.TagFeedItem) -> Unit = {}
 
         val dateLine = "dateLine"
-        val numberLikesText = "numberLikesText"
-        val numberCommentsText = "numberCommentsText"
 
         // When
         whenever(dateTimeUtilsWrapper.dateFromIso8601(any()))
             .thenReturn(Date(0))
         whenever(dateTimeUtilsWrapper.javaDateToTimeSpan(any()))
             .thenReturn(dateLine)
-        whenever(readerUtilsWrapper.getShortLikeLabelText(readerPost.numLikes))
-            .thenReturn(numberLikesText)
-        whenever(readerUtilsWrapper.getShortCommentLabelText(readerPost.numReplies))
-            .thenReturn(numberCommentsText)
 
         val actual = classToTest.mapLoadedTagFeedItem(
             tag = readerTag,
@@ -304,8 +282,6 @@ class ReaderTagsFeedUiStateMapperTest : BaseUnitTest() {
                         postExcerpt = readerPost.excerpt,
                         postImageUrl = RESIZED_IMAGE_URL,
                         postImageSourceUrl = readerPost.featuredImage,
-                        postNumberOfLikesText = numberLikesText,
-                        postNumberOfCommentsText = numberCommentsText,
                         isPostLiked = readerPost.isLikedByCurrentUser,
                         isLikeButtonEnabled = true,
                         postId = 0L,
