@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +24,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.wordpress.android.R
@@ -59,6 +61,11 @@ private const val TITLE_MAX_LINES = 3
 private const val DISABLED_ALPHA = 0.5f
 private val TilePadding = 14.dp
 private val SecondaryWhite = Color.White.copy(alpha = 0.8f)
+
+// the action icons are 22dp inside 48dp touch targets
+private val ActionIconSize = 22.dp
+private val ActionIconPadding = 13.dp
+private val ActionTargetBleed = ActionIconPadding
 
 /**
  * A post in a tag's row: its image full-bleed with the words over a scrim, or, without an image, its title and
@@ -142,8 +149,9 @@ fun ReaderTagsFeedPostListItem(
 private fun ActionRow(item: TagsFeedPostItem) = with(item) {
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
+            .padding(top = 2.dp)
+            // the buttons' touch targets reach past the tile's padding, so their icons line up with the text above
+            .bleedHorizontally(ActionTargetBleed),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -155,14 +163,16 @@ private fun ActionRow(item: TagsFeedPostItem) = with(item) {
             ),
             tint = Color.White.copy(alpha = if (isLikeButtonEnabled) 1f else DISABLED_ALPHA),
             modifier = Modifier
-                .size(22.dp)
+                .minimumInteractiveComponentSize()
                 .clickable(
                     interactionSource = null,
                     indication = ripple(bounded = false),
                     enabled = isLikeButtonEnabled,
                     role = Role.Button,
                     onClick = { onPostLikeClick(item) },
-                ),
+                )
+                .padding(ActionIconPadding)
+                .size(ActionIconSize),
         )
         Text(
             text = listOf(postNumberOfLikesText, postNumberOfCommentsText)
@@ -189,13 +199,15 @@ private fun MoreMenu(item: TagsFeedPostItem) {
             contentDescription = stringResource(R.string.show_more_desc),
             tint = SecondaryWhite,
             modifier = Modifier
-                .size(20.dp)
+                .minimumInteractiveComponentSize()
                 .clickable(
                     interactionSource = null,
                     indication = ripple(bounded = false),
                     role = Role.Button,
                     onClick = { item.onPostMoreMenuClick(item) },
-                ),
+                )
+                .padding(ActionIconPadding)
+                .size(ActionIconSize),
         )
         // set once the post has been read, just after the tap
         val moreMenu = item.moreMenu
@@ -285,3 +297,14 @@ fun ReaderTagsFeedPostListItemPreview() {
         }
     }
 }
+
+/** Lets the row run [bleed] past its parent's width on each side */
+private fun Modifier.bleedHorizontally(bleed: Dp) = layout { measurable, constraints ->
+    val extra = (bleed * 2).roundToPx()
+    val width = constraints.maxWidth + extra
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) {
+        placeable.place(-extra / 2, 0)
+    }
+}
+

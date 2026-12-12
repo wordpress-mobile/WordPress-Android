@@ -263,20 +263,19 @@ class ReaderTagsFeedViewModel @Inject constructor(
         return copy(postList = fresh.copy(items = fresh.items.map { item ->
             val old = shown.firstOrNull { it.isSamePost(item) }
             val isLikedDuringFetch = likedDuringFetch.any { it.isSamePost(item) }
-            if (old != null && (old.hasPendingState || isLikedDuringFetch)) {
-                item.copy(
+            when {
+                old == null -> item
+                // the like's state as the card shows it, which the fetch's posts predate
+                !old.isLikeButtonEnabled || isLikedDuringFetch -> item.copy(
                     isPostLiked = old.isPostLiked,
                     isLikeButtonEnabled = old.isLikeButtonEnabled,
                     moreMenu = old.moreMenu,
                 )
-            } else {
-                item
+                // only the menu: the fresh post's like state is newer than the card's
+                else -> item.copy(moreMenu = old.moreMenu)
             }
         }))
     }
-
-    // a like still being sent, or an open more menu
-    private val TagsFeedPostItem.hasPendingState get() = !isLikeButtonEnabled || moreMenu != null
 
     private fun mapLoadedTagFeedItem(tag: ReaderTag, posts: ReaderPostList) =
         readerTagsFeedUiStateMapper.mapLoadedTagFeedItem(
