@@ -3101,6 +3101,7 @@
     <string name="plugin_manage">Manage</string>
     <string name="plugin_see_all">See All</string>
     <string name="plugins_empty_search_list">No matches</string>
+    <string name="plugins_empty_list">No plugins</string>
     <string name="plugin_install_first_plugin_progress_dialog_message">Installing plugin…</string>
     <string name="plugin_install_first_plugin_almost_finished_dialog_message">We\'re doing the final setup — almost done…</string>
 
@@ -3513,8 +3514,6 @@
     <string name="photo_picker_device_desc">pick from device</string>
     <string name="photo_picker_camera_desc">open camera</string>
     <string name="photo_picker_wpmedia_desc">pick from WordPress media</string>
-    <string name="plugin_detail_banner_desc">plugin banner</string>
-    <string name="plugin_detail_logo_desc">plugin logo</string>
     <string name="photo_picker_thumbnail_desc">Play video</string>
     <string name="reader_list_item_suggestion_remove_desc">delete</string>
     <string name="reader_photo_view_desc">photo</string>

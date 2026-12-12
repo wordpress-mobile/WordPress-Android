@@ -86,7 +86,6 @@ import org.wordpress.android.viewmodel.pages.PageParentSearchViewModel;
 import org.wordpress.android.viewmodel.pages.PageParentViewModel;
 import org.wordpress.android.viewmodel.pages.PagesViewModel;
 import org.wordpress.android.viewmodel.pages.SearchListViewModel;
-import org.wordpress.android.viewmodel.plugins.PluginBrowserViewModel;
 import org.wordpress.android.viewmodel.posts.PostListViewModel;
 import org.wordpress.android.viewmodel.storage.StorageUtilsViewModel;
 import org.wordpress.android.viewmodel.wpwebview.WPWebViewViewModel;
@@ -100,11 +99,6 @@ import dagger.multibindings.IntoMap;
 @InstallIn(SingletonComponent.class)
 @Module
 abstract class ViewModelModule {
-    @Binds
-    @IntoMap
-    @ViewModelKey(PluginBrowserViewModel.class)
-    abstract ViewModel pluginBrowserViewModel(PluginBrowserViewModel viewModel);
-
     @Binds
     @IntoMap
     @ViewModelKey(ActivityLogViewModel.class)
