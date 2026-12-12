@@ -541,11 +541,6 @@ Language: es_MX
     <string name="in_app_update_restart">Reiniciar</string>
     <string name="in_app_update_available">Actualización descargada. Reinicia para aplicarla.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">Entrada desde audio</string>
-    <string name="reader_tags_feed_error_retry">Reintentar</string>
-    <string name="reader_tags_feed_no_content_error_description">No pudimos encontrar ninguna entrada etiquetada con %s en este momento</string>
-    <string name="reader_tags_feed_loading_error_description">No pudimos cargar entradas de esta etiqueta en este momento</string>
-    <string name="reader_tags_feed_error_title">No se encontraron entradas para %s</string>
-    <string name="reader_tags_feed_see_more_from_tag">Más de %s</string>
     <string name="reader_tags_display_name">Etiquetas</string>
     <string name="reader_dropdown_menu_tags">Tus etiquetas</string>
     <string name="no_connection_error_description">Revisa tu conexión de red e inténtalo de nuevo.</string>

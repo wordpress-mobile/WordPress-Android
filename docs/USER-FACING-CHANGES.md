@@ -8,21 +8,13 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
-- **Reader's Tags feed uses the gallery's tiles and menu**
-  Each followed tag's posts now show as a row of image tiles, the first one wider, like the Reader's gallery layout, with posts that have no image shown as colored text tiles. A tile's menu (its ⋮ or a long press) is the gallery's: Save, Like with its like count, and Share. The tag above each row is a pill, and the tag it opens, like the row's last tile, shows its posts in the gallery layout.
+- **Reader's Tags feed is one stream with tag chips**
+  The Reader's Tags feed no longer shows a row of posts for each followed tag. It's now one feed, in the gallery or list layout chosen for the other feeds, with a row of chips at the top: All, then each followed tag, then + to manage the followed tags. All shows the newest posts from every followed tag, the same stream as Discover's Latest, and a tag's chip shows only that tag's posts. Swiping sideways moves between the chips.
   - **Apps:** Both
   - **Type:** Changed
   - **Availability:** Everyone
   - **Where:** Reader → Tags
-  - **Notes:** The cards no longer show like or comment counts or a visible like button, and their menu no longer has Visit site, Follow, Reading preferences, Block site or Report post; those are still on the post itself. The Tags feed always uses the tiles, whichever layout is chosen for the other feeds. With TalkBack, a tile offers the same actions as a gallery tile: Save, Like and More options.
-
-- **Reader's Tags feed shows earlier posts while it loads, and works offline**
-  The Reader's Tags feed now shows each followed tag's posts from the last visit straight away, and swaps in the newest ones once they arrive, instead of showing loading placeholders until the network responds. With no connection, the feed shows those posts instead of a "No connection" screen.
-  - **Apps:** Both
-  - **Type:** Changed
-  - **Availability:** Everyone
-  - **Where:** Reader → Tags
-  - **Notes:** If a tag's posts can't be refreshed, its earlier posts stay up and no error is shown for that tag. A tag with no earlier posts still shows the loading placeholder, and the error with Retry if loading fails. Offline, the "No connection" screen still appears when none of the followed tags has earlier posts to show.
+  - **Notes:** The filter button in the Reader's top bar is gone for Tags, since the chips replace it. The list/gallery layout switch now shows on Tags too.
 
 - **Post stats show the post's newsletter numbers**
   A post's stats screen in the redesigned Stats now has an Emails card with Emails Sent, Open Rate, Unique Opens and Total Opens for the newsletter email that went out with that post, which the iOS app already showed and Android did not. A post that was never emailed gets the card too, explaining that it hasn't been sent as a newsletter with a Learn more button that opens what one is, the way the web does.

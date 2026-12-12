@@ -679,11 +679,6 @@ Language: de
     <string name="in_app_update_restart">Neu starten</string>
     <string name="in_app_update_available">Update heruntergeladen. Zum Anwenden neu starten.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">Beitrag aus Audio erstellen</string>
-    <string name="reader_tags_feed_error_retry">Erneut versuchen</string>
-    <string name="reader_tags_feed_no_content_error_description">Es können derzeit keine Beiträge mit dem Schlagwort „%s“ gefunden werden</string>
-    <string name="reader_tags_feed_loading_error_description">Es können derzeit keine Beiträge unter diesem Schlagwort geladen werden</string>
-    <string name="reader_tags_feed_error_title">Es wurden keine Beiträge für „%s“ gefunden</string>
-    <string name="reader_tags_feed_see_more_from_tag">Mehr von %s</string>
     <string name="reader_tags_display_name">Schlagwörter</string>
     <string name="reader_dropdown_menu_tags">Deine Schlagwörter</string>
     <string name="no_connection_error_description">Prüfe deine Netzwerkverbindung und versuche es erneut.</string>

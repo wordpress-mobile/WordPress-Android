@@ -535,11 +535,6 @@ Language: fr
     <string name="in_app_update_restart">Redémarrer</string>
     <string name="in_app_update_available">Mise à jour téléchargée. Redémarrez pour appliquer les mises à jour.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">Publier à partir d’un contenu audio</string>
-    <string name="reader_tags_feed_error_retry">Réessayer</string>
-    <string name="reader_tags_feed_no_content_error_description">Nous n’avons pas trouvé d’articles avec l’étiquette %s dans l’immédiat</string>
-    <string name="reader_tags_feed_loading_error_description">Nous n’avons pas pu charger d’articles avec cette étiquette dans l’immédiat</string>
-    <string name="reader_tags_feed_error_title">Aucun résultat pour %s</string>
-    <string name="reader_tags_feed_see_more_from_tag">Plus de %s</string>
     <string name="reader_tags_display_name">Étiquettes</string>
     <string name="reader_dropdown_menu_tags">Vos étiquettes</string>
     <string name="no_connection_error_description">Vérifiez votre connexion réseau et réessayez.</string>

@@ -12,7 +12,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
@@ -36,7 +35,6 @@ import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.ui.reader.ReaderConstants
 import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResult
 import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResultListener
-import org.wordpress.android.ui.reader.exceptions.ReaderPostFetchException
 import org.wordpress.android.ui.reader.models.ReaderSimplePost
 import org.wordpress.android.ui.reader.models.ReaderSimplePostList
 import org.wordpress.android.ui.reader.repository.usecases.ParseDiscoverCardsJsonUseCase
@@ -54,7 +52,6 @@ import java.util.function.Consumer
 import javax.inject.Inject
 import javax.inject.Named
 import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlin.random.Random
 
 @Reusable
@@ -70,34 +67,6 @@ class ReaderPostRepository @Inject constructor(
 ) {
     // runs on the app scope's dispatcher, under a supervisor of its own
     private val outlivingScope = CoroutineScope(applicationScope.coroutineContext.minusKey(Job) + SupervisorJob())
-
-    /**
-     * The tag's latest cached posts, up to [maxPosts], without their text, which a post card doesn't show
-     */
-    fun getCachedPostsForTag(tag: ReaderTag, maxPosts: Int = MAX_TAG_FEED_POSTS): ReaderPostList =
-        ReaderPostTable.getPostsWithTag(tag, maxPosts, true)
-
-    /**
-     * Fetches and returns the most recent posts for the passed tag, respecting the maxPosts limit.
-     * It always fetches the most recent posts, saves them to the local DB and returns the latest from that cache.
-     */
-    suspend fun fetchNewerPostsForTag(
-        tag: ReaderTag,
-        maxPosts: Int = MAX_TAG_FEED_POSTS
-    ): ReaderPostList = withContext(ioDispatcher) {
-        suspendCancellableCoroutine { cont ->
-            val resultListener = UpdateResultListener { result ->
-                if (result == UpdateResult.FAILED) {
-                    cont.resumeWithException(
-                        ReaderPostFetchException("Failed to fetch newer posts for tag: ${tag.tagSlug}")
-                    )
-                } else {
-                    cont.resume(getCachedPostsForTag(tag, maxPosts))
-                }
-            }
-            requestPostsWithTag(tag, UpdateAction.REQUEST_NEWER, resultListener)
-        }
-    }
 
     fun requestPostsWithTag(
         tag: ReaderTag,
@@ -243,17 +212,6 @@ class ReaderPostRepository @Inject constructor(
             ReaderLikeTable.setCurrentUserLikesPost(post, like, wpComUserId)
             true
         }
-
-    /**
-     * Puts back a like the user made after a fetch was sent, since saving that fetch's answer overwrote it with the
-     * post's older like state. The likers list isn't part of a post's row, so it's already right.
-     */
-    suspend fun restoreLocalLike(blogId: Long, postId: Long, like: Boolean) = withContext(ioDispatcher) {
-        val post = ReaderPostTable.getBlogPost(blogId, postId, true) ?: return@withContext
-        if (post.isLikedByCurrentUser == like) return@withContext
-        val numLikes = (if (like) post.numLikes + 1 else post.numLikes - 1).coerceAtLeast(0)
-        ReaderPostTable.setLikesForPost(post, numLikes, like)
-    }
 
     /**
      * Likes or unlikes the post on the server and returns whether it succeeded. If it fails, the local like
@@ -840,7 +798,6 @@ class ReaderPostRepository @Inject constructor(
     companion object {
         private const val MILLIS_PER_SECOND = 1000L
         private const val NUM_RELATED_POSTS_TO_REQUEST = 2
-        private const val MAX_TAG_FEED_POSTS = 10
         private const val TRACKING_REFERRER = "https://wordpress.com/"
 
         fun formatFullEndpointForTag(tagSlug: String): String? =

@@ -637,11 +637,6 @@ Language: ar
     <string name="in_app_update_restart">إعادة البدء</string>
     <string name="in_app_update_available">تم تنزيل التحديث. أعد التشغيل للتطبيق.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">تدوينة من ملف صوتي</string>
-    <string name="reader_tags_feed_error_retry">إعادة المحاولة</string>
-    <string name="reader_tags_feed_no_content_error_description">يتعذر علينا العثور على أي تدوينات موسومة بـ %s الآن</string>
-    <string name="reader_tags_feed_loading_error_description">يتعذر علينا تحميل التدوينات من هذا الوسم الآن</string>
-    <string name="reader_tags_feed_error_title">لا توجد تدوينات لـ %s</string>
-    <string name="reader_tags_feed_see_more_from_tag">المزيد من %s</string>
     <string name="reader_tags_display_name">الوسوم</string>
     <string name="reader_dropdown_menu_tags">الوسوم الخاصة بك</string>
     <string name="no_connection_error_description">تحقق من اتصالك بالشبكة وحاول مرة أخرى.</string>

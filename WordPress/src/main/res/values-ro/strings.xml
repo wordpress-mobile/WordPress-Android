@@ -677,12 +677,7 @@ Language: ro
     <string name="voice_to_content_permissions_required_title">Permisiunea pentru înregistrare audio este obligatorie</string>
     <string name="permission_access_media_location">Locație Media</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">Articol din fișier audio</string>
-    <string name="reader_tags_feed_error_retry">Reîncearcă</string>
-    <string name="reader_tags_feed_loading_error_description">Momentan, nu am putut să încărcăm articole cu această etichetă</string>
-    <string name="reader_tags_feed_no_content_error_description">Momentan, nu am găsit niciun articol etichetat cu %s</string>
-    <string name="reader_tags_feed_error_title">Nu am găsit niciun articol pentru %s</string>
     <string name="reader_tags_display_name">Etichete</string>
-    <string name="reader_tags_feed_see_more_from_tag">Mai multe pentru %s</string>
     <string name="in_app_update_available">Am descărcat actualizarea. Repornește pentru a o aplica.</string>
     <string name="in_app_update_restart">Repornește</string>
     <string name="reader_dropdown_menu_tags">Etichetele tale</string>

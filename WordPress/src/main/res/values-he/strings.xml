@@ -653,11 +653,6 @@ Language: he_IL
     <string name="in_app_update_restart">להפעיל מחדש</string>
     <string name="in_app_update_available">העדכון הורד. כדי להחיל עדכונים יש לבצע הפעלה מחדש.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">פוסט מאודיו</string>
-    <string name="reader_tags_feed_error_retry">לנסות שוב</string>
-    <string name="reader_tags_feed_no_content_error_description">לא הצלחנו למצוא פוסטים עם התגית %s כעת</string>
-    <string name="reader_tags_feed_loading_error_description">לא הצלחנו לטעון את הפוסטים של התגית הזאת כעת</string>
-    <string name="reader_tags_feed_error_title">לא נמצאו פוסטים עבור %s</string>
-    <string name="reader_tags_feed_see_more_from_tag">עוד בנושא %s</string>
     <string name="reader_tags_display_name">תגיות</string>
     <string name="reader_dropdown_menu_tags">התגיות שלך</string>
     <string name="no_connection_error_description">יש לבדוק את החיבור לרשת ולנסות שוב.</string>

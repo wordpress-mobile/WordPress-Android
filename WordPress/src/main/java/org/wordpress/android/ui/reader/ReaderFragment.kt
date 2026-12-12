@@ -311,7 +311,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
     }
 
     // the feeds that offer the gallery layout, with its toggle; this decides it for every feed the Reader hosts
-    private fun ReaderTag.hasGalleryLayout() = isFollowedSites || isDiscover || isPostsILike || isBookmarked
+    private fun ReaderTag.hasGalleryLayout() = isFollowedSites || isDiscover || isTags || isPostsILike || isBookmarked
 
     /**
      * The selected feed's fragment. The key on the tag's slug means changing feeds replaces it, as the old
