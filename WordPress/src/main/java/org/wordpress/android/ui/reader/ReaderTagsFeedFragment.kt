@@ -40,6 +40,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.wordpress.android.R
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.models.ReaderTag
+import org.wordpress.android.ui.ActivityLauncher
 import org.wordpress.android.ui.compose.theme.AppThemeM3WithoutBackground
 import org.wordpress.android.ui.main.WPMainActivity
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents
@@ -112,7 +113,13 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener 
         observeNavigationEvents()
         observeErrorMessageEvents()
         observeSnackbarEvents()
+        observePreloadPostEvents()
         viewModel.onViewCreated()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.onResume()
     }
 
     override fun onDestroyView() {
@@ -263,7 +270,23 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener 
                     ReaderActivityLauncher.OpenUrlType.INTERNAL
                 )
 
+                // the "Post saved" snackbar's View
+                is ReaderNavigationEvents.ShowBookmarkedTab ->
+                    ActivityLauncher.viewSavedPostsListInReader(requireActivity())
+
                 else -> Unit // Do Nothing
+            }
+        }
+    }
+
+    /** Caches a post just saved for reading offline, as the gallery feeds do */
+    private fun observePreloadPostEvents() {
+        viewModel.preloadPostEvents.observeEvent(viewLifecycleOwner) { post ->
+            val tag = "${post.blogId}${post.postId}"
+            if (parentFragmentManager.findFragmentByTag(tag) == null) {
+                parentFragmentManager.beginTransaction()
+                    .add(ReaderPostWebViewCachingFragment.newInstance(post.blogId, post.postId), tag)
+                    .commit()
             }
         }
     }

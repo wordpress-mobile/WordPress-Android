@@ -30,6 +30,7 @@ import org.wordpress.android.ui.reader.exceptions.ReaderPostFetchException
 import org.wordpress.android.ui.reader.repository.ReaderPostRepository
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
+import org.wordpress.android.ui.reader.usecases.BookmarkPostState.PreLoadPostContent
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.TagsFeedMoreMenu
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.TagsFeedPostItem
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.tilePrimaryActions
@@ -38,6 +39,8 @@ import org.wordpress.android.viewmodel.Event
 import org.wordpress.android.viewmodel.ScopedViewModel
 import org.wordpress.android.viewmodel.SingleLiveEvent
 import org.wordpress.android.viewmodel.helpers.ConnectionStatus
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -56,6 +59,10 @@ class ReaderTagsFeedViewModel @Inject constructor(
     private val savedPostsRepository: ReaderSavedPostsRepository,
 ) : ScopedViewModel(bgDispatcher) {
     private val _uiStateFlow: MutableStateFlow<UiState> = MutableStateFlow(UiState.Initial)
+
+    // each like tapped here, by blog and post id, with its order and the state it asked for
+    private val tappedLikes = ConcurrentHashMap<Pair<Long, Long>, Pair<Long, Boolean>>()
+    private val likeTaps = AtomicLong()
     val uiStateFlow: StateFlow<UiState> = _uiStateFlow
 
     private val _actionEvents = SingleLiveEvent<ActionEvent>()
@@ -73,6 +80,10 @@ class ReaderTagsFeedViewModel @Inject constructor(
     // from this ViewModel.
     private val _snackbarEvents = MediatorLiveData<Event<SnackbarMessageHolder>>()
     val snackbarEvents: LiveData<Event<SnackbarMessageHolder>> = _snackbarEvents
+
+    // posts just saved, to cache for reading offline, as the gallery feeds do
+    val preloadPostEvents: LiveData<Event<PreLoadPostContent>>
+        get() = readerPostCardActionsHandler.preloadPostEvents
 
     private var hasInitialized = false
 
@@ -94,20 +105,27 @@ class ReaderTagsFeedViewModel @Inject constructor(
      */
     private fun syncCardsOnPostChanges() {
         launch {
-            readerPostCardActionsHandler.refreshPosts.asFlow().collect {
-                val shown = (_uiStateFlow.value as? UiState.Loaded)?.data.orEmpty()
-                    .flatMap { (it.postList as? PostList.Loaded)?.items.orEmpty() }
-                    .distinctBy { it.blogId to it.postId }
-                val states = shown.mapNotNull { card ->
-                    val post = findPost(card.postId, card.blogId) ?: return@mapNotNull null
-                    (card.blogId to card.postId) to (post.isLikedByCurrentUser to savedPostsRepository.isSaved(post))
-                }.toMap()
-                updatePostItems { item ->
-                    states[item.blogId to item.postId]
-                        ?.let { (isLiked, isSaved) -> item.copy(isPostLiked = isLiked, isSaved = isSaved) }
-                        ?: item
-                }
-            }
+            readerPostCardActionsHandler.refreshPosts.asFlow().collect { syncCardsWithPosts() }
+        }
+    }
+
+    /** A post may have been liked or saved elsewhere, such as its detail screen, while the feed was hidden */
+    fun onResume() {
+        launch { syncCardsWithPosts() }
+    }
+
+    private fun syncCardsWithPosts() {
+        val shown = (_uiStateFlow.value as? UiState.Loaded)?.data.orEmpty()
+            .flatMap { (it.postList as? PostList.Loaded)?.items.orEmpty() }
+            .distinctBy { it.blogId to it.postId }
+        val states = shown.mapNotNull { card ->
+            val post = findPost(card.postId, card.blogId) ?: return@mapNotNull null
+            (card.blogId to card.postId) to (post.isLikedByCurrentUser to savedPostsRepository.isSaved(post))
+        }.toMap()
+        updatePostItems { item ->
+            states[item.blogId to item.postId]
+                ?.let { (isLiked, isSaved) -> item.copy(isPostLiked = isLiked, isSaved = isSaved) }
+                ?: item
         }
     }
 
@@ -243,7 +261,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
     @Suppress("SwallowedException")
     private suspend fun fetchTag(tag: ReaderTag) {
         val hasCachedPosts = showCachedPosts(tag)
-        val cardsBeforeFetch = shownCards(tag)
+        val likeTapsBeforeFetch = likeTaps.get()
         val posts = try {
             readerPostRepository.fetchNewerPostsForTag(tag)
         } catch (e: ReaderPostFetchException) {
@@ -251,12 +269,14 @@ class ReaderTagsFeedViewModel @Inject constructor(
         }
         when {
             !posts.isNullOrEmpty() -> {
-                // the fetch was answered before these likes, so it saved each post's older like state
-                val likedDuringFetch = shownCards(tag).filter { card ->
-                    val before = cardsBeforeFetch.firstOrNull { it.isSamePost(card) }
-                    before != null && before.isPostLiked != card.isPostLiked
+                // the fetch may have been answered before these likes, and so saved each post's older like state
+                val fetched = posts.map { it.blogId to it.postId }.toSet()
+                val likedDuringFetch = tappedLikes
+                    .filter { (post, like) -> like.first > likeTapsBeforeFetch && post in fetched }
+                    .mapValues { (_, like) -> like.second }
+                likedDuringFetch.forEach { (post, isLiked) ->
+                    readerPostRepository.restoreLocalLike(post.first, post.second, isLiked)
                 }
-                likedDuringFetch.forEach { readerPostRepository.restoreLocalLike(it.blogId, it.postId, it.isPostLiked) }
                 val freshItem = mapLoadedTagFeedItem(tag, posts)
                 updateTagFeedItem(tag) { freshItem.keepingCardStateFrom(it, likedDuringFetch) }
             }
@@ -307,28 +327,21 @@ class ReaderTagsFeedViewModel @Inject constructor(
     private fun findTagFeedItem(tag: ReaderTag) =
         (_uiStateFlow.value as? UiState.Loaded)?.data?.firstOrNull { it.tagChip.tag == tag }
 
-    private fun shownCards(tag: ReaderTag) = (findTagFeedItem(tag)?.postList as? PostList.Loaded)?.items.orEmpty()
-
     /**
-     * Fresh cards for posts the tag already shows keep a like made during the fetch ([likedDuringFetch]), and an open
-     * more menu, which the fresh posts know nothing about
+     * Fresh cards keep a like made during the fetch ([likedDuringFetch], by blog and post id), which the fetched posts
+     * predate, and an open more menu, which they know nothing about
      */
     private fun TagFeedItem.keepingCardStateFrom(
         current: TagFeedItem,
-        likedDuringFetch: List<TagsFeedPostItem>,
+        likedDuringFetch: Map<Pair<Long, Long>, Boolean>,
     ): TagFeedItem {
         val shown = (current.postList as? PostList.Loaded)?.items.orEmpty()
         val fresh = postList as? PostList.Loaded ?: return this
         return copy(postList = fresh.copy(items = fresh.items.map { item ->
-            val old = shown.firstOrNull { it.isSamePost(item) }
-            val isLikedDuringFetch = likedDuringFetch.any { it.isSamePost(item) }
-            when {
-                old == null -> item
-                // the like's state as the card shows it, which the fetch's posts predate
-                isLikedDuringFetch -> item.copy(isPostLiked = old.isPostLiked, moreMenu = old.moreMenu)
-                // only the menu: the fresh post's like state is newer than the card's
-                else -> item.copy(moreMenu = old.moreMenu)
-            }
+            item.copy(
+                isPostLiked = likedDuringFetch[item.blogId to item.postId] ?: item.isPostLiked,
+                moreMenu = shown.firstOrNull { it.isSamePost(item) }?.moreMenu,
+            )
         }))
     }
 
@@ -463,10 +476,18 @@ class ReaderTagsFeedViewModel @Inject constructor(
         }
     }
 
-    /** Likes or unlikes the post through the card actions handler, as the gallery's tiles do */
+    /**
+     * Likes or unlikes the post through the card actions handler, as the gallery's tiles do, noting the like so a
+     * fetch answered before it can't undo it
+     */
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-    fun onPostLikeClick(postItem: TagsFeedPostItem) =
-        onCardAction(postItem.postId, postItem.blogId, ReaderPostCardActionType.LIKE)
+    fun onPostLikeClick(postItem: TagsFeedPostItem) {
+        launch {
+            val post = findPost(postItem.postId, postItem.blogId) ?: return@launch
+            tappedLikes[post.blogId to post.postId] = likeTaps.incrementAndGet() to !post.isLikedByCurrentUser
+            sendCardAction(post, ReaderPostCardActionType.LIKE)
+        }
+    }
 
     private fun onSaveClick(postItem: TagsFeedPostItem) =
         onCardAction(postItem.postId, postItem.blogId, ReaderPostCardActionType.BOOKMARK)
@@ -494,7 +515,12 @@ class ReaderTagsFeedViewModel @Inject constructor(
             includeBookmark = false,
             onButtonClicked = ::onCardAction,
         ).filter { it.type == ReaderPostCardActionType.SHARE }
-        return postItem.tilePrimaryActions(likeCount = post.numLikes) + share
+        // save and like as the post has them now, which the card may not show yet
+        val current = postItem.copy(
+            isPostLiked = post.isLikedByCurrentUser,
+            isSaved = savedPostsRepository.isSaved(post),
+        )
+        return current.tilePrimaryActions(likeCount = post.numLikes) + share
     }
 
     private fun closeMoreMenu() = updatePostItems { it.withMoreMenu(null) }
@@ -518,16 +544,17 @@ class ReaderTagsFeedViewModel @Inject constructor(
         type: ReaderPostCardActionType
     ) {
         launch {
-            findPost(postId, blogId)?.let {
-                readerPostCardActionsHandler.onAction(
-                    it,
-                    type,
-                    isBookmarkList = false,
-                    source = ReaderTracker.SOURCE_TAGS_FEED,
-                )
-            }
+            findPost(postId, blogId)?.let { sendCardAction(it, type) }
         }
     }
+
+    private suspend fun sendCardAction(post: ReaderPost, type: ReaderPostCardActionType) =
+        readerPostCardActionsHandler.onAction(
+            post,
+            type,
+            isBookmarkList = false,
+            source = ReaderTracker.SOURCE_TAGS_FEED,
+        )
 
     private fun findPost(postId: Long, blogId: Long): ReaderPost? {
         return readerPostTableWrapper.getBlogPost(
