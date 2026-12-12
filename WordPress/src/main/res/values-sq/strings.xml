@@ -78,9 +78,6 @@ Language: sq_AL
     <string name="stats_new_stats_suggestion_negative">Ndoshta më vonë</string>
     <string name="stats_new_stats_suggestion_positive">Provojeni</string>
     <string name="gutenberg_kit_announcement_learn_more">Mësoni më tepër</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Ndoshta më vonë</string>
-    <string name="gutenberg_kit_announcement_activate">Aktivizoje</string>
-    <string name="site_settings_gutenberg_kit_enabled">Provoni përpunuesin e ri</string>
     <string name="site_connectivity_banner_text">S’arrihet të lidhet me sajtin tuaj. Disa funksione mund të jenë kufizuar.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Sajti juaj s’mbulon ngarkim te përpunuesi blloqe nga palë të treta.</string>
     <string name="new_stats_intro_footer">Statistikat e Reja mund t’i çaktivizoni që nga menuja e mundësive, te skena e Statistikave.</string>

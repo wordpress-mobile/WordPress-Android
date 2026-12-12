@@ -229,14 +229,6 @@ Language: ro
     <string name="stats_new_stats_suggestion_message">Am creat o experiență complet nouă pentru Statistici. Vrei să o încerci? Poți oricând să revii la cea veche în meniul Statistici.</string>
     <string name="stats_new_stats_suggestion_title">O experiență nouă pentru Statistici</string>
     <string name="gutenberg_kit_announcement_learn_more">Află mai multe</string>
-    <string name="gutenberg_kit_announcement_maybe_later">Poate mai târziu</string>
-    <string name="gutenberg_kit_announcement_activate">Activează</string>
-    <string name="gutenberg_kit_announcement_body_intro">Noul editor de blocuri modern este pregătit și aduce mai multe funcționalități noi.</string>
-    <string name="gutenberg_kit_announcement_title">În curând, un editor de blocuri mai bun</string>
-    <string name="site_settings_gutenberg_kit_enabled_unsupported">Pentru a încerca noul editor, comută mai întâi la editorul de blocuri.</string>
-    <string name="site_settings_gutenberg_kit_enabled_summary">Optează pentru noul editor de blocuri modern pentru acest site</string>
-    <string name="gutenberg_kit_announcement_body_deadline_v2">Până la sfârșitul anului 2026, va deveni editorul implicit pentru toți. %1$s</string>
-    <string name="site_settings_gutenberg_kit_enabled">Încearcă noul editor</string>
     <string name="site_connectivity_banner_text">Nu am putut să-ți conectăm site-ul. Probabil unele funcționalități vor fi limitate.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Site-ul tău nu acceptă încărcarea unor blocuri terțe în editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Încarcă blocuri terțe din modulele instalate pe site-ul tău.</string>
