@@ -668,8 +668,8 @@ class ReaderPostListViewModel @Inject constructor(
                 onSearchEnded(event)
             }
 
-            ReaderPostListEvent.FollowedTagsFetched -> if (listType == ReaderPostListType.TAG_FOLLOWED) {
-                onFollowedTagsFetched()
+            is ReaderPostListEvent.FollowedTagsFetched -> if (listType == ReaderPostListType.TAG_FOLLOWED) {
+                onFollowedTagsFetched(event.didChange)
             }
 
             is ReaderPostListEvent.FollowedBlogsFetched -> if (isFollowedSitesList) onFollowedBlogsFetched(event)
@@ -695,8 +695,13 @@ class ReaderPostListViewModel @Inject constructor(
         if (event.didClearBlocks) currentTarget()?.let { requestPosts(it, UpdateAction.REQUEST_NEWER) }
     }
 
-    private fun onFollowedTagsFetched() = launch {
+    private fun onFollowedTagsFetched(didChange: Boolean) = launch {
         val target = currentTarget() ?: return@launch
+        // Discover's Latest is built from the followed tags, so its posts are replaced when they change
+        if (didChange && currentTag?.isLatestStream() == true) {
+            requestPosts(target, UpdateAction.REQUEST_REFRESH)
+            return@launch
+        }
         // fetch if nothing's saved and no update is running - checks the saved posts since [posts] is empty until
         // the first load ends
         if (updateActions.isNotEmpty() || repository.getPostCount(target) > 0) return@launch

@@ -116,19 +116,21 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
 
     @Composable
     private fun TagsFeedContent() {
-        val tags by viewModel.tags.collectAsState()
-        if (tags?.isEmpty() == true) {
+        // the selected page, by its tag, so it stays selected as tags are followed and unfollowed. Declared before
+        // the tags are known, so a restored selection isn't lost while they load
+        var selectedKey by rememberSaveable { mutableStateOf(allTag.keyString) }
+        // a page's list is only created once the page is shown, and then kept
+        var shownKeys by rememberSaveable { mutableStateOf(listOf(selectedKey)) }
+        // nothing until the tags are known, so All doesn't load for someone who follows no tags
+        val tags = viewModel.tags.collectAsState().value ?: return
+        if (tags.isEmpty()) {
             ReaderTagsFeedEmpty(onOpenTagsListClick = ::showReaderInterests)
             return
         }
-        val pages = remember(tags) { listOf(allTag) + tags.orEmpty() }
-        // the selected page, by its tag, so it stays selected as tags are followed and unfollowed
-        var selectedKey by rememberSaveable { mutableStateOf(allTag.keyString) }
+        val pages = remember(tags) { listOf(allTag) + tags }
         val pagerState = rememberPagerState(
             initialPage = pages.indexOfFirst { it.keyString == selectedKey }.coerceAtLeast(0)
         ) { pages.size }
-        // a page's list is only created once the page is shown, and then kept
-        var shownKeys by rememberSaveable { mutableStateOf(listOf(selectedKey)) }
         val scope = rememberCoroutineScope()
         LaunchedEffect(pagerState, pages) {
             // back to "All" when the selected tag is unfollowed
