@@ -2,7 +2,6 @@ package org.wordpress.android.ui.reader
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.os.Bundle
@@ -440,17 +439,6 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
             return subFilterViewModel!!.getCurrentSubfilterValue() as? SubfilterListItem.Site
         }
         return null
-    }
-
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-
-        val activity: Activity? = activity
-        if (activity != null) {
-            val intent = Intent()
-            intent.putExtra(ReaderTagsFeedFragment.RESULT_SHOULD_REFRESH_TAGS_FEED, true)
-            activity.setResult(Activity.RESULT_OK, intent)
-        }
     }
 
     override fun onStart() {

@@ -28,16 +28,14 @@ class ReaderTagsFeedViewModel @Inject constructor(
 
     private var isStarted = false
 
-    /** Returns true the first time it's called, when the caller should fetch the followed tags */
-    fun start(): Boolean {
-        if (isStarted) return false
+    fun start() {
+        if (isStarted) return
         isStarted = true
         launch {
             val cached = readerTagTableWrapper.getFollowedTags().toList()
             // an empty DB may only mean the tags were never fetched, so that waits for the fetch
             if (cached.isNotEmpty()) _tags.update { it ?: cached }
         }
-        return true
     }
 
     fun onTagsChanged(tags: List<ReaderTag>) {

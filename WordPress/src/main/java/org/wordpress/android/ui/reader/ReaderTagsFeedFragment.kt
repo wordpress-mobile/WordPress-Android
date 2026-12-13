@@ -1,17 +1,14 @@
 package org.wordpress.android.ui.reader
 
-import android.app.Activity
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -22,6 +19,7 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,6 +51,7 @@ import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.compose.unit.Margin
 import org.wordpress.android.ui.main.WPMainActivity
 import org.wordpress.android.ui.reader.discover.ReaderDiscoverTabsFragment
+import org.wordpress.android.ui.reader.subfilter.ActionType
 import org.wordpress.android.ui.reader.subfilter.SubFilterViewModel
 import org.wordpress.android.ui.reader.subfilter.SubFilterViewModelProvider
 import org.wordpress.android.ui.reader.subfilter.SubfilterListItem
@@ -84,8 +83,6 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
     private val pageFragments = mutableStateMapOf<String, ReaderPostListFragment>()
     private var currentPageKey by mutableStateOf<String?>(null)
 
-    private lateinit var readerSubsLauncher: ActivityResultLauncher<Intent>
-
     // retained, since the pages' lists are fragments hosted with AndroidFragment
     private val contentView = RetainedComposeView(this) {
         AppThemeM3 {
@@ -94,15 +91,6 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
     }
 
     override val feedListState get() = currentPageKey?.let { pageFragments[it] }?.feedListState
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        readerSubsLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val shouldRefresh = result.resultCode == Activity.RESULT_OK &&
-                    result.data?.getBooleanExtra(ReaderSubsActivity.RESULT_SHOULD_REFRESH_SUBSCRIPTIONS, false) == true
-            if (shouldRefresh) subFilterViewModel.loadSubFilters()
-        }
-    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         contentView.view()
@@ -114,11 +102,11 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
             tagsFeedTag,
             savedInstanceState
         )
-        // only filled once the tags are fetched or reloaded; the view model starts with the cached ones meanwhile
+        // filled once the Reader has fetched or reloaded the tags; the view model shows the cached ones meanwhile
         subFilterViewModel.subFilters.observe(viewLifecycleOwner) { subFilters ->
             viewModel.onTagsChanged(subFilters.filterIsInstance<SubfilterListItem.Tag>().map { it.tag })
         }
-        if (viewModel.start()) subFilterViewModel.updateTagsAndSites()
+        viewModel.start()
     }
 
     override fun onDestroyView() {
@@ -153,11 +141,16 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
                 }
             }
         }
+        // a swipe shows the pages it reveals, while a chip tap only shows its target, not the pages it passes
+        val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
         LaunchedEffect(pagerState, pages) {
-            snapshotFlow { pagerState.layoutInfo.visiblePagesInfo.mapNotNull { pages.getOrNull(it.index)?.keyString } }
-                .collect { visible ->
-                    if (!shownKeys.containsAll(visible)) shownKeys = (shownKeys + visible).distinct()
-                }
+            snapshotFlow {
+                val revealed = if (isDragged) pagerState.layoutInfo.visiblePagesInfo.map { it.index } else emptyList()
+                (revealed + pagerState.targetPage + pagerState.settledPage)
+                    .mapNotNull { pages.getOrNull(it)?.keyString }
+            }.collect { visible ->
+                if (!shownKeys.containsAll(visible)) shownKeys = (shownKeys + visible).distinct()
+            }
         }
         // passes the lists' scrolling on, so the Reader's top bar still hides as they scroll
         Column(modifier = Modifier.nestedScroll(rememberNestedScrollInteropConnection())) {
@@ -178,7 +171,7 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
         HorizontalPager(
             state = pagerState,
             // keeps every shown list alive, so switching chips doesn't reload them
-            beyondViewportPageCount = (pages.size - 1).coerceAtLeast(0),
+            beyondViewportPageCount = pages.size - 1,
             key = { pages[it].keyString },
             modifier = Modifier.fillMaxSize()
         ) { page ->
@@ -209,6 +202,9 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
             pageFragments[tag.keyString] = fragment
             fragment.enableNestedScrollInterop()
         }
+        DisposableEffect(tag.keyString) {
+            onDispose { pageFragments.remove(tag.keyString) }
+        }
     }
 
     @Composable
@@ -226,10 +222,10 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
         )
     }
 
+    // the Reader opens the followed tags, and reloads the tags when they change there
     private fun showManageTags() {
-        val context = requireContext()
-        readerSubsLauncher.launch(
-            ReaderActivityLauncher.createIntentShowReaderSubs(context, ReaderSubsActivity.TAB_IDX_FOLLOWED_TAGS)
+        subFilterViewModel.onBottomSheetActionClicked(
+            ActionType.OpenSubsAtPage(ReaderSubsActivity.TAB_IDX_FOLLOWED_TAGS)
         )
     }
 
@@ -242,9 +238,6 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
     }
 
     companion object {
-        // set by a tag's post list when it's shown in its own activity
-        const val RESULT_SHOULD_REFRESH_TAGS_FEED = "RESULT_SHOULD_REFRESH_TAGS_FEED"
-
         private const val ARG_TAGS_FEED_TAG = "tags_feed_tag"
 
         /*

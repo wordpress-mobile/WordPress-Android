@@ -27,14 +27,13 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
     }
 
     @Test
-    fun `start shows the cached tags and asks for a fetch only the first time`() = test {
+    fun `start shows the cached tags`() = test {
         whenever(readerTagTableWrapper.getFollowedTags()).thenReturn(tagList(TAG_A))
 
-        assertThat(viewModel.start()).isTrue
+        viewModel.start()
         advanceUntilIdle()
 
         assertThat(viewModel.tags.value).containsExactly(TAG_A)
-        assertThat(viewModel.start()).isFalse
     }
 
     @Test
