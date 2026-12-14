@@ -268,7 +268,10 @@ public class LoginActivity extends BaseAppCompatActivity {
 
     private void onAuthTabResult(@NonNull AuthResult result) {
         if (result.resultCode == AuthTabIntent.RESULT_OK && result.resultUri != null) {
-            handleNewIntent(new Intent(Intent.ACTION_VIEW, result.resultUri));
+            // Keep the original extras: they carry the login flow, and a recreated instance has
+            // already cleared the pending flow saved in AppPrefs
+            Intent intent = new Intent(getIntent()).setAction(Intent.ACTION_VIEW).setData(result.resultUri);
+            handleNewIntent(intent);
         }
     }
 

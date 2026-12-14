@@ -55,7 +55,6 @@ import org.wordpress.android.fluxc.utils.AppLogWrapper
 import org.wordpress.android.support.SupportRouting
 import org.wordpress.android.ui.ActivityLauncher
 import org.wordpress.android.ui.ActivityNavigator
-import org.wordpress.android.ui.accounts.login.WPcomLoginHelper
 import org.wordpress.android.ui.about.UnifiedAboutActivity
 import org.wordpress.android.ui.accounts.HelpActivity.Origin.ME_SCREEN_HELP
 import org.wordpress.android.ui.deeplinks.DeepLinkOpenWebLinksWithJetpackHelper
@@ -153,9 +152,6 @@ class MeFragment : Fragment(R.layout.me_fragment), OnScrollToTopListener {
     @Inject
     lateinit var activityNavigator: ActivityNavigator
 
-    @Inject
-    lateinit var wpcomLoginHelper: WPcomLoginHelper
-
     private val viewModel: MeViewModel by viewModels()
     private val emailVerificationViewModel: EmailVerificationViewModel by viewModels()
 
@@ -235,9 +231,8 @@ class MeFragment : Fragment(R.layout.me_fragment), OnScrollToTopListener {
             if (accountStore.hasAccessToken()) {
                 signOutWordPressComWithConfirmation()
             } else {
-                activity?.let {
-                    activityNavigator.openInCustomTab(it, wpcomLoginHelper.startLogin().toString())
-                }
+                // LoginActivity opens the page in an Auth Tab when the browser supports it
+                activity?.let { ActivityLauncher.showSignInForResultWpComOnly(it) }
             }
         }
 
