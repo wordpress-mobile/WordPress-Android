@@ -46,6 +46,7 @@ class RsSiteRestClient @Inject constructor(
     @ApplicationContext private val context: Context,
     private val wpApiClientProvider: WpApiClientProvider,
     private val siteRsApiRestClient: SiteRsApiRestClient,
+    private val tagNameStore: RsTagNameStore,
 ) {
     /**
      * Keyed by site and media ID, since media IDs only mean anything
@@ -305,6 +306,9 @@ class RsSiteRestClient @Inject constructor(
      * manage to read: a short map otherwise reads as "the site no
      * longer has those terms", and a caller that stores it would drop
      * tags the post really has.
+     *
+     * Tag names read from the site are also kept in [RsTagNameStore], so
+     * a post can be opened offline later.
      */
     suspend fun fetchTermNames(
         site: SiteModel,
@@ -330,6 +334,7 @@ class RsSiteRestClient @Inject constructor(
             perPage = PER_PAGE,
         )
         var failed = false
+        val fetched = mutableMapOf<Long, String>()
         while (params != null) {
             val currentParams = params
             val response = client.request {
@@ -342,6 +347,7 @@ class RsSiteRestClient @Inject constructor(
                     for (term in response.response.data) {
                         cache[termCacheKey(site, term.id)] = term.name
                         result[term.id] = term.name
+                        fetched[term.id] = term.name
                     }
                     params = response.response.nextPageParams
                 }
@@ -358,6 +364,8 @@ class RsSiteRestClient @Inject constructor(
                 }
             }
         }
+        // Each name read is correct on its own, so it's kept even when a later page failed.
+        if (endpointType is TermEndpointType.Tags) tagNameStore.save(site, fetched)
         return if (failed) null else result
     }
 

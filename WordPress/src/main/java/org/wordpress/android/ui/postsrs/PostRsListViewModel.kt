@@ -43,6 +43,7 @@ import org.wordpress.android.ui.rs.RsSnackbarMessage
 import org.wordpress.android.ui.rs.RsTabLoading
 import org.wordpress.android.ui.rs.RsTabRefreshJobs
 import org.wordpress.android.ui.rs.RsTabUiState
+import org.wordpress.android.ui.rs.RsTagNamePrefetch
 import org.wordpress.android.ui.rs.RsUploadedPost
 import org.wordpress.android.ui.rs.RsViewCounts
 import org.wordpress.android.ui.rs.RsVisibleRows
@@ -50,6 +51,7 @@ import org.wordpress.android.ui.rs.checkNetwork
 import org.wordpress.android.ui.rs.contentlist.ContentListDefaults.MIN_SEARCH_QUERY_LENGTH
 import org.wordpress.android.ui.rs.contentlist.ContentListDefaults.SEARCH_DEBOUNCE_MS
 import org.wordpress.android.ui.rs.contentlist.ContentListDensity
+import org.wordpress.android.ui.rs.contentlist.cachedPostOrNull
 import org.wordpress.android.ui.rs.contentlist.toContentItemUiModel
 import org.wordpress.android.ui.rs.data.FeaturedImageUrls
 import org.wordpress.android.ui.rs.data.RsSiteRestClient
@@ -151,6 +153,11 @@ class PostRsListViewModel @Inject constructor(
         onNamesResolved = ::applyAuthorNames,
         // A "Me" list is all the user's own, so naming the author on every row adds nothing.
         isEnabled = { _authorFilter.value != AuthorFilterSelection.ME },
+    )
+    private val tagNamePrefetch = RsTagNamePrefetch(
+        scope = viewModelScope,
+        restClient = restClient,
+        networkUtilsWrapper = networkUtilsWrapper,
     )
 
     /**
@@ -1192,8 +1199,9 @@ class PostRsListViewModel @Inject constructor(
             val modifiedDateFormat = tab.modifiedDateLabelResId
                 .takeIf { !isSearch && it != 0 }
                 ?.let(resourceProvider::getString)
-            val items = withContext(Dispatchers.IO) {
-                collection.loadItems().map { item ->
+            val (items, tagIds) = withContext(Dispatchers.IO) {
+                val loaded = collection.loadItems()
+                val models = loaded.map { item ->
                     item.state.toContentItemUiModel<PostRsMenuAction>(
                         item.id,
                         nowLabel,
@@ -1201,6 +1209,7 @@ class PostRsListViewModel @Inject constructor(
                         modifiedDateFormat = modifiedDateFormat
                     )
                 }
+                models to loaded.flatMap { it.state.cachedPostOrNull()?.tags.orEmpty() }
             }
             val existingPosts = getTabUiState(tab).items
             val uiModels = items.map { model ->
@@ -1241,6 +1250,8 @@ class PostRsListViewModel @Inject constructor(
             }
             featuredImages.resolve(tab, site, uiModels)
             authorNames.resolve(tab, site, uiModels)
+            // Stored so these posts can be opened offline later.
+            tagNamePrefetch.prefetch(site, tagIds)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

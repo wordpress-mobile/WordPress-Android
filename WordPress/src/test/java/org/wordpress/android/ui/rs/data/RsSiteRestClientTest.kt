@@ -28,7 +28,8 @@ import uniffi.wp_api.WpNetworkHeaderMap
  */
 class RsSiteRestClientTest {
     private val wpApiClientProvider: WpApiClientProvider = mock()
-    private val restClient = RsSiteRestClient(mock(), wpApiClientProvider, mock())
+    private val tagNameStore: RsTagNameStore = mock()
+    private val restClient = RsSiteRestClient(mock(), wpApiClientProvider, mock(), tagNameStore)
 
     private val siteA = SiteModel().apply { id = 1 }
     private val siteB = SiteModel().apply { id = 2 }
@@ -84,6 +85,27 @@ class RsSiteRestClientTest {
         )
 
         assertThat(restClient.fetchTermNames(siteA, listOf(5L), TermEndpointType.Tags)).isNull()
+    }
+
+    @Test
+    fun `tag names read from the site are stored for offline use`() = runTest {
+        val client = clientReturning(term(5L, "news"), term(6L, "AT&amp;T"))
+        whenever(wpApiClientProvider.getWpApiClient(eq(siteA), anyOrNull())).thenReturn(client)
+
+        restClient.fetchTermNames(siteA, listOf(5L, 6L), TermEndpointType.Tags)
+
+        // Stored as the site returned them; the mapper decodes them when it reads them back.
+        verify(tagNameStore).save(siteA, mapOf(5L to "news", 6L to "AT&amp;T"))
+    }
+
+    @Test
+    fun `category names are not stored`() = runTest {
+        val client = clientReturning(term(5L, "news"))
+        whenever(wpApiClientProvider.getWpApiClient(eq(siteA), anyOrNull())).thenReturn(client)
+
+        restClient.fetchTermNames(siteA, listOf(5L), TermEndpointType.Categories)
+
+        verify(tagNameStore, never()).save(any(), any())
     }
 
     @Test

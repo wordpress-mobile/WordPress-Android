@@ -12,6 +12,17 @@ import uniffi.wp_mobile.FullEntityAnyPostWithEditContext
 import uniffi.wp_mobile.PostItemState
 import java.util.Date
 
+/** The post a row holds, or null for a row that has no data yet. */
+fun PostItemState.cachedPostOrNull(): AnyPostWithEditContext? = when (this) {
+    is PostItemState.Fresh -> data.data
+    is PostItemState.Stale -> data.data
+    is PostItemState.FetchingWithData -> data.data
+    is PostItemState.FailedWithData -> data.data
+    is PostItemState.Missing,
+    is PostItemState.Fetching,
+    is PostItemState.Failed -> null
+}
+
 /**
  * Maps one row of an rs collection onto [ContentItemUiModel]. Rows without data yet map to a
  * placeholder or error row carrying only [remoteId]. [showStatus] is set while searching, where
