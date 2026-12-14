@@ -22,7 +22,6 @@ object AuthTab {
      * couldn't be started, so the caller can fall back to a Custom Tab.
      */
     @JvmStatic
-    @Suppress("TooGenericExceptionCaught")
     fun launch(
         context: Context,
         launcher: ActivityResultLauncher<Intent>,
@@ -35,11 +34,16 @@ object AuthTab {
         return try {
             authTabIntent.launch(launcher, uri, redirectScheme)
             true
-        } catch (e: RuntimeException) {
-            if (e !is ActivityNotFoundException && e !is SecurityException) throw e
-            AppLog.e(AppLog.T.UTILS, "Unable to open the login page in an Auth Tab", e)
-            false
+        } catch (e: ActivityNotFoundException) {
+            launchFailed(e)
+        } catch (e: SecurityException) {
+            launchFailed(e)
         }
+    }
+
+    private fun launchFailed(e: RuntimeException): Boolean {
+        AppLog.e(AppLog.T.UTILS, "Unable to open the login page in an Auth Tab", e)
+        return false
     }
 
     /** Prefers the default browser, then Chrome even when it isn't the default. */
