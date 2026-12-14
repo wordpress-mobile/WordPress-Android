@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Posts and pages open offline from the Posts and Pages lists again**
+  With no connection, tapping a post or page in the Posts or Pages list opens it in the editor, and Duplicate works, as in the previous lists. Before, both showed "A network error occurred. Please check your connection and try again." without opening anything. Edits made offline upload once the device reconnects.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** My Site → Posts or Pages → tap a post or page, or its ⋯ menu → Duplicate
+  - **Notes:** Applies to the redesigned Posts and Pages lists, used by sites with an application password, and by WordPress.com sites when the feature is enabled for them. Offline, the app opens the copy the list loaded the last time it was online, so it can be older than the site's version; an offline edit to an older copy replaces the site's newer version when it uploads, as it did from the previous lists. A post still shows the network error offline if the list never loaded it online, or if its tag names couldn't be looked up then; the next time the list loads online fixes that. Promote with Blaze and restoring a trashed post or page still need a connection. Online, opening a post still downloads the site's latest version.
+
 - **The app says when it creates an application password for a site**
   When the app connects to a site by creating an application password for it on its own, My Site now shows a message saying so: "Application password created. Jetpack uses it to connect to <site address>." (or "WordPress" in the WordPress app), with a View button that opens the site's Application Passwords list. From WordPress 7.2 the site emails the user whenever a password is added to their account, and until now nothing in the app explained where that email came from.
   - **Apps:** Both
