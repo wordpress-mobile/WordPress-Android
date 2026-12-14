@@ -4,7 +4,9 @@ import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
@@ -12,8 +14,10 @@ import org.robolectric.annotation.Config
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.post.RsPostMapper
 import org.wordpress.android.ui.rs.data.RsSiteRestClient
+import org.wordpress.android.ui.rs.data.RsTagNameStore
 import uniffi.wp_api.AnyPostWithEditContext
 import uniffi.wp_api.PostContentWithEditContext
+import uniffi.wp_api.RequestExecutionErrorReason
 import uniffi.wp_api.SparsePostExcerpt
 import uniffi.wp_api.TermEndpointType
 
@@ -23,7 +27,8 @@ import uniffi.wp_api.TermEndpointType
 @Config(application = android.app.Application::class)
 class RsToFluxCMapperTest {
     private val restClient: RsSiteRestClient = mock()
-    private val mapper = RsToFluxCMapper(restClient, RsPostMapper())
+    private val tagNameStore: RsTagNameStore = mock()
+    private val mapper = RsToFluxCMapper(restClient, RsPostMapper(), tagNameStore)
     private val site = SiteModel()
 
     /**
@@ -65,6 +70,29 @@ class RsToFluxCMapperTest {
             .isInstanceOf(RsBridgeException::class.java)
             .hasMessageContaining("tag names")
         verify(restClient).fetchTermNames(site, listOf(7L, 3L), TermEndpointType.Tags)
+    }
+
+    @Test
+    fun `offline, tag names come from the device and the site is not asked`() = runTest {
+        val post = rsPost(tags = listOf(7L, 3L))
+        whenever(tagNameStore.getAll(site, listOf(7L, 3L))).thenReturn(mapOf(3L to "second", 7L to "AT&amp;T"))
+
+        val tagNames = mapper.map(post, site, isPage = false, isOffline = true).tagNameList
+
+        assertThat(tagNames).containsExactly("AT&T", "second")
+        verify(restClient, never()).fetchTermNames(any(), any(), any())
+    }
+
+    /** The same rule as online (CMM-2502): a short tag list would delete the missing tags on save. */
+    @Test
+    fun `offline, a tag name missing from the device aborts the mapping`() = runTest {
+        val post = rsPost(tags = listOf(7L, 3L))
+        whenever(tagNameStore.getAll(site, listOf(7L, 3L))).thenReturn(null)
+
+        val error = runCatching { mapper.map(post, site, isPage = false, isOffline = true) }.exceptionOrNull()
+
+        assertThat((error as RsBridgeException).reason)
+            .isInstanceOf(RequestExecutionErrorReason.DeviceIsOfflineError::class.java)
     }
 
     @Test

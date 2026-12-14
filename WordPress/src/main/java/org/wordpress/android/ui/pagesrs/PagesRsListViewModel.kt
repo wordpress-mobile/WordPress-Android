@@ -778,7 +778,8 @@ internal class PagesRsListViewModel @Inject constructor(
         when {
             page?.isTrashed ?: (tab == PageRsListTab.TRASHED) ->
                 _pendingConfirmation.value = PageRsListConfirmation.MoveToDraft(remotePageId)
-            checkNetwork() -> proceedOpenPage(site, remotePageId, page?.lastModified)
+            // Opens offline from the list's cached copy.
+            else -> proceedOpenPage(site, remotePageId, page?.lastModified)
         }
     }
 
@@ -1304,7 +1305,6 @@ internal class PagesRsListViewModel @Inject constructor(
      */
     @Suppress("TooGenericExceptionCaught")
     private fun duplicatePage(site: SiteModel, remotePageId: Long) {
-        if (!checkNetwork()) return
         _isOpeningPage.value = true
         openingJob = viewModelScope.launch {
             try {

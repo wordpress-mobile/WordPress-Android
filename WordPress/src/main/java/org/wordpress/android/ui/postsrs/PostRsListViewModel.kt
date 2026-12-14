@@ -614,7 +614,6 @@ class PostRsListViewModel @Inject constructor(
      */
     @Suppress("TooGenericExceptionCaught")
     private fun duplicatePost(remotePostId: Long) {
-        if (!checkNetwork()) return
         _isOpeningPost.value = true
         openingJob = viewModelScope.launch {
             try {
@@ -713,7 +712,8 @@ class PostRsListViewModel @Inject constructor(
         remotePostId: Long,
         blaze: Boolean = false
     ) {
-        if (!checkNetwork()) return
+        // Editing works offline from the list's cached copy; Blaze needs the network.
+        if (blaze && !checkNetwork()) return
         _isOpeningPost.value = true
         openingJob = viewModelScope.launch {
             try {

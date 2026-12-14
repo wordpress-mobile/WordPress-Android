@@ -6,6 +6,7 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -17,6 +18,8 @@ import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
 import org.wordpress.android.fluxc.persistence.PostSqlUtils
 import org.wordpress.android.fluxc.store.PostStore
+import org.wordpress.android.ui.rs.data.WpServiceProvider
+import org.wordpress.android.util.NetworkUtilsWrapper
 import rs.wordpress.api.kotlin.WpApiClient
 import rs.wordpress.api.kotlin.WpRequestResult
 import uniffi.wp_api.AnyPostWithEditContext
@@ -25,13 +28,23 @@ import uniffi.wp_api.RequestExecutionErrorReason
 import uniffi.wp_api.RequestMethod
 import uniffi.wp_api.WpErrorCode
 import uniffi.wp_api.WpNetworkHeaderMap
+import uniffi.wp_mobile.PostService
+import uniffi.wp_mobile.WpService
 
 class RsFluxCBridgeTest {
     private val wpApiClientProvider: WpApiClientProvider = mock()
     private val postStore: PostStore = mock()
     private val postSqlUtils: PostSqlUtils = mock()
     private val mapper: RsToFluxCMapper = mock()
-    private val bridge = RsFluxCBridge(wpApiClientProvider, postStore, postSqlUtils, mapper)
+    private val networkUtilsWrapper: NetworkUtilsWrapper = mock {
+        on { isNetworkAvailable() } doReturn true
+    }
+    private val postService: PostService = mock()
+    private val wpService: WpService = mock { on { posts() } doReturn postService }
+    private val serviceProvider: WpServiceProvider = mock { on { getService(any()) } doReturn wpService }
+    private val bridge = RsFluxCBridge(
+        wpApiClientProvider, postStore, postSqlUtils, mapper, networkUtilsWrapper, serviceProvider
+    )
 
     private val site = SiteModel().apply { id = 1 }
 
@@ -162,7 +175,7 @@ class RsFluxCBridgeTest {
         whenever(wpApiClientProvider.getWpApiClient(eq(site), anyOrNull())).thenReturn(client)
         whenever(client.request<PostsRequestRetrieveWithEditContextResponse>(any()))
             .thenReturn(fetchSuccess(fetched))
-        whenever(mapper.map(eq(fetched), eq(site), any()))
+        whenever(mapper.map(eq(fetched), eq(site), any(), eq(false)))
             .doSuspendableAnswer { throw RsBridgeException("Failed to fetch the tag names") }
 
         val error = runCatching { bridge.fetchAndBridgePost(REMOTE_ID, site) }.exceptionOrNull()
@@ -204,6 +217,114 @@ class RsFluxCBridgeTest {
 
     // endregion
 
+    // region offline
+
+    @Test
+    fun `offline builds the row from the list's copy with stored tag names`() = runTest {
+        offline()
+        val listCopy = mockRsPost()
+        val stored = cachedItem(isPage = false)
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(null, stored)
+        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        whenever(mapper.map(listCopy, site, false, true)).thenReturn(PostModel())
+
+        val result = bridge.fetchAndBridgePost(REMOTE_ID, site)
+
+        assertThat(result).isSameAs(stored)
+        verify(postSqlUtils).insertOrUpdatePost(any(), eq(false))
+        verify(wpApiClientProvider, never()).getWpApiClient(any(), anyOrNull())
+    }
+
+    @Test
+    fun `offline prefers the list's copy over a stale cached row`() = runTest {
+        offline()
+        val listCopy = mockRsPost()
+        val stale = cachedItem(isPage = true)
+        val refreshed = cachedItem(isPage = true)
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(stale, refreshed)
+        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        whenever(mapper.map(listCopy, site, true, true)).thenReturn(PostModel())
+
+        val result = bridge.fetchAndBridgePage(REMOTE_ID, site, lastModified = NEWER_STAMP)
+
+        assertThat(result).isSameAs(refreshed)
+    }
+
+    @Test
+    fun `offline keeps a stale cached row when the list's copy has a tag name missing`() = runTest {
+        offline()
+        val listCopy = mockRsPost()
+        val stale = cachedItem(isPage = false)
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(stale)
+        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        whenever(mapper.map(listCopy, site, false, true))
+            .doSuspendableAnswer { throw RsBridgeException("The tag names aren't stored") }
+
+        val result = bridge.fetchAndBridgePost(REMOTE_ID, site, lastModified = NEWER_STAMP)
+
+        assertThat(result).isSameAs(stale)
+        verify(postSqlUtils, never()).insertOrUpdatePost(any(), any())
+    }
+
+    @Test
+    fun `offline with no copy anywhere throws an offline error`() = runTest {
+        offline()
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(null)
+        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(emptyList())
+
+        val error = runCatching { bridge.fetchAndBridgePost(REMOTE_ID, site) }.exceptionOrNull()
+
+        assertThat((error as RsBridgeException).reason)
+            .isInstanceOf(RequestExecutionErrorReason.DeviceIsOfflineError::class.java)
+    }
+
+    @Test
+    fun `offline does not return a cached row of the other type`() = runTest {
+        offline()
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(cachedItem(isPage = true))
+        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(emptyList())
+
+        val error = runCatching { bridge.fetchAndBridgePost(REMOTE_ID, site) }.exceptionOrNull()
+
+        assertThat(error).isInstanceOf(RsBridgeException::class.java)
+    }
+
+    @Test
+    fun `a dropped connection while online falls back to the list's copy`() = runTest {
+        val client: WpApiClient = mock()
+        val listCopy = mockRsPost()
+        val stored = cachedItem(isPage = false)
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(null, stored)
+        whenever(wpApiClientProvider.getWpApiClient(eq(site), anyOrNull())).thenReturn(client)
+        whenever(client.request<PostsRequestRetrieveWithEditContextResponse>(any()))
+            .thenReturn(fetchFailed(RequestExecutionErrorReason.ConnectionError("reset")))
+        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        whenever(mapper.map(listCopy, site, false, true)).thenReturn(PostModel())
+
+        assertThat(bridge.fetchAndBridgePost(REMOTE_ID, site)).isSameAs(stored)
+    }
+
+    /** A server error isn't a connection problem, so the site's answer stands. */
+    @Test
+    fun `a server error while online does not fall back to the list's copy`() = runTest {
+        val client: WpApiClient = mock()
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(null)
+        whenever(wpApiClientProvider.getWpApiClient(eq(site), anyOrNull())).thenReturn(client)
+        whenever(client.request<PostsRequestRetrieveWithEditContextResponse>(any()))
+            .thenReturn(fetchError("rest_post_invalid_id"))
+
+        val error = runCatching { bridge.fetchAndBridgePost(REMOTE_ID, site) }.exceptionOrNull()
+
+        assertThat(error).hasMessage("rest_post_invalid_id")
+        verify(postService, never()).readPostsByIdsFromDb(any())
+    }
+
+    // endregion
+
+    private fun offline() {
+        whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(false)
+    }
+
     private fun cachedItem(isPage: Boolean) = PostModel().apply {
         setRemotePostId(REMOTE_ID)
         setRemoteLastModified(STAMP)
@@ -218,7 +339,7 @@ class RsFluxCBridgeTest {
             .thenReturn(fetchSuccess(fetched))
         // The mapper owns isPage: it only copies a page's parent across when told it has one, so
         // the stub has to reflect the flag it is given rather than returning a fixed model.
-        whenever(mapper.map(eq(fetched), eq(site), any())).doSuspendableAnswer { invocation ->
+        whenever(mapper.map(eq(fetched), eq(site), any(), eq(false))).doSuspendableAnswer { invocation ->
             PostModel().apply {
                 setRemotePostId(REMOTE_ID)
                 setIsPage(invocation.getArgument(2))

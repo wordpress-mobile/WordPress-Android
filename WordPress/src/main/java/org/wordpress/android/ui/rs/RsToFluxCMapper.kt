@@ -5,7 +5,9 @@ import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.post.RsPostMapper
 import org.wordpress.android.ui.rs.data.RsSiteRestClient
+import org.wordpress.android.ui.rs.data.RsTagNameStore
 import uniffi.wp_api.AnyPostWithEditContext
+import uniffi.wp_api.RequestExecutionErrorReason
 import uniffi.wp_api.TermEndpointType
 import javax.inject.Inject
 
@@ -20,23 +22,27 @@ import javax.inject.Inject
 class RsToFluxCMapper @Inject constructor(
     private val restClient: RsSiteRestClient,
     private val postMapper: RsPostMapper,
+    private val tagNameStore: RsTagNameStore,
 ) {
     /**
      * [isPage] has to be known here rather than set on the result: [RsPostMapper.applyTo] only
      * copies the parent across for a page, so passing `false` for one would leave `parentId` at 0
      * and the next save would detach the page from its parent.
      *
+     * [isOffline] reads tag names stored on the device instead of asking the site.
+     *
      * @throws RsBridgeException if the post's tag names cannot be read. See [resolveTagNames].
      */
     suspend fun map(
         post: AnyPostWithEditContext,
         site: SiteModel,
-        isPage: Boolean
+        isPage: Boolean,
+        isOffline: Boolean = false
     ): PostModel = postMapper.applyTo(
         target = PostModel(),
         post = post,
         site = site,
-        tagNames = resolveTagNames(post.tags, site),
+        tagNames = resolveTagNames(post.tags, site, isOffline),
         isPage = isPage
     ).apply {
         setIsLocalDraft(false)
@@ -57,12 +63,19 @@ class RsToFluxCMapper @Inject constructor(
      */
     private suspend fun resolveTagNames(
         ids: List<Long>?,
-        site: SiteModel
+        site: SiteModel,
+        isOffline: Boolean
     ): List<String> {
         if (ids.isNullOrEmpty()) return emptyList()
-        val nameMap = restClient.fetchTermNames(
-            site, ids, TermEndpointType.Tags
-        ) ?: throw RsBridgeException("Failed to fetch the tag names of a post with ${ids.size} tags")
+        val nameMap = if (isOffline) {
+            tagNameStore.getAll(site, ids) ?: throw RsBridgeException(
+                "The tag names of a post with ${ids.size} tags aren't stored",
+                reason = RequestExecutionErrorReason.DeviceIsOfflineError("Device is offline")
+            )
+        } else {
+            restClient.fetchTermNames(site, ids, TermEndpointType.Tags)
+                ?: throw RsBridgeException("Failed to fetch the tag names of a post with ${ids.size} tags")
+        }
         return ids.mapNotNull { id ->
             nameMap[id]?.let { StringEscapeUtils.unescapeHtml4(it) }
         }
