@@ -138,6 +138,7 @@ import org.wordpress.android.ui.WPWebViewActivity
 import org.wordpress.android.ui.history.HistoryDetailContainerFragment.KEY_REVISION
 import org.wordpress.android.ui.history.HistoryListItem.Revision
 import org.wordpress.android.ui.main.BaseAppCompatActivity
+import org.wordpress.android.ui.main.feedbackform.FeedbackFormActivity
 import org.wordpress.android.ui.media.MediaBrowserType
 import org.wordpress.android.ui.media.MediaPreviewActivity
 import org.wordpress.android.ui.media.MediaSettingsActivity
@@ -1745,7 +1746,10 @@ class EditPostActivity : BaseAppCompatActivity(), EditorFragmentActivity, Editor
                     (editorFragment as GutenbergEditorFragment).showEditorHelp()
                 }
             } else if (itemId == R.id.menu_editor_send_feedback) {
-                ActivityLauncher.viewFeedbackForm(this@EditPostActivity, "Editor")
+                ActivityLauncher.viewFeedbackForm(
+                    this@EditPostActivity,
+                    FeedbackFormActivity.FEEDBACK_PREFIX_EDITOR
+                )
             } else if (itemId == R.id.menu_undo_action) {
                 if (editorFragment is GutenbergEditorFragment) {
                     (editorFragment as GutenbergEditorFragment).onUndoPressed()

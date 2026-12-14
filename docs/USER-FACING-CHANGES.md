@@ -16,6 +16,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Reader → Tags
   - **Notes:** The filter button in the Reader's top bar is gone for Tags, since the chips replace it. The list/gallery layout switch now shows on Tags too. Since All shares Discover's Latest stream, following or unfollowing a tag now refreshes Discover → Latest as well, replacing its posts with the newest for the new set of tags.
 
+- **Feedback prompt when turning off the new editor in Site Settings**
+  Turning off "Use the new editor" in Site Settings now asks whether you'd like to share feedback on the new editor, like the prompt shown when turning the experimental editor off in Experimental Features. Send feedback opens the feedback form; Not now closes the prompt.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** My Site → Site Settings → Editor → Use the new editor (switch off)
+  - **Notes:** The editor switch is saved whichever button is chosen. Choosing "Switch back" on the new-editor notice does not show this prompt.
+
 - **Plugin detail redesigned**
   A plugin's detail screen now looks like Reader's post detail: the plugin's banner runs edge to edge under translucent back and remove buttons, and the details sit on a rounded sheet over it. Install and Update are filled buttons.
   - **Apps:** Both
