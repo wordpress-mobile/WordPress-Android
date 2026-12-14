@@ -22,7 +22,9 @@ data class ReaderPostListArgs(
     val tagHistory: List<String> = emptyList(),
     val hasRequestedPosts: Boolean = false,
     val hasUpdatedPosts: Boolean = false,
-    val restorePosition: Int = 0
+    val restorePosition: Int = 0,
+    // a page of the Tags feed, which its analytics are attributed to
+    val isTagsFeedPage: Boolean = false
 )
 
 data class ReaderPostListUiState(

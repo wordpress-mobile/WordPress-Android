@@ -132,6 +132,8 @@ class ReaderPostListViewModel @Inject constructor(
 
     // Latest's posts were built from followed tags that have since changed, so it refreshes when it's next resumed
     private var isLatestStale = false
+    private var isRefreshingStaleLatest = false
+    private var isTagsFeedPage = false
     private var isPaused = false
     private val tagHistory = ArrayList<String>()
     private var hasRequestedPosts = false
@@ -225,6 +227,7 @@ class ReaderPostListViewModel @Inject constructor(
         feedId = args.feedId
         isTopLevel = args.isTopLevel
         isFilterable = args.isFilterable
+        isTagsFeedPage = args.isTagsFeedPage
         searchQuery = args.searchQuery
         tagHistory.addAll(args.tagHistory)
         if (tagHistory.isEmpty() && listType == ReaderPostListType.TAG_PREVIEW) {
@@ -725,13 +728,20 @@ class ReaderPostListViewModel @Inject constructor(
         val tag = currentTag?.takeIf { isLatestStale && !isPaused } ?: return
         if (updateActions.isNotEmpty() || !networkUtilsWrapper.isNetworkAvailable()) return
         isLatestStale = false
+        isRefreshingStaleLatest = true
         requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_REFRESH)
     }
 
     private fun onUpdateEnded(event: ReaderPostListEvent.UpdateEnded) {
         setIsUpdating(false, event.action)
         hasUpdatedPosts = true
-        refreshStaleLatest()
+        if (isRefreshingStaleLatest && event.action == UpdateAction.REQUEST_REFRESH) {
+            isRefreshingStaleLatest = false
+            // tried again when the list next resumes, rather than straight away
+            if (event.result == UpdateResult.FAILED) isLatestStale = true
+        } else {
+            refreshStaleLatest()
+        }
 
         // the new posts bar doesn't apply to search results
         if (isSearch) {
@@ -837,8 +847,8 @@ class ReaderPostListViewModel @Inject constructor(
     }
 
     private fun updateSource() {
-        source = currentTag?.let { readerTracker.getSource(listType, ReaderTab.transformTagToTab(it)) }
-            ?: readerTracker.getSource(listType)
+        val tab = if (isTagsFeedPage) ReaderTab.TAGS_FEED else currentTag?.let { ReaderTab.transformTagToTab(it) }
+        source = tab?.let { readerTracker.getSource(listType, it) } ?: readerTracker.getSource(listType)
     }
 
     /*
