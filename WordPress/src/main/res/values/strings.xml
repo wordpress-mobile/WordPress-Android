@@ -704,7 +704,7 @@
     <string name="site_settings_gutenberg_kit_use_new_editor">Use the new editor</string>
     <string name="site_settings_gutenberg_kit_use_new_editor_summary">Use the next-generation block editor for this site</string>
     <!-- %1$s is the "Use block editor" setting label (site_settings_gutenberg_default_for_new_posts) -->
-    <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Turn on %1$s to change this.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">While %1$s is off, this only applies to posts and pages that already contain blocks.</string>
     <string name="site_settings_gutenberg_kit_feedback_dialog_message">Are you willing to share feedback on the new editor?</string>
     <!-- %1$s is the "Use the new editor" setting label (site_settings_gutenberg_kit_use_new_editor) -->
     <string name="site_settings_editor_requires_new_editor">Turn on %1$s to change this.</string>

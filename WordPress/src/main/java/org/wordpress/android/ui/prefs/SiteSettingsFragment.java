@@ -1124,7 +1124,7 @@ public class SiteSettingsFragment extends PreferenceFragment
             WPPrefUtils.removePreference(this, R.string.pref_key_site_editor,
                     R.string.pref_key_gutenberg_kit_enabled);
         } else {
-            refreshGutenbergKitToggleAvailability();
+            refreshGutenbergKitToggleSummary();
         }
 
         // hide Admin options depending of capabilities on this site
@@ -1179,21 +1179,17 @@ public class SiteSettingsFragment extends PreferenceFragment
     }
 
     /**
-     * On Aztec-default sites the GBKit toggle is shown disabled with an explanatory summary —
-     * switching mobileEditor to "gutenberg" is a prerequisite. The state must refresh whenever
-     * site settings change (e.g., the user just flipped "Use block editor as default for new
-     * posts" on this screen), not only at first inflation.
+     * Existing posts with blocks open in a block editor even when "Use block editor" is off, so the new editor
+     * toggle stays enabled and only notes its narrower reach. Refreshes whenever that setting changes.
      */
-    private void refreshGutenbergKitToggleAvailability() {
+    private void refreshGutenbergKitToggleSummary() {
         if (mGutenbergKitPref == null || mSite == null) return;
         if (mSiteSettingsProvider.isBlockEditorDefault(mSite)) {
-            mGutenbergKitPref.setEnabled(true);
             mGutenbergKitPref.setSummary(R.string.site_settings_gutenberg_kit_use_new_editor_summary);
         } else {
-            mGutenbergKitPref.setEnabled(false);
             mGutenbergKitPref.setSummary(
                     getString(R.string.site_settings_gutenberg_kit_use_new_editor_summary) + "\n\n"
-                            + getString(R.string.site_settings_gutenberg_kit_use_new_editor_unsupported,
+                            + getString(R.string.site_settings_gutenberg_kit_use_new_editor_existing_posts_only,
                                     getString(R.string.site_settings_gutenberg_default_for_new_posts)));
         }
     }
@@ -1656,7 +1652,7 @@ public class SiteSettingsFragment extends PreferenceFragment
         mUseThirdPartyBlocksPref.setChecked(mSiteSettings.getUseThirdPartyBlocks());
         if (mGutenbergKitPref != null) {
             mGutenbergKitPref.setChecked(mGutenbergKitFeatureChecker.isGutenbergKitEnabled(mSite));
-            refreshGutenbergKitToggleAvailability();
+            refreshGutenbergKitToggleSummary();
         }
         refreshEditorCapabilityPrefs();
         setAdFreeHostingChecked(mSiteSettings.isAdFreeHostingEnabled());
@@ -2388,14 +2384,14 @@ public class SiteSettingsFragment extends PreferenceFragment
         }
     }
 
-    // Changing "Use Block Editor" decides whether "Use the new editor" is available, so refresh it as soon as
-    // the store applies the change instead of waiting on the settings save round-trip.
+    // Changing "Use block editor" changes the note on "Use the new editor", so refresh it as soon as the store
+    // applies the change instead of waiting on the settings save round-trip.
     @SuppressWarnings("unused")
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onSiteEditorsChanged(OnSiteEditorsChanged event) {
         if (!event.isError() && mSite != null && event.site.getId() == mSite.getId()) {
             mSite = mSiteStore.getSiteByLocalId(mSite.getId());
-            refreshGutenbergKitToggleAvailability();
+            refreshGutenbergKitToggleSummary();
         }
     }
 
