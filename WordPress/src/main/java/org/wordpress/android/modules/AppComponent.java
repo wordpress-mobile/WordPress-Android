@@ -69,9 +69,6 @@ import org.wordpress.android.ui.people.PeopleListFragment;
 import org.wordpress.android.ui.people.PersonDetailFragment;
 import org.wordpress.android.ui.people.RoleChangeDialogFragment;
 import org.wordpress.android.ui.people.RoleSelectDialogFragment;
-import org.wordpress.android.ui.plugins.PluginBrowserActivity;
-import org.wordpress.android.ui.plugins.PluginDetailActivity;
-import org.wordpress.android.ui.plugins.PluginListFragment;
 import org.wordpress.android.ui.posts.AddCategoryFragment;
 import org.wordpress.android.ui.posts.EditPostActivity;
 import org.wordpress.android.ui.posts.GutenbergKitActivity;
@@ -280,17 +277,11 @@ public interface AppComponent {
 
     void inject(AddCategoryFragment object);
 
-    void inject(PluginBrowserActivity object);
-
     void inject(ActivityLogListFragment object);
 
     void inject(ActivityLogDetailFragment object);
 
     void inject(ThreatDetailsFragment object);
-
-    void inject(PluginListFragment object);
-
-    void inject(PluginDetailActivity object);
 
     void inject(SuggestionAdapter object);
 
