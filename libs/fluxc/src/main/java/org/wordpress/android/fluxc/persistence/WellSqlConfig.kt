@@ -51,7 +51,7 @@ open class WellSqlConfig : DefaultWellConfig {
     annotation class AddOn
 
     override fun getDbVersion(): Int {
-        return 213
+        return 214
     }
 
     override fun getDbName(): String {
@@ -2111,6 +2111,21 @@ open class WellSqlConfig : DefaultWellConfig {
                 // repopulate a real REST root.
                 212 -> {
                     db.execSQL(CLEAR_WPCOM_PROXY_REST_ROOTS)
+                }
+
+                // Uploads from before auto-resume existed start out at the cap of 3, so updating the app doesn't
+                // suddenly re-upload old failures, or old uploads left stuck mid-upload on a site not selected since
+                213 -> {
+                    db.execSQL(
+                        "ALTER TABLE MediaUploadModel ADD NUMBER_OF_AUTO_UPLOAD_ATTEMPTS INTEGER NOT NULL DEFAULT 0"
+                    )
+                    db.execSQL("UPDATE MediaUploadModel SET NUMBER_OF_AUTO_UPLOAD_ATTEMPTS = 3")
+                    // Standalone media already stuck queued or uploading is marked failed, as the state reset did
+                    // before, rather than given a fresh upload row and resumed after the update
+                    db.execSQL(
+                        "UPDATE MediaModel SET UPLOAD_STATE = 'FAILED' " +
+                            "WHERE LOCAL_POST_ID = 0 AND UPLOAD_STATE IN ('QUEUED', 'UPLOADING')"
+                    )
                 }
             }
         }

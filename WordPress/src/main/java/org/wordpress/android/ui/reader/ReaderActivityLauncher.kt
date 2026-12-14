@@ -242,7 +242,7 @@ object ReaderActivityLauncher {
         context.startActivity(intent)
     }
 
-    fun createReaderTagPreviewIntent(
+    private fun createReaderTagPreviewIntent(
         context: Context,
         tag: ReaderTag,
         source: String

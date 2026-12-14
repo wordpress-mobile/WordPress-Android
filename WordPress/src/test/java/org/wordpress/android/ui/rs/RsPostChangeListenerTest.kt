@@ -157,7 +157,7 @@ class RsPostChangeListenerTest : BaseUnitTest(StandardTestDispatcher()) {
     }
 
     @Test
-    fun `a removed post is ignored`() = assertEmits(0) {
+    fun `a removed post does not refresh the server list`() = assertEmits(0) {
         listener.onPostChanged(
             changed(CauseOfOnPostChanged.RemovePost(LOCAL_POST_ID, REMOTE_POST_ID))
         )
@@ -254,32 +254,44 @@ class RsPostChangeListenerTest : BaseUnitTest(StandardTestDispatcher()) {
         assertThat(uploads).isEmpty()
     }
 
-    // region uploadResults
+    // region localDraftChanges
 
     @Test
-    fun `a failed upload is reported as an upload result`() = assertEmitsUploadResult(1) {
+    fun `a failed upload is reported as a local draft change`() = assertEmitsLocalDraftChange(1) {
         listener.onPostUploaded(OnPostUploaded(post(), false).apply { error = genericError() })
     }
 
     @Test
-    fun `a successful upload is reported as an upload result`() = assertEmitsUploadResult(1) {
+    fun `a successful upload is reported as a local draft change`() = assertEmitsLocalDraftChange(1) {
         listener.onPostUploaded(OnPostUploaded(post(), false))
     }
 
     @Test
-    fun `an upload result from another site is not reported`() = assertEmitsUploadResult(0) {
+    fun `an upload from another site is not reported as a local draft change`() = assertEmitsLocalDraftChange(0) {
         listener.onPostUploaded(
             OnPostUploaded(post(localSiteId = OTHER_SITE_ID), false).apply { error = genericError() }
         )
     }
 
     @Test
-    fun `an upload result for a page is not reported to a post listener`() = assertEmitsUploadResult(0) {
+    fun `an upload of a page is not a local draft change to a post listener`() = assertEmitsLocalDraftChange(0) {
         listener.onPostUploaded(OnPostUploaded(post(isPage = true), false))
     }
 
     @Test
-    fun `an upload result after stop is not reported`() = assertEmitsUploadResult(0) {
+    fun `a removed post is reported as a local draft change`() = assertEmitsLocalDraftChange(1) {
+        listener.onPostChanged(changed(CauseOfOnPostChanged.RemovePost(LOCAL_POST_ID, REMOTE_POST_ID)))
+    }
+
+    @Test
+    fun `a removal after stop is not reported as a local draft change`() = assertEmitsLocalDraftChange(0) {
+        listener.stop()
+
+        listener.onPostChanged(changed(CauseOfOnPostChanged.RemovePost(LOCAL_POST_ID, REMOTE_POST_ID)))
+    }
+
+    @Test
+    fun `an upload after stop is not reported as a local draft change`() = assertEmitsLocalDraftChange(0) {
         listener.stop()
 
         listener.onPostUploaded(OnPostUploaded(post(), false).apply { error = genericError() })
@@ -310,12 +322,12 @@ class RsPostChangeListenerTest : BaseUnitTest(StandardTestDispatcher()) {
         assertThat(emissions).isEqualTo(expected)
     }
 
-    /** Like [assertEmits], for `uploadResults`. */
-    private fun assertEmitsUploadResult(expected: Int, events: () -> Unit) {
+    /** Like [assertEmits], for `localDraftChanges`. */
+    private fun assertEmitsLocalDraftChange(expected: Int, events: () -> Unit) {
         var emissions = 0
         test {
             listener.start(site, isPages = false)
-            val job = launch { listener.uploadResults.collect { emissions++ } }
+            val job = launch { listener.localDraftChanges.collect { emissions++ } }
             advanceUntilIdle()
 
             events()

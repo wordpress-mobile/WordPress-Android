@@ -1,9 +1,9 @@
 package org.wordpress.android.ui.commentsrs
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import org.wordpress.android.R
 import org.wordpress.android.fluxc.model.CommentStatus
+import org.wordpress.android.ui.comments.unified.CommentModerationAction
 
 /** One comment row. */
 data class CommentRsUiModel(
@@ -51,35 +51,36 @@ data class ConfirmationCopy(
 /**
  * Batch moderation actions offered in selection mode. Each maps to a target [CommentStatus]
  * applied to every selected comment (except [DELETE], which deletes permanently); [labelResId]
- * doubles as the icon's content description. Mirroring the legacy list's action mode, only the
- * [showAsIcon] actions (approve/unapprove) appear as top-bar icon buttons; the rest fall into the
- * overflow menu. An action with [confirmation] copy is destructive: it asks before running and is
- * tinted accordingly.
+ * doubles as the icon's content description, and [moderationAction] picks the icon
+ * shared with the comment detail's moderation toolbar.
+ * Mirroring the legacy list's action mode, only the [showAsIcon] actions (approve/unapprove) appear
+ * as top-bar icon buttons; the rest fall into the overflow menu. An action with [confirmation] copy
+ * is destructive: it asks before running and is tinted accordingly.
  */
 enum class CommentsRsBatchAction(
     @StringRes val labelResId: Int,
-    @DrawableRes val iconResId: Int,
+    val moderationAction: CommentModerationAction,
     val targetStatus: CommentStatus,
     val showAsIcon: Boolean = false,
     val confirmation: ConfirmationCopy? = null
 ) {
     APPROVE(
         R.string.mnu_comment_approve,
-        R.drawable.ic_thumbs_up_white_24dp,
+        CommentModerationAction.APPROVE,
         CommentStatus.APPROVED,
         showAsIcon = true
     ),
     UNAPPROVE(
         R.string.mnu_comment_unapprove,
-        R.drawable.ic_thumbs_down_white_24dp,
+        CommentModerationAction.UNAPPROVE,
         CommentStatus.UNAPPROVED,
         showAsIcon = true
     ),
-    SPAM(R.string.mnu_comment_spam, R.drawable.ic_spam_white_24dp, CommentStatus.SPAM),
-    NOT_SPAM(R.string.mnu_comment_unspam, R.drawable.ic_spam_white_24dp, CommentStatus.APPROVED),
+    SPAM(R.string.mnu_comment_spam, CommentModerationAction.SPAM, CommentStatus.SPAM),
+    NOT_SPAM(R.string.mnu_comment_unspam, CommentModerationAction.RESTORE, CommentStatus.APPROVED),
     TRASH(
         R.string.mnu_comment_trash,
-        R.drawable.ic_trash_white_24dp,
+        CommentModerationAction.TRASH,
         CommentStatus.TRASH,
         confirmation = ConfirmationCopy(
             titleResId = R.string.trash,
@@ -87,10 +88,10 @@ enum class CommentsRsBatchAction(
             messageResId = R.string.dlg_confirm_trash_comments
         )
     ),
-    UNTRASH(R.string.mnu_comment_untrash, R.drawable.ic_trash_white_24dp, CommentStatus.APPROVED),
+    UNTRASH(R.string.mnu_comment_untrash, CommentModerationAction.RESTORE, CommentStatus.APPROVED),
     DELETE(
         R.string.mnu_comment_delete_permanently,
-        R.drawable.ic_trash_white_24dp,
+        CommentModerationAction.DELETE,
         CommentStatus.DELETED,
         confirmation = ConfirmationCopy(
             titleResId = R.string.delete,

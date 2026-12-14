@@ -317,7 +317,7 @@ class ReaderSavedPostsRepository @Inject constructor(
     /** How an import ended, as counts and error types only: no URLs or titles. Matches iOS. */
     private fun trackImport(vararg properties: Pair<String, Any?>) {
         analyticsTrackerWrapper.track(
-            Stat.READER_SAVED_POSTS_ACCOUNT_IMPORT,
+            Stat.SAVED_POSTS_ACCOUNT_IMPORT,
             properties.filter { it.second != null }.toMap()
         )
     }

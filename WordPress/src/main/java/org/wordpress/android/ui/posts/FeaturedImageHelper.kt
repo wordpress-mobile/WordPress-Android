@@ -18,6 +18,7 @@ import org.wordpress.android.ui.uploads.UploadServiceFacade
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
 import org.wordpress.android.util.FluxCUtilsWrapper
+import org.wordpress.android.util.MediaUtilsWrapper
 import org.wordpress.android.util.SiteUtilsWrapper
 import org.wordpress.android.util.StringUtils
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
@@ -40,6 +41,7 @@ class FeaturedImageHelper @Inject constructor(
     private val resourceProvider: ResourceProvider,
     private val readerUtilsWrapper: ReaderUtilsWrapper,
     private val fluxCUtilsWrapper: FluxCUtilsWrapper,
+    private val mediaUtilsWrapper: MediaUtilsWrapper,
     private val siteUtilsWrapper: SiteUtilsWrapper,
     private val dispatcher: Dispatcher,
     private val analyticsTrackerWrapper: AnalyticsTrackerWrapper
@@ -83,7 +85,10 @@ class FeaturedImageHelper @Inject constructor(
         uri: Uri,
         mimeType: String?
     ): EnqueueFeaturedImageResult {
-        val media = fluxCUtilsWrapper.mediaModelFromLocalUri(uri, mimeType, site.id)
+        // The picked image is uploaded as it is, so it is the user's own file: remove its location from a copy of
+        // it rather than letting the uploader rewrite a file the app doesn't own. See CMM-2985.
+        val uriToUpload = stripLocation(uri) ?: return EnqueueFeaturedImageResult.LOCATION_STRIP_FAILED
+        val media = fluxCUtilsWrapper.mediaModelFromLocalUri(uriToUpload, mimeType, site.id)
             ?: return EnqueueFeaturedImageResult.FILE_NOT_FOUND
         if (localPostId != EMPTY_LOCAL_POST_ID) {
             media.localPostId = localPostId
@@ -96,6 +101,15 @@ class FeaturedImageHelper @Inject constructor(
         dispatcher.dispatch(MediaActionBuilder.newUpdateMediaAction(media))
         startUploadService(media)
         return EnqueueFeaturedImageResult.SUCCESS
+    }
+
+    /**
+     * @return a copy of [uri] without its location, [uri] itself when it has no file path to read, or null when
+     * the location couldn't be removed, in which case the image must not be uploaded.
+     */
+    private fun stripLocation(uri: Uri): Uri? {
+        val path = mediaUtilsWrapper.getRealPathFromURI(uri)?.takeIf { it.isNotEmpty() } ?: return uri
+        return mediaUtilsWrapper.stripMediaLocation(uri, path)
     }
 
     fun queueFeaturedImageForUpload(
@@ -192,7 +206,7 @@ class FeaturedImageHelper @Inject constructor(
     }
 
     enum class EnqueueFeaturedImageResult {
-        FILE_NOT_FOUND, INVALID_POST_ID, SUCCESS
+        FILE_NOT_FOUND, INVALID_POST_ID, LOCATION_STRIP_FAILED, SUCCESS
     }
 
     enum class TrackableEvent(val label: Stat) {

@@ -2,7 +2,6 @@ package org.wordpress.android.ui.reader
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.os.Bundle
@@ -202,7 +201,8 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
             tagHistory = savedInstanceState?.getStringArrayList(KEY_TAG_PREVIEW_HISTORY).orEmpty(),
             hasRequestedPosts = savedInstanceState?.getBoolean(ReaderConstants.KEY_ALREADY_REQUESTED) ?: false,
             hasUpdatedPosts = savedInstanceState?.getBoolean(ReaderConstants.KEY_ALREADY_UPDATED) ?: false,
-            restorePosition = savedInstanceState?.getInt(ReaderConstants.KEY_RESTORE_POSITION) ?: 0
+            restorePosition = savedInstanceState?.getInt(ReaderConstants.KEY_RESTORE_POSITION) ?: 0,
+            isTagsFeedPage = arguments.getBoolean(ARG_IS_TAGS_FEED_PAGE)
         )
     }
 
@@ -440,17 +440,6 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
             return subFilterViewModel!!.getCurrentSubfilterValue() as? SubfilterListItem.Site
         }
         return null
-    }
-
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-
-        val activity: Activity? = activity
-        if (activity != null) {
-            val intent = Intent()
-            intent.putExtra(ReaderTagsFeedFragment.RESULT_SHOULD_REFRESH_TAGS_FEED, true)
-            activity.setResult(Activity.RESULT_OK, intent)
-        }
     }
 
     override fun onStart() {
@@ -932,6 +921,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
 
     companion object {
         private const val ARG_HAS_GALLERY_LAYOUT = "has_gallery_layout"
+        private const val ARG_IS_TAGS_FEED_PAGE = "is_tags_feed_page"
 
         private const val READER_FEATURED_IMAGE_ASPECT_RATIO = 16 / 9f
         private const val KEY_TAG_PREVIEW_HISTORY = "tag_preview_history"
@@ -946,7 +936,8 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
             listType: ReaderPostListType?,
             isTopLevel: Boolean = false,
             isFilterable: Boolean = false,
-            hasGalleryLayout: Boolean = false
+            hasGalleryLayout: Boolean = false,
+            isTagsFeedPage: Boolean = false
         ) = Bundle().apply {
             // Tag this fragment is started with
             putSerializable(ReaderConstants.ARG_ORIGINAL_TAG, tag)
@@ -956,6 +947,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
             putBoolean(ReaderConstants.ARG_IS_TOP_LEVEL, isTopLevel)
             putBoolean(ReaderConstants.ARG_IS_FILTERABLE, isFilterable)
             putBoolean(ARG_HAS_GALLERY_LAYOUT, hasGalleryLayout)
+            putBoolean(ARG_IS_TAGS_FEED_PAGE, isTagsFeedPage)
         }
 
         /*

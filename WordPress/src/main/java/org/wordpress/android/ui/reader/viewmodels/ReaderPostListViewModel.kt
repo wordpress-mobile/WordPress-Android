@@ -129,6 +129,12 @@ class ReaderPostListViewModel @Inject constructor(
     private var feedId = 0L
     private var isTopLevel = false
     private var isFilterable = false
+
+    // Latest's posts were built from followed tags that have since changed, so it refreshes when it's next resumed
+    private var isLatestStale = false
+    private var isRefreshingStaleLatest = false
+    private var isTagsFeedPage = false
+    private var isPaused = false
     private val tagHistory = ArrayList<String>()
     private var hasRequestedPosts = false
     private var hasUpdatedPosts = false
@@ -221,6 +227,7 @@ class ReaderPostListViewModel @Inject constructor(
         feedId = args.feedId
         isTopLevel = args.isTopLevel
         isFilterable = args.isFilterable
+        isTagsFeedPage = args.isTagsFeedPage
         searchQuery = args.searchQuery
         tagHistory.addAll(args.tagHistory)
         if (tagHistory.isEmpty() && listType == ReaderPostListType.TAG_PREVIEW) {
@@ -323,6 +330,7 @@ class ReaderPostListViewModel @Inject constructor(
      * filtered on, if any.
      */
     fun onResumeAfterPause(siteSubfilter: SubfilterListItem.Site?) {
+        isPaused = false
         // a site may have been blocked or unsubscribed from elsewhere, such as the post detail screen
         reloadSubfilters()
         when {
@@ -333,7 +341,7 @@ class ReaderPostListViewModel @Inject constructor(
                     sendUiEvent(ReaderPostListUiEvent.SetDefaultSubfilter)
                 } else {
                     reload()
-                    updateCurrentTagIfTime()
+                    if (isLatestStale) refreshStaleLatest() else updateCurrentTagIfTime()
                 }
             }
 
@@ -668,8 +676,8 @@ class ReaderPostListViewModel @Inject constructor(
                 onSearchEnded(event)
             }
 
-            ReaderPostListEvent.FollowedTagsFetched -> if (listType == ReaderPostListType.TAG_FOLLOWED) {
-                onFollowedTagsFetched()
+            is ReaderPostListEvent.FollowedTagsFetched -> if (listType == ReaderPostListType.TAG_FOLLOWED) {
+                onFollowedTagsFetched(event.didChange)
             }
 
             is ReaderPostListEvent.FollowedBlogsFetched -> if (isFollowedSitesList) onFollowedBlogsFetched(event)
@@ -695,8 +703,14 @@ class ReaderPostListViewModel @Inject constructor(
         if (event.didClearBlocks) currentTarget()?.let { requestPosts(it, UpdateAction.REQUEST_NEWER) }
     }
 
-    private fun onFollowedTagsFetched() = launch {
+    private fun onFollowedTagsFetched(didChange: Boolean) = launch {
         val target = currentTarget() ?: return@launch
+        // Discover's Latest is built from the followed tags, so its posts are replaced when they change
+        if (didChange && currentTag?.isLatestStream() == true) {
+            isLatestStale = true
+            refreshStaleLatest()
+            return@launch
+        }
         // fetch if nothing's saved and no update is running - checks the saved posts since [posts] is empty until
         // the first load ends
         if (updateActions.isNotEmpty() || repository.getPostCount(target) > 0) return@launch
@@ -705,9 +719,29 @@ class ReaderPostListViewModel @Inject constructor(
         }
     }
 
+    /*
+     * Replaces Latest's posts once its followed tags have changed. It waits while the list is paused, so several
+     * changes in Manage tags make one refresh on return; while another update runs, since that update was built from
+     * the old tags and could land after the refresh; and while offline, so the refresh isn't forgotten.
+     */
+    private fun refreshStaleLatest() {
+        val tag = currentTag?.takeIf { isLatestStale && !isPaused } ?: return
+        if (updateActions.isNotEmpty() || !networkUtilsWrapper.isNetworkAvailable()) return
+        isLatestStale = false
+        isRefreshingStaleLatest = true
+        requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_REFRESH)
+    }
+
     private fun onUpdateEnded(event: ReaderPostListEvent.UpdateEnded) {
         setIsUpdating(false, event.action)
         hasUpdatedPosts = true
+        if (isRefreshingStaleLatest && event.action == UpdateAction.REQUEST_REFRESH) {
+            isRefreshingStaleLatest = false
+            // tried again when the list next resumes, rather than straight away
+            if (event.result == UpdateResult.FAILED) isLatestStale = true
+        } else {
+            refreshStaleLatest()
+        }
 
         // the new posts bar doesn't apply to search results
         if (isSearch) {
@@ -813,8 +847,8 @@ class ReaderPostListViewModel @Inject constructor(
     }
 
     private fun updateSource() {
-        source = currentTag?.let { readerTracker.getSource(listType, ReaderTab.transformTagToTab(it)) }
-            ?: readerTracker.getSource(listType)
+        val tab = if (isTagsFeedPage) ReaderTab.TAGS_FEED else currentTag?.let { ReaderTab.transformTagToTab(it) }
+        source = tab?.let { readerTracker.getSource(listType, it) } ?: readerTracker.getSource(listType)
     }
 
     /*
@@ -1467,6 +1501,7 @@ class ReaderPostListViewModel @Inject constructor(
     }
 
     fun onFragmentPause(isTopLevelFragment: Boolean, isSearch: Boolean, isFilterable: Boolean) {
+        isPaused = true
         AppLog.d(
             T.READER,
             "TRACK READER ReaderPostListFragment > STOP Count [mIsTopLevel = $isTopLevelFragment]"

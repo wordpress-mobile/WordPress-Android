@@ -45,7 +45,7 @@ object ExifUtils {
     )
 
     @Suppress("LongMethod")
-    private fun getExifAttributes(): List<String> {
+    private fun getExifAttributes(includeGps: Boolean): List<String> {
         return listOf(
             ExifInterface.TAG_IMAGE_WIDTH,
             ExifInterface.TAG_IMAGE_LENGTH,
@@ -163,16 +163,23 @@ object ExifUtils {
             ExifInterface.TAG_RW2_JPG_FROM_RAW,
             ExifInterface.TAG_NEW_SUBFILE_TYPE,
             ExifInterface.TAG_SUBFILE_TYPE
-        ) + GPS_TAGS
+        ) + if (includeGps) GPS_TAGS else emptyList()
     }
 
+    /**
+     * Reads the tags that [writeExifData] can copy onto a processed image.
+     *
+     * @param includeGps whether to read the GPS tags. Pass false when the location must not reach the processed
+     * image, so that it is never written in the first place rather than written and stripped again.
+     */
     @JvmStatic
+    @JvmOverloads
     @Suppress("SwallowedException")
-    fun readExifData(filePath: String): Map<String, String> {
+    fun readExifData(filePath: String, includeGps: Boolean = true): Map<String, String> {
         val exifData = mutableMapOf<String, String>()
         try {
             val exifInterface = ExifInterface(filePath)
-            val tags = getExifAttributes()
+            val tags = getExifAttributes(includeGps)
             for (tag in tags) {
                 exifInterface.getAttribute(tag)?.let { exifData[tag] = it }
             }

@@ -77,6 +77,7 @@ class UploadStarterMutexTest : BaseUnitTest() {
             postStore = postStore,
             pageStore = pageStore,
             siteStore = siteStore,
+            uploadStore = mock(),
             uploadActionUseCase = uploadActionUseCase,
             tracker = tracker,
             bgDispatcher = bgDispatcher,

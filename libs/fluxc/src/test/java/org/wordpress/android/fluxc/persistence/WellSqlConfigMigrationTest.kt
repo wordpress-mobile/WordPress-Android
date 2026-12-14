@@ -87,10 +87,50 @@ class WellSqlConfigMigrationTest {
         assertThat(storedRestUrl(1)).isNull()
     }
 
+    @Test
+    fun `media auto-upload attempts start at the cap for existing uploads`() {
+        val db = createMediaUploadTableBeforeAttempts()
+        db.execSQL("INSERT INTO MediaUploadModel (_id, UPLOAD_STATE) VALUES (1, 2), (2, 0), (3, 1)")
+
+        runMigration(MEDIA_AUTO_UPLOAD_ATTEMPTS_MIGRATION)
+
+        val attempts = db.rawQuery(
+            "SELECT _id, NUMBER_OF_AUTO_UPLOAD_ATTEMPTS FROM MediaUploadModel ORDER BY _id", null
+        ).use { cursor ->
+            generateSequence { if (cursor.moveToNext()) cursor.getInt(0) to cursor.getInt(1) else null }.toList()
+        }
+        assertThat(attempts).containsExactly(1 to 3, 2 to 3, 3 to 3)
+    }
+
+    @Test
+    fun `standalone media stuck queued or uploading is marked failed`() {
+        val db = createMediaUploadTableBeforeAttempts()
+        db.execSQL(
+            "INSERT INTO MediaModel (_id, LOCAL_SITE_ID, LOCAL_POST_ID, UPLOAD_STATE) VALUES " +
+                "(1, 1, 0, 'QUEUED'), (2, 1, 0, 'UPLOADING'), (3, 1, 7, 'QUEUED'), (4, 1, 0, 'UPLOADED')"
+        )
+
+        runMigration(MEDIA_AUTO_UPLOAD_ATTEMPTS_MIGRATION)
+
+        val states = db.rawQuery("SELECT _id, UPLOAD_STATE FROM MediaModel ORDER BY _id", null).use { cursor ->
+            generateSequence { if (cursor.moveToNext()) cursor.getInt(0) to cursor.getString(1) else null }.toList()
+        }
+        assertThat(states).containsExactly(1 to "FAILED", 2 to "FAILED", 3 to "QUEUED", 4 to "UPLOADED")
+    }
+
     // Runs only this version's case, so a migration filed under the wrong label, or shadowed by an
     // earlier duplicate, fails here.
-    private fun runMigration() {
-        config.onUpgrade(WellSql.giveMeWritableDb(), mock(), PROXY_ROOT_MIGRATION, PROXY_ROOT_MIGRATION)
+    private fun runMigration(version: Int = PROXY_ROOT_MIGRATION) {
+        config.onUpgrade(WellSql.giveMeWritableDb(), mock(), version, version)
+    }
+
+    /** Recreates the table as it was before [MEDIA_AUTO_UPLOAD_ATTEMPTS_MIGRATION] added the column */
+    private fun createMediaUploadTableBeforeAttempts() = WellSql.giveMeWritableDb().apply {
+        execSQL("DROP TABLE MediaUploadModel")
+        execSQL(
+            "CREATE TABLE MediaUploadModel (_id INTEGER PRIMARY KEY,UPLOAD_STATE INTEGER," +
+                "PROGRESS REAL,ERROR_TYPE TEXT,ERROR_MESSAGE TEXT,ERROR_SUB_TYPE TEXT)"
+        )
     }
 
     private fun insertSite(localId: Int, restUrl: String?) {
@@ -111,5 +151,6 @@ class WellSqlConfigMigrationTest {
 
     companion object {
         private const val PROXY_ROOT_MIGRATION = 212
+        private const val MEDIA_AUTO_UPLOAD_ATTEMPTS_MIGRATION = 213
     }
 }

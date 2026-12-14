@@ -9,25 +9,25 @@
 
     <item
         android:id="@+id/menu_approve"
-        android:icon="@drawable/ic_thumbs_up_white_24dp"
+        android:icon="@drawable/ic_checkmark_white_24dp"
         android:title="@string/mnu_comment_approve"
         app:iconTint="?attr/wpColorActionModeIcon"
         app:showAsAction="always" />
     <item
         android:id="@+id/menu_unapprove"
-        android:icon="@drawable/ic_thumbs_down_white_24dp"
+        android:icon="@drawable/ic_remove_done_white_24dp"
         android:title="@string/mnu_comment_unapprove"
         app:iconTint="?attr/wpColorActionModeIcon"
         app:showAsAction="always" />
     <item
         android:id="@+id/menu_spam"
-        android:icon="@drawable/ic_spam_white_24dp"
+        android:icon="@drawable/ic_block_white_24dp"
         android:title="@string/mnu_comment_spam"
         app:iconTint="?attr/wpColorActionModeIcon"
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/menu_unspam"
-        android:icon="@drawable/ic_spam_white_24dp"
+        android:icon="@drawable/ic_undo_white_24dp"
         android:title="@string/mnu_comment_unspam"
         app:iconTint="?attr/wpColorActionModeIcon"
         app:showAsAction="ifRoom" />
@@ -39,7 +39,7 @@
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/menu_untrash"
-        android:icon="@drawable/ic_trash_white_24dp"
+        android:icon="@drawable/ic_undo_white_24dp"
         android:title="@string/mnu_comment_untrash"
         app:iconTint="?attr/wpColorActionModeIcon"
         app:showAsAction="ifRoom" />

@@ -75,6 +75,8 @@ import org.wordpress.android.fluxc.store.SiteStore.OnSiteEditorsChanged;
 import org.wordpress.android.support.ZendeskHelper;
 import org.wordpress.android.ui.ActivityLauncher;
 import org.wordpress.android.ui.WPWebViewActivity;
+import org.wordpress.android.ui.compose.components.FeedbackDialogFragment;
+import org.wordpress.android.ui.main.feedbackform.FeedbackFormActivity;
 import org.wordpress.android.ui.accounts.HelpActivity.Origin;
 import org.wordpress.android.ui.bloggingprompts.BloggingPromptsSettingsHelper;
 import org.wordpress.android.ui.bloggingreminders.BloggingReminderUtils;
@@ -863,6 +865,12 @@ public class SiteSettingsFragment extends PreferenceFragment
         } else if (preference == mGutenbergKitPref) {
             mGutenbergKitAnnouncementController.setUseGutenbergKit(mSite, (Boolean) newValue,
                     GutenbergKitAnnouncementController.Source.SITE_SETTINGS);
+            // "Switch back" on the My Site new-editor notice deliberately doesn't ask for feedback.
+            if (!((Boolean) newValue)) {
+                FeedbackDialogFragment.show(getAppCompatActivity(),
+                        R.string.site_settings_gutenberg_kit_feedback_dialog_message,
+                        FeedbackFormActivity.FEEDBACK_PREFIX_EDITOR);
+            }
         } else if (preference == mBloggingPromptsPref) {
             final boolean isEnabled = (boolean) newValue;
             mPromptsSettingsHelper.updatePromptsCardEnabledBlocking(mSite.getId(), isEnabled);

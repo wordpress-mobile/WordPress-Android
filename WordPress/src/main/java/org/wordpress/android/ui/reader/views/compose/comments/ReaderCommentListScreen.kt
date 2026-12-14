@@ -61,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -78,8 +80,10 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import org.wordpress.android.R
+import org.wordpress.android.ui.comments.unified.CommentModerationAction
 import org.wordpress.android.ui.comments.unified.compose.CommentHtmlBody
 import org.wordpress.android.ui.comments.unified.compose.CommentReplySheet
+import org.wordpress.android.ui.comments.unified.compose.icon
 import org.wordpress.android.ui.reader.FollowConversationUiState
 import org.wordpress.android.ui.reader.ReaderCommentItem
 import org.wordpress.android.ui.reader.ReaderCommentListUiState
@@ -405,17 +409,17 @@ private fun CommentMenu(comment: ReaderCommentItem, actions: ReaderCommentListAc
         }
         DropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }) {
             ReaderCommentModeration.entries.forEach { moderation ->
-                MenuItem(moderation.labelRes, moderation.iconRes()) {
+                MenuItem(moderation.labelRes, rememberVectorPainter(moderation.icon())) {
                     isExpanded = false
                     actions.onModerateClick(comment.commentId, moderation)
                 }
             }
             HorizontalDivider()
-            MenuItem(R.string.reader_comment_menu_edit, R.drawable.ic_pencil_white_24dp) {
+            MenuItem(R.string.reader_comment_menu_edit, painterResource(R.drawable.ic_pencil_white_24dp)) {
                 isExpanded = false
                 actions.onEditClick(comment.commentId)
             }
-            MenuItem(R.string.reader_comment_menu_share, R.drawable.ic_share_white_24dp) {
+            MenuItem(R.string.reader_comment_menu_share, painterResource(R.drawable.ic_share_white_24dp)) {
                 isExpanded = false
                 actions.onShareClick(comment.commentId)
             }
@@ -424,19 +428,20 @@ private fun CommentMenu(comment: ReaderCommentItem, actions: ReaderCommentListAc
 }
 
 @Composable
-private fun MenuItem(labelRes: Int, iconRes: Int, onClick: () -> Unit) {
+private fun MenuItem(labelRes: Int, icon: Painter, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { Text(stringResource(labelRes)) },
-        leadingIcon = { Icon(painter = painterResource(iconRes), contentDescription = null) },
+        leadingIcon = { Icon(painter = icon, contentDescription = null) },
         onClick = onClick
     )
 }
 
-private fun ReaderCommentModeration.iconRes() = when (this) {
-    ReaderCommentModeration.UNAPPROVE -> R.drawable.ic_cross_in_circle_white_24dp
-    ReaderCommentModeration.SPAM -> R.drawable.ic_spam_white_24dp
-    ReaderCommentModeration.TRASH -> R.drawable.ic_trash_white_24dp
-}
+/** Shares the comment list's and comment detail's moderation icons. */
+private fun ReaderCommentModeration.icon() = when (this) {
+    ReaderCommentModeration.UNAPPROVE -> CommentModerationAction.UNAPPROVE
+    ReaderCommentModeration.SPAM -> CommentModerationAction.SPAM
+    ReaderCommentModeration.TRASH -> CommentModerationAction.TRASH
+}.icon
 
 @Composable
 private fun CommentActionRow(comment: ReaderCommentItem, actions: ReaderCommentListActions) {

@@ -285,6 +285,7 @@ class SiteInfoHeaderCardViewModelSlice @Inject constructor(
                 )
                 return
             }
+            selectedSiteRepository.siteIconUploadMediaId = media.id
             _onMediaUpload.postValue(Event(media))
         } else {
             _onSnackbarMessage.postValue(Event(SnackbarMessageHolder(UiString.UiStringRes(R.string.error_generic))))

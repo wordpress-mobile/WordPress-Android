@@ -41,12 +41,16 @@ import androidx.fragment.app.FragmentPagerAdapter
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.distinctUntilChanged
+import androidx.lifecycle.lifecycleScope
 import com.automattic.android.tracks.crashlogging.CrashLogging
 import com.automattic.android.tracks.crashlogging.JsException
 import com.automattic.android.tracks.crashlogging.JsExceptionCallback
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.parcelize.parcelableCreator
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
@@ -122,6 +126,7 @@ import org.wordpress.android.ui.WPWebViewActivity
 import org.wordpress.android.ui.history.HistoryDetailContainerFragment.KEY_REVISION
 import org.wordpress.android.ui.history.HistoryListItem.Revision
 import org.wordpress.android.ui.main.BaseAppCompatActivity
+import org.wordpress.android.ui.main.feedbackform.FeedbackFormActivity
 import org.wordpress.android.ui.media.MediaBrowserType
 import org.wordpress.android.ui.media.MediaPreviewActivity
 import org.wordpress.android.ui.media.MediaSettingsActivity
@@ -302,6 +307,11 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
     @Inject lateinit var accountStore: AccountStore
 
     @Inject lateinit var siteStore: SiteStore
+
+    @Inject lateinit var editorLauncher: EditorLauncher
+
+    // Set when this screen hands a QuickPress launch to the other editor, which then owns the open-post marker.
+    private var hasHandedOffQuickPressLaunch = false
 
     @Inject lateinit var postStore: PostStore
 
@@ -506,6 +516,10 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
             return
         }
 
+        if (savedInstanceState == null && redirectQuickPressLaunchIfNeeded()) {
+            return
+        }
+
         // Track if this editor launch came via EditorLauncher (only on initial creation). Tracked after the site
         // is resolved so the event carries the site it was launched for.
         if (savedInstanceState == null
@@ -660,6 +674,17 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
         }
         tempSiteModel?.let { siteModel = it }?: return false
 
+        return true
+    }
+
+    /** Hands a QuickPress shortcut launch to the editor the current routing picks, when that isn't this one. */
+    private fun redirectQuickPressLaunchIfNeeded(): Boolean {
+        val redirectIntent = editorLauncher.createQuickPressRedirectIntent(
+            this, intent, siteModel, GutenbergKitActivity::class.java
+        ) ?: return false
+        hasHandedOffQuickPressLaunch = true
+        startActivity(redirectIntent)
+        finish()
         return true
     }
 
@@ -1279,7 +1304,10 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
         }
         dispatcher.unregister(this)
         editorMedia.cancelAddMediaToEditorActions()
-        removePostOpenInEditorStickyEvent()
+        // The editor that took over is usually created before this runs, so clearing would remove its marker.
+        if (!hasHandedOffQuickPressLaunch) {
+            removePostOpenInEditorStickyEvent()
+        }
         reactNativeRequestHandler.destroy()
         editorCrashLoggingTags.onEditorClosed(this)
         super.onDestroy()
@@ -1649,7 +1677,10 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
             } else if (itemId == R.id.menu_editor_help) {
                 // No-op because it was GutenbergEditor only
             } else if (itemId == R.id.menu_editor_send_feedback) {
-                ActivityLauncher.viewFeedbackForm(this@GutenbergKitActivity, "Editor")
+                ActivityLauncher.viewFeedbackForm(
+                    this@GutenbergKitActivity,
+                    FeedbackFormActivity.FEEDBACK_PREFIX_EDITOR
+                )
             } else if (itemId == R.id.menu_undo_action) {
                 editorFragment?.onUndoPressed()
             } else if (itemId == R.id.menu_redo_action) {
@@ -2710,26 +2741,36 @@ class GutenbergKitActivity : BaseAppCompatActivity(), EditorImageSettingsListene
                 FeaturedImageHelper.TrackableEvent.IMAGE_PICKED_POST_SETTINGS,
                 postId
             )
-            for (mediaUri: Uri in uris) {
-                val mimeType: String? = contentResolver.getType(mediaUri)
-                val queueImageResult: EnqueueFeaturedImageResult = featuredImageHelper
-                    .queueFeaturedImageForUpload(
-                        postId, site, mediaUri,
-                        mimeType
-                    )
-                if (queueImageResult === EnqueueFeaturedImageResult.FILE_NOT_FOUND) {
-                    Toast.makeText(
-                        this,
-                        R.string.file_not_found, Toast.LENGTH_SHORT
-                    ).show()
-                } else if (queueImageResult === EnqueueFeaturedImageResult.INVALID_POST_ID) {
-                    Toast.makeText(
-                        this,
-                        R.string.error_generic, Toast.LENGTH_SHORT
-                    ).show()
+            lifecycleScope.launch {
+                for (mediaUri: Uri in uris) {
+                    val mimeType: String? = contentResolver.getType(mediaUri)
+                    // Copies the image and rewrites its EXIF to remove the location, so it stays off the
+                    // main thread. See CMM-2985.
+                    val queueImageResult: EnqueueFeaturedImageResult = withContext(Dispatchers.IO) {
+                        featuredImageHelper.queueFeaturedImageForUpload(
+                            postId, site, mediaUri,
+                            mimeType
+                        )
+                    }
+                    if (queueImageResult === EnqueueFeaturedImageResult.FILE_NOT_FOUND) {
+                        Toast.makeText(
+                            this@GutenbergKitActivity,
+                            R.string.file_not_found, Toast.LENGTH_SHORT
+                        ).show()
+                    } else if (queueImageResult === EnqueueFeaturedImageResult.INVALID_POST_ID) {
+                        Toast.makeText(
+                            this@GutenbergKitActivity,
+                            R.string.error_generic, Toast.LENGTH_SHORT
+                        ).show()
+                    } else if (queueImageResult === EnqueueFeaturedImageResult.LOCATION_STRIP_FAILED) {
+                        Toast.makeText(
+                            this@GutenbergKitActivity,
+                            R.string.error_media_location_not_removed, Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
+                editPostSettingsFragment?.refreshViews()
             }
-            editPostSettingsFragment?.refreshViews()
         } else if (data?.hasExtra(MediaPickerConstants.EXTRA_MEDIA_URIS) == true) {
             val uris: List<Uri> = EditorUnitFunctions.convertStringArrayIntoUrisList(
                 data.getStringArrayExtra(MediaPickerConstants.EXTRA_MEDIA_URIS)

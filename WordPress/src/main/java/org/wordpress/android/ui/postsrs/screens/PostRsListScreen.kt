@@ -99,6 +99,7 @@ fun PostRsListScreen(
     localDrafts: List<RsLocalDraftUiModel> = emptyList(),
     onOpenLocalDraft: (Int) -> Unit = {},
     onRetryLocalDraft: (Int) -> Boolean = { true },
+    onDeleteLocalDraft: (Int) -> Boolean = { true },
     initialTab: PostRsListTab = PostRsListTab.PUBLISHED,
 ) {
     val tabs = PostRsListTab.entries
@@ -278,6 +279,10 @@ fun PostRsListScreen(
             onRetry = { localId ->
                 // The snackbar explaining a refused retry is drawn behind the sheet, so close it.
                 if (!onRetryLocalDraft(localId)) isLocalDraftsSheetShown = false
+            },
+            onDelete = { localId ->
+                // As with Retry, the snackbar explaining a refusal would be hidden behind the sheet.
+                if (!onDeleteLocalDraft(localId)) isLocalDraftsSheetShown = false
             },
             onDismiss = { isLocalDraftsSheetShown = false }
         )

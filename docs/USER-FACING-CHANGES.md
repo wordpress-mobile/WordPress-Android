@@ -8,6 +8,118 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Reader's Tags feed is one stream with tag chips**
+  The Reader's Tags feed no longer shows a row of posts for each followed tag. It's now one feed, in the gallery or list layout chosen for the other feeds, with a row of chips at the top: All, then each followed tag, then + to manage the followed tags. All shows the newest posts from every followed tag, the same stream as Discover's Latest, and a tag's chip shows only that tag's posts. Swiping sideways moves between the chips.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → Tags
+  - **Notes:** The filter button in the Reader's top bar is gone for Tags, since the chips replace it. The list/gallery layout switch now shows on Tags too. Since All shares Discover's Latest stream, following or unfollowing a tag now refreshes Discover → Latest as well, replacing its posts with the newest for the new set of tags.
+
+- **Feedback prompt when turning off the new editor in Site Settings**
+  Turning off "Use the new editor" in Site Settings now asks whether you'd like to share feedback on the new editor, like the prompt shown when turning the experimental editor off in Experimental Features. Send feedback opens the feedback form; Not now closes the prompt.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** My Site → Site Settings → Editor → Use the new editor (switch off)
+  - **Notes:** The editor switch is saved whichever button is chosen. Choosing "Switch back" on the new-editor notice does not show this prompt.
+
+- **Plugin detail redesigned**
+  A plugin's detail screen now looks like Reader's post detail: the plugin's banner runs edge to edge under translucent back and remove buttons, and the details sit on a rounded sheet over it. Install and Update are filled buttons.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site → Plugins → any plugin
+  - **Notes:** The status bar is hidden on this screen. A plugin without a banner gets a short coloured header instead, in a colour that stays the same for that plugin.
+
+- **Post stats show the post's newsletter numbers**
+  A post's stats screen in the redesigned Stats now has an Emails card with Emails Sent, Open Rate, Unique Opens and Total Opens for the newsletter email that went out with that post, which the iOS app already showed and Android did not. A post that was never emailed gets the card too, explaining that it hasn't been sent as a newsletter with a Learn more button that opens what one is, the way the web does.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Flag: android_new_stats
+  - **Where:** My Site → Stats → a post (from Posts & Pages, for example) → Emails card, under the views chart
+  - **Notes:** Only posts get the card: pages and attachments, which share the same screen, do not. The figures come from a second request made once the views have loaded, so the card holds its place and shimmers for a moment before they land, and is left out altogether when that request fails rather than failing the screen. Whether an email went out is read from the send count, since nothing in the response says so outright. A post that went out but was never opened shows its sends with zeroes beside them, and Open Rate is shown as a dash when there is no rate to report. Unique Opens counts each recipient once, except on a post published on or before 16 August 2023, where WordPress.com has no per-subscriber data and repeats Total Opens there — so on an old post the two can agree, and Open Rate, which is worked out from Unique Opens, can read above 100%. The site-level Emails card under Subscribers, which lists opens and clicks per post, is unchanged.
+
+- **Sharing a link with a `$` into the app no longer crashes**
+  Sharing text into the app to start a new post no longer crashes the editor when a link in the text contains `$` or `\`. The link appears in the post as it does for any other shared link.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Another app's share sheet → WordPress or Jetpack → new post
+  - **Notes:** Before, the editor crashed while opening, the shared text was lost, and sharing the same text again crashed again. Both the new block editor and the previous editor were affected.
+
+- **Wide and full width alignments for top-level blocks in the new block editor**
+  On sites whose theme sets content and wide widths, such as most block themes, the Align menu of a top-level block like an Image now offers Wide width and Full width, showing the theme's sizes. Before, both were listed as "Not available". Content and wide blocks are also sized to the theme's widths.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit (or experimental_block_editor while gutenberg_kit is off)
+  - **Where:** New block editor → select an Image or other block → Align in the block toolbar
+  - **Notes:** Sites using a classic theme, which sets no widths, are unchanged.
+
+- **Playlist block opens the media library in the new block editor**
+  Tapping Media Library in a Playlist block, or Add track on an existing playlist, now opens the media library and adds the chosen file as a track. Before, nothing happened.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit (or experimental_block_editor while gutenberg_kit is off)
+  - **Where:** New block editor → Playlist block → Media Library or Add track
+  - **Notes:** The picker adds one audio file at a time.
+
+- **More of the new block editor is translated**
+  The message shown when the editor crashes now reads "The editor has encountered an unexpected error. Please reload." and is translated, as is the screen reader label of the button below the content, now "Add default block" instead of "Add paragraph block". The editor's own messages, such as the Working Offline badge, the load error screen, the plugin loading failure notice and the VideoPress settings notice, can now be translated by the app.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit (or experimental_block_editor while gutenberg_kit is off)
+  - **Where:** New block editor in a language other than English
+  - **Notes:** The editor's own messages stay in English until their translations ship with the app, which follows the usual translation cycle after these strings are merged into the app's strings at code freeze.
+
+- **Interrupted media library uploads resume on their own**
+  Media added to the media library that failed because the connection dropped or timed out, or that was stopped because the app was closed or the system ended the upload, now starts uploading again by itself the next time the app comes to the foreground or the connection returns. Each item is resumed at most three times in a row; after that it stays failed until the user taps Retry, which starts the count again.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site → Media (uploads added from the media library, not from inside a post)
+  - **Notes:** Uploads cancelled by the user are never resumed. Uploads that had already failed or got stuck before updating to this version aren't resumed either. Uploads left behind when the app was closed are picked up for every site, not just the selected one. Media inside a post still resumes with the post, as before.
+
+- **Delete and preview posts that haven't been uploaded**
+  Each post in the "Not uploaded" sheet now shows up to two lines of its text under the title, or "No content" when it has no title, content, excerpt or featured image. Each post's menu also has Delete, which removes it from the device after a confirmation that names the post.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Sites added with an Application Password; WordPress.com sites behind `Flag: android_wp_rs_wpcom`
+  - **Where:** My Site → Posts → banner above the tabs → a post's ⋮ menu → Delete
+  - **Notes:** Before, every untitled post read "(Untitled)", so telling them apart meant opening each one, and the only way to get rid of one, such as an empty post left behind when the app was closed while the editor was open, was to add content, upload it and then trash it. The preview comes from the post's excerpt or, without one, its content. These posts were never on the site, so a deleted one has no copy in the trash to restore. A post that is uploading can't be deleted: the sheet closes and says it's uploading. A post that finishes uploading while the confirmation is open isn't deleted, and a message says it was uploaded to the site. A post whose content is only media, such as a single image, shows no preview line and isn't marked "No content". This replaces the earlier note that these posts couldn't be deleted from the list.
+
+- **Media type filters stay in sync with the site**
+  Refreshing Documents now picks up .txt files uploaded elsewhere and removes ones deleted on the site, without loading All first. On self-hosted sites signed in with an application password, the Images, Videos, Audio and Documents filters now load only that type, and loading more no longer repeats or skips items.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** My Site → Media → Documents (and the other type filters); the File block's media library picker
+  - **Notes:** On self-hosted sites the app reaches through the REST API, .txt files are only fetched with Documents on WordPress 6.9 or later, and only once the app has read the site's version (it reads it over XML-RPC, so a host that blocks XML-RPC keeps the old behaviour). Elsewhere they still appear only after All has loaded them.
+
+- **QuickPress shortcuts open the current editor**
+  A QuickPress home screen shortcut now opens the same editor as creating a post from inside the app. Before, it kept the editor chosen when the shortcut was pinned: a shortcut made while the new block editor was on kept opening it after the user switched back, turned off Use the new editor or Use Block Editor, and a shortcut made before the new editor was on never opened it.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** Home screen → add a widget or shortcut → the app's QuickPress shortcut
+  - **Notes:** Fixes shortcuts that are already pinned; deleting and recreating the shortcut is no longer needed. The app's built-in "New post" launcher shortcut was not affected. The experimental block editor setting caused the same problem without the flag. With the flag on, a shortcut for a site the app has no application password for opens the previous editor instead of the Application Password Required screen, as creating a post in the app does.
+
+- **Media uploads retry on their own after a dropped connection**
+  When a media upload fails because the connection dropped or timed out, the app now tries it again automatically, up to twice more, after 5 and then 20 seconds. While it waits the item keeps showing as uploading, and an error is shown only if every attempt fails.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Media library uploads; images and videos added in the block editor (except the new GutenbergKit editor) and the classic editor; media attached to a post being published
+  - **Notes:** Errors that won't go away on their own, such as a file that's too large, a full site or a permissions problem, still fail straight away, as do errors the site itself returns and failures after the whole file was sent, because the site may already have saved it and a retry could create a duplicate. Uploads in the GutenbergKit editor are handled by the editor itself and don't retry. Also, when Android stops a long-running upload because of its background time limit, media uploaded straight to the library now shows the failed-upload notification with a Retry button; previously it failed with no notification.
+
+- **Media uploads leave out where a photo was taken**
+  "Remove location from media" is now on by default, so photos uploaded from the app no longer publish the GPS coordinates where they were taken. It was off by default, and anyone who downloaded the original file from the site could read the location, often the user's home. The setting also now works when "Optimize images" is off: it used to silently leave the location in the uploaded photo on Android 10 and later, and on Android 9 and earlier it removed the location from the user's own copy of the photo in their gallery, which it no longer touches. Anyone who had already turned the setting off keeps it off across an app upgrade, though signing out of WordPress.com resets it along with the other app settings.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Me → App Settings → Media → Remove location from media
+  - **Notes:** HEIC/HEIF photos and videos can still carry their location when "Optimize images" is off, since the app can't rewrite those formats yet. A photo whose location can't be removed is no longer uploaded: it fails with an error rather than publishing the location. Picking it as a featured image or uploading it to the media library says "Couldn't remove the location from this media, so it was not uploaded"; inserting it in a post shows the editor's generic media error instead. Matches the iOS app, which has always removed location by default.
+
 - **Links to a specific comment open that comment**
   Opening a WordPress.com post link that ends in `#comment-123` now jumps to and highlights that comment. Before, the app opened the post's comments without going to the linked comment.
   - **Apps:** Both
