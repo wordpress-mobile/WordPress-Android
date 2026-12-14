@@ -10,6 +10,7 @@ import org.wordpress.android.ui.rs.data.WpServiceProvider
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.NetworkUtilsWrapper
 import rs.wordpress.api.kotlin.WpRequestResult
+import uniffi.wp_api.AnyPostWithEditContext
 import uniffi.wp_api.PostEndpointType
 import uniffi.wp_api.PostRetrieveParams
 import uniffi.wp_api.RequestExecutionErrorReason
@@ -55,28 +56,32 @@ class RsFluxCBridge @Inject constructor(
     ): PostModel {
         // A row cached as the other type would open in the wrong editor.
         val cached = postStore.getPostByRemotePostId(remoteId, site)?.takeIf { it.isPage == isPage }
-        if (cached != null) {
-            val fresh = lastModified == null || lastModified == cached.remoteLastModified
-            if (fresh || cached.isLocallyChanged) return cached
-        }
+        val isFresh = cached != null && (lastModified == null || lastModified == cached.remoteLastModified)
+        if (cached != null && (isFresh || cached.isLocallyChanged)) return cached
 
-        if (networkUtilsWrapper.isNetworkAvailable()) {
-            try {
-                return fetchAndInsert(remoteId, site, isPage)
-            } catch (e: RsBridgeException) {
-                // A dropped connection gets the offline fallback; anything else the site said stands.
-                if (!RsErrorUtils.isConnectionFailure(e.reason)) throw e
-            }
+        val fetched = if (networkUtilsWrapper.isNetworkAvailable()) {
+            fetchUnlessDisconnected(remoteId, site, isPage)
+        } else {
+            null
         }
-
-        // The list's copy is usually newer than a stale FluxC row, so it's tried first.
-        return insertFromListCache(remoteId, site, isPage)
+        // Offline, the list's copy is usually newer than a stale FluxC row, so it's tried first.
+        return fetched
+            ?: insertFromListCache(remoteId, site, isPage)
             ?: cached
             ?: throw RsBridgeException(
                 "No cached copy of the ${if (isPage) "page" else "post"} to open offline",
                 reason = RequestExecutionErrorReason.DeviceIsOfflineError("Device is offline")
             )
     }
+
+    /** Null when the connection dropped, so the offline fallback runs; anything else the site said stands. */
+    private suspend fun fetchUnlessDisconnected(remoteId: Long, site: SiteModel, isPage: Boolean): PostModel? =
+        try {
+            fetchAndInsert(remoteId, site, isPage)
+        } catch (e: RsBridgeException) {
+            if (!RsErrorUtils.isConnectionFailure(e.reason)) throw e
+            null
+        }
 
     private suspend fun fetchAndInsert(remoteId: Long, site: SiteModel, isPage: Boolean): PostModel {
         val kind = if (isPage) "page" else "post"
@@ -107,26 +112,29 @@ class RsFluxCBridge @Inject constructor(
      * save as a conflict rather than overwriting a newer version. Null when the list holds no copy, or
      * one of its tag names isn't stored on the device.
      */
-    @Suppress("TooGenericExceptionCaught")
     private suspend fun insertFromListCache(remoteId: Long, site: SiteModel, isPage: Boolean): PostModel? {
         val kind = if (isPage) "page" else "post"
-        val listCopy = try {
+        val model = readListCopy(remoteId, site, kind)?.let { listCopy ->
+            try {
+                mapper.map(listCopy, site, isPage, isOffline = true)
+            } catch (e: RsBridgeException) {
+                AppLog.w(AppLog.T.POSTS, "Can't open the cached $kind offline: ${e.message}")
+                null
+            }
+        }
+        return model?.let { insertAndReread(it, remoteId, site, kind) }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun readListCopy(remoteId: Long, site: SiteModel, kind: String): AnyPostWithEditContext? =
+        try {
             serviceProvider.getService(site).posts().readPostsByIdsFromDb(listOf(remoteId)).firstOrNull()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             AppLog.e(AppLog.T.POSTS, "Failed to read the list's cached $kind", e)
             null
-        } ?: return null
-
-        val model = try {
-            mapper.map(listCopy, site, isPage, isOffline = true)
-        } catch (e: RsBridgeException) {
-            AppLog.w(AppLog.T.POSTS, "Can't open the cached $kind offline: ${e.message}")
-            return null
         }
-        return insertAndReread(model, remoteId, site, kind)
-    }
 
     private fun insertAndReread(model: PostModel, remoteId: Long, site: SiteModel, kind: String): PostModel {
         postSqlUtils.insertOrUpdatePost(model, false)

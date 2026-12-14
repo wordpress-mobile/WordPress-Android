@@ -1187,6 +1187,25 @@ class PostRsListViewModel @Inject constructor(
     }
 
     /** Reads cached items from the collection and maps them to [PostRsUiModel] instances. */
+    /** The rows' models, and the tag ids of the posts they hold, whose names are stored for offline use. */
+    private suspend fun readItems(
+        collection: ObservableMetadataCollection,
+        isSearch: Boolean,
+        nowLabel: String,
+        modifiedDateFormat: String?
+    ): Pair<List<PostRsUiModel>, List<Long>> = withContext(Dispatchers.IO) {
+        val loaded = collection.loadItems()
+        val models = loaded.map { item ->
+            item.state.toContentItemUiModel<PostRsMenuAction>(
+                item.id,
+                nowLabel,
+                showStatus = isSearch,
+                modifiedDateFormat = modifiedDateFormat
+            )
+        }
+        models to loaded.flatMap { it.state.cachedPostOrNull()?.tags.orEmpty() }
+    }
+
     private suspend fun loadItemsForTab(tab: PostRsListTab) {
         val collection = collections[tab] ?: return
 
@@ -1199,18 +1218,7 @@ class PostRsListViewModel @Inject constructor(
             val modifiedDateFormat = tab.modifiedDateLabelResId
                 .takeIf { !isSearch && it != 0 }
                 ?.let(resourceProvider::getString)
-            val (items, tagIds) = withContext(Dispatchers.IO) {
-                val loaded = collection.loadItems()
-                val models = loaded.map { item ->
-                    item.state.toContentItemUiModel<PostRsMenuAction>(
-                        item.id,
-                        nowLabel,
-                        showStatus = isSearch,
-                        modifiedDateFormat = modifiedDateFormat
-                    )
-                }
-                models to loaded.flatMap { it.state.cachedPostOrNull()?.tags.orEmpty() }
-            }
+            val (items, tagIds) = readItems(collection, isSearch, nowLabel, modifiedDateFormat)
             val existingPosts = getTabUiState(tab).items
             val uiModels = items.map { model ->
                 val effectiveTab = if (isSearch) tabForStatus(model.status) else tab

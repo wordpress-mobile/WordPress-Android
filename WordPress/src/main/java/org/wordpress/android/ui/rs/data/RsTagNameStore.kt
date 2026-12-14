@@ -32,14 +32,13 @@ class RsTagNameStore @Inject constructor(
      */
     suspend fun getAll(site: SiteModel, tagIds: List<Long>): Map<Long, String>? {
         if (tagIds.isEmpty()) return emptyMap()
-        val stored = try {
-            dao.getTagNames(site.id, site.url.orEmpty(), tagIds.distinct())
+        val namesById = try {
+            dao.getTagNames(site.id, site.url.orEmpty(), tagIds.distinct()).associate { it.remoteTermId to it.name }
         } catch (e: SQLiteException) {
             AppLog.e(AppLog.T.POSTS, "Failed to read stored tag names", e)
-            return null
+            null
         }
-        val namesById = stored.associate { it.remoteTermId to it.name }
-        return namesById.takeIf { it.keys.containsAll(tagIds) }
+        return namesById?.takeIf { it.keys.containsAll(tagIds) }
     }
 
     suspend fun clear() = dao.clear()
