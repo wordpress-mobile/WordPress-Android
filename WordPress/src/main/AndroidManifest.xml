@@ -201,6 +201,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.accounts.applicationpassword.ApplicationPasswordWebViewActivity"
+            android:theme="@style/WordPress.NoActionBar"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.accounts.login.applicationpassword.ApplicationPasswordReauthenticateDialogActivity"
             android:theme="@style/WordPress.TransparentDialog"
             android:exported="false" />

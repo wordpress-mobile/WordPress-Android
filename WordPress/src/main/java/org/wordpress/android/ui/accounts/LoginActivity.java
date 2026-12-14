@@ -37,6 +37,7 @@ import org.wordpress.android.fluxc.store.SiteStore;
 import org.wordpress.android.fluxc.store.SiteStore.OnSiteChanged;
 import org.wordpress.android.util.SiteUtils;
 import org.wordpress.android.ui.accounts.login.AuthTab;
+import org.wordpress.android.ui.accounts.login.LoginBrowserTracker;
 import org.wordpress.android.ui.accounts.login.LoginAnalyticsTracker;
 import org.wordpress.android.ui.accounts.login.applicationpassword.LoginSiteApplicationPasswordFragment;
 import org.wordpress.android.support.SupportRouting;
@@ -617,12 +618,14 @@ public class LoginActivity extends BaseAppCompatActivity {
 
         Uri loginUri = mLoginHelper.startLogin();
         if (AuthTab.launch(this, mAuthTabLauncher, loginUri, mLoginHelper.getRedirectScheme())) {
+            LoginBrowserTracker.track(LoginBrowserTracker.Flow.WPCOM, LoginBrowserTracker.Method.AUTH_TAB);
             return;
         }
 
         CustomTabsIntent intent = getCustomTabsIntent();
         try {
             intent.launchUrl(this, loginUri);
+            LoginBrowserTracker.track(LoginBrowserTracker.Flow.WPCOM, LoginBrowserTracker.Method.CUSTOM_TAB);
         } catch (ActivityNotFoundException e) {
             AppLog.e(AppLog.T.UTILS, "No activity available to open the login uri", e);
             ActivityLauncher.openUrlExternal(this, loginUri.toString());
@@ -635,6 +638,7 @@ public class LoginActivity extends BaseAppCompatActivity {
             }
         } catch (SecurityException e) {
             AppLog.e(AppLog.T.UTILS, "Error opening login uri in CustomTabsIntent, attempting external browser", e);
+            LoginBrowserTracker.track(LoginBrowserTracker.Flow.WPCOM, LoginBrowserTracker.Method.EXTERNAL_BROWSER);
             ActivityLauncher.openUrlExternal(this, loginUri.toString());
         }
     }
