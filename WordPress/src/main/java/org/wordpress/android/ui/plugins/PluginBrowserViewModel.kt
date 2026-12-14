@@ -225,7 +225,7 @@ class PluginBrowserViewModel @Inject constructor(
             // the user can keep using the cached data.
             val openList = openList()
             val showsErrorState = openList == type && current.data.isEmpty()
-            val isReported = openList == type || type == PluginListType.SITE
+            val isReported = openList == type || (type == PluginListType.SITE && showInstalledList())
             if (isReported && !showsErrorState && networkUtils.isNetworkAvailable()) {
                 showSnackbar(R.string.plugin_fetch_error)
             }
@@ -366,6 +366,11 @@ class PluginBrowserViewModel @Inject constructor(
         )
     }
 
+    // A search sits at Ready while its query is debounced, so it hasn't returned anything to call empty yet
+    private fun isAwaitingFirstPage(type: PluginListType, state: PluginListState) = state.isFetchingFirstPage() ||
+        state is ListState.Init ||
+        (type == PluginListType.SEARCH && state is ListState.Ready)
+
     private fun buildListUiState(type: PluginListType): PluginListUiState {
         val state = listState(type)
         val rows = rows(type)
@@ -373,7 +378,7 @@ class PluginBrowserViewModel @Inject constructor(
             type = type,
             rows = rows,
             isRefreshing = state.isFetchingFirstPage() && rows.isNotEmpty(),
-            isInitialLoading = (state.isFetchingFirstPage() || state is ListState.Init) && rows.isEmpty(),
+            isInitialLoading = isAwaitingFirstPage(type, state) && rows.isEmpty(),
             isLoadingMore = state.isLoadingMore(),
             canLoadMore = (state as? ListState.Success)?.canLoadMore == true,
             // The raw API message isn't user-friendly, so an empty list shows a generic error instead

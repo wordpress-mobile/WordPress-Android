@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,6 +51,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,6 +90,7 @@ private val CARD_WIDTH = 116.dp
 private val LIST_ICON_SIZE = 40.dp
 private val STATUS_ICON_SIZE = 12.dp
 private const val MAX_STARS = 5
+private const val HOME_STATE_KEY = "home"
 
 // Matches the legacy MaterialCardView: surface colour, small corners and a slight shadow
 internal val PluginCardShape = RoundedCornerShape(4.dp)
@@ -142,9 +146,19 @@ fun PluginBrowserScreen(
             }
         }
     ) { contentPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
+        // Keeps the home's scroll positions while a list is open on top of it
+        val saveableStateHolder = rememberSaveableStateHolder()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding)
+                .consumeWindowInsets(contentPadding)
+                .imePadding()
+        ) {
             if (list == null) {
-                PluginBrowserHome(state, onListOpened, onRefresh, onPluginClick)
+                saveableStateHolder.SaveableStateProvider(HOME_STATE_KEY) {
+                    PluginBrowserHome(state, onListOpened, onRefresh, onPluginClick)
+                }
             } else {
                 // A fresh scroll position per list
                 key(openList) {
