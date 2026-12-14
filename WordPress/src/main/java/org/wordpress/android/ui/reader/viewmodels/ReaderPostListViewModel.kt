@@ -338,12 +338,7 @@ class ReaderPostListViewModel @Inject constructor(
                     sendUiEvent(ReaderPostListUiEvent.SetDefaultSubfilter)
                 } else {
                     reload()
-                    if (isLatestStale && tag != null) {
-                        isLatestStale = false
-                        requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_REFRESH)
-                    } else {
-                        updateCurrentTagIfTime()
-                    }
+                    if (isLatestStale) refreshStaleLatest() else updateCurrentTagIfTime()
                 }
             }
 
@@ -709,8 +704,8 @@ class ReaderPostListViewModel @Inject constructor(
         val target = currentTarget() ?: return@launch
         // Discover's Latest is built from the followed tags, so its posts are replaced when they change
         if (didChange && currentTag?.isLatestStream() == true) {
-            // while paused, as when the tags are changed in Manage tags, several changes make one refresh on return
-            if (isPaused) isLatestStale = true else requestPosts(target, UpdateAction.REQUEST_REFRESH)
+            isLatestStale = true
+            refreshStaleLatest()
             return@launch
         }
         // fetch if nothing's saved and no update is running - checks the saved posts since [posts] is empty until
@@ -721,9 +716,24 @@ class ReaderPostListViewModel @Inject constructor(
         }
     }
 
+    /*
+     * Replaces Latest's posts once its followed tags have changed. It waits while the list is paused, so several
+     * changes in Manage tags make one refresh on return; while another update runs, since that update was built from
+     * the old tags and could land after the refresh; and while offline, so the refresh isn't forgotten.
+     */
+    private fun refreshStaleLatest() {
+        if (!isLatestStale || isPaused || updateActions.isNotEmpty() || !networkUtilsWrapper.isNetworkAvailable()) {
+            return
+        }
+        val tag = currentTag ?: return
+        isLatestStale = false
+        requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_REFRESH)
+    }
+
     private fun onUpdateEnded(event: ReaderPostListEvent.UpdateEnded) {
         setIsUpdating(false, event.action)
         hasUpdatedPosts = true
+        refreshStaleLatest()
 
         // the new posts bar doesn't apply to search results
         if (isSearch) {

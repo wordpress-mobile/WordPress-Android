@@ -61,7 +61,10 @@ import org.wordpress.android.ui.reader.views.compose.ReaderScrollingFeed
 import org.wordpress.android.ui.reader.views.compose.RetainedComposeView
 import org.wordpress.android.ui.reader.views.compose.enableNestedScrollInterop
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.ReaderTagsFeedEmpty
+import org.wordpress.android.ui.reader.views.compose.tagsfeed.ReaderTagsFeedLoading
+import org.wordpress.android.util.NetworkUtilsWrapper
 import org.wordpress.android.util.extensions.getSerializableCompat
+import javax.inject.Inject
 
 /**
  * The Tags feed: a row of chips over one post list per chip. "All" is the newest posts from every followed tag,
@@ -72,6 +75,9 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
     private val tagsFeedTag by lazy {
         requireArguments().getSerializableCompat<ReaderTag>(ARG_TAGS_FEED_TAG)!!
     }
+
+    @Inject
+    lateinit var networkUtilsWrapper: NetworkUtilsWrapper
 
     private lateinit var subFilterViewModel: SubFilterViewModel
 
@@ -121,8 +127,16 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
         var selectedKey by rememberSaveable { mutableStateOf(allTag.keyString) }
         // a page's list is only created once the page is shown, and then kept
         var shownKeys by rememberSaveable { mutableStateOf(listOf(selectedKey)) }
-        // nothing until the tags are known, so All doesn't load for someone who follows no tags
-        val tags = viewModel.tags.collectAsState().value ?: return
+        // no pages until the tags are known, so All doesn't load for someone who follows no tags
+        val tags = viewModel.tags.collectAsState().value
+        if (tags == null) {
+            var isOffline by remember { mutableStateOf(!networkUtilsWrapper.isNetworkAvailable()) }
+            ReaderTagsFeedLoading(isOffline) {
+                isOffline = !networkUtilsWrapper.isNetworkAvailable()
+                if (!isOffline) subFilterViewModel.updateTagsAndSites()
+            }
+            return
+        }
         if (tags.isEmpty()) {
             ReaderTagsFeedEmpty(onOpenTagsListClick = ::showReaderInterests)
             return

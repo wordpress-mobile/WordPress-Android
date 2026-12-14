@@ -4,10 +4,12 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +28,33 @@ import org.wordpress.android.ui.compose.unit.Margin
 /** The Tags feed when no tags are followed, with a button that opens the tags to follow */
 @Composable
 fun ReaderTagsFeedEmpty(onOpenTagsListClick: () -> Unit) {
+    ReaderTagsFeedMessage(
+        title = stringResource(R.string.reader_discover_empty_title),
+        subtitle = stringResource(R.string.reader_discover_empty_subtitle_follow),
+        buttonText = stringResource(R.string.reader_discover_empty_button_text),
+        onButtonClick = onOpenTagsListClick,
+    )
+}
+
+/** The Tags feed before the followed tags are known: loading them, or offline with a button that tries again */
+@Composable
+fun ReaderTagsFeedLoading(isOffline: Boolean, onRetryClick: () -> Unit) {
+    if (isOffline) {
+        ReaderTagsFeedMessage(
+            title = stringResource(R.string.no_network_title),
+            subtitle = stringResource(R.string.no_connection_error_description),
+            buttonText = stringResource(R.string.retry),
+            onButtonClick = onRetryClick,
+        )
+    } else {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+    }
+}
+
+@Composable
+private fun ReaderTagsFeedMessage(title: String, subtitle: String, buttonText: String, onButtonClick: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
@@ -37,7 +66,7 @@ fun ReaderTagsFeedEmpty(onOpenTagsListClick: () -> Unit) {
                 end = Margin.ExtraExtraMediumLarge.value,
                 bottom = Margin.Medium.value,
             ),
-            text = stringResource(id = R.string.reader_discover_empty_title),
+            text = title,
             textAlign = TextAlign.Center,
             fontSize = 20.sp,
             style = MaterialTheme.typography.titleMedium,
@@ -49,13 +78,13 @@ fun ReaderTagsFeedEmpty(onOpenTagsListClick: () -> Unit) {
                 end = Margin.ExtraExtraMediumLarge.value,
                 bottom = Margin.Large.value,
             ),
-            text = stringResource(id = R.string.reader_discover_empty_subtitle_follow),
+            text = subtitle,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Button(
-            onClick = onOpenTagsListClick,
+            onClick = onButtonClick,
             modifier = Modifier.padding(
                 start = Margin.ExtraMediumLarge.value,
                 end = Margin.ExtraMediumLarge.value,
@@ -71,7 +100,7 @@ fun ReaderTagsFeedEmpty(onOpenTagsListClick: () -> Unit) {
             Text(
                 modifier = Modifier.align(Alignment.CenterVertically),
                 style = MaterialTheme.typography.titleMedium,
-                text = stringResource(id = R.string.reader_discover_empty_button_text),
+                text = buttonText,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
             )

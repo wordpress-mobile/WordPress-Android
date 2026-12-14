@@ -31,7 +31,10 @@ class ReaderPostLocalSource @Inject constructor(
         requestedTag: ReaderTag?,
     ): ReaderActions.UpdateResult {
         val updateResult = readerPostTableWrapper.comparePosts(serverPosts, requestedTag)
-        if (updateResult.isNewOrChanged) {
+        // a refresh replaces the tag's posts even when the ones it got are all saved already, since the rest may
+        // no longer belong, as when a tag is unfollowed from a stream built from the followed tags
+        val isTagRefresh = updateAction == UpdateAction.REQUEST_REFRESH && requestedTag != null
+        if (updateResult.isNewOrChanged || isTagRefresh) {
             // gap detection - only applies to posts with a specific tag
             var postWithGap: ReaderPost? = null
             if (requestedTag != null) {

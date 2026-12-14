@@ -69,9 +69,9 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
 
         whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.UNCHANGED)
 
-        // if the action is any but REQUEST_OLDER_THAN_GAP we should not do anything
+        // if the action is any but REQUEST_OLDER_THAN_GAP or REQUEST_REFRESH we should not do anything
         UpdateAction.values()
-            .filterNot { it == UpdateAction.REQUEST_OLDER_THAN_GAP }
+            .filterNot { it == UpdateAction.REQUEST_OLDER_THAN_GAP || it == UpdateAction.REQUEST_REFRESH }
             .forEach { updateAction ->
                 clearInvocations(readerPostTableWrapper)
 
@@ -84,6 +84,23 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
 
                 assertThat(result).isEqualTo(UpdateResult.UNCHANGED)
             }
+    }
+
+    @Test
+    fun `given no changes, tag provided and REFRESH, when saveUpdatedPosts, then replace the tag's posts`() {
+        // Given
+        val serverPosts = ReaderPostList()
+        val requestedTag = ReaderTag("tag", "tag", "tag", "endpoint", ReaderTagType.FOLLOWED)
+        whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.UNCHANGED)
+
+        // When
+        val result = localSource.saveUpdatedPosts(serverPosts, UpdateAction.REQUEST_REFRESH, requestedTag)
+
+        // Then
+        verify(readerPostTableWrapper).deletePostsWithTag(requestedTag)
+        verify(readerPostTableWrapper).addOrUpdatePosts(requestedTag, serverPosts)
+
+        assertThat(result).isEqualTo(UpdateResult.UNCHANGED)
     }
 
     @Test
