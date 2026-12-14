@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.update
 import org.wordpress.android.datasets.wrappers.ReaderTagTableWrapper
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.modules.BG_THREAD
-import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.viewmodel.ScopedViewModel
 import javax.inject.Inject
 import javax.inject.Named
@@ -22,7 +21,6 @@ import javax.inject.Named
 class ReaderTagsFeedViewModel @Inject constructor(
     @Named(BG_THREAD) bgDispatcher: CoroutineDispatcher,
     private val readerTagTableWrapper: ReaderTagTableWrapper,
-    private val appPrefsWrapper: AppPrefsWrapper,
 ) : ScopedViewModel(bgDispatcher) {
     // null until the followed tags are known
     private val _tags = MutableStateFlow<List<ReaderTag>?>(null)
@@ -36,8 +34,7 @@ class ReaderTagsFeedViewModel @Inject constructor(
         launch {
             val cached = readerTagTableWrapper.getFollowedTags().toList()
             // an empty DB only means no followed tags once they've been fetched, so otherwise that waits for the fetch
-            val wereFetched = appPrefsWrapper.readerTagsUpdatedTimestamp > 0
-            if (cached.isNotEmpty() || wereFetched) _tags.update { it ?: cached }
+            if (cached.isNotEmpty() || readerTagTableWrapper.hasFetchedTags()) _tags.update { it ?: cached }
         }
     }
 

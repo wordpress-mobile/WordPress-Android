@@ -129,6 +129,10 @@ class ReaderPostListViewModel @Inject constructor(
     private var feedId = 0L
     private var isTopLevel = false
     private var isFilterable = false
+
+    // Latest's posts were built from followed tags that have since changed, so it refreshes when it's next resumed
+    private var isLatestStale = false
+    private var isPaused = false
     private val tagHistory = ArrayList<String>()
     private var hasRequestedPosts = false
     private var hasUpdatedPosts = false
@@ -323,6 +327,7 @@ class ReaderPostListViewModel @Inject constructor(
      * filtered on, if any.
      */
     fun onResumeAfterPause(siteSubfilter: SubfilterListItem.Site?) {
+        isPaused = false
         // a site may have been blocked or unsubscribed from elsewhere, such as the post detail screen
         reloadSubfilters()
         when {
@@ -333,7 +338,12 @@ class ReaderPostListViewModel @Inject constructor(
                     sendUiEvent(ReaderPostListUiEvent.SetDefaultSubfilter)
                 } else {
                     reload()
-                    updateCurrentTagIfTime()
+                    if (isLatestStale && tag != null) {
+                        isLatestStale = false
+                        requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_REFRESH)
+                    } else {
+                        updateCurrentTagIfTime()
+                    }
                 }
             }
 
@@ -699,7 +709,8 @@ class ReaderPostListViewModel @Inject constructor(
         val target = currentTarget() ?: return@launch
         // Discover's Latest is built from the followed tags, so its posts are replaced when they change
         if (didChange && currentTag?.isLatestStream() == true) {
-            requestPosts(target, UpdateAction.REQUEST_REFRESH)
+            // while paused, as when the tags are changed in Manage tags, several changes make one refresh on return
+            if (isPaused) isLatestStale = true else requestPosts(target, UpdateAction.REQUEST_REFRESH)
             return@launch
         }
         // fetch if nothing's saved and no update is running - checks the saved posts since [posts] is empty until
@@ -1472,6 +1483,7 @@ class ReaderPostListViewModel @Inject constructor(
     }
 
     fun onFragmentPause(isTopLevelFragment: Boolean, isSearch: Boolean, isFilterable: Boolean) {
+        isPaused = true
         AppLog.d(
             T.READER,
             "TRACK READER ReaderPostListFragment > STOP Count [mIsTopLevel = $isTopLevelFragment]"

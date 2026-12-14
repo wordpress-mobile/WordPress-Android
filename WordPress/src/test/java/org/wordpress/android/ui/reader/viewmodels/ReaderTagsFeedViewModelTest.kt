@@ -12,7 +12,6 @@ import org.wordpress.android.datasets.wrappers.ReaderTagTableWrapper
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.models.ReaderTagList
 import org.wordpress.android.models.ReaderTagType
-import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel
 
 @ExperimentalCoroutinesApi
@@ -20,14 +19,11 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
     @Mock
     lateinit var readerTagTableWrapper: ReaderTagTableWrapper
 
-    @Mock
-    lateinit var appPrefsWrapper: AppPrefsWrapper
-
     private lateinit var viewModel: ReaderTagsFeedViewModel
 
     @Before
     fun setUp() {
-        viewModel = ReaderTagsFeedViewModel(testDispatcher(), readerTagTableWrapper, appPrefsWrapper)
+        viewModel = ReaderTagsFeedViewModel(testDispatcher(), readerTagTableWrapper)
     }
 
     @Test
@@ -43,7 +39,7 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
     @Test
     fun `no cached tags after a fetch means no followed tags`() = test {
         whenever(readerTagTableWrapper.getFollowedTags()).thenReturn(ReaderTagList())
-        whenever(appPrefsWrapper.readerTagsUpdatedTimestamp).thenReturn(1L)
+        whenever(readerTagTableWrapper.hasFetchedTags()).thenReturn(true)
 
         viewModel.start()
         advanceUntilIdle()

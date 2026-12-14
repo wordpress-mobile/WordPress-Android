@@ -25,14 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
@@ -42,10 +34,9 @@ import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.compose.unit.Margin
+import org.wordpress.android.ui.compose.utils.endFadingEdge
 
 /**
  * A tab row drawn as a horizontally scrolling row of Material 3 filter chips.
@@ -90,7 +81,7 @@ fun FilterChipTabRow(
             // they fit, and they fade out under it when they don't
             modifier = Modifier
                 .weight(1f, fill = trailingContent == null)
-                .then(if (trailingContent != null) Modifier.fadingEndEdge { listState.canScrollForward } else Modifier)
+                .then(if (trailingContent != null) Modifier.endFadingEdge { listState.canScrollForward } else Modifier)
                 .semantics {
                     collectionInfo = CollectionInfo(rowCount = 1, columnCount = labels.size)
                 },
@@ -141,29 +132,6 @@ fun FilterChipTabRow(
         }
     }
 }
-
-/**
- * Fades the end edge out while [isFaded] is true, so content scrolling under something pinned after it shows
- * there's more
- */
-private fun Modifier.fadingEndEdge(isFaded: () -> Boolean) = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        if (!isFaded()) return@drawWithContent
-        val width = FadeWidth.toPx().coerceAtMost(size.width)
-        val isRtl = layoutDirection == LayoutDirection.Rtl
-        val left = if (isRtl) 0f else size.width - width
-        val colors = if (isRtl) listOf(Color.Transparent, Color.Black) else listOf(Color.Black, Color.Transparent)
-        drawRect(
-            brush = Brush.horizontalGradient(colors, startX = left, endX = left + width),
-            topLeft = Offset(left, 0f),
-            size = Size(width, size.height),
-            blendMode = BlendMode.DstIn
-        )
-    }
-
-private val FadeWidth = 24.dp
 
 object FilterChipTabRowDefaults {
     /** Lines the chips up with a list padded by [Margin.Medium] */
