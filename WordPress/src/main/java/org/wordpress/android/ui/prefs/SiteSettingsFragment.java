@@ -1109,7 +1109,7 @@ public class SiteSettingsFragment extends PreferenceFragment
             WPPrefUtils.removePreference(this, R.string.pref_key_homepage, R.string.pref_key_homepage_settings);
         }
 
-        refreshEditorCapabilityPrefs();
+        refreshEditorCapabilityPrefs(true);
 
         // hide the GutenbergKit switch unless the remote rollout flag is on
         if (!mGutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()) {
@@ -1182,27 +1182,37 @@ public class SiteSettingsFragment extends PreferenceFragment
         setSummaryWithNote(mGutenbergKitPref, R.string.site_settings_gutenberg_kit_use_new_editor_summary, note);
     }
 
+    private void refreshEditorCapabilityPrefs() {
+        refreshEditorCapabilityPrefs(false);
+    }
+
     /**
      * Sole owner of the theme styles and third-party blocks rows' visibility, enabled state and summary. They
      * depend on "Use the new editor" and connectivity, so this runs whenever either changes.
+     *
+     * @param removeHidden whether to remove rows whose feature flag is off. Only the first pass does, matching
+     *                     the "Use the new editor" row, so a flag that changes while the screen is open leaves
+     *                     all editor rows as they were until the next visit instead of removing only some.
      */
-    private void refreshEditorCapabilityPrefs() {
+    private void refreshEditorCapabilityPrefs(boolean removeHidden) {
         if (mSite == null) return;
         applyEditorCapabilityState(mUseThemeStylesPref, mEditorCapabilityResolver.resolveThemeStyles(mSite),
                 R.string.site_settings_use_theme_styles_summary,
-                R.string.site_settings_use_theme_styles_unsupported);
+                R.string.site_settings_use_theme_styles_unsupported, removeHidden);
         applyEditorCapabilityState(mUseThirdPartyBlocksPref, mEditorCapabilityResolver.resolveThirdPartyBlocks(mSite),
                 R.string.site_settings_use_third_party_blocks_summary,
-                R.string.site_settings_use_third_party_blocks_unsupported);
+                R.string.site_settings_use_third_party_blocks_unsupported, removeHidden);
     }
 
     private void applyEditorCapabilityState(@Nullable WPSwitchPreference pref, @NonNull EditorCapabilityState state,
-                                            @StringRes int summaryRes, @StringRes int capabilityMissingRes) {
+                                            @StringRes int summaryRes, @StringRes int capabilityMissingRes,
+                                            boolean removeHidden) {
         if (pref == null) return;
         if (state.isHidden()) {
-            // Hidden states come only from feature flags, which don't change while this screen is open.
-            PreferenceGroup editor = (PreferenceGroup) findPreference(getString(R.string.pref_key_site_editor));
-            if (editor != null) editor.removePreference(pref);
+            if (removeHidden) {
+                PreferenceGroup editor = (PreferenceGroup) findPreference(getString(R.string.pref_key_site_editor));
+                if (editor != null) editor.removePreference(pref);
+            }
             return;
         }
         String note = null;
