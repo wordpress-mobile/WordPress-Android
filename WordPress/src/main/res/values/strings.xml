@@ -691,19 +691,19 @@
     <string name="site_settings_timezones_error">Unable to load timezones</string>
     <string name="site_settings_amp_title">Accelerated Mobile Pages (AMP)</string>
     <string name="site_settings_amp_summary">Your WordPress.com site supports the use of Accelerated Mobile Pages, a Google-led initiative that dramatically speeds up loading times on mobile devices</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Use Block Editor</string>
+    <string name="site_settings_gutenberg_default_for_new_posts">Use block editor</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Edit new posts and pages with the block editor</string>
-    <string name="site_settings_use_theme_styles">Use Theme Styles</string>
+    <string name="site_settings_use_theme_styles">Use theme styles</string>
     <string name="site_settings_use_theme_styles_summary">Make the block editor look like your theme.</string>
     <string name="site_settings_use_theme_styles_unsupported">Install the Gutenberg Plugin on your site to activate theme style support.</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Your site isn\'t using a block theme. The editor may not match your content. If things don\'t look right, disable this setting.</string>
-    <string name="site_settings_use_third_party_blocks">Use Third-Party Blocks (Beta)</string>
+    <string name="site_settings_use_third_party_blocks">Use third-party blocks (beta)</string>
     <string name="site_settings_use_third_party_blocks_summary">Load third-party blocks from plugins installed on your site.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Your site doesn\'t support loading third-party blocks in the editor.</string>
     <string name="site_connectivity_banner_text">Unable to connect to your site. Some functionality might be limited.</string>
     <string name="site_settings_gutenberg_kit_use_new_editor">Use the new editor</string>
     <string name="site_settings_gutenberg_kit_use_new_editor_summary">Use the next-generation block editor for this site</string>
-    <!-- %1$s is the "Use Block Editor" setting label (site_settings_gutenberg_default_for_new_posts) -->
+    <!-- %1$s is the "Use block editor" setting label (site_settings_gutenberg_default_for_new_posts) -->
     <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Turn on %1$s to change this.</string>
     <string name="site_settings_gutenberg_kit_feedback_dialog_message">Are you willing to share feedback on the new editor?</string>
 
