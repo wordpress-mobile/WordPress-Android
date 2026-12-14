@@ -87,6 +87,25 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
     }
 
     @Test
+    fun `given no changes, Latest and REFRESH, when saveUpdatedPosts, then replace Latest's posts`() {
+        // Given
+        val serverPosts = ReaderPostList()
+        val requestedTag = ReaderTag(
+            ReaderTag.TAG_SLUG_LATEST, "Latest", "Latest", "endpoint", ReaderTagType.DEFAULT
+        )
+        whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.UNCHANGED)
+
+        // When
+        val result = localSource.saveUpdatedPosts(serverPosts, UpdateAction.REQUEST_REFRESH, requestedTag)
+
+        // Then
+        verify(readerPostTableWrapper).deletePostsWithTag(requestedTag)
+        verify(readerPostTableWrapper).addOrUpdatePosts(requestedTag, serverPosts)
+
+        assertThat(result).isEqualTo(UpdateResult.UNCHANGED)
+    }
+
+    @Test
     fun `given no changes, tag provided and OLDER_THAN_GAP, when saveUpdatedPosts, then remove gap marker`() {
         // Given
         val serverPosts = ReaderPostList()

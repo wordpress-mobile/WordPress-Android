@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
@@ -146,4 +149,29 @@ fun Modifier.horizontalFadingEdges(
                 )
             }
         }
+    }
+
+/**
+ * Fades the end edge out while [isFaded] is true, such as a lazy list that can still scroll forward, for content
+ * that scrolls under something pinned after it. Unlike [horizontalFadingEdges] it doesn't need a [ScrollState].
+ *
+ * @param edgeSize the width of the fade
+ * @param isFaded read while drawing, so a change only redraws
+ */
+fun Modifier.endFadingEdge(edgeSize: Dp = 24.dp, isFaded: () -> Boolean): Modifier = this
+    // only composited offscreen while there's a fade to blend
+    .graphicsLayer { compositingStrategy = if (isFaded()) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+    .drawWithContent {
+        drawContent()
+        if (!isFaded()) return@drawWithContent
+        val width = edgeSize.toPx().coerceAtMost(size.width)
+        val isRtl = layoutDirection == LayoutDirection.Rtl
+        val left = if (isRtl) 0f else size.width - width
+        val colors = if (isRtl) listOf(Color.Transparent, Color.Black) else listOf(Color.Black, Color.Transparent)
+        drawRect(
+            brush = Brush.horizontalGradient(colors, startX = left, endX = left + width),
+            topLeft = Offset(left, 0f),
+            size = Size(width, size.height),
+            blendMode = BlendMode.DstIn
+        )
     }

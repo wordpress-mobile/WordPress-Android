@@ -679,16 +679,6 @@ Language: en_GB
     <string name="in_app_update_restart">Restart</string>
     <string name="in_app_update_available">Update downloaded. Restart to apply.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">Post from audio</string>
-    <string name="reader_tags_feed_action_label_open_menu">open menu</string>
-    <string name="reader_tags_feed_action_label_unlike_post">remove post like</string>
-    <string name="reader_tags_feed_action_label_like_post">like post</string>
-    <string name="reader_tags_feed_action_label_open_blog">open blog</string>
-    <string name="reader_tags_feed_action_label_open_post">open post</string>
-    <string name="reader_tags_feed_error_retry">Retry</string>
-    <string name="reader_tags_feed_no_content_error_description">We couldn\'t find any posts tagged %s right now</string>
-    <string name="reader_tags_feed_loading_error_description">We couldn\'t load posts from this tag right now</string>
-    <string name="reader_tags_feed_error_title">No posts found for %s</string>
-    <string name="reader_tags_feed_see_more_from_tag">More from %s</string>
     <string name="reader_tags_display_name">Tags</string>
     <string name="reader_dropdown_menu_tags">Your tags</string>
     <string name="no_connection_error_description">Check your network connection and try again.</string>
