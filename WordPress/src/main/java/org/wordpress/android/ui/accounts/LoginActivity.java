@@ -12,9 +12,12 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.core.view.WindowCompat;
 import androidx.annotation.Nullable;
+import androidx.browser.auth.AuthTabIntent;
+import androidx.browser.auth.AuthTabIntent.AuthResult;
 import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
@@ -33,6 +36,7 @@ import org.wordpress.android.fluxc.store.AccountStore.OnAccountChanged;
 import org.wordpress.android.fluxc.store.SiteStore;
 import org.wordpress.android.fluxc.store.SiteStore.OnSiteChanged;
 import org.wordpress.android.util.SiteUtils;
+import org.wordpress.android.ui.accounts.login.AuthTab;
 import org.wordpress.android.ui.accounts.login.LoginAnalyticsTracker;
 import org.wordpress.android.ui.accounts.login.applicationpassword.LoginSiteApplicationPasswordFragment;
 import org.wordpress.android.support.SupportRouting;
@@ -125,6 +129,10 @@ public class LoginActivity extends BaseAppCompatActivity {
     // persisted: a recreated instance re-reads the current token, and putting a token in the saved
     // state bundle would write it to disk.
     @Nullable private String mAccessTokenAtStart;
+    // The WordPress.com page opens in an Auth Tab when the browser supports it, which returns the
+    // OAuth callback here as an activity result
+    private final ActivityResultLauncher<Intent> mAuthTabLauncher =
+            AuthTabIntent.registerActivityResultLauncher(this, this::onAuthTabResult);
 
     @Inject SupportRouting mSupportRouting;
 
@@ -255,7 +263,16 @@ public class LoginActivity extends BaseAppCompatActivity {
     @Override
     protected void onNewIntent(@NonNull Intent intent) {
         super.onNewIntent(intent);
+        handleNewIntent(intent);
+    }
 
+    private void onAuthTabResult(@NonNull AuthResult result) {
+        if (result.resultCode == AuthTabIntent.RESULT_OK && result.resultUri != null) {
+            handleNewIntent(new Intent(Intent.ACTION_VIEW, result.resultUri));
+        }
+    }
+
+    private void handleNewIntent(@NonNull Intent intent) {
         // A callback for a login this app didn't start (a stray or forged link, or a repeat of
         // one already used) must not disturb this screen: a login in progress here can still
         // complete. Ignore it before it replaces the intent, the flow, the flags or the UI. An
@@ -595,9 +612,15 @@ public class LoginActivity extends BaseAppCompatActivity {
         // callback (which creates a new activity instance)
         AppPrefs.setPendingLoginFlow(getLoginFlow().name());
 
-        CustomTabsIntent intent = getCustomTabsIntent();
-
         Uri loginUri = mLoginHelper.startLogin();
+        String authTabBrowser = AuthTab.browserPackage(this);
+        if (authTabBrowser != null
+                && AuthTab.launch(mAuthTabLauncher, authTabBrowser, loginUri, mLoginHelper.getRedirectScheme())) {
+            return;
+        }
+
+        // Browsers without Auth Tab fall back to a Custom Tab
+        CustomTabsIntent intent = getCustomTabsIntent();
         try {
             intent.launchUrl(this, loginUri);
         } catch (ActivityNotFoundException e) {
