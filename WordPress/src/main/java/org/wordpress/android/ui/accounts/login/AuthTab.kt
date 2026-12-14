@@ -14,12 +14,12 @@ import org.wordpress.android.util.AppLog
  * that opened it rather than delivering it as a separate intent.
  */
 object AuthTab {
-    /** True when the default browser supports Auth Tab. */
+    /** True when the default browser or Chrome supports Auth Tab. */
     fun isSupported(context: Context): Boolean = browserPackage(context) != null
 
     /**
-     * Returns false when the default browser doesn't support Auth Tab or couldn't be started, so
-     * the caller can fall back to a Custom Tab.
+     * Returns false when neither the default browser nor Chrome supports Auth Tab, or the browser
+     * couldn't be started, so the caller can fall back to a Custom Tab.
      */
     @JvmStatic
     fun launch(
@@ -40,7 +40,10 @@ object AuthTab {
         }
     }
 
+    /** Prefers the default browser, then Chrome even when it isn't the default. */
     private fun browserPackage(context: Context): String? =
-        CustomTabsClient.getPackageName(context, null)
-            ?.takeIf { CustomTabsClient.isAuthTabSupported(context, it) }
+        listOfNotNull(CustomTabsClient.getPackageName(context, null), CHROME_PACKAGE)
+            .firstOrNull { CustomTabsClient.isAuthTabSupported(context, it) }
+
+    private const val CHROME_PACKAGE = "com.android.chrome"
 }

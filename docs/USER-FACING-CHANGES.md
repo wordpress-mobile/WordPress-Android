@@ -9,12 +9,12 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 <!-- Add new entries directly below this line. -->
 
 - **Login pages open in an Auth Tab**
-  The WordPress.com login page and a self-hosted site's application password approval page now open in a Chrome Auth Tab when the browser supports it, so the result comes straight back to the app that opened the page.
+  The WordPress.com login page and a self-hosted site's application password approval page now open in a Chrome Auth Tab when the default browser supports it, or in Chrome when it doesn't and Chrome is installed, so the result comes straight back to the app that opened the page.
   - **Apps:** Both
   - **Type:** Changed
-  - **Availability:** Everyone whose default browser supports Auth Tab (Chrome 132 or later)
+  - **Availability:** Everyone whose default browser supports Auth Tab, or who has Chrome 132 or later installed
   - **Where:** Log in with WordPress.com; add a self-hosted site; any prompt to authorize an application password
-  - **Notes:** Other browsers still get the previous Custom Tab.
+  - **Notes:** Someone whose default browser is not Chrome may see these pages open in Chrome. Devices without Auth Tab support still get the previous Custom Tab.
 
 - **Plugin detail redesigned**
   A plugin's detail screen now looks like Reader's post detail: the plugin's banner runs edge to edge under translucent back and remove buttons, and the details sit on a rounded sheet over it. Install and Update are filled buttons.
