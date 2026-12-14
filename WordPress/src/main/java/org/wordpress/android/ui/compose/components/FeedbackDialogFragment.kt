@@ -18,6 +18,8 @@ import org.wordpress.android.ui.compose.theme.AppThemeM3
  * Compose dialog is the only window, and the FragmentManager restores it after a configuration change.
  */
 class FeedbackDialogFragment : Fragment() {
+    private var isClosing = false
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -37,18 +39,22 @@ class FeedbackDialogFragment : Fragment() {
                 AppThemeM3 {
                     FeedbackDialog(
                         message = message,
-                        onDismiss = ::remove,
-                        onSendFeedback = {
-                            ActivityLauncher.viewFeedbackForm(requireContext(), feedbackPrefix)
-                            remove()
-                        }
+                        onDismiss = { close(feedbackPrefix, sendFeedback = false) },
+                        onSendFeedback = { close(feedbackPrefix, sendFeedback = true) }
                     )
                 }
             }
         }
     }
 
-    private fun remove() {
+    private fun close(feedbackPrefix: String?, sendFeedback: Boolean) {
+        // The removal runs on a later main-thread pass, so ignore taps that arrive before it does;
+        // otherwise a quick double tap could open the feedback form twice.
+        if (isClosing) return
+        isClosing = true
+        if (sendFeedback) {
+            ActivityLauncher.viewFeedbackForm(requireContext(), feedbackPrefix)
+        }
         parentFragmentManager.beginTransaction().remove(this).commitAllowingStateLoss()
     }
 

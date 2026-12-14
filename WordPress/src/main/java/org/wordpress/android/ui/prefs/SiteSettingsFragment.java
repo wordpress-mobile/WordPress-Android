@@ -1508,8 +1508,8 @@ public class SiteSettingsFragment extends PreferenceFragment
     }
 
     /**
-     * Mirrors the prompt shown when the experimental editor is turned off in Experimental Features,
-     * so feedback is requested wherever the new editor is switched off.
+     * Asks for feedback when the new editor is turned off here, as Experimental Features does for the
+     * experimental editor. "Switch back" on the My Site new-editor notice deliberately doesn't ask.
      */
     private void showEditorFeedbackDialog() {
         if (!isAdded() || !(getActivity() instanceof AppCompatActivity)) {
