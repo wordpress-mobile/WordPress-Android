@@ -255,7 +255,9 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
                 verify(readerPostTableWrapper).updateBookmarkedPostPseudoId(serverPosts)
                 verify(appPrefsWrapper).setBookmarkPostsPseudoIdsUpdated()
 
-                assertThat(result).isEqualTo(updateResult)
+                // a refresh replaces the tag's posts
+                val expected = if (updateAction == UpdateAction.REQUEST_REFRESH) UpdateResult.REPLACED else updateResult
+                assertThat(result).isEqualTo(expected)
             }
         }
     }
