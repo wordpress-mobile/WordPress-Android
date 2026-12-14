@@ -722,10 +722,8 @@ class ReaderPostListViewModel @Inject constructor(
      * the old tags and could land after the refresh; and while offline, so the refresh isn't forgotten.
      */
     private fun refreshStaleLatest() {
-        if (!isLatestStale || isPaused || updateActions.isNotEmpty() || !networkUtilsWrapper.isNetworkAvailable()) {
-            return
-        }
-        val tag = currentTag ?: return
+        val tag = currentTag?.takeIf { isLatestStale && !isPaused } ?: return
+        if (updateActions.isNotEmpty() || !networkUtilsWrapper.isNetworkAvailable()) return
         isLatestStale = false
         requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_REFRESH)
     }
