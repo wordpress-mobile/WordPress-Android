@@ -109,7 +109,7 @@ class ReaderPostRepository @Inject constructor(
             ) {
                 applicationScope.launch(ioDispatcher) { ReaderTagTable.setTagLastUpdated(tag) }
             }
-            handleUpdatePostsResponse(tag, jsonObject, updateAction, resultListener)
+            handleUpdatePostsResponse(tag, jsonObject, updateAction, resultListener, olderThan = beforeDate)
         }
 
         val errorListener = RestRequest.ErrorListener { volleyError: VolleyError? ->
@@ -437,7 +437,9 @@ class ReaderPostRepository @Inject constructor(
         jsonObject: JSONObject?,
         updateAction: UpdateAction,
         resultListener: UpdateResultListener,
-        requestedFeedId: Long? = null
+        requestedFeedId: Long? = null,
+        // the oldest saved post's date that older posts were requested from
+        olderThan: String? = null
     ) {
         if (jsonObject == null) {
             resultListener.onUpdateResult(UpdateResult.FAILED)
@@ -448,6 +450,12 @@ class ReaderPostRepository @Inject constructor(
         // it difficult to use coroutines. This should be refactored to use coroutines when possible.
         object : Thread() {
             override fun run() {
+                // the tag's posts were replaced while the older ones were on their way, so saving them would leave
+                // a gap between the new posts and these
+                if (tag != null && olderThan != null && olderThan != ReaderPostTable.getOldestDateWithTag(tag)) {
+                    resultListener.onUpdateResult(UpdateResult.UNCHANGED)
+                    return
+                }
                 val serverPosts = ReaderPostList.fromJson(jsonObject)
                 // For feed requests, always set the feedId on all posts to the requested feedId.
                 // The API response may not include feed_ID, or may include a different value,
@@ -596,7 +604,7 @@ class ReaderPostRepository @Inject constructor(
                     ) {
                         applicationScope.launch(ioDispatcher) { ReaderTagTable.setTagLastUpdated(tag) }
                     }
-                    handleUpdatePostsResponse(tag, jsonObject, updateAction, resultListener)
+                    handleUpdatePostsResponse(tag, jsonObject, updateAction, resultListener, olderThan = beforeDate)
                 }
                 val errorListener = RestRequest.ErrorListener { volleyError: VolleyError? ->
                     AppLog.e(AppLog.T.READER, volleyError)

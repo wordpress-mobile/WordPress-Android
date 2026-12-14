@@ -160,8 +160,6 @@ class ReaderPostListViewModel @Inject constructor(
     private var isViewStarted = false
     private var isPullRefreshing = false
     private var isNewPostsBarVisible = false
-    // newer posts were saved but aren't shown, which stays true after the new posts bar scrolls away
-    private var hasNewPostsHeldBack = false
     private var requestFailed = false
     private var autoUpdateSkipped = false
     private var isSiteAllSubfilter = false
@@ -473,13 +471,6 @@ class ReaderPostListViewModel @Inject constructor(
         if (updateActions.isNotEmpty()) {
             return
         }
-        if (hasNewPostsHeldBack) {
-            // the saved posts may have been replaced by the newer ones, so older posts would be requested from
-            // the wrong place. Show the newer posts from the top instead, as tapping the new posts bar does
-            scrollToPosition = 0
-            reload()
-            return
-        }
         launch {
             when (listType) {
                 ReaderPostListType.TAG_FOLLOWED, ReaderPostListType.TAG_PREVIEW -> {
@@ -734,9 +725,12 @@ class ReaderPostListViewModel @Inject constructor(
 
         // the "new posts" bar appears when there are new posts in a followed tag and the user has
         // scrolled past the first post - the new posts aren't shown until the user taps the bar
-        if (isNewPostsUpdate(event) && listType == ReaderPostListType.TAG_FOLLOWED && canShowNewPostsBar()) {
+        if (event.result == UpdateResult.REPLACED) {
+            // the posts shown were deleted, so there's nothing to keep the user's place in
+            scrollToPosition = 0
+            reload()
+        } else if (isNewPostsUpdate(event) && listType == ReaderPostListType.TAG_FOLLOWED && canShowNewPostsBar()) {
             isNewPostsBarVisible = true
-            hasNewPostsHeldBack = true
             updateUiState()
         } else if (event.result.isNewOrChanged || event.action == UpdateAction.REQUEST_REFRESH) {
             reload()
@@ -858,7 +852,6 @@ class ReaderPostListViewModel @Inject constructor(
      */
     fun reload() {
         isNewPostsBarVisible = false
-        hasNewPostsHeldBack = false
         loadJob?.cancel()
         loadJob = launch { loadPosts() }
     }

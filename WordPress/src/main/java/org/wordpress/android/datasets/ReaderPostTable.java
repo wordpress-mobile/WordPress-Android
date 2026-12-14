@@ -625,6 +625,25 @@ public class ReaderPostTable {
         return rowsDeleted;
     }
 
+    /*
+     * replaces the posts with the passed tag in one transaction, so the tag is never left without them
+     */
+    public static void replacePostsWithTag(@NonNull ReaderTag tag, ReaderPostList posts) {
+        SQLiteDatabase db = ReaderDatabase.getWritableDb();
+        db.beginTransaction();
+        try {
+            deletePostsWithTag(tag);
+            addOrUpdatePosts(tag, posts);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public static boolean isBlockedPost(ReaderPost post) {
+        return BlockedAuthorTable.isBlockedAuthor(post) || ReaderBlockedBlogTable.isBlockedBlog(post);
+    }
+
     public static int deletePostsInBlog(long blogId) {
         String[] args = {Long.toString(blogId)};
         int rowsDeleted = ReaderDatabase.getWritableDb().delete("tbl_posts", "blog_id = ?", args);
@@ -834,8 +853,7 @@ public class ReaderPostTable {
 
             for (ReaderPost post : posts) {
                 // Skip blocked content
-                if (BlockedAuthorTable.isBlockedAuthor(post)) continue;
-                if (ReaderBlockedBlogTable.isBlockedBlog(post)) continue;
+                if (isBlockedPost(post)) continue;
 
                 stmtPosts.bindLong(1, post.postId);
                 stmtPosts.bindLong(2, post.blogId);

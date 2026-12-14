@@ -41,7 +41,9 @@ class ReaderPostTableWrapper @Inject constructor() {
     fun addOrUpdatePosts(readerTag: ReaderTag?, posts: ReaderPostList) =
         ReaderPostTable.addOrUpdatePosts(readerTag, posts)
 
-    fun deletePostsWithTag(tag: ReaderTag) = ReaderPostTable.deletePostsWithTag(tag)
+    fun replacePostsWithTag(tag: ReaderTag, posts: ReaderPostList) = ReaderPostTable.replacePostsWithTag(tag, posts)
+
+    fun isBlockedPost(post: ReaderPost): Boolean = ReaderPostTable.isBlockedPost(post)
 
     fun comparePosts(posts: ReaderPostList, tag: ReaderTag?): UpdateResult = ReaderPostTable.comparePosts(posts, tag)
 

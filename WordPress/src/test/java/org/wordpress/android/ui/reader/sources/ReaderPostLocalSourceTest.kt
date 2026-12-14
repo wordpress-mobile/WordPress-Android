@@ -5,6 +5,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
+import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
@@ -95,8 +96,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         val result = localSource.saveUpdatedPosts(serverPosts, UpdateAction.REQUEST_REFRESH, requestedTag)
 
         // Then
-        verify(readerPostTableWrapper).deletePostsWithTag(requestedTag)
-        verify(readerPostTableWrapper).addOrUpdatePosts(requestedTag, serverPosts)
+        verify(readerPostTableWrapper).replacePostsWithTag(requestedTag, serverPosts)
 
         assertThat(result).isEqualTo(UpdateResult.UNCHANGED)
     }
@@ -140,8 +140,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
             )
 
             // Then
-            verify(readerPostTableWrapper).deletePostsWithTag(requestedTag)
-            verify(readerPostTableWrapper).addOrUpdatePosts(requestedTag, serverPosts)
+            verify(readerPostTableWrapper).replacePostsWithTag(requestedTag, serverPosts)
 
             assertThat(result).isEqualTo(updateResult)
         }
@@ -195,7 +194,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
             )
 
             // Then
-            verify(readerPostTableWrapper, never()).deletePostsWithTag(requestedTag)
+            verify(readerPostTableWrapper, never()).replacePostsWithTag(any(), any())
             verify(readerPostTableWrapper).addOrUpdatePosts(requestedTag, serverPosts)
 
             assertThat(result).isEqualTo(updateResult)
@@ -225,10 +224,9 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
             )
 
             // Then
-            verify(readerPostTableWrapper).deletePostsWithTag(requestedTag)
-            verify(readerPostTableWrapper).addOrUpdatePosts(requestedTag, serverPosts)
+            verify(readerPostTableWrapper).replacePostsWithTag(requestedTag, serverPosts)
 
-            assertThat(result).isEqualTo(updateResult)
+            assertThat(result).isEqualTo(UpdateResult.REPLACED)
         }
     }
 
@@ -254,7 +252,6 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
                 )
 
                 // Then
-                verify(readerPostTableWrapper).addOrUpdatePosts(requestedTag, serverPosts)
                 verify(readerPostTableWrapper).updateBookmarkedPostPseudoId(serverPosts)
                 verify(appPrefsWrapper).setBookmarkPostsPseudoIdsUpdated()
 

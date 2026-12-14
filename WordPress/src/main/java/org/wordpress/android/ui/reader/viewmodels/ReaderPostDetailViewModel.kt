@@ -48,6 +48,7 @@ import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResult
 import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResult.CHANGED
 import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResult.FAILED
 import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResult.HAS_NEW
+import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResult.REPLACED
 import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResult.UNCHANGED
 import org.wordpress.android.ui.reader.comments.ThreadedCommentsActionSource
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents
@@ -1205,7 +1206,7 @@ class ReaderPostDetailViewModel @Inject constructor(
             CommentSnippetState.Failure(UiStringRes(R.string.reader_comments_post_fetch_failure))
         } else {
             when (result) {
-                HAS_NEW, CHANGED, UNCHANGED -> {
+                HAS_NEW, REPLACED, CHANGED, UNCHANGED -> {
                     lastRenderedRepliesData = RenderedRepliesData(
                         blogId = post?.blogId,
                         postId = post?.postId,

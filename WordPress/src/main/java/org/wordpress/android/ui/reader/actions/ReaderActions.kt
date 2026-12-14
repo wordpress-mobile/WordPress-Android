@@ -9,12 +9,13 @@ object ReaderActions {
      */
     enum class UpdateResult {
         HAS_NEW, // new posts/comments/etc. have been retrieved
+        REPLACED, // new posts were retrieved that couldn't be joined to the saved ones, so they replaced them
         CHANGED, // no new posts/comments, but existing ones have changed
         UNCHANGED, // no new or changed posts/comments
         FAILED; // request failed
 
         val isNewOrChanged: Boolean
-            get() = this == HAS_NEW || this == CHANGED
+            get() = this == HAS_NEW || this == REPLACED || this == CHANGED
     }
 
     fun interface UpdateResultListener {

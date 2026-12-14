@@ -231,10 +231,14 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                // the pager only asks for older posts. Newer ones can replace the saved posts, including the one
+                // being read, so the pager keeps the posts it has rather than reloading them
                 readerPostUpdater.events.collect { event ->
                     when (event) {
-                        is ReaderPostListEvent.UpdateStarted -> onUpdatePostsStarted()
-                        is ReaderPostListEvent.UpdateEnded -> onUpdatePostsEnded(event)
+                        is ReaderPostListEvent.UpdateStarted ->
+                            if (event.action == UpdateAction.REQUEST_OLDER) onUpdatePostsStarted()
+                        is ReaderPostListEvent.UpdateEnded ->
+                            if (event.action == UpdateAction.REQUEST_OLDER) onUpdatePostsEnded(event)
                         else -> Unit
                     }
                 }

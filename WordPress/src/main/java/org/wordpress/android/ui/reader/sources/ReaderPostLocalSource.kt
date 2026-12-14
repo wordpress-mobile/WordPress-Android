@@ -33,29 +33,33 @@ class ReaderPostLocalSource @Inject constructor(
         // a refresh replaces the tag's posts even when the ones it got are all saved already, since the rest may
         // no longer belong, as when a tag is unfollowed from a stream built from the followed tags
         val isTagRefresh = updateAction == UpdateAction.REQUEST_REFRESH && requestedTag != null
+        var isReplaced = false
         if (updateResult.isNewOrChanged || isTagRefresh) {
             if (requestedTag != null && shouldReplaceTagPosts(serverPosts, updateAction, requestedTag)) {
-                readerPostTableWrapper.deletePostsWithTag(requestedTag)
+                readerPostTableWrapper.replacePostsWithTag(requestedTag, serverPosts)
+                isReplaced = updateAction == UpdateAction.REQUEST_NEWER
+            } else {
+                readerPostTableWrapper.addOrUpdatePosts(requestedTag, serverPosts)
             }
-
-            // save posts to local db
-            readerPostTableWrapper.addOrUpdatePosts(requestedTag, serverPosts)
 
             if (appPrefsWrapper.shouldUpdateBookmarkPostsPseudoIds(requestedTag)) {
                 readerPostTableWrapper.updateBookmarkedPostPseudoId(serverPosts)
                 appPrefsWrapper.setBookmarkPostsPseudoIdsUpdated()
             }
         }
+        // the posts the list shows were deleted, which the list needs to know to show the new ones from the top
+        val result = if (isReplaced) ReaderActions.UpdateResult.REPLACED else updateResult
         AppLog.d(
             AppLog.T.READER,
-            "requested posts response = $updateResult"
+            "requested posts response = $result"
         )
-        return updateResult
+        return result
     }
 
     /**
      * A refresh always replaces the tag's posts. So does a request for newer posts that shares no post with the
-     * saved ones, since there may be more new posts between the two, and the list would skip them.
+     * saved ones, since there may be more new posts between the two, and the list would skip them - unless none
+     * of the new posts can be shown, or the tag is the saved posts', which are only ever changed by the user
      */
     private fun shouldReplaceTagPosts(
         serverPosts: ReaderPostList,
@@ -63,7 +67,9 @@ class ReaderPostLocalSource @Inject constructor(
         requestedTag: ReaderTag,
     ) = when (updateAction) {
         UpdateAction.REQUEST_REFRESH -> true
-        UpdateAction.REQUEST_NEWER -> readerPostTableWrapper.getNumPostsWithTag(requestedTag) > 0 &&
+        UpdateAction.REQUEST_NEWER -> !requestedTag.isBookmarked &&
+            serverPosts.any { !readerPostTableWrapper.isBlockedPost(it) } &&
+            readerPostTableWrapper.getNumPostsWithTag(requestedTag) > 0 &&
             !readerPostTableWrapper.hasOverlap(serverPosts, requestedTag)
         UpdateAction.REQUEST_OLDER -> false
     }
