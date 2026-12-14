@@ -13,19 +13,7 @@ SKIP_VALIDATION=false
 SKIP_LINT=false
 SKIP_LIBRARY_LINT=false
 if command -v pr_changed_files >/dev/null 2>&1; then
-    push_base=''
-    if [ "${PIPELINE:-pipeline.yml}" = pipeline.yml ] && [ -z "${BUILDKITE_TAG:-}" ] &&
-       [ "${WORDPRESS_CI_FULL_BUILD:-}" != 1 ] && [ "${BUILDKITE_BRANCH:-}" = trunk ] &&
-       [ "${BUILDKITE_PULL_REQUEST:-}" = false ]; then
-        case "${BUILDKITE_SOURCE:-}" in
-            webhook|api|trigger_job)
-                push_base=$(.buildkite/commands/push-base.sh) || {
-                    echo 'Running all jobs because the trunk comparison base is unavailable.' >&2
-                    push_base=''
-                }
-                ;;
-        esac
-    fi
+    push_base=$(.buildkite/commands/push-base.sh) || push_base=''
     SKIP_BUILD=$(.buildkite/commands/should-skip-job.sh build "$push_base") || SKIP_BUILD=false
     SKIP_VALIDATION=$(.buildkite/commands/should-skip-job.sh validation "$push_base") || SKIP_VALIDATION=false
     SKIP_LINT=$(.buildkite/commands/should-skip-job.sh lint "$push_base") || SKIP_LINT=false

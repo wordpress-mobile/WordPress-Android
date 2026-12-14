@@ -26,7 +26,9 @@ fi
 
 # Limit text-file exclusions to store metadata. FluxC generates code from endpoint .txt files.
 PATTERNS=(
-  'README.md' 'CONTRIBUTING.md' 'docs/*' '.github/dependabot.yml' '.gitignore'
+  'README.md' 'CONTRIBUTING.md' 'CODE-OF-CONDUCT.md' 'SECURITY.md' 'AGENTS.md' 'CLAUDE.md'
+  'docs/*' '.github/*.md' '.claude/skills/*.md' '.github/dependabot.yml' '.gitignore'
+  'LICENSE.md' 'WordPress/metadata/PlayStoreStrings.po' 'WordPress/jetpack_metadata/PlayStoreStrings.po'
   'WordPress/metadata/*.txt' 'WordPress/jetpack_metadata/*.txt'
   'fastlane/metadata/*' 'fastlane/jetpack_metadata/*'
 )
@@ -41,8 +43,5 @@ if [[ "$job" == library-lint ]]; then
 fi
 
 # Empty diffs, unknown paths and errors keep the job.
-if "${changed_files[@]}" --all-match "${PATTERNS[@]}" >&2; then
-  echo "No relevant files changed"
-else
-  run_job
-fi
+"${changed_files[@]}" --all-match "${PATTERNS[@]}" >&2 || run_job
+echo "No relevant files changed"
