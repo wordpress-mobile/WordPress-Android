@@ -15,6 +15,7 @@ import org.wordpress.android.fluxc.persistence.bloggingprompts.BloggingPromptsDa
 import org.wordpress.android.fluxc.persistence.comments.CommentsDao
 import org.wordpress.android.fluxc.persistence.dashboard.CardsDao
 import org.wordpress.android.fluxc.persistence.jetpacksocial.JetpackSocialDao
+import org.wordpress.android.fluxc.persistence.rstagnames.RsTagNamesDao
 import javax.inject.Singleton
 
 @Module
@@ -85,5 +86,11 @@ class DatabaseModule {
     @Provides
     fun provideJetpackSocialDao(wpAndroidDatabase: WPAndroidDatabase): JetpackSocialDao {
         return wpAndroidDatabase.jetpackSocialDao()
+    }
+
+    @Singleton
+    @Provides
+    fun provideRsTagNamesDao(wpAndroidDatabase: WPAndroidDatabase): RsTagNamesDao {
+        return wpAndroidDatabase.rsTagNamesDao()
     }
 }

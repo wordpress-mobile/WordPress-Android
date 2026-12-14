@@ -28,9 +28,11 @@ import org.wordpress.android.fluxc.persistence.dashboard.CardsDao
 import org.wordpress.android.fluxc.persistence.dashboard.CardsDao.CardEntity
 import org.wordpress.android.fluxc.persistence.jetpacksocial.JetpackSocialDao
 import org.wordpress.android.fluxc.persistence.jetpacksocial.JetpackSocialDao.JetpackSocialEntity
+import org.wordpress.android.fluxc.persistence.rstagnames.RsTagNamesDao
+import org.wordpress.android.fluxc.persistence.rstagnames.RsTagNamesDao.RsTagNameEntity
 
 @Database(
-        version = 31,
+        version = 32,
         entities = [
             BloggingReminders::class,
             PlanOffer::class,
@@ -44,6 +46,7 @@ import org.wordpress.android.fluxc.persistence.jetpacksocial.JetpackSocialDao.Je
             JetpackCPConnectedSiteEntity::class,
             BlazeCampaignEntity::class,
             JetpackSocialEntity::class,
+            RsTagNameEntity::class,
         ],
         autoMigrations = [
             AutoMigration(from = 11, to = 12),
@@ -59,6 +62,7 @@ import org.wordpress.android.fluxc.persistence.jetpacksocial.JetpackSocialDao.Je
             AutoMigration(from = 28, to = 29),
             AutoMigration(from = 29, to = 30, spec = AutoMigration29to30::class),
             AutoMigration(from = 30, to = 31, spec = AutoMigration30to31::class),
+            AutoMigration(from = 31, to = 32),
         ]
 )
 @TypeConverters(
@@ -86,6 +90,8 @@ abstract class WPAndroidDatabase : RoomDatabase() {
     abstract fun blazeCampaignsDao(): BlazeCampaignsDao
 
     abstract fun jetpackSocialDao(): JetpackSocialDao
+
+    abstract fun rsTagNamesDao(): RsTagNamesDao
 
     @Suppress("MemberVisibilityCanBePrivate")
     companion object {
