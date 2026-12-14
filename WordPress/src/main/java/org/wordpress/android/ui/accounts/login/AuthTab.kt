@@ -3,7 +3,9 @@ package org.wordpress.android.ui.accounts.login
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.activity.result.ActivityResultLauncher
 import androidx.browser.auth.AuthTabIntent
 import androidx.browser.customtabs.CustomTabsClient
@@ -47,9 +49,26 @@ object AuthTab {
     }
 
     /** Prefers the default browser, then Chrome even when it isn't the default. */
-    private fun browserPackage(context: Context): String? =
-        listOfNotNull(CustomTabsClient.getPackageName(context, null), CHROME_PACKAGE)
-            .firstOrNull { CustomTabsClient.isAuthTabSupported(context, it) }
+    private fun browserPackage(context: Context): String? {
+        val defaultBrowser = CustomTabsClient.getPackageName(context, null)
+        if (defaultBrowser != null && CustomTabsClient.isAuthTabSupported(context, defaultBrowser)) {
+            return defaultBrowser
+        }
+        return CHROME_PACKAGE.takeIf { isGoogleChrome(context) && CustomTabsClient.isAuthTabSupported(context, it) }
+    }
+
+    /**
+     * The user didn't choose the Chrome fallback, so check it's signed by Google rather than trusting the package
+     * name, which any app can use on a device without Chrome.
+     */
+    private fun isGoogleChrome(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            context.packageManager.hasSigningCertificate(
+                CHROME_PACKAGE,
+                CHROME_CERT_SHA256.hexToByteArray(),
+                PackageManager.CERT_INPUT_SHA256
+            )
 
     private const val CHROME_PACKAGE = "com.android.chrome"
+    private const val CHROME_CERT_SHA256 = "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
 }
