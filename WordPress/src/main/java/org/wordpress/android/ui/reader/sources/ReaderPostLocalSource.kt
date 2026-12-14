@@ -30,11 +30,11 @@ class ReaderPostLocalSource @Inject constructor(
         requestedTag: ReaderTag?,
     ): ReaderActions.UpdateResult {
         val updateResult = readerPostTableWrapper.comparePosts(serverPosts, requestedTag)
-        // a refresh replaces the tag's posts even when the ones it got are all saved already, since the rest may
-        // no longer belong, as when a tag is unfollowed from a stream built from the followed tags
-        val isTagRefresh = updateAction == UpdateAction.REQUEST_REFRESH && requestedTag != null
+        // Latest is built from the followed tags, so its refresh replaces its posts even when the ones it got are
+        // all saved already: the rest may be from a tag that's been unfollowed
+        val isLatestRefresh = updateAction == UpdateAction.REQUEST_REFRESH && requestedTag?.isLatestStream() == true
         var isReplaced = false
-        if (updateResult.isNewOrChanged || isTagRefresh) {
+        if (updateResult.isNewOrChanged || isLatestRefresh) {
             if (requestedTag != null && shouldReplaceTagPosts(serverPosts, updateAction, requestedTag)) {
                 readerPostTableWrapper.replacePostsWithTag(requestedTag, serverPosts)
                 isReplaced = updateAction == UpdateAction.REQUEST_NEWER

@@ -36,12 +36,12 @@ fun ReaderTagsFeedEmpty(onOpenTagsListClick: () -> Unit) {
     )
 }
 
-/** The Tags feed before the followed tags are known: loading them, or offline with a button that tries again */
+/** The Tags feed before the followed tags are known: loading them, or a failed load with a button that retries */
 @Composable
-fun ReaderTagsFeedLoading(isOffline: Boolean, onRetryClick: () -> Unit) {
-    if (isOffline) {
+fun ReaderTagsFeedLoading(isFailed: Boolean, onRetryClick: () -> Unit) {
+    if (isFailed) {
         ReaderTagsFeedMessage(
-            title = stringResource(R.string.no_network_title),
+            title = stringResource(R.string.no_connection_error_title),
             subtitle = stringResource(R.string.no_connection_error_description),
             buttonText = stringResource(R.string.retry),
             onButtonClick = onRetryClick,

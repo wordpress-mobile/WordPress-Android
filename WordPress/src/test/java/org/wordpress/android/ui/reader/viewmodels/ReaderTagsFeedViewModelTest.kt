@@ -12,6 +12,7 @@ import org.wordpress.android.datasets.wrappers.ReaderTagTableWrapper
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.models.ReaderTagList
 import org.wordpress.android.models.ReaderTagType
+import org.wordpress.android.ui.reader.repository.ReaderTagsAndSitesUpdater
 import org.wordpress.android.ui.reader.viewmodels.tagsfeed.ReaderTagsFeedViewModel
 
 @ExperimentalCoroutinesApi
@@ -19,11 +20,14 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
     @Mock
     lateinit var readerTagTableWrapper: ReaderTagTableWrapper
 
+    @Mock
+    lateinit var tagsAndSitesUpdater: ReaderTagsAndSitesUpdater
+
     private lateinit var viewModel: ReaderTagsFeedViewModel
 
     @Before
     fun setUp() {
-        viewModel = ReaderTagsFeedViewModel(testDispatcher(), readerTagTableWrapper)
+        viewModel = ReaderTagsFeedViewModel(testDispatcher(), readerTagTableWrapper, tagsAndSitesUpdater)
     }
 
     @Test
@@ -50,11 +54,37 @@ class ReaderTagsFeedViewModelTest : BaseUnitTest() {
     @Test
     fun `no cached tags before a fetch leaves the tags unknown until they arrive`() = test {
         whenever(readerTagTableWrapper.getFollowedTags()).thenReturn(ReaderTagList())
+        whenever(tagsAndSitesUpdater.updateTags()).thenReturn(true)
 
         viewModel.start()
         advanceUntilIdle()
 
         assertThat(viewModel.tags.value).isNull()
+        assertThat(viewModel.isLoadFailed.value).isFalse
+    }
+
+    @Test
+    fun `a failed fetch with no cached tags offers a retry`() = test {
+        whenever(readerTagTableWrapper.getFollowedTags()).thenReturn(ReaderTagList())
+        whenever(tagsAndSitesUpdater.updateTags()).thenReturn(false)
+
+        viewModel.start()
+        advanceUntilIdle()
+
+        assertThat(viewModel.isLoadFailed.value).isTrue
+    }
+
+    @Test
+    fun `a successful retry clears the failure`() = test {
+        whenever(readerTagTableWrapper.getFollowedTags()).thenReturn(ReaderTagList())
+        whenever(tagsAndSitesUpdater.updateTags()).thenReturn(false, true)
+        viewModel.start()
+        advanceUntilIdle()
+
+        viewModel.onRetryClicked()
+        advanceUntilIdle()
+
+        assertThat(viewModel.isLoadFailed.value).isFalse
     }
 
     @Test

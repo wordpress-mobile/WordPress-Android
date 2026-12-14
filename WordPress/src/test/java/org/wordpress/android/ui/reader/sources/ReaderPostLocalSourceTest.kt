@@ -68,9 +68,8 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
 
         whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.UNCHANGED)
 
-        // if the action is any but REQUEST_REFRESH we should not do anything
+        // only Latest's refresh replaces its posts when nothing changed, so no action should do anything here
         UpdateAction.values()
-            .filterNot { it == UpdateAction.REQUEST_REFRESH }
             .forEach { updateAction ->
                 clearInvocations(readerPostTableWrapper)
 
@@ -86,10 +85,12 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
     }
 
     @Test
-    fun `given no changes, tag provided and REFRESH, when saveUpdatedPosts, then replace the tag's posts`() {
+    fun `given no changes, Latest and REFRESH, when saveUpdatedPosts, then replace Latest's posts`() {
         // Given
         val serverPosts = ReaderPostList()
-        val requestedTag = ReaderTag("tag", "tag", "tag", "endpoint", ReaderTagType.FOLLOWED)
+        val requestedTag = ReaderTag(
+            ReaderTag.TAG_SLUG_LATEST, "Latest", "Latest", "endpoint", ReaderTagType.DEFAULT
+        )
         whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.UNCHANGED)
 
         // When

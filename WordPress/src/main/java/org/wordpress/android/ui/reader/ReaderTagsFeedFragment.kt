@@ -62,9 +62,7 @@ import org.wordpress.android.ui.reader.views.compose.RetainedComposeView
 import org.wordpress.android.ui.reader.views.compose.enableNestedScrollInterop
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.ReaderTagsFeedEmpty
 import org.wordpress.android.ui.reader.views.compose.tagsfeed.ReaderTagsFeedLoading
-import org.wordpress.android.util.NetworkUtilsWrapper
 import org.wordpress.android.util.extensions.getSerializableCompat
-import javax.inject.Inject
 
 /**
  * The Tags feed: a row of chips over one post list per chip. "All" is the newest posts from every followed tag,
@@ -75,9 +73,6 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
     private val tagsFeedTag by lazy {
         requireArguments().getSerializableCompat<ReaderTag>(ARG_TAGS_FEED_TAG)!!
     }
-
-    @Inject
-    lateinit var networkUtilsWrapper: NetworkUtilsWrapper
 
     private lateinit var subFilterViewModel: SubFilterViewModel
 
@@ -130,11 +125,7 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
         // no pages until the tags are known, so All doesn't load for someone who follows no tags
         val tags = viewModel.tags.collectAsState().value
         if (tags == null) {
-            var isOffline by remember { mutableStateOf(!networkUtilsWrapper.isNetworkAvailable()) }
-            ReaderTagsFeedLoading(isOffline) {
-                isOffline = !networkUtilsWrapper.isNetworkAvailable()
-                if (!isOffline) subFilterViewModel.updateTagsAndSites()
-            }
+            ReaderTagsFeedLoading(viewModel.isLoadFailed.collectAsState().value, viewModel::onRetryClicked)
             return
         }
         if (tags.isEmpty()) {
@@ -173,7 +164,11 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
             FilterChipTabRow(
                 labels = pages.map { if (it === allTag) stringResource(R.string.reader_tags_feed_all) else it.label },
                 selectedIndex = pagerState.settledPage,
-                onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                onSelect = { index ->
+                    // selected now, so a change to the tags during the animation doesn't send it back
+                    selectedKey = pages[index].keyString
+                    scope.launch { pagerState.animateScrollToPage(index) }
+                },
                 // lined up with the Reader's feed menu above and the gallery's tiles below
                 contentPadding = PaddingValues(horizontal = Margin.ExtraLarge.value, vertical = Margin.Small.value),
                 trailingContent = { ManageTagsChip() }
@@ -206,7 +201,8 @@ class ReaderTagsFeedFragment : Fragment(), WPMainActivity.OnScrollToTopListener,
                 ReaderTypes.ReaderPostListType.TAG_FOLLOWED,
                 isTopLevel = true,
                 isFilterable = false,
-                hasGalleryLayout = true
+                hasGalleryLayout = true,
+                isTagsFeedPage = true
             )
         }
         AndroidFragment<ReaderPostListFragment>(
