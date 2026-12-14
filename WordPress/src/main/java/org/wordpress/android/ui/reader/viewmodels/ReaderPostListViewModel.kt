@@ -146,9 +146,6 @@ class ReaderPostListViewModel @Inject constructor(
     private var isLoaded = false
     private var loadJob: Job? = null
     private var searchJob: Job? = null
-    private var gapMarkerIndex = -1
-    private var isGapMarkerHidden = false
-    private var isGapFilling = false
     private var isTagHeaderFollowed = false
     private var isTagFollowInFlight = false
     private var moreMenu: Pair<ReaderPost, List<ReaderPostCardAction>>? = null
@@ -163,6 +160,8 @@ class ReaderPostListViewModel @Inject constructor(
     private var isViewStarted = false
     private var isPullRefreshing = false
     private var isNewPostsBarVisible = false
+    // newer posts were saved but aren't shown, which stays true after the new posts bar scrolls away
+    private var hasNewPostsHeldBack = false
     private var requestFailed = false
     private var autoUpdateSkipped = false
     private var isSiteAllSubfilter = false
@@ -474,6 +473,14 @@ class ReaderPostListViewModel @Inject constructor(
         if (updateActions.isNotEmpty()) {
             return
         }
+        if (hasNewPostsHeldBack) {
+            // the saved posts may have been replaced by the newer ones, so older posts would be requested from
+            // the wrong place. Show the newer posts from the top instead, as tapping the new posts bar does
+            scrollToPosition = 0
+            updateUiState()
+            reload()
+            return
+        }
         launch {
             when (listType) {
                 ReaderPostListType.TAG_FOLLOWED, ReaderPostListType.TAG_PREVIEW -> {
@@ -504,18 +511,6 @@ class ReaderPostListViewModel @Inject constructor(
             request(count)
             readerTracker.track(AnalyticsTracker.Stat.READER_INFINITE_SCROLL)
         }
-    }
-
-    fun onGapMarkerClicked() {
-        val tag = currentTag ?: return
-        if (!networkUtilsWrapper.isNetworkAvailable()) {
-            sendUiEvent(ReaderPostListUiEvent.NoConnection)
-            return
-        }
-        // the updater tells us when the gap is filled, and the reload that follows resets the marker
-        repository.requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_OLDER_THAN_GAP)
-        isGapFilling = true
-        updateUiState()
     }
 
     fun onTagHeaderFollowClicked() {
@@ -742,19 +737,13 @@ class ReaderPostListViewModel @Inject constructor(
         // scrolled past the first post - the new posts aren't shown until the user taps the bar
         if (isNewPostsUpdate(event) && listType == ReaderPostListType.TAG_FOLLOWED && canShowNewPostsBar()) {
             isNewPostsBarVisible = true
-            // the gap marker is no longer valid
-            isGapMarkerHidden = true
+            hasNewPostsHeldBack = true
             updateUiState()
         } else if (event.result.isNewOrChanged || event.action == UpdateAction.REQUEST_REFRESH) {
             reload()
         } else {
             requestFailed = event.result == UpdateResult.FAILED
-            if (event.action == UpdateAction.REQUEST_OLDER_THAN_GAP) {
-                // the gap wasn't filled, so reload to reset the gap marker's progress
-                reload()
-            } else {
-                updateUiState()
-            }
+            updateUiState()
         }
     }
 
@@ -860,7 +849,6 @@ class ReaderPostListViewModel @Inject constructor(
         loadJob?.cancel()
         posts = ReaderPostList()
         cardStates = emptyList()
-        gapMarkerIndex = -1
         moreMenu = null
         isLoaded = false
         updateUiState()
@@ -871,6 +859,7 @@ class ReaderPostListViewModel @Inject constructor(
      */
     fun reload() {
         isNewPostsBarVisible = false
+        hasNewPostsHeldBack = false
         loadJob?.cancel()
         loadJob = launch { loadPosts() }
     }
@@ -878,15 +867,12 @@ class ReaderPostListViewModel @Inject constructor(
     private suspend fun loadPosts() {
         val target = currentTarget()
         val newPosts = target?.let { distinctPosts(repository.getPosts(it)) } ?: ReaderPostList()
-        val newGapMarkerIndex = loadListDetails(newPosts)
+        loadListDetails()
 
         // build the cards before swapping in the new posts, since the UI can re-render while they're built
         val newCardStates = buildCardStates(newPosts)
         posts = newPosts
         cardStates = newCardStates
-        gapMarkerIndex = newGapMarkerIndex
-        isGapMarkerHidden = false
-        isGapFilling = false
         requestFailed = false
         isLoaded = true
         applyPendingScroll()
@@ -1016,10 +1002,9 @@ class ReaderPostListViewModel @Inject constructor(
 
     /*
      * Loads what the list shows besides the posts: whether the user follows any sites (for the empty
-     * state) and whether the previewed tag is followed (for the header). Returns the gap marker's index,
-     * which is only applied once the new posts are swapped in.
+     * state) and whether the previewed tag is followed (for the header)
      */
-    private suspend fun loadListDetails(newPosts: ReaderPostList): Int {
+    private suspend fun loadListDetails() {
         val tag = currentTag
         if (isFollowedSitesList) {
             hasFollowedBlogs = repository.hasFollowedBlogs()
@@ -1031,7 +1016,6 @@ class ReaderPostListViewModel @Inject constructor(
                 isTagHeaderFollowed = isFollowed
             }
         }
-        return if (listType.isTagType && tag != null) getGapMarkerIndex(tag, newPosts) else -1
     }
 
     private fun applyPendingScroll() {
@@ -1045,19 +1029,6 @@ class ReaderPostListViewModel @Inject constructor(
             }
         }
         restorePosition = 0
-    }
-
-    private suspend fun getGapMarkerIndex(tag: ReaderTag, newPosts: ReaderPostList): Int {
-        val ids = repository.getGapMarkerIds(tag) ?: return -1
-        val index = newPosts.indexOfIds(ids)
-        return if (index > -1 && index == newPosts.size - 1) {
-            // remove the gap marker if it's on the last post (edge case but it can happen after a purge)
-            AppLog.w(T.READER, "gap marker at/after last post, removed")
-            repository.removeGapMarker(tag)
-            -1
-        } else {
-            index
-        }
     }
 
     private suspend fun buildCardStates(posts: ReaderPostList): List<ReaderPostUiState?> {
@@ -1117,10 +1088,6 @@ class ReaderPostListViewModel @Inject constructor(
                     else -> ReaderPostListItem.Post(cardState, ReaderPostListItem.postKey(post))
                 }
             )
-            // the gap marker appears *below* the post it's attached to
-            if (index == gapMarkerIndex && !isGapMarkerHidden) {
-                items.add(ReaderPostListItem.GapMarker(isGapFilling))
-            }
         }
         return items
     }

@@ -558,7 +558,6 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         onNewPostsBarClicked = postListViewModel::reload,
         onNewPostsBarScrolledAway = postListViewModel::onNewPostsBarScrolledAway,
         onEmptyStateButtonClicked = postListViewModel::onEmptyStateButtonTapped,
-        onGapMarkerClicked = postListViewModel::onGapMarkerClicked,
         onTagHeaderFollowClicked = postListViewModel::onTagHeaderFollowClicked,
         onSiteHeaderFollowClicked = postListViewModel::onSiteHeaderFollowClicked,
         onSiteHeaderSettingsClicked = postListViewModel::onSiteHeaderSettingsClicked,

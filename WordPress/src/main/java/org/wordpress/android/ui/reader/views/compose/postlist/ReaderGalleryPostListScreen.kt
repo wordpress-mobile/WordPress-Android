@@ -296,7 +296,6 @@ private fun GalleryRow(
         }
 
         is ReaderPostListItem.TagHeader -> ReaderTagHeader(item, actions.onTagHeaderFollowClicked)
-        is ReaderPostListItem.GapMarker -> ReaderGapMarker(item.isFilling, actions.onGapMarkerClicked)
         is ReaderPostListItem.XPost -> item.post.let { post -> ReaderXPostRow(post) { actions.onXPostClicked(post) } }
         is ReaderPostListItem.RemovedPost -> item.post.let { post ->
             ReaderRemovedPostRow(post) { actions.onRemovedPostClicked(post) }

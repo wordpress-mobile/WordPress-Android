@@ -4,7 +4,6 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteStatement;
-import android.text.TextUtils;
 import android.util.Pair;
 
 import androidx.annotation.NonNull;
@@ -83,17 +82,16 @@ public class ReaderPostTable {
             + "railcar_json," // 39
             + "tag_name," // 40
             + "tag_type," // 41
-            + "has_gap_marker," // 42
-            + "card_type," // 43
-            + "use_excerpt," // 44
-            + "is_bookmarked," // 45
-            + "is_private_atomic," // 46
-            + "tags," // 47
-            + "organization_id," // 48
-            + "is_seen," // 49
-            + "is_seen_supported," // 50
-            + "author_blog_id," // 51
-            + "author_blog_url"; // 52
+            + "card_type," // 42
+            + "use_excerpt," // 43
+            + "is_bookmarked," // 44
+            + "is_private_atomic," // 45
+            + "tags," // 46
+            + "organization_id," // 47
+            + "is_seen," // 48
+            + "is_seen_supported," // 49
+            + "author_blog_id," // 50
+            + "author_blog_url"; // 51
 
     // used when querying multiple rows and skipping text column
     private static final String COLUMN_NAMES_NO_TEXT =
@@ -137,17 +135,16 @@ public class ReaderPostTable {
             + "railcar_json," // 38
             + "tag_name," // 39
             + "tag_type," // 40
-            + "has_gap_marker," // 41
-            + "card_type," // 42
-            + "use_excerpt," // 43
-            + "is_bookmarked," // 44
-            + "is_private_atomic," // 45
-            + "tags," // 46
-            + "organization_id," // 47
-            + "is_seen," // 48
-            + "is_seen_supported," // 49
-            + "author_blog_id," // 50
-            + "author_blog_url"; // 51
+            + "card_type," // 41
+            + "use_excerpt," // 42
+            + "is_bookmarked," // 43
+            + "is_private_atomic," // 44
+            + "tags," // 45
+            + "organization_id," // 46
+            + "is_seen," // 47
+            + "is_seen_supported," // 48
+            + "author_blog_id," // 49
+            + "author_blog_url"; // 50
 
     protected static void createTables(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE tbl_posts ("
@@ -192,7 +189,6 @@ public class ReaderPostTable {
                    + " railcar_json TEXT,"
                    + " tag_name TEXT NOT NULL COLLATE NOCASE,"
                    + " tag_type INTEGER DEFAULT 0,"
-                   + " has_gap_marker INTEGER DEFAULT 0,"
                    + " card_type TEXT,"
                    + " use_excerpt INTEGER DEFAULT 0,"
                    + " is_bookmarked INTEGER DEFAULT 0,"
@@ -719,70 +715,6 @@ public class ReaderPostTable {
         return SqlUtils.stringForQuery(ReaderDatabase.getReadableDb(), sql, new String[]{Long.toString(feedId)});
     }
 
-    public static void removeGapMarkerForTag(final ReaderTag tag) {
-        if (tag == null) {
-            return;
-        }
-
-        String[] args = {tag.getTagSlug(), Integer.toString(tag.tagType.toInt())};
-        String sql = "UPDATE tbl_posts SET has_gap_marker=0 WHERE has_gap_marker!=0 AND tag_name=? AND tag_type=?";
-        ReaderDatabase.getWritableDb().execSQL(sql, args);
-        EventBus.getDefault().post(ReaderPostTableActionEnded.INSTANCE);
-    }
-
-    /*
-     * returns the blogId/postId of the post with the passed tag that has a gap marker, or null if none exists
-     */
-    public static ReaderBlogIdPostId getGapMarkerIdsForTag(final ReaderTag tag) {
-        if (tag == null) {
-            return null;
-        }
-
-        String[] args = {tag.getTagSlug(), Integer.toString(tag.tagType.toInt())};
-        String sql = "SELECT blog_id, post_id FROM tbl_posts WHERE has_gap_marker!=0 AND tag_name=? AND tag_type=?";
-        Cursor cursor = ReaderDatabase.getReadableDb().rawQuery(sql, args);
-        try {
-            if (cursor.moveToFirst()) {
-                long blogId = cursor.getLong(0);
-                long postId = cursor.getLong(1);
-                return new ReaderBlogIdPostId(blogId, postId);
-            } else {
-                return null;
-            }
-        } finally {
-            SqlUtils.closeCursor(cursor);
-        }
-    }
-
-    public static void setGapMarkerForTag(long blogId, long postId, ReaderTag tag) {
-        if (tag == null) {
-            return;
-        }
-
-        String[] args = {
-                Long.toString(blogId),
-                Long.toString(postId),
-                tag.getTagSlug(),
-                Integer.toString(tag.tagType.toInt())
-        };
-        String sql =
-                "UPDATE tbl_posts SET has_gap_marker=1 WHERE blog_id=? AND post_id=? AND tag_name=? AND tag_type=?";
-        ReaderDatabase.getWritableDb().execSQL(sql, args);
-        EventBus.getDefault().post(ReaderPostTableActionEnded.INSTANCE);
-    }
-
-    public static String getGapMarkerDateForTag(ReaderTag tag) {
-        ReaderBlogIdPostId ids = getGapMarkerIdsForTag(tag);
-        if (ids == null) {
-            return null;
-        }
-
-        String dateColumn = getSortColumnForTag(tag);
-        String[] args = {Long.toString(ids.getBlogId()), Long.toString(ids.getPostId())};
-        String sql = "SELECT " + dateColumn + " FROM tbl_posts WHERE blog_id=? AND post_id=?";
-        return SqlUtils.stringForQuery(ReaderDatabase.getReadableDb(), sql, args);
-    }
-
     /*
      * the column posts are sorted by depends on the type of tag stream being displayed:
      *
@@ -802,27 +734,6 @@ public class ReaderPostTable {
             return "datetime(date_tagged)";
         } else {
             return "datetime(date_published)";
-        }
-    }
-
-    /*
-     * delete posts with the passed tag that come before the one with the gap marker for
-     * this tag - note this may leave some stray posts in tbl_posts, but these will
-     * be cleaned up by the next purge
-     */
-    public static void deletePostsBeforeGapMarkerForTag(ReaderTag tag) {
-        String gapMarkerDate = getGapMarkerDateForTag(tag);
-        if (TextUtils.isEmpty(gapMarkerDate)) {
-            return;
-        }
-
-        String dateColumn = getSortColumnForTag(tag);
-        String[] args = {tag.getTagSlug(), Integer.toString(tag.tagType.toInt()), gapMarkerDate};
-        String where = "tag_name=? AND tag_type=? AND " + dateColumn + " < ?";
-        int numDeleted = ReaderDatabase.getWritableDb().delete("tbl_posts", where, args);
-        if (numDeleted > 0) {
-            AppLog.d(AppLog.T.READER, "removed " + numDeleted + " posts older than gap marker");
-            EventBus.getDefault().post(ReaderPostTableActionEnded.INSTANCE);
         }
     }
 
@@ -913,24 +824,19 @@ public class ReaderPostTable {
                 "INSERT OR REPLACE INTO tbl_posts ("
                 + COLUMN_NAMES
                 + ") VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,"
-                + "?25,?26,?27,?28,?29,?30,?31,?32,?33,?34,?35,?36,?37,?38,?39,?40,?41,?42,?43,?44, ?45, ?46, ?47,"
-                + "?48,?49,?50,?51,?52)");
+                + "?25,?26,?27,?28,?29,?30,?31,?32,?33,?34,?35,?36,?37,?38,?39,?40,?41,?42,?43,?44,?45,?46,?47,"
+                + "?48,?49,?50,?51)");
 
         db.beginTransaction();
         try {
             String tagName = (tag != null ? tag.getTagSlug() : "");
             int tagType = (tag != null ? tag.tagType.toInt() : 0);
 
-            ReaderBlogIdPostId postWithGapMarker = getGapMarkerIdsForTag(tag);
-
             for (ReaderPost post : posts) {
                 // Skip blocked content
                 if (BlockedAuthorTable.isBlockedAuthor(post)) continue;
                 if (ReaderBlockedBlogTable.isBlockedBlog(post)) continue;
 
-                // keep the gapMarker flag
-                boolean hasGapMarker = postWithGapMarker != null && postWithGapMarker.getPostId() == post.postId
-                                       && postWithGapMarker.getBlogId() == post.blogId;
                 stmtPosts.bindLong(1, post.postId);
                 stmtPosts.bindLong(2, post.blogId);
                 stmtPosts.bindLong(3, post.feedId);
@@ -972,17 +878,16 @@ public class ReaderPostTable {
                 stmtPosts.bindString(39, post.getRailcarJson());
                 stmtPosts.bindString(40, tagName);
                 stmtPosts.bindLong(41, tagType);
-                stmtPosts.bindLong(42, SqlUtils.boolToSql(hasGapMarker));
-                stmtPosts.bindString(43, ReaderCardType.toString(post.getCardType()));
-                stmtPosts.bindLong(44, SqlUtils.boolToSql(post.useExcerpt));
-                stmtPosts.bindLong(45, SqlUtils.boolToSql(post.isBookmarked));
-                stmtPosts.bindLong(46, SqlUtils.boolToSql(post.isPrivateAtomic));
-                stmtPosts.bindString(47, ReaderUtils.getCommaSeparatedTagSlugs(post.getTags()));
-                stmtPosts.bindLong(48, post.organizationId);
-                stmtPosts.bindLong(49, SqlUtils.boolToSql(post.isSeen));
-                stmtPosts.bindLong(50, SqlUtils.boolToSql(post.isSeenSupported));
-                stmtPosts.bindLong(51, post.authorBlogId);
-                stmtPosts.bindString(52, post.getAuthorBlogUrl());
+                stmtPosts.bindString(42, ReaderCardType.toString(post.getCardType()));
+                stmtPosts.bindLong(43, SqlUtils.boolToSql(post.useExcerpt));
+                stmtPosts.bindLong(44, SqlUtils.boolToSql(post.isBookmarked));
+                stmtPosts.bindLong(45, SqlUtils.boolToSql(post.isPrivateAtomic));
+                stmtPosts.bindString(46, ReaderUtils.getCommaSeparatedTagSlugs(post.getTags()));
+                stmtPosts.bindLong(47, post.organizationId);
+                stmtPosts.bindLong(48, SqlUtils.boolToSql(post.isSeen));
+                stmtPosts.bindLong(49, SqlUtils.boolToSql(post.isSeenSupported));
+                stmtPosts.bindLong(50, post.authorBlogId);
+                stmtPosts.bindString(51, post.getAuthorBlogUrl());
                 stmtPosts.execute();
             }
 

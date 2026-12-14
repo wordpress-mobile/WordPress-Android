@@ -5,7 +5,6 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
-import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
@@ -21,7 +20,6 @@ import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.models.ReaderTagType
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResult
-import org.wordpress.android.ui.reader.models.ReaderBlogIdPostId
 import org.wordpress.android.ui.reader.repository.UpdateAction
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -69,9 +67,9 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
 
         whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.UNCHANGED)
 
-        // if the action is any but REQUEST_OLDER_THAN_GAP or REQUEST_REFRESH we should not do anything
+        // if the action is any but REQUEST_REFRESH we should not do anything
         UpdateAction.values()
-            .filterNot { it == UpdateAction.REQUEST_OLDER_THAN_GAP || it == UpdateAction.REQUEST_REFRESH }
+            .filterNot { it == UpdateAction.REQUEST_REFRESH }
             .forEach { updateAction ->
                 clearInvocations(readerPostTableWrapper)
 
@@ -104,27 +102,6 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
     }
 
     @Test
-    fun `given no changes, tag provided and OLDER_THAN_GAP, when saveUpdatedPosts, then remove gap marker`() {
-        // Given
-        val serverPosts = ReaderPostList()
-        val requestedTag = ReaderTag("tag", "tag", "tag", "endpoint", ReaderTagType.FOLLOWED)
-
-        whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.UNCHANGED)
-
-        // When
-        val result = localSource.saveUpdatedPosts(
-            serverPosts,
-            UpdateAction.REQUEST_OLDER_THAN_GAP,
-            requestedTag,
-        )
-
-        // Then
-        verify(readerPostTableWrapper).removeGapMarkerForTag(requestedTag)
-
-        assertThat(result).isEqualTo(UpdateResult.UNCHANGED)
-    }
-
-    @Test
     fun `given new posts and no tag provided, when saveUpdatedPosts, then save posts`() {
         // Given
         val serverPosts = ReaderPostList()
@@ -142,32 +119,6 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
             verify(readerPostTableWrapper).addOrUpdatePosts(requestedTag, serverPosts)
 
             assertThat(result).isEqualTo(UpdateResult.HAS_NEW)
-        }
-    }
-
-    @Test
-    fun `given posts changed, tag provided and OLDER_THAN_GAP, when saveUpdatedPosts, then remove gap marker`() {
-        // Given
-        val serverPosts = ReaderPostList()
-        val requestedTag = ReaderTag("tag", "tag", "tag", "endpoint", ReaderTagType.FOLLOWED)
-
-        listOf(UpdateResult.CHANGED, UpdateResult.HAS_NEW).forEach { updateResult ->
-            whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(updateResult)
-            clearInvocations(readerPostTableWrapper)
-
-            // When
-            val result = localSource.saveUpdatedPosts(
-                serverPosts,
-                UpdateAction.REQUEST_OLDER_THAN_GAP,
-                requestedTag,
-            )
-
-            // Then
-            verify(readerPostTableWrapper).deletePostsBeforeGapMarkerForTag(requestedTag)
-            verify(readerPostTableWrapper).removeGapMarkerForTag(requestedTag)
-            verify(readerPostTableWrapper).addOrUpdatePosts(requestedTag, serverPosts)
-
-            assertThat(result).isEqualTo(updateResult)
         }
     }
 
@@ -222,7 +173,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
     }
 
     @Test
-    fun `given posts changed, tag provided and NEWER with no gap, when saveUpdatedPosts, then save`() {
+    fun `given posts changed, tag provided and NEWER with overlap, when saveUpdatedPosts, then save`() {
         // Given
         val serverPosts = ReaderPostList().apply {
             repeat(4) { add(mock()) }
@@ -244,6 +195,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
             )
 
             // Then
+            verify(readerPostTableWrapper, never()).deletePostsWithTag(requestedTag)
             verify(readerPostTableWrapper).addOrUpdatePosts(requestedTag, serverPosts)
 
             assertThat(result).isEqualTo(updateResult)
@@ -251,7 +203,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
     }
 
     @Test
-    fun `given posts changed, tag provided and NEWER with gap, when saveUpdatedPosts, then save and set gap`() {
+    fun `given posts changed, tag provided and NEWER with no overlap, when saveUpdatedPosts, then replace posts`() {
         // Given
         val serverPosts = ReaderPostList().apply {
             repeat(4) { add(mock()) }
@@ -273,43 +225,8 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
             )
 
             // Then
-            verify(readerPostTableWrapper, never()).deletePostsBeforeGapMarkerForTag(requestedTag)
-            verify(readerPostTableWrapper, never()).removeGapMarkerForTag(requestedTag)
+            verify(readerPostTableWrapper).deletePostsWithTag(requestedTag)
             verify(readerPostTableWrapper).addOrUpdatePosts(requestedTag, serverPosts)
-            verify(readerPostTableWrapper).setGapMarkerForTag(any(), any(), eq(requestedTag))
-
-            assertThat(result).isEqualTo(updateResult)
-        }
-    }
-
-    @Test
-    fun `given posts changed, tag provided and NEWER with gap, when saveUpdatedPosts, then keep 1 gap only and save`() {
-        // Given
-        val serverPosts = ReaderPostList().apply {
-            repeat(4) { add(mock()) }
-        }
-        val requestedTag = ReaderTag("tag", "tag", "tag", "endpoint", ReaderTagType.FOLLOWED)
-
-        whenever(readerPostTableWrapper.getNumPostsWithTag(requestedTag)).thenReturn(5)
-        whenever(readerPostTableWrapper.hasOverlap(serverPosts, requestedTag)).thenReturn(false)
-        whenever(readerPostTableWrapper.getGapMarkerIdsForTag(requestedTag)).thenReturn(ReaderBlogIdPostId(0, 0))
-
-        listOf(UpdateResult.CHANGED, UpdateResult.HAS_NEW).forEach { updateResult ->
-            whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(updateResult)
-            clearInvocations(readerPostTableWrapper)
-
-            // When
-            val result = localSource.saveUpdatedPosts(
-                serverPosts,
-                UpdateAction.REQUEST_NEWER,
-                requestedTag,
-            )
-
-            // Then
-            verify(readerPostTableWrapper).deletePostsBeforeGapMarkerForTag(requestedTag)
-            verify(readerPostTableWrapper).removeGapMarkerForTag(requestedTag)
-            verify(readerPostTableWrapper).addOrUpdatePosts(requestedTag, serverPosts)
-            verify(readerPostTableWrapper).setGapMarkerForTag(any(), any(), eq(requestedTag))
 
             assertThat(result).isEqualTo(updateResult)
         }

@@ -2,7 +2,6 @@ package org.wordpress.android.ui.reader.sources
 
 import dagger.Reusable
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
-import org.wordpress.android.models.ReaderPost
 import org.wordpress.android.models.ReaderPostList
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
@@ -20,7 +19,7 @@ class ReaderPostLocalSource @Inject constructor(
     private val appPrefsWrapper: AppPrefsWrapper,
 ) {
     /**
-     * Save the list of posts to the local database, and handle any gaps between local and server posts.
+     * Save the list of posts to the local database, replacing a tag's posts when they can't be joined to the new ones.
      *
      * Ideally this should be a suspend function but since it's being ultimately used by Java in some scenarios we
      * are keeping it blocking for now and it's up to the caller to run it in a coroutine or different thread.
@@ -35,26 +34,8 @@ class ReaderPostLocalSource @Inject constructor(
         // no longer belong, as when a tag is unfollowed from a stream built from the followed tags
         val isTagRefresh = updateAction == UpdateAction.REQUEST_REFRESH && requestedTag != null
         if (updateResult.isNewOrChanged || isTagRefresh) {
-            // gap detection - only applies to posts with a specific tag
-            var postWithGap: ReaderPost? = null
-            if (requestedTag != null) {
-                when (updateAction) {
-                    UpdateAction.REQUEST_NEWER -> {
-                        postWithGap = handleRequestNewerResult(serverPosts, requestedTag)
-                    }
-
-                    UpdateAction.REQUEST_OLDER_THAN_GAP -> {
-                        handleRequestOlderThanGapResult(requestedTag)
-                    }
-
-                    UpdateAction.REQUEST_REFRESH -> readerPostTableWrapper.deletePostsWithTag(
-                        requestedTag
-                    )
-
-                    UpdateAction.REQUEST_OLDER -> {
-                        /* noop */
-                    }
-                }
+            if (requestedTag != null && shouldReplaceTagPosts(serverPosts, updateAction, requestedTag)) {
+                readerPostTableWrapper.deletePostsWithTag(requestedTag)
             }
 
             // save posts to local db
@@ -64,19 +45,6 @@ class ReaderPostLocalSource @Inject constructor(
                 readerPostTableWrapper.updateBookmarkedPostPseudoId(serverPosts)
                 appPrefsWrapper.setBookmarkPostsPseudoIdsUpdated()
             }
-
-            // gap marker must be set after saving server posts
-            if (postWithGap != null && requestedTag != null) {
-                readerPostTableWrapper.setGapMarkerForTag(postWithGap.blogId, postWithGap.postId, requestedTag)
-                AppLog.d(AppLog.T.READER, "added gap marker to tag " + requestedTag.tagNameForLog)
-            }
-        } else if (updateResult == ReaderActions.UpdateResult.UNCHANGED
-            && updateAction == UpdateAction.REQUEST_OLDER_THAN_GAP
-            && requestedTag != null
-        ) {
-            // edge case - request to fill gap returned nothing new, so remove the gap marker
-            readerPostTableWrapper.removeGapMarkerForTag(requestedTag)
-            AppLog.w(AppLog.T.READER, "attempt to fill gap returned nothing new")
         }
         AppLog.d(
             AppLog.T.READER,
@@ -85,46 +53,18 @@ class ReaderPostLocalSource @Inject constructor(
         return updateResult
     }
 
-    private fun handleRequestOlderThanGapResult(requestedTag: ReaderTag) {
-        // if service was started as a request to fill a gap, delete existing posts
-        // before the one with the gap marker, then remove the existing gap marker
-        readerPostTableWrapper.deletePostsBeforeGapMarkerForTag(requestedTag)
-        readerPostTableWrapper.removeGapMarkerForTag(requestedTag)
-    }
-
     /**
-     * Handle the result of a request for newer posts, which may include a gap between local and server posts.
-     *
-     * @return the post that has a gap, or null if there's no gap
+     * A refresh always replaces the tag's posts. So does a request for newer posts that shares no post with the
+     * saved ones, since there may be more new posts between the two, and the list would skip them.
      */
-    private fun handleRequestNewerResult(
+    private fun shouldReplaceTagPosts(
         serverPosts: ReaderPostList,
+        updateAction: UpdateAction,
         requestedTag: ReaderTag,
-    ): ReaderPost? {
-        // if there's no overlap between server and local (ie: all server
-        // posts are new), assume there's a gap between server and local
-        // provided that local posts exist
-        var postWithGap: ReaderPost? = null
-        val numServerPosts = serverPosts.size
-        if (numServerPosts >= 2 && readerPostTableWrapper.getNumPostsWithTag(requestedTag) > 0 &&
-            !readerPostTableWrapper.hasOverlap(
-                serverPosts,
-                requestedTag
-            )
-        ) {
-            // treat the second to last server post as having a gap
-            postWithGap = serverPosts[numServerPosts - 2]
-            // remove the last server post to deal with the edge case of
-            // there actually not being a gap between local & server
-            serverPosts.removeAt(numServerPosts - 1)
-            val gapMarker = readerPostTableWrapper.getGapMarkerIdsForTag(requestedTag)
-            if (gapMarker != null) {
-                // We mustn't have two gapMarkers at the same time. Therefor we need to
-                // delete all posts before the current gapMarker and clear the gapMarker flag.
-                readerPostTableWrapper.deletePostsBeforeGapMarkerForTag(requestedTag)
-                readerPostTableWrapper.removeGapMarkerForTag(requestedTag)
-            }
-        }
-        return postWithGap
+    ) = when (updateAction) {
+        UpdateAction.REQUEST_REFRESH -> true
+        UpdateAction.REQUEST_NEWER -> readerPostTableWrapper.getNumPostsWithTag(requestedTag) > 0 &&
+            !readerPostTableWrapper.hasOverlap(serverPosts, requestedTag)
+        UpdateAction.REQUEST_OLDER -> false
     }
 }

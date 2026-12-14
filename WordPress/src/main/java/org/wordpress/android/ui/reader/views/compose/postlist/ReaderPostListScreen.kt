@@ -162,7 +162,6 @@ private fun PostListRow(item: ReaderPostListItem, actions: ReaderPostListActions
         )
 
         is ReaderPostListItem.TagHeader -> ReaderTagHeader(item, actions.onTagHeaderFollowClicked)
-        is ReaderPostListItem.GapMarker -> ReaderGapMarker(item.isFilling, actions.onGapMarkerClicked)
         // the click lambdas capture the post rather than the item, which is rebuilt with every state, so the
         // rows can skip recomposing
         is ReaderPostListItem.XPost -> item.post.let { post -> ReaderXPostRow(post) { actions.onXPostClicked(post) } }

@@ -2,7 +2,7 @@ package org.wordpress.android.ui.reader
 
 object ReaderConstants {
     // max # posts to request when updating posts
-    const val READER_MAX_POSTS_TO_REQUEST = 7
+    const val READER_MAX_POSTS_TO_REQUEST = 20
 
     // max # results to request when searching posts & sites
     const val READER_MAX_SEARCH_RESULTS_TO_REQUEST = 20

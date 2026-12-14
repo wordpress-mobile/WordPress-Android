@@ -92,11 +92,6 @@ class ReaderPostRepository @Inject constructor(
                 ReaderPostTable.getOldestDateWithTag(tag)
             }
 
-            UpdateAction.REQUEST_OLDER_THAN_GAP -> {
-                // request posts older than the post with the gap marker for this tag
-                ReaderPostTable.getGapMarkerDateForTag(tag)
-            }
-
             UpdateAction.REQUEST_NEWER,
             UpdateAction.REQUEST_REFRESH -> null
         }
@@ -513,13 +508,9 @@ class ReaderPostRepository @Inject constructor(
 
                 params["tags"] = buildFollowedTagsParam()
 
-                // REQUEST_OLDER_THAN_GAP is intentionally treated as a first-page refresh:
-                // the cursor-based streams endpoint has no equivalent to ReaderPostTable's
-                // gap markers, so starting fresh is the safest recovery path.
                 val isFirstPage =
                     updateAction == UpdateAction.REQUEST_NEWER ||
-                        updateAction == UpdateAction.REQUEST_REFRESH ||
-                        updateAction == UpdateAction.REQUEST_OLDER_THAN_GAP
+                        updateAction == UpdateAction.REQUEST_REFRESH
 
                 if (isFirstPage) {
                     // Clear the stored cursor so the next "load more" starts from the new first
@@ -592,8 +583,6 @@ class ReaderPostRepository @Inject constructor(
                 val beforeDate = when (updateAction) {
                     UpdateAction.REQUEST_OLDER ->
                         ReaderPostTable.getOldestDateWithTag(tag)
-                    UpdateAction.REQUEST_OLDER_THAN_GAP ->
-                        ReaderPostTable.getGapMarkerDateForTag(tag)
                     else -> null
                 }
                 if (!beforeDate.isNullOrBlank()) {
@@ -631,8 +620,8 @@ class ReaderPostRepository @Inject constructor(
     /**
      * Parses a /read/streams/discover response: filters the cards array down to post cards,
      * converts them into ReaderPosts, stores the next page handle, and saves the posts keyed
-     * by the requesting stream tag via ReaderPostLocalSource (so that gap handling and the
-     * existing REQUEST_REFRESH/REQUEST_NEWER semantics keep working).
+     * by the requesting stream tag via ReaderPostLocalSource (so that the existing
+     * REQUEST_REFRESH/REQUEST_NEWER semantics keep working).
      *
      * Must be called from a coroutine on [ioDispatcher] (it does blocking DB work).
      */

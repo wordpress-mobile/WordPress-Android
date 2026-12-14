@@ -16,7 +16,6 @@ import org.wordpress.android.models.ReaderTagType
 import org.wordpress.android.modules.IO_THREAD
 import org.wordpress.android.ui.reader.ReaderConstants
 import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResult
-import org.wordpress.android.ui.reader.models.ReaderBlogIdPostId
 import org.wordpress.android.ui.reader.utils.ReaderUtils
 import javax.inject.Inject
 import javax.inject.Named
@@ -57,14 +56,6 @@ class ReaderPostListRepository @Inject constructor(
             is ReaderPostListTarget.Blog -> ReaderPostTable.getNumPostsInBlog(target.blogId)
             is ReaderPostListTarget.Feed -> ReaderPostTable.getNumPostsInFeed(target.feedId)
         }
-    }
-
-    suspend fun getGapMarkerIds(tag: ReaderTag): ReaderBlogIdPostId? = withContext(ioDispatcher) {
-        ReaderPostTable.getGapMarkerIdsForTag(tag)
-    }
-
-    suspend fun removeGapMarker(tag: ReaderTag) = withContext(ioDispatcher) {
-        ReaderPostTable.removeGapMarkerForTag(tag)
     }
 
     suspend fun purgeUnbookmarkedPosts() = withContext(ioDispatcher) {
