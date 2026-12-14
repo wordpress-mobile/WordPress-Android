@@ -34,7 +34,14 @@ PATTERNS=(
 )
 case "$job" in
   # Locale Consistency compares Gradle and Fastlane declarations. It doesn't read translations.
-  validation) PATTERNS+=('*/strings.xml') ;;
+  # Limit this to localized resources. Default and API-specific strings can affect tests.
+  validation)
+    PATTERNS+=(
+      'WordPress/src/*/res/values-[a-z][a-z]/strings.xml'
+      'WordPress/src/*/res/values-[a-z][a-z]-r[A-Z][A-Z]/strings.xml'
+      'WordPress/src/main/res/values-kmr/strings.xml'
+    )
+    ;;
   # Only the Gradle lint jobs can ignore Fastlane code and gems. Prototype builds also use Fastlane.
   lint|library-lint) PATTERNS+=('fastlane/*' 'Gemfile' 'Gemfile.lock') ;;
 esac
