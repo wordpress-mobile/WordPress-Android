@@ -88,12 +88,10 @@ public class AutolinkUtils {
                     denylisted = true;
                 }
             }
-            // Create a <a href> HTML tag for the link
-            if (!denylisted) {
-                matcher.appendReplacement(stringBuffer, whitespaces + "<a href=\"" + url + "\">" + url + "</a>");
-            } else {
-                matcher.appendReplacement(stringBuffer, whitespaces + url);
-            }
+            // Wrap the URL in an <a href> tag unless an embed provider will render it.
+            String link = denylisted ? url : "<a href=\"" + url + "\">" + url + "</a>";
+            // Shared URLs may contain `$` or `\`, which appendReplacement treats as group references and escapes.
+            matcher.appendReplacement(stringBuffer, Matcher.quoteReplacement(whitespaces + link));
         }
         matcher.appendTail(stringBuffer);
         return stringBuffer.toString();

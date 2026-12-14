@@ -13,8 +13,6 @@ import org.wordpress.android.ui.mysite.SiteIconUploadHandler.ItemUploadedModel.M
 import org.wordpress.android.ui.mysite.SiteIconUploadHandler.ItemUploadedModel.PostUploaded
 import org.wordpress.android.ui.uploads.UploadService.UploadErrorEvent
 import org.wordpress.android.ui.uploads.UploadService.UploadMediaSuccessEvent
-import org.wordpress.android.util.AppLog
-import org.wordpress.android.util.AppLog.T.MAIN
 import org.wordpress.android.util.EventBusWrapper
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 import org.wordpress.android.viewmodel.Event
@@ -54,9 +52,13 @@ class SiteIconUploadHandler
 
     @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
     fun onEventMainThread(event: UploadErrorEvent) {
-        analyticsTrackerWrapper.track(MY_SITE_ICON_UPLOAD_UNSUCCESSFUL)
         eventBusWrapper.removeStickyEvent(event)
-        selectedSiteRepository.showSiteIconProgressBar(false)
+        // Other uploads, such as automatically resumed ones, can fail while the site icon is uploading
+        if (selectedSiteRepository.findSiteIconUploadMedia(event.mediaModelList) != null) {
+            analyticsTrackerWrapper.track(MY_SITE_ICON_UPLOAD_UNSUCCESSFUL)
+            selectedSiteRepository.siteIconUploadMediaId = null
+            selectedSiteRepository.showSiteIconProgressBar(false)
+        }
         val selectedSite = selectedSiteRepository.getSelectedSite()
         if (selectedSite != null && event.post != null && event.post.localSiteId == selectedSite.id) {
             _onUploadedItem.postValue(Event(PostUploaded(event.post, selectedSite, event.errorMessage)))
@@ -67,20 +69,15 @@ class SiteIconUploadHandler
 
     @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
     fun onEventMainThread(event: UploadMediaSuccessEvent) {
-        analyticsTrackerWrapper.track(MY_SITE_ICON_UPLOADED)
         eventBusWrapper.removeStickyEvent(event)
         val selectedSite = selectedSiteRepository.getSelectedSite()
         if (selectedSite != null) {
-            if (selectedSiteRepository.isSiteIconUploadInProgress()) {
-                if (event.mediaModelList.size > 0) {
-                    val media = event.mediaModelList[0]
-                    selectedSiteRepository.updateSiteIconMediaId(media.mediaId.toInt(), true)
-                } else {
-                    AppLog.w(
-                        MAIN,
-                        "Site icon upload completed, but mediaList is empty."
-                    )
-                }
+            // Other uploads, such as automatically resumed ones, can finish while the site icon is uploading
+            val siteIconMedia = selectedSiteRepository.findSiteIconUploadMedia(event.mediaModelList)
+            if (selectedSiteRepository.isSiteIconUploadInProgress() && siteIconMedia != null) {
+                analyticsTrackerWrapper.track(MY_SITE_ICON_UPLOADED)
+                selectedSiteRepository.siteIconUploadMediaId = null
+                selectedSiteRepository.updateSiteIconMediaId(siteIconMedia.mediaId.toInt(), true)
             } else if (event.mediaModelList != null && event.mediaModelList.isNotEmpty()) {
                 _onUploadedItem.postValue(
                     Event(

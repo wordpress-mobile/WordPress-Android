@@ -2899,7 +2899,6 @@ Language: sr_RS
     <string name="open_external_link_desc">Отвори спољну везу</string>
     <string name="reader_photo_view_desc">фотографија</string>
     <string name="photo_picker_thumbnail_desc">Пусти видео запис</string>
-    <string name="plugin_detail_banner_desc">банер додатка</string>
     <string name="photo_picker_camera_desc">покрени камеру</string>
     <string name="people_invite_role_info_desc">информације о улози</string>
     <string name="media_settings_play">пусти</string>
@@ -2913,7 +2912,6 @@ Language: sr_RS
     <string name="photo_picker_wpmedia_desc">изабери из Вордпресових медија</string>
     <string name="media_grid_item_image_desc">преглед медија, име датотеке %s</string>
     <string name="reader_list_item_suggestion_remove_desc">избриши</string>
-    <string name="plugin_detail_logo_desc">логотип додатка</string>
     <string name="photo_picker_device_desc">изабери са уређаја</string>
     <string name="profile_picture">Слика профила корисника %s</string>
     <string name="media_grid_item_trash_desc">отпад</string>

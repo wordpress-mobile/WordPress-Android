@@ -17,7 +17,9 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -28,6 +30,7 @@ import org.wordpress.android.BaseUnitTest
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.action.UploadAction
 import org.wordpress.android.fluxc.annotations.action.Action
+import org.wordpress.android.fluxc.model.MediaModel
 import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.model.post.PostStatus
@@ -295,6 +298,7 @@ class UploadStarterTest : BaseUnitTest() {
             uploadServiceFacade,
             times(sitesAndDraftPosts.getValue(site).size + sitesAndDraftPages.getValue(site).size)
         ).isPostUploadingOrQueued(any())
+        verify(uploadServiceFacade).sanitizeMediaUploadState(site)
         verifyNoMoreInteractions(uploadServiceFacade)
     }
 
@@ -500,6 +504,130 @@ class UploadStarterTest : BaseUnitTest() {
         }
     }
 
+    @Test
+    fun `resumes standalone media that isn't already uploading and counts the attempt`() = test {
+        // Given
+        val site = createSiteModel()
+        noPostsOrPagesSetup(site)
+        val resumable = MediaModel(site.id, 1L)
+        val alreadyUploading = MediaModel(site.id, 2L)
+        val uploadStore = createMockedUploadStore(0).apply {
+            whenever(getAutoResumableMedia(site)).thenReturn(listOf(resumable, alreadyUploading))
+        }
+        whenever(uploadServiceFacade.isPendingOrInProgressMediaUpload(alreadyUploading)).thenReturn(true)
+
+        // When
+        createUploadStarter(uploadStore = uploadStore).queueUploadFromSite(site)
+
+        // Then
+        verify(uploadStore).claimMediaForAutoResume(resumable)
+        verify(uploadStore, never()).claimMediaForAutoResume(alreadyUploading)
+        verify(uploadServiceFacade).uploadMedia(eq(arrayListOf(resumable)), any(), eq(false))
+        verify(uploadStore, never()).releaseMediaAutoResumeClaim(any())
+    }
+
+    @Test
+    fun `sanitizes the site's media before looking for media to resume`() = test {
+        // Given
+        val site = createSiteModel()
+        noPostsOrPagesSetup(site)
+        val uploadStore = createMockedUploadStore(0)
+
+        // When
+        createUploadStarter(uploadStore = uploadStore).queueUploadFromSite(site)
+
+        // Then
+        inOrder(uploadServiceFacade, uploadStore) {
+            verify(uploadServiceFacade).sanitizeMediaUploadState(site)
+            verify(uploadStore).getAutoResumableMedia(site)
+        }
+    }
+
+    @Test
+    fun `releases the media claim when the upload service can't be started`() = test {
+        // Given
+        val site = createSiteModel()
+        noPostsOrPagesSetup(site)
+        val media = MediaModel(site.id, 1L)
+        val uploadStore = createMockedUploadStore(0).apply {
+            whenever(getAutoResumableMedia(site)).thenReturn(listOf(media))
+        }
+        val uploadServiceFacade = createMockedUploadServiceFacade().apply {
+            whenever(uploadMedia(any(), any(), any())).doThrow(IllegalStateException("app is in the background"))
+        }
+
+        // When
+        createUploadStarter(uploadServiceFacade = uploadServiceFacade, uploadStore = uploadStore)
+            .queueUploadFromSite(site)
+
+        // Then
+        verify(uploadStore).releaseMediaAutoResumeClaim(media)
+    }
+
+    @Test
+    fun `releases the media claim whatever stops the upload service from starting`() = test {
+        // Given
+        val site = createSiteModel()
+        noPostsOrPagesSetup(site)
+        val media = MediaModel(site.id, 1L)
+        val uploadStore = createMockedUploadStore(0).apply {
+            whenever(getAutoResumableMedia(site)).thenReturn(listOf(media))
+        }
+        val uploadServiceFacade = createMockedUploadServiceFacade().apply {
+            whenever(uploadMedia(any(), any(), any())).doThrow(SecurityException("not allowed"))
+        }
+
+        // When
+        createUploadStarter(uploadServiceFacade = uploadServiceFacade, uploadStore = uploadStore)
+            .queueUploadFromSite(site)
+
+        // Then
+        verify(uploadStore).releaseMediaAutoResumeClaim(media)
+    }
+
+    @Test
+    fun `doesn't upload media that couldn't be claimed`() = test {
+        // Given
+        val site = createSiteModel()
+        noPostsOrPagesSetup(site)
+        val deleted = MediaModel(site.id, 1L)
+        val uploadStore = createMockedUploadStore(0).apply {
+            whenever(getAutoResumableMedia(site)).thenReturn(listOf(deleted))
+            whenever(claimMediaForAutoResume(deleted)).thenReturn(false)
+        }
+
+        // When
+        createUploadStarter(uploadStore = uploadStore).queueUploadFromSite(site)
+
+        // Then
+        verify(uploadServiceFacade, never()).uploadMedia(any(), any(), any())
+    }
+
+    @Test
+    fun `resumes a long list of media in batches`() = test {
+        // Given
+        val site = createSiteModel()
+        noPostsOrPagesSetup(site)
+        val mediaList = (1L..60L).map { MediaModel(site.id, it) }
+        val uploadStore = createMockedUploadStore(0).apply {
+            whenever(getAutoResumableMedia(site)).thenReturn(mediaList)
+        }
+
+        // When
+        createUploadStarter(uploadStore = uploadStore).queueUploadFromSite(site)
+
+        // Then
+        argumentCaptor<ArrayList<MediaModel>>().apply {
+            verify(uploadServiceFacade, times(2)).uploadMedia(capture(), any(), any())
+            Assertions.assertThat(allValues.map { it.size }).containsExactly(50, 10)
+        }
+    }
+
+    private fun noPostsOrPagesSetup(siteModel: SiteModel) = test {
+        whenever(postStore.getPostsWithLocalChanges(siteModel)).thenReturn(emptyList())
+        whenever(pageStore.getPagesWithLocalChanges(siteModel)).thenReturn(emptyList())
+    }
+
     private fun defaultSetup(siteModel: SiteModel, postModel: PostModel) = test {
         whenever(postStore.getPostsWithLocalChanges(any())).thenReturn(listOf(postModel))
         whenever(pageStore.getPagesWithLocalChanges(siteModel)).thenReturn(listOf())
@@ -516,6 +644,7 @@ class UploadStarterTest : BaseUnitTest() {
         postStore = postStore,
         pageStore = pageStore,
         siteStore = siteStore,
+        uploadStore = uploadStore,
         bgDispatcher = testDispatcher(),
         ioDispatcher = testDispatcher(),
         networkUtilsWrapper = createMockedNetworkUtilsWrapper(),
@@ -544,6 +673,7 @@ class UploadStarterTest : BaseUnitTest() {
 
         fun createMockedUploadStore(numberOfAutoUploadAttempts: Int) = mock<UploadStore> {
             on { getNumberOfPostAutoUploadAttempts(any()) } doReturn numberOfAutoUploadAttempts
+            on { claimMediaForAutoResume(any()) } doReturn true
         }
 
         fun createMockedUploadServiceFacade() = mock<UploadServiceFacade> {

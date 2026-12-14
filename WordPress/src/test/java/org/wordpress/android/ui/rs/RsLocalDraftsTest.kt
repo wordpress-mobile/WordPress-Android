@@ -15,6 +15,9 @@ import org.mockito.kotlin.same
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
+import org.wordpress.android.fluxc.Dispatcher
+import org.wordpress.android.fluxc.action.PostAction
+import org.wordpress.android.fluxc.annotations.action.Action
 import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.model.post.PostStatus
@@ -22,6 +25,8 @@ import org.wordpress.android.fluxc.store.PostStore
 import org.wordpress.android.fluxc.store.PostStore.PostError
 import org.wordpress.android.fluxc.store.PostStore.PostErrorType
 import org.wordpress.android.fluxc.store.UploadStore.UploadError
+import org.wordpress.android.ui.notifications.NotificationManagerWrapper
+import org.wordpress.android.ui.notifications.utils.PendingDraftsNotificationsUtils
 import org.wordpress.android.ui.posts.PostModelUploadStatusTracker
 import org.wordpress.android.ui.uploads.UploadServiceFacade
 import org.wordpress.android.viewmodel.pages.PostModelUploadUiStateUseCase
@@ -34,6 +39,8 @@ class RsLocalDraftsTest : BaseUnitTest() {
     @Mock lateinit var postStore: PostStore
     @Mock lateinit var uploadUiStateUseCase: PostModelUploadUiStateUseCase
     @Mock lateinit var uploadServiceFacade: UploadServiceFacade
+    @Mock lateinit var dispatcher: Dispatcher
+    @Mock lateinit var notificationManager: NotificationManagerWrapper
 
     private val trackers = mutableListOf<PostModelUploadStatusTracker>()
     private val trackerProvider = Provider { mock<PostModelUploadStatusTracker>().also { trackers += it } }
@@ -50,6 +57,8 @@ class RsLocalDraftsTest : BaseUnitTest() {
             uploadStatusTrackerProvider = trackerProvider,
             uploadUiStateUseCase = uploadUiStateUseCase,
             uploadServiceFacade = uploadServiceFacade,
+            dispatcher = dispatcher,
+            notificationManager = notificationManager,
         )
         whenever(uploadUiStateUseCase.createUploadUiState(any(), any(), any()))
             .thenReturn(PostUploadUiState.NothingToUpload)
@@ -146,6 +155,62 @@ class RsLocalDraftsTest : BaseUnitTest() {
     }
 
     @Test
+    fun `the excerpt is the content's text, without block markup or entities`() = test {
+        val content = "<!-- wp:paragraph -->\n<p>Fish &amp; chips</p>\n<!-- /wp:paragraph -->\n\n" +
+            "<!-- wp:paragraph -->\n<p>with vinegar</p>\n<!-- /wp:paragraph -->"
+        whenever(postStore.getLocalDraftPosts(site)).thenReturn(listOf(localDraft(title = "", content = content)))
+
+        assertThat(load().single().excerpt).isEqualTo("Fish & chips with vinegar")
+    }
+
+    @Test
+    fun `the excerpt prefers the post's own excerpt`() = test {
+        whenever(postStore.getLocalDraftPosts(site)).thenReturn(
+            listOf(localDraft(content = "<p>Body</p>").apply { setExcerpt("Summary") })
+        )
+
+        assertThat(load().single().excerpt).isEqualTo("Summary")
+    }
+
+    @Test
+    fun `a draft with no title, content, excerpt or featured image is empty`() = test {
+        whenever(postStore.getLocalDraftPosts(site)).thenReturn(listOf(localDraft(title = "")))
+
+        val draft = load().single()
+
+        assertThat(draft.isEmpty).isTrue
+        assertThat(draft.excerpt).isEmpty()
+    }
+
+    @Test
+    fun `a draft with only a title is not empty`() = test {
+        whenever(postStore.getLocalDraftPosts(site)).thenReturn(listOf(localDraft()))
+
+        assertThat(load().single().isEmpty).isFalse
+    }
+
+    @Test
+    fun `a draft with only a featured image is not empty`() = test {
+        whenever(postStore.getLocalDraftPosts(site)).thenReturn(
+            listOf(localDraft(title = "").apply { setFeaturedImageId(5) })
+        )
+
+        assertThat(load().single().isEmpty).isFalse
+    }
+
+    @Test
+    fun `a draft whose content is only markup is not called empty`() = test {
+        // An image block has no text, so "no text" can't be read as "nothing to lose".
+        val content = "<!-- wp:image {\"id\":7} -->\n<figure><img src=\"a.jpg\"/></figure>\n<!-- /wp:image -->"
+        whenever(postStore.getLocalDraftPosts(site)).thenReturn(listOf(localDraft(title = "", content = content)))
+
+        val draft = load().single()
+
+        assertThat(draft.isEmpty).isFalse
+        assertThat(draft.excerpt).isEmpty()
+    }
+
+    @Test
     fun `the date is wrapped in the given format`() = test {
         whenever(postStore.getLocalDraftPosts(site)).thenReturn(listOf(localDraft()))
 
@@ -214,6 +279,54 @@ class RsLocalDraftsTest : BaseUnitTest() {
     }
 
     @Test
+    fun `delete removes the draft and dismisses its notifications`() {
+        val post = localDraft()
+        whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(post)
+
+        assertThat(localDrafts.delete(site, LOCAL_ID)).isEqualTo(RsLocalDraftDeletion.Deleted)
+
+        verify(notificationManager).cancel(PendingDraftsNotificationsUtils.makePendingDraftNotificationId(LOCAL_ID))
+        verify(uploadServiceFacade).cancelFinalNotification(post)
+        verify(dispatcher).dispatch(argThat<Action<*>> { type == PostAction.REMOVE_POST && payload === post })
+    }
+
+    @Test
+    fun `deleting a draft that is gone does nothing`() {
+        assertThat(localDrafts.delete(site, LOCAL_ID)).isEqualTo(RsLocalDraftDeletion.Gone)
+
+        verify(dispatcher, never()).dispatch(any())
+    }
+
+    @Test
+    fun `delete leaves a post of another site alone`() {
+        whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(localDraft(localSiteId = SITE_ID + 1))
+
+        assertThat(localDrafts.delete(site, LOCAL_ID)).isEqualTo(RsLocalDraftDeletion.Gone)
+
+        verify(dispatcher, never()).dispatch(any())
+    }
+
+    @Test
+    fun `delete leaves a post the server has alone`() {
+        whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(localDraft().apply { setIsLocalDraft(false) })
+
+        assertThat(localDrafts.delete(site, LOCAL_ID)).isEqualTo(RsLocalDraftDeletion.Uploaded)
+
+        verify(dispatcher, never()).dispatch(any())
+    }
+
+    @Test
+    fun `delete refuses a draft that is uploading and reports its status`() {
+        val post = localDraft()
+        whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(post)
+        whenever(uploadServiceFacade.isPostUploadingOrQueued(post)).thenReturn(true)
+
+        assertThat(localDrafts.delete(site, LOCAL_ID)).isEqualTo(RsLocalDraftDeletion.Uploading(PostStatus.DRAFT))
+
+        verify(dispatcher, never()).dispatch(any())
+    }
+
+    @Test
     fun `open returns the draft`() {
         val post = localDraft()
         whenever(postStore.getPostByLocalPostId(LOCAL_ID)).thenReturn(post)
@@ -271,11 +384,13 @@ class RsLocalDraftsTest : BaseUnitTest() {
     private fun localDraft(
         id: Int = LOCAL_ID,
         title: String = "Title",
+        content: String = "",
         dateLocallyChanged: String = OLDER,
         localSiteId: Int = SITE_ID
     ) = PostModel().apply {
         setId(id)
         setTitle(title)
+        setContent(content)
         setDateLocallyChanged(dateLocallyChanged)
         setIsLocalDraft(true)
         setLocalSiteId(localSiteId)

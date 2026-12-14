@@ -113,7 +113,8 @@ class MediaUploadRetrier @Inject constructor(private val dispatcher: Dispatcher)
          * A failure after the whole file was sent may mean the server already created the media item, so
          * retrying it could add a duplicate to the library.
          */
-        private const val FULLY_SENT_PROGRESS = 0.99f
+        /** An upload this far along may already be saved on the server, so sending it again could duplicate it */
+        const val FULLY_SENT_PROGRESS = 0.99f
 
         fun shouldRetry(errorType: MediaErrorType, attempt: Int, progress: Float) =
             errorType.isRetryable && attempt <= RETRY_DELAYS_MS.size && progress < FULLY_SENT_PROGRESS

@@ -142,9 +142,12 @@ end
 # Slack helpers
 #####################################################################################
 
-# Slack handles cc'd on messages that need someone to act on them — the beta and production
+# Slack members cc'd on messages that need someone to act on them — the beta and production
 # confirmations, and any failure. A list so the roster can grow.
-RELEASE_MANAGERS = ['@oguzkocer'].freeze
+# Use `<@member ID>`: the webhook posts a plain `@handle` as text, which notifies no one.
+RELEASE_MANAGERS = [
+  '<@U02DF55AC>' # Oguz
+].freeze
 
 # Sends a Slack message to the given channel via the incoming webhook.
 def send_slack_message(message:, channel: '#wpmobile-team')

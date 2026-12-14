@@ -71,6 +71,7 @@ class UploadStarterConcurrentTest : BaseUnitTest() {
         postStore = postStore,
         pageStore = pageStore,
         siteStore = mock(),
+        uploadStore = mock(),
         bgDispatcher = testDispatcher(),
         ioDispatcher = testDispatcher(),
         networkUtilsWrapper = createMockedNetworkUtilsWrapper(),

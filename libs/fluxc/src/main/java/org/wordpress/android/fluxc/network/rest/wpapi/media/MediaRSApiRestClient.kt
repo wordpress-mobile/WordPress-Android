@@ -25,6 +25,7 @@ import rs.wordpress.api.kotlin.WpRequestResult
 import uniffi.wp_api.MediaCreateParams
 import uniffi.wp_api.MediaDetailsPayload
 import uniffi.wp_api.MediaListParams
+import uniffi.wp_api.MediaTypeParam
 import uniffi.wp_api.MediaUpdateParams
 import uniffi.wp_api.MediaWithEditContext
 import uniffi.wp_api.RequestExecutionErrorReason
@@ -59,50 +60,40 @@ class MediaRSApiRestClient @Inject constructor(
         number: Int,
         offset: Int,
         mimeType: MimeType.Type?,
+        mimeTypeFilter: List<String>,
         searchTerm: String? = null
     ) {
         scope.launch {
             val client = wpApiClientProvider.getWpApiClient(site)
+            // A type group goes in media_type, since mime_type silently ignores anything but an exact type
+            val (exactTypes, groups) = mimeTypeFilter.partition { it.contains('/') }
 
             val mediaResponse = client.request { requestBuilder ->
                 requestBuilder.media().listWithEditContext(
                     MediaListParams(
                         perPage = number.toUInt(),
                         offset = offset.toUInt(),
-                        mimeType = mimeType?.name,
+                        mediaType = groups.takeIf { it.isNotEmpty() }
+                            ?.let { MediaTypeParam.Custom(it.joinToString(",")) },
+                        mimeType = exactTypes.takeIf { it.isNotEmpty() }?.joinToString(","),
                         search = searchTerm
                     )
                 )
             }
 
-            val mediaModelList = when (mediaResponse) {
-                is WpRequestResult.Success -> {
-                    appLogWrapper.d(AppLog.T.MEDIA, "Fetched media list: ${mediaResponse.response.data.size}")
-                    mediaResponse.response.data.toMediaModelList(site.id)
-                }
-
-                else -> {
-                    appLogWrapper.e(AppLog.T.MEDIA, "Fetch media list failed: $mediaResponse")
-                    emptyList()
-                }
+            // An error must not look like an empty first page, which would prune the local library
+            val payload = if (mediaResponse is WpRequestResult.Success) {
+                appLogWrapper.d(AppLog.T.MEDIA, "Fetched media list: ${mediaResponse.response.data.size}")
+                val mediaModelList = mediaResponse.response.data.toMediaModelList(site.id)
+                FetchMediaListResponsePayload(
+                    site, mediaModelList, offset > 0, mediaModelList.size == number, mimeType
+                )
+            } else {
+                appLogWrapper.e(AppLog.T.MEDIA, "Fetch media list failed: $mediaResponse")
+                FetchMediaListResponsePayload(site, parseMediaError(mediaResponse), mimeType)
             }
-            val canLoadMore = mediaModelList.size == number
-            notifyMediaListFetched(site, mediaModelList, offset > 0, canLoadMore, mimeType)
+            dispatcher.dispatch(MediaActionBuilder.newFetchedMediaListAction(payload))
         }
-    }
-
-    private fun notifyMediaListFetched(
-        site: SiteModel,
-        media: List<MediaModel>,
-        loadedMore: Boolean,
-        canLoadMore: Boolean,
-        mimeType: MimeType.Type?
-    ) {
-        val payload = FetchMediaListResponsePayload(
-            site, media,
-            loadedMore, canLoadMore, mimeType
-        )
-        dispatcher.dispatch(MediaActionBuilder.newFetchedMediaListAction(payload))
     }
 
     fun fetchMedia(site: SiteModel, media: MediaModel?) {

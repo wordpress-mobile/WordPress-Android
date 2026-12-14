@@ -268,6 +268,18 @@ interface StatsDataSource {
     ): PostViewsDataResult
 
     /**
+     * Fetches how the newsletter email for a single post performed.
+     *
+     * @param siteId The WordPress.com site ID
+     * @param postId The post ID
+     * @return Result containing the post's email data or an error
+     */
+    suspend fun fetchPostEmailStats(
+        siteId: Long,
+        postId: Long
+    ): PostEmailStatsDataResult
+
+    /**
      * Fetches subscriber count stats for a specific site.
      *
      * @param siteId The WordPress.com site ID
@@ -978,6 +990,52 @@ data class PostViewsYearAverage(
     /** Average daily views per month, keyed 1-12. The API leaves out months that had none. */
     val months: Map<Int, Long> = emptyMap()
 )
+
+/**
+ * Result wrapper for the per-post email stats fetch operation.
+ */
+sealed class PostEmailStatsDataResult {
+    data class Success(
+        val data: PostEmailStatsData
+    ) : PostEmailStatsDataResult()
+    data class Error(
+        val errorType: StatsErrorType
+    ) : PostEmailStatsDataResult()
+}
+
+/**
+ * How the newsletter email for a single post performed.
+ *
+ * Every figure is optional: the endpoint answers for any post, and nulls or omits the fields for
+ * one it has nothing to report. A zero is data rather than an absence -- a post that was emailed
+ * but never opened comes back with sends and zeroes beside them.
+ *
+ * A post that was never emailed is answered for too, and not with an empty response: it comes
+ * back as `total_opens: 0` with the other three null. So nothing here says whether an email went
+ * out; [totalSends] is as close as it gets, and a count that is absent means none were sent.
+ */
+data class PostEmailStatsData(
+    /** How many copies of the post's email went out. */
+    val totalSends: Long?,
+    /**
+     * How many recipients opened the email, counting each recipient once.
+     *
+     * Only for a post published after 2023-08-16: the API has no per-subscriber data for anything
+     * older and repeats [totalOpens] here instead, so the two figures can agree on an old post
+     * without that meaning every open was a different reader.
+     */
+    val uniqueOpens: Long?,
+    /** How many times the email was opened, counting repeat opens by the same recipient. */
+    val totalOpens: Long?,
+    /**
+     * [uniqueOpens] over [totalSends], as a fraction rather than a percentage. The API does not
+     * cap it, so an old post whose fallback [uniqueOpens] counts repeats can report above 1.
+     */
+    val opensRate: Double?
+) {
+    /** Whether the newsletter went out at all: see the note above on why the send count decides. */
+    val wasEmailed: Boolean get() = (totalSends ?: 0L) > 0L
+}
 
 /**
  * Result wrapper for stats subscribers fetch operation.

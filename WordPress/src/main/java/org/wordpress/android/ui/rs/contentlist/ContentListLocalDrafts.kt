@@ -24,6 +24,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.wordpress.android.R
@@ -84,8 +89,9 @@ fun ContentListLocalDraftsBanner(
 }
 
 /**
- * Lists the drafts that exist only on this device. Tapping a row opens it; a failed one also offers
- * Retry.
+ * Lists the drafts that exist only on this device, each with a line of its text or a note that it's empty
+ * so untitled ones can be told apart. Tapping a row opens it; its menu deletes it, after a
+ * confirmation since there's no server copy to restore. A failed one also offers Retry.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,8 +99,12 @@ fun ContentListLocalDraftsSheet(
     drafts: List<RsLocalDraftUiModel>,
     onOpen: (Int) -> Unit,
     onRetry: (Int) -> Unit,
+    onDelete: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    // The id and title of the draft awaiting confirmation. The title is kept because the draft can leave the
+    // list while the dialog is open, such as once uploaded.
+    var pendingDelete by rememberSaveable { mutableStateOf<Pair<Int, String>?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
             Text(
@@ -116,11 +126,25 @@ fun ContentListLocalDraftsSheet(
                     LocalDraftRow(
                         draft = draft,
                         onOpen = { onOpen(draft.localId) },
-                        onRetry = { onRetry(draft.localId) }
+                        onRetry = { onRetry(draft.localId) },
+                        onDelete = { title -> pendingDelete = draft.localId to title }
                     )
                 }
             }
         }
+    }
+    pendingDelete?.let { (localId, title) ->
+        // Named because there's no undo and the row's menu button reads only "More".
+        ContentListConfirmationDialog(
+            titleResId = R.string.delete,
+            message = stringResource(R.string.post_rs_local_drafts_confirm_delete_message, title),
+            onConfirm = {
+                pendingDelete = null
+                onDelete(localId)
+            },
+            onDismiss = { pendingDelete = null },
+            isDestructive = true
+        )
     }
 }
 
@@ -128,7 +152,8 @@ fun ContentListLocalDraftsSheet(
 private fun LocalDraftRow(
     draft: RsLocalDraftUiModel,
     onOpen: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onDelete: (title: String) -> Unit
 ) {
     val title = draft.title.ifBlank { stringResource(R.string.untitled_in_parentheses) }
     // Retry is its own focus stop, so it names its draft; otherwise every failed row's button reads the same.
@@ -141,22 +166,28 @@ private fun LocalDraftRow(
                 overflow = TextOverflow.Ellipsis
             )
         },
-        supportingContent = if (draft.dateLabel.isNotEmpty() || draft.isUploadFailed) {
-            { LocalDraftDetails(draft) }
-        } else {
-            null
-        },
-        trailingContent = if (draft.isUploadFailed) {
-            {
-                TextButton(
-                    onClick = onRetry,
-                    modifier = Modifier.semantics { contentDescription = retryDescription }
-                ) {
-                    Text(stringResource(R.string.retry))
+        supportingContent = { LocalDraftDetails(draft) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (draft.isUploadFailed) {
+                    TextButton(
+                        onClick = onRetry,
+                        modifier = Modifier.semantics { contentDescription = retryDescription }
+                    ) {
+                        Text(stringResource(R.string.retry))
+                    }
                 }
+                ContentListOverflowMenu(
+                    actions = listOf(
+                        ContentListMenuAction(
+                            labelResId = R.string.delete,
+                            iconResId = R.drawable.gb_ic_trash,
+                            isDestructive = true,
+                            onClick = { onDelete(title) }
+                        )
+                    )
+                )
             }
-        } else {
-            null
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier
@@ -169,6 +200,19 @@ private fun LocalDraftRow(
 @Composable
 private fun LocalDraftDetails(draft: RsLocalDraftUiModel) {
     Column {
+        // Untitled drafts all read "(Untitled)", so this is what tells them apart, and an empty one is
+        // safe to delete without opening it first.
+        when {
+            draft.isEmpty -> Text(
+                text = stringResource(R.string.post_rs_local_drafts_empty),
+                fontStyle = FontStyle.Italic
+            )
+            draft.excerpt.isNotEmpty() -> Text(
+                text = draft.excerpt,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         if (draft.dateLabel.isNotEmpty()) Text(draft.dateLabel)
         if (draft.isUploadFailed) {
             Text(

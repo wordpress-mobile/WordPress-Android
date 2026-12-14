@@ -2877,8 +2877,6 @@ Language: gl_ES
     <string name="reader_photo_view_desc">foto</string>
     <string name="reader_list_item_suggestion_remove_desc">borrar</string>
     <string name="photo_picker_thumbnail_desc">Reproducir vídeo</string>
-    <string name="plugin_detail_logo_desc">logo do plugin</string>
-    <string name="plugin_detail_banner_desc">banner do plugin</string>
     <string name="photo_picker_wpmedia_desc">elixe desde medios de WordPress</string>
     <string name="photo_picker_camera_desc">abrir cámara</string>
     <string name="photo_picker_device_desc">elixe desde o dispositivo</string>

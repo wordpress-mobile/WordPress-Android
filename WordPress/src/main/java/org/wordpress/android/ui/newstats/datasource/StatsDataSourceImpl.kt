@@ -1457,6 +1457,48 @@ class StatsDataSourceImpl @Inject constructor(
         }
     }
 
+    override suspend fun fetchPostEmailStats(
+        siteId: Long,
+        postId: Long
+    ): PostEmailStatsDataResult {
+        // The endpoint takes no query params, and no site-level figure stands in for it: the
+        // Emails card's stats/emails/summary is sorted by post date and bounded by a quantity,
+        // so a post outside that window simply isn't in its response.
+        val result = wpComApiClient
+            .request { requestBuilder ->
+                requestBuilder.statsEmailOpens()
+                    .getStatsEmailOpens(
+                        wpComSiteId = siteId.toULong(),
+                        postId = postId
+                    )
+            }
+
+        logResultType("fetchPostEmailStats", result)
+
+        return when (result) {
+            is WpRequestResult.Success -> {
+                val response = result.response.data
+                PostEmailStatsDataResult.Success(
+                    PostEmailStatsData(
+                        totalSends = response.totalSends
+                            ?.toLong(),
+                        uniqueOpens = response.uniqueOpens
+                            ?.toLong(),
+                        totalOpens = response.totalOpens
+                            ?.toLong(),
+                        opensRate = response.opensRate
+                    )
+                )
+            }
+            else -> logErrorAndReturn(
+                "fetchPostEmailStats",
+                result
+            ) {
+                PostEmailStatsDataResult.Error(it)
+            }
+        }
+    }
+
     private fun mapToPostViewsData(
         response: StatsPostResponse,
         postId: Long
