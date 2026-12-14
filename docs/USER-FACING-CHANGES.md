@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Editor settings reordered and follow "Use the new editor"**
+  "Use the new editor" now sits right after "Use block editor", above the two settings it controls. When it's off, "Use theme styles" and "Use third-party blocks (beta)" stay visible but greyed out, with a note to turn on the new editor, instead of disappearing. Turning it on or off updates them straight away, where before they only changed after leaving and reopening Site Settings. The four settings are now in sentence case.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site → More → Site Settings → Editor
+  - **Notes:** "Use block editor" is the only one of the four everyone sees. "Use the new editor" and the greyed-out state need the `gutenberg_kit` remote flag, and "Use third-party blocks (beta)" also needs `gutenberg_kit_plugins`. Simple WordPress.com sites don't show "Use block editor".
+
 - **Reader's Tags feed is one stream with tag chips**
   The Reader's Tags feed no longer shows a row of posts for each followed tag. It's now one feed, in the gallery or list layout chosen for the other feeds, with a row of chips at the top: All, then each followed tag, then + to manage the followed tags. All shows the newest posts from every followed tag, the same stream as Discover's Latest, and a tag's chip shows only that tag's posts. Swiping sideways moves between the chips.
   - **Apps:** Both

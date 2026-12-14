@@ -82,11 +82,36 @@ class EditorCapabilityResolverTest {
     }
 
     @Test
-    fun `third-party blocks hidden when both feature flags disabled`() {
+    fun `third-party blocks unsupported when user turned off the new editor`() {
         whenever(gutenbergKitFeatureChecker.isGutenbergKitEnabled(any())).thenReturn(false)
-        // lenient(): the resolver short-circuits on the GutenbergKit flag, so the plugins
+        whenever(gutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()).thenReturn(true)
+
+        val result = resolver.resolveThirdPartyBlocks(site)
+
+        assertThat(result).isEqualTo(
+            EditorCapabilityState.Unsupported(EditorCapabilityState.UnsupportedReason.NewEditorOff)
+        )
+    }
+
+    @Test
+    fun `third-party blocks hidden when plugins feature disabled even if user turned off the new editor`() {
+        whenever(gutenbergKitPluginsFeature.isEnabled()).thenReturn(false)
+        // lenient(): the resolver short-circuits on the plugins flag, so these stubs are
+        // never read — strict mocking would treat that as a smell.
+        lenient().`when`(gutenbergKitFeatureChecker.isGutenbergKitEnabled(any())).thenReturn(false)
+        lenient().`when`(gutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()).thenReturn(true)
+
+        val result = resolver.resolveThirdPartyBlocks(site)
+
+        assertThat(result).isEqualTo(EditorCapabilityState.Hidden)
+    }
+
+    @Test
+    fun `third-party blocks hidden when both feature flags disabled`() {
+        whenever(gutenbergKitPluginsFeature.isEnabled()).thenReturn(false)
+        // lenient(): the resolver short-circuits on the plugins flag, so the GutenbergKit
         // stub is never read — strict mocking would treat that as a smell.
-        lenient().`when`(gutenbergKitPluginsFeature.isEnabled()).thenReturn(false)
+        lenient().`when`(gutenbergKitFeatureChecker.isGutenbergKitEnabled(any())).thenReturn(false)
 
         val result = resolver.resolveThirdPartyBlocks(site)
 
@@ -175,6 +200,19 @@ class EditorCapabilityResolverTest {
         val result = resolver.resolveThemeStyles(site)
 
         assertThat(result).isEqualTo(EditorCapabilityState.Hidden)
+    }
+
+    @Test
+    fun `theme styles unsupported when user turned off the new editor`() {
+        whenever(gutenbergKitFeatureChecker.isGutenbergKitEnabled(any())).thenReturn(false)
+        whenever(gutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()).thenReturn(true)
+
+        val result = resolver.resolveThemeStyles(site)
+
+        assertThat(result).isEqualTo(
+            EditorCapabilityState.Unsupported(EditorCapabilityState.UnsupportedReason.NewEditorOff)
+        )
+        assertThat(result.shouldApplyInEditor).isFalse
     }
 
     @Test

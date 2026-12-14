@@ -865,6 +865,7 @@ public class SiteSettingsFragment extends PreferenceFragment
         } else if (preference == mGutenbergKitPref) {
             mGutenbergKitAnnouncementController.setUseGutenbergKit(mSite, (Boolean) newValue,
                     GutenbergKitAnnouncementController.Source.SITE_SETTINGS);
+            refreshEditorCapabilityPrefs();
             // "Switch back" on the My Site new-editor notice deliberately doesn't ask for feedback.
             if (!((Boolean) newValue)) {
                 FeedbackDialogFragment.show(getAppCompatActivity(),
@@ -1108,35 +1109,15 @@ public class SiteSettingsFragment extends PreferenceFragment
             WPPrefUtils.removePreference(this, R.string.pref_key_homepage, R.string.pref_key_homepage_settings);
         }
 
-        // Available with no advisory falls off the end — the pref keeps its default state.
-        EditorCapabilityState themeStyles = mEditorCapabilityResolver.resolveThemeStyles(mSite);
-        if (themeStyles.isHidden()) {
+        // Hidden states come only from feature flags, so removing these rows once at inflation is enough.
+        if (mEditorCapabilityResolver.resolveThemeStyles(mSite).isHidden()) {
             WPPrefUtils.removePreference(this, R.string.pref_key_site_editor, R.string.pref_key_use_theme_styles);
-        } else if (themeStyles.isUnsupported()) {
-            mUseThemeStylesPref.setEnabled(false);
-            mUseThemeStylesPref.setSummary(
-                    getString(R.string.site_settings_use_theme_styles_summary) + "\n\n"
-                            + getString(R.string.site_settings_use_theme_styles_unsupported));
-        } else if (themeStyles.getAdvisory() == EditorCapabilityState.AdvisoryReason.ThemeNotBlockTheme) {
-            // Available — pref stays enabled, attach advisory summary
-            mUseThemeStylesPref.setSummary(
-                    getString(R.string.site_settings_use_theme_styles_summary) + "\n\n"
-                            + getString(R.string.site_settings_use_theme_styles_not_block_theme));
         }
-
-        EditorCapabilityState thirdPartyBlocks = mEditorCapabilityResolver.resolveThirdPartyBlocks(mSite);
-        if (thirdPartyBlocks.isHidden()) {
-            WPPrefUtils.removePreference(
-                    this, R.string.pref_key_site_editor,
+        if (mEditorCapabilityResolver.resolveThirdPartyBlocks(mSite).isHidden()) {
+            WPPrefUtils.removePreference(this, R.string.pref_key_site_editor,
                     R.string.pref_key_use_third_party_blocks);
-        } else if (thirdPartyBlocks.isUnsupported()) {
-            mUseThirdPartyBlocksPref.setEnabled(false);
-            mUseThirdPartyBlocksPref.setSummary(
-                    getString(R.string.site_settings_use_third_party_blocks_summary)
-                            + "\n\n"
-                            + getString(
-                            R.string.site_settings_use_third_party_blocks_unsupported));
         }
+        refreshEditorCapabilityPrefs();
 
         // hide the GutenbergKit switch unless the remote rollout flag is on
         if (!mGutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()) {
@@ -1215,6 +1196,39 @@ public class SiteSettingsFragment extends PreferenceFragment
                             + getString(R.string.site_settings_gutenberg_kit_use_new_editor_unsupported,
                                     getString(R.string.site_settings_gutenberg_default_for_new_posts)));
         }
+    }
+
+    /**
+     * Theme styles and third-party blocks depend on "Use the new editor", so refresh them whenever it changes to
+     * keep their enabled state and explanation in step.
+     */
+    private void refreshEditorCapabilityPrefs() {
+        if (mSite == null) return;
+        applyEditorCapabilityState(mUseThemeStylesPref, mEditorCapabilityResolver.resolveThemeStyles(mSite),
+                R.string.site_settings_use_theme_styles_summary,
+                R.string.site_settings_use_theme_styles_unsupported);
+        applyEditorCapabilityState(mUseThirdPartyBlocksPref, mEditorCapabilityResolver.resolveThirdPartyBlocks(mSite),
+                R.string.site_settings_use_third_party_blocks_summary,
+                R.string.site_settings_use_third_party_blocks_unsupported);
+    }
+
+    private void applyEditorCapabilityState(@Nullable WPSwitchPreference pref, @NonNull EditorCapabilityState state,
+                                            @StringRes int summaryRes, @StringRes int capabilityMissingRes) {
+        if (pref == null || state.isHidden()) return;
+        String note = null;
+        if (state instanceof EditorCapabilityState.Unsupported) {
+            if (((EditorCapabilityState.Unsupported) state).getReason()
+                == EditorCapabilityState.UnsupportedReason.NewEditorOff) {
+                note = getString(R.string.site_settings_editor_requires_new_editor,
+                        getString(R.string.site_settings_gutenberg_kit_use_new_editor));
+            } else {
+                note = getString(capabilityMissingRes);
+            }
+        } else if (state.getAdvisory() == EditorCapabilityState.AdvisoryReason.ThemeNotBlockTheme) {
+            note = getString(R.string.site_settings_use_theme_styles_not_block_theme);
+        }
+        pref.setEnabled(!state.isUnsupported());
+        pref.setSummary(note == null ? getString(summaryRes) : getString(summaryRes) + "\n\n" + note);
     }
 
     private void initTaxonomies() {
@@ -1644,6 +1658,7 @@ public class SiteSettingsFragment extends PreferenceFragment
             mGutenbergKitPref.setChecked(mGutenbergKitFeatureChecker.isGutenbergKitEnabled(mSite));
             refreshGutenbergKitToggleAvailability();
         }
+        refreshEditorCapabilityPrefs();
         setAdFreeHostingChecked(mSiteSettings.isAdFreeHostingEnabled());
         boolean checked = mSiteSettings.isImprovedSearchEnabled() || mSiteSettings.getJetpackSearchEnabled();
         mImprovedSearch.setChecked(checked);
