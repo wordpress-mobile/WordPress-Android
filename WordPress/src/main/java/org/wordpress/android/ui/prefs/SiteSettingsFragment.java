@@ -1223,7 +1223,7 @@ public class SiteSettingsFragment extends PreferenceFragment
         } else if (state.getAdvisory() == EditorCapabilityState.AdvisoryReason.ThemeNotBlockTheme) {
             note = getString(R.string.site_settings_use_theme_styles_not_block_theme);
         }
-        pref.setEnabled(!state.isUnsupported());
+        pref.setEnabled(mEditingEnabled && !state.isUnsupported());
         pref.setSummary(note == null ? getString(summaryRes) : getString(summaryRes) + "\n\n" + note);
     }
 
@@ -1314,6 +1314,8 @@ public class SiteSettingsFragment extends PreferenceFragment
         }
 
         mEditingEnabled = enabled;
+        // Re-enabling must not override rows the editor capability state keeps disabled.
+        refreshEditorCapabilityPrefs();
     }
 
     private void showPostsPerPageDialog() {
