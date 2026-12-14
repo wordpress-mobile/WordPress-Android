@@ -87,6 +87,8 @@ class ReaderPostRepository @Inject constructor(
         // return newest posts first (this is the default, but make it explicit since it's important)
         sb.append("&order=DESC")
 
+        // read before the oldest date, so a replace in between drops the older posts rather than adding them
+        val replaceCount = getReplaceCountIfOlder(tag, updateAction)
         val beforeDate: String? = when (updateAction) {
             UpdateAction.REQUEST_OLDER -> {
                 // request posts older than the oldest existing post with this tag
@@ -111,7 +113,7 @@ class ReaderPostRepository @Inject constructor(
             ) {
                 applicationScope.launch(ioDispatcher) { ReaderTagTable.setTagLastUpdated(tag) }
             }
-            handleUpdatePostsResponse(tag, jsonObject, updateAction, resultListener, olderThan = beforeDate)
+            handleUpdatePostsResponse(tag, jsonObject, updateAction, resultListener, replaceCount = replaceCount)
         }
 
         val errorListener = RestRequest.ErrorListener { volleyError: VolleyError? ->
@@ -433,7 +435,7 @@ class ReaderPostRepository @Inject constructor(
      * @param requestedFeedId If provided, ensures all posts have this feedId set. This is needed
      *        because the API response may not include feed_ID for external feeds, but we need it
      *        to properly query posts later.
-     * @param olderThan The oldest saved post's date that older posts were requested from.
+     * @param replaceCount The tag's replace count when older posts were requested.
      */
     private fun handleUpdatePostsResponse(
         tag: ReaderTag?,
@@ -441,7 +443,7 @@ class ReaderPostRepository @Inject constructor(
         updateAction: UpdateAction,
         resultListener: UpdateResultListener,
         requestedFeedId: Long? = null,
-        olderThan: String? = null
+        replaceCount: Int? = null
     ) {
         if (jsonObject == null) {
             resultListener.onUpdateResult(UpdateResult.FAILED)
@@ -461,7 +463,7 @@ class ReaderPostRepository @Inject constructor(
                         post.feedId = requestedFeedId
                     }
                 }
-                val updateResult = localSource.saveUpdatedPosts(serverPosts, updateAction, tag, olderThan)
+                val updateResult = localSource.saveUpdatedPosts(serverPosts, updateAction, tag, replaceCount)
                 resultListener.onUpdateResult(updateResult)
             }
         }.start()
@@ -581,6 +583,7 @@ class ReaderPostRepository @Inject constructor(
                 params["orderBy"] = "date"
                 params["number"] = ReaderConstants.READER_MAX_POSTS_TO_REQUEST.toString()
 
+                val replaceCount = getReplaceCountIfOlder(tag, updateAction)
                 val beforeDate =
                     if (updateAction == UpdateAction.REQUEST_OLDER) ReaderPostTable.getOldestDateWithTag(tag) else null
                 if (!beforeDate.isNullOrBlank()) {
@@ -594,7 +597,9 @@ class ReaderPostRepository @Inject constructor(
                     ) {
                         applicationScope.launch(ioDispatcher) { ReaderTagTable.setTagLastUpdated(tag) }
                     }
-                    handleUpdatePostsResponse(tag, jsonObject, updateAction, resultListener, olderThan = beforeDate)
+                    handleUpdatePostsResponse(
+                        tag, jsonObject, updateAction, resultListener, replaceCount = replaceCount
+                    )
                 }
                 val errorListener = RestRequest.ErrorListener { volleyError: VolleyError? ->
                     AppLog.e(AppLog.T.READER, volleyError)
@@ -750,6 +755,9 @@ class ReaderPostRepository @Inject constructor(
     /**
      * returns the endpoint to use when requesting posts with the passed tag
      */
+    private fun getReplaceCountIfOlder(tag: ReaderTag, updateAction: UpdateAction) =
+        if (updateAction == UpdateAction.REQUEST_OLDER) ReaderPostTable.getReplaceCount(tag) else null
+
     private fun getRelativeEndpointForTag(tag: ReaderTag): String? {
         val endpoint = tag.endpoint?.takeIf { it.isNotBlank() } // if passed tag has an assigned endpoint, use it
             ?: ReaderTagTable.getEndpointForTag(tag)?.takeIf { it.isNotBlank() } // check the db for the endpoint

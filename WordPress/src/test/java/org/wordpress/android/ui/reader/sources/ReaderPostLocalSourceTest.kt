@@ -98,7 +98,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         // Then
         verify(readerPostTableWrapper).replacePostsWithTag(requestedTag, serverPosts)
 
-        assertThat(result).isEqualTo(UpdateResult.UNCHANGED)
+        assertThat(result).isEqualTo(UpdateResult.REPLACED)
     }
 
     @Test
@@ -142,7 +142,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
             // Then
             verify(readerPostTableWrapper).replacePostsWithTag(requestedTag, serverPosts)
 
-            assertThat(result).isEqualTo(updateResult)
+            assertThat(result).isEqualTo(UpdateResult.REPLACED)
         }
     }
 

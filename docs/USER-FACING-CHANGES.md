@@ -9,7 +9,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 <!-- Add new entries directly below this line. -->
 
 - **Reader no longer shows "Load more posts"**
-  When a Reader feed refreshes with more new posts than it fetches at once, it no longer shows a "Load more posts" divider between the new posts and the ones seen before. The feed jumps to the newest posts, even if it was scrolled down, and scrolling down loads older posts without a break. A refresh now fetches 20 posts instead of 7, so this happens less often.
+  When a Reader feed refreshes with more new posts than it fetches at once, it no longer shows a "Load more posts" divider between the new posts and the ones seen before. The feed shows the newest posts from the top, and scrolling down loads older posts without a break. When returning to a feed that's scrolled down, it waits until it's scrolled back to the top before refreshing, so it doesn't jump away from where the user was. A refresh now fetches 20 posts instead of 7, so this happens less often.
   - **Apps:** Both
   - **Type:** Changed
   - **Availability:** Everyone

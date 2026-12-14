@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * tbl_posts contains all reader posts - the primary key is pseudo_id + tag_name + tag_type,
@@ -263,6 +264,7 @@ public class ReaderPostTable {
      * purge excess posts in the passed tag
      */
     private static final int MAX_POSTS_PER_TAG = ReaderConstants.READER_MAX_POSTS_TO_DISPLAY;
+    private static final Map<String, Integer> REPLACE_COUNTS = new ConcurrentHashMap<>();
 
     private static int purgePostsForTag(SQLiteDatabase db, ReaderTag tag) {
         int numPosts = getNumPostsWithTag(tag);
@@ -634,6 +636,7 @@ public class ReaderPostTable {
         try {
             deletePostsWithTag(tag);
             addOrUpdatePosts(tag, posts);
+            REPLACE_COUNTS.merge(tag.getKeyString(), 1, Integer::sum);
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
@@ -641,16 +644,24 @@ public class ReaderPostTable {
     }
 
     /*
-     * Adds older posts to the tag's posts unless its oldest post is no longer the one they were requested from,
-     * which means the tag's posts were replaced while they were on their way and adding them would leave a gap.
-     * Returns whether they were added
+     * How many times the tag's posts have been replaced, so older posts can tell whether the posts they were
+     * requested to follow are still the saved ones
      */
-    public static boolean addOlderPostsWithTag(@NonNull ReaderTag tag, ReaderPostList posts,
-                                               @NonNull String olderThan) {
+    public static int getReplaceCount(@NonNull ReaderTag tag) {
+        Integer count = REPLACE_COUNTS.get(tag.getKeyString());
+        return count != null ? count : 0;
+    }
+
+    /*
+     * Adds older posts to the tag's posts unless those were replaced since the older posts were requested
+     * ([replaceCount] is the tag's replace count then), since adding them would leave a gap. Returns whether they
+     * were added
+     */
+    public static boolean addOlderPostsWithTag(@NonNull ReaderTag tag, ReaderPostList posts, int replaceCount) {
         SQLiteDatabase db = ReaderDatabase.getWritableDb();
         db.beginTransaction();
         try {
-            if (!olderThan.equals(getOldestDateWithTag(tag))) {
+            if (replaceCount != getReplaceCount(tag)) {
                 return false;
             }
             addOrUpdatePosts(tag, posts);

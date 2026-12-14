@@ -24,13 +24,13 @@ class ReaderPostLocalSource @Inject constructor(
      * Ideally this should be a suspend function but since it's being ultimately used by Java in some scenarios we
      * are keeping it blocking for now and it's up to the caller to run it in a coroutine or different thread.
      *
-     * @param olderThan The oldest saved post's date that older posts were requested from.
+     * @param replaceCount The tag's replace count when older posts were requested.
      */
     fun saveUpdatedPosts(
         serverPosts: ReaderPostList,
         updateAction: UpdateAction,
         requestedTag: ReaderTag?,
-        olderThan: String? = null,
+        replaceCount: Int? = null,
     ): ReaderActions.UpdateResult {
         val updateResult = readerPostTableWrapper.comparePosts(serverPosts, requestedTag)
         // Latest is built from the followed tags, so its refresh replaces its posts even when the ones it got are
@@ -40,11 +40,11 @@ class ReaderPostLocalSource @Inject constructor(
         if (updateResult.isNewOrChanged || isLatestRefresh) {
             if (requestedTag != null && shouldReplaceTagPosts(serverPosts, updateAction, requestedTag)) {
                 readerPostTableWrapper.replacePostsWithTag(requestedTag, serverPosts)
-                // the posts the list shows were deleted, which it needs to know to show the new ones from the top
-                if (updateAction == UpdateAction.REQUEST_NEWER) result = ReaderActions.UpdateResult.REPLACED
-            } else if (requestedTag != null && olderThan != null) {
+                // the posts the list and pager show were deleted, which they need to know
+                result = ReaderActions.UpdateResult.REPLACED
+            } else if (requestedTag != null && replaceCount != null) {
                 // not added when the tag's posts were replaced while these older ones were on their way
-                if (!readerPostTableWrapper.addOlderPostsWithTag(requestedTag, serverPosts, olderThan)) {
+                if (!readerPostTableWrapper.addOlderPostsWithTag(requestedTag, serverPosts, replaceCount)) {
                     result = ReaderActions.UpdateResult.UNCHANGED
                 }
             } else {

@@ -154,6 +154,8 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
     private var backFromLogin = false
 
     private val trackedPositions = HashSet<Int>()
+    // the tag's saved posts were replaced after the pager loaded its own, so it can't page past them
+    private var hasReplacedPosts = false
     private var pagerGeneration = 0L
 
     @Inject
@@ -238,17 +240,13 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
                         is ReaderPostListEvent.UpdateStarted ->
                             if (event.action == UpdateAction.REQUEST_OLDER) onUpdatePostsStarted()
                         is ReaderPostListEvent.UpdateEnded ->
-                            if (event.action == UpdateAction.REQUEST_OLDER) {
-                                onUpdatePostsEnded(event)
-                            } else if (isReplaceOfCurrentTag(event)) {
-                                // older posts would now follow the new ones, not the ones the pager has
-                                pagerAdapter?.allPostsLoaded = true
-                            }
+                            if (event.action == UpdateAction.REQUEST_OLDER) onUpdatePostsEnded(event)
                         else -> Unit
                     }
                 }
             }
         }
+        collectReplacedPosts()
 
         if (savedInstanceState != null) {
             pendingReadingPosition = savedInstanceState.getBundle(KEY_READING_POSITION)
@@ -971,16 +969,26 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
 
     private fun hasCurrentTag() = currentTag != null
 
-    private fun isReplaceOfCurrentTag(event: ReaderPostListEvent.UpdateEnded) =
-        (event.result == ReaderActions.UpdateResult.REPLACED || event.action == UpdateAction.REQUEST_REFRESH) &&
-            ReaderTag.isSameTag(event.tag, currentTag)
+    /*
+     * Collected while the pager exists rather than only while it's resumed, so a replace isn't missed: older posts
+     * would then follow the new ones, not the ones the pager has
+     */
+    private fun collectReplacedPosts() = lifecycleScope.launch {
+        readerPostUpdater.events.collect { event ->
+            if (event is ReaderPostListEvent.UpdateEnded && event.result == ReaderActions.UpdateResult.REPLACED &&
+                ReaderTag.isSameTag(event.tag, currentTag)
+            ) {
+                hasReplacedPosts = true
+            }
+        }
+    }
 
     /*
      * called when user scrolls towards the last posts - requests older posts with the
      * current tag or in the current blog
      */
     private fun requestMorePosts() {
-        if (isRequestingMorePosts) {
+        if (isRequestingMorePosts || hasReplacedPosts) {
             return
         }
 

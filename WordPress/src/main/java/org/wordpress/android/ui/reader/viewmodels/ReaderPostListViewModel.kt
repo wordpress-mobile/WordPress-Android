@@ -159,6 +159,10 @@ class ReaderPostListViewModel @Inject constructor(
     private var siteHeaderJob: Job? = null
 
     private var isFirstItemVisible = true
+    // the update on resume waits until the user is back at the top, since it can replace the posts they're reading
+    private var isUpdatePendingUntilTop = false
+    // older posts are asked for once the running update ends, since the list may not ask again
+    private var isLoadMorePending = false
     private var isViewStarted = false
     private var isPullRefreshing = false
     private var isNewPostsBarVisible = false
@@ -338,7 +342,11 @@ class ReaderPostListViewModel @Inject constructor(
                     sendUiEvent(ReaderPostListUiEvent.SetDefaultSubfilter)
                 } else {
                     reload()
-                    if (isLatestStale) refreshStaleLatest() else updateCurrentTagIfTime()
+                    when {
+                        isLatestStale -> refreshStaleLatest()
+                        isFirstItemVisible -> updateCurrentTagIfTime()
+                        else -> isUpdatePendingUntilTop = true
+                    }
                 }
             }
 
@@ -472,6 +480,7 @@ class ReaderPostListViewModel @Inject constructor(
      */
     fun onLoadMore() {
         if (updateActions.isNotEmpty()) {
+            isLoadMorePending = true
             return
         }
         launch {
@@ -540,6 +549,10 @@ class ReaderPostListViewModel @Inject constructor(
 
     fun onFirstItemVisibilityChanged(isVisible: Boolean) {
         isFirstItemVisible = isVisible
+        if (isVisible && isUpdatePendingUntilTop) {
+            isUpdatePendingUntilTop = false
+            updateCurrentTagIfTime()
+        }
     }
 
     fun onNewPostsBarScrolledAway() {
@@ -680,6 +693,7 @@ class ReaderPostListViewModel @Inject constructor(
             requestFailed = true
             setIsUpdating(false, action)
         }
+        loadMoreIfPending()
     }
 
     private fun onFollowedBlogsFetched(event: ReaderPostListEvent.FollowedBlogsFetched) {
@@ -720,6 +734,7 @@ class ReaderPostListViewModel @Inject constructor(
     private fun onUpdateEnded(event: ReaderPostListEvent.UpdateEnded) {
         setIsUpdating(false, event.action)
         hasUpdatedPosts = true
+        loadMoreIfPending()
         if (isRefreshingStaleLatest && event.action == UpdateAction.REQUEST_REFRESH) {
             isRefreshingStaleLatest = false
             // tried again when the list next resumes, rather than straight away
@@ -747,6 +762,13 @@ class ReaderPostListViewModel @Inject constructor(
         } else {
             requestFailed = event.result == UpdateResult.FAILED
             updateUiState()
+        }
+    }
+
+    private fun loadMoreIfPending() {
+        if (isLoadMorePending && updateActions.isEmpty()) {
+            isLoadMorePending = false
+            onLoadMore()
         }
     }
 
@@ -844,6 +866,8 @@ class ReaderPostListViewModel @Inject constructor(
         isSiteHeaderFollowInProgress = false
         hasSubscribedFromHeader = false
         autoUpdateSkipped = false
+        isUpdatePendingUntilTop = false
+        isLoadMorePending = false
         clearPosts()
         reload()
     }
