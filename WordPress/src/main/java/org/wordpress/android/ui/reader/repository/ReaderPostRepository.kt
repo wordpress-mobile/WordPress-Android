@@ -100,7 +100,8 @@ class ReaderPostRepository @Inject constructor(
         if (!beforeDate.isNullOrBlank()) {
             sb.append("&before=").append(UrlUtils.urlEncode(beforeDate))
         }
-        sb.append("&meta=site,likes")
+        // lists don't show who liked a post, so only the single-post requests ask for "likes" meta
+        sb.append("&meta=site")
         sb.append("&lang=").append(perAppLocaleManager.getCurrentLocaleLanguageCode())
 
         val listener = RestRequest.Listener { jsonObject: JSONObject? ->
@@ -126,7 +127,7 @@ class ReaderPostRepository @Inject constructor(
         updateAction: UpdateAction,
         resultListener: UpdateResultListener
     ) {
-        var path = "read/sites/$blogId/posts/?meta=site,likes"
+        var path = "read/sites/$blogId/posts/?meta=site"
 
         // append the date of the oldest cached post in this blog when requesting older posts
         if (updateAction == UpdateAction.REQUEST_OLDER) {
@@ -151,7 +152,7 @@ class ReaderPostRepository @Inject constructor(
         updateAction: UpdateAction,
         resultListener: UpdateResultListener
     ) {
-        var path = "read/feed/$feedId/posts/?meta=site,likes"
+        var path = "read/feed/$feedId/posts/?meta=site"
         if (updateAction == UpdateAction.REQUEST_OLDER) {
             val dateOldest = ReaderPostTable.getOldestPubDateInFeed(feedId)
             if (!dateOldest.isNullOrBlank()) {
@@ -177,7 +178,7 @@ class ReaderPostRepository @Inject constructor(
         val path = "read/search?q=" + UrlUtils.urlEncode(query) +
                 "&number=" + ReaderConstants.READER_MAX_SEARCH_RESULTS_TO_REQUEST +
                 "&offset=" + offset +
-                "&meta=site,likes" +
+                "&meta=site" +
                 "&lang=" + perAppLocaleManager.getCurrentLocaleLanguageCode()
 
         AppLog.d(AppLog.T.READER, "reader search > starting search for $query")

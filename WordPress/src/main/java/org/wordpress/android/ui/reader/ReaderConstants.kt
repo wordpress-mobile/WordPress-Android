@@ -4,6 +4,10 @@ object ReaderConstants {
     // max # posts to request when updating posts
     const val READER_MAX_POSTS_TO_REQUEST = 20
 
+    // how close to the end of a post list the next page is requested. A page can take several seconds to arrive,
+    // so it's asked for well before the user reaches the end
+    const val READER_LOAD_MORE_THRESHOLD = 10
+
     // max # results to request when searching posts & sites
     const val READER_MAX_SEARCH_RESULTS_TO_REQUEST = 20
 
