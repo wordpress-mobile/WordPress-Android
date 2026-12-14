@@ -77,5 +77,8 @@ class FeedbackFormActivity : BaseAppCompatActivity() {
 
     companion object {
         const val EXTRA_FEEDBACK_PREFIX = "extra_feedback_prefix"
+
+        // Shared by every place that asks for editor feedback, so it all lands under one prefix.
+        const val FEEDBACK_PREFIX_EDITOR = "Editor"
     }
 }

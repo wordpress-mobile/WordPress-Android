@@ -13,6 +13,7 @@ import org.wordpress.android.ui.ActivityLauncher
 import org.wordpress.android.ui.compose.components.FeedbackDialog
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.main.BaseAppCompatActivity
+import org.wordpress.android.ui.main.feedbackform.FeedbackFormActivity
 import org.wordpress.android.util.extensions.setContent
 
 @AndroidEntryPoint
@@ -41,7 +42,7 @@ class ExperimentalFeaturesActivity : BaseAppCompatActivity() {
                         onDismiss = { showDialog.value = false },
                         onSendFeedback = {
                             showDialog.value = false
-                            ActivityLauncher.viewFeedbackForm(this, "Editor")
+                            ActivityLauncher.viewFeedbackForm(this, FeedbackFormActivity.FEEDBACK_PREFIX_EDITOR)
                         }
                     )
                 }

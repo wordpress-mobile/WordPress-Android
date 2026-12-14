@@ -27,7 +27,6 @@ class FeedbackDialogFragment : Fragment() {
     ): View {
         val args = requireArguments()
         val message = getString(args.getInt(ARG_MESSAGE_RES))
-        val feedbackPrefix = args.getString(ARG_FEEDBACK_PREFIX)
         return ComposeView(requireContext()).apply {
             // The dialog draws in its own window, so this host view needs no space in the layout.
             layoutParams = ViewGroup.LayoutParams(
@@ -39,21 +38,21 @@ class FeedbackDialogFragment : Fragment() {
                 AppThemeM3 {
                     FeedbackDialog(
                         message = message,
-                        onDismiss = { close(feedbackPrefix, sendFeedback = false) },
-                        onSendFeedback = { close(feedbackPrefix, sendFeedback = true) }
+                        onDismiss = { close(sendFeedback = false) },
+                        onSendFeedback = { close(sendFeedback = true) }
                     )
                 }
             }
         }
     }
 
-    private fun close(feedbackPrefix: String?, sendFeedback: Boolean) {
+    private fun close(sendFeedback: Boolean) {
         // The removal runs on a later main-thread pass, so ignore taps that arrive before it does;
         // otherwise a quick double tap could open the feedback form twice.
         if (isClosing) return
         isClosing = true
         if (sendFeedback) {
-            ActivityLauncher.viewFeedbackForm(requireContext(), feedbackPrefix)
+            ActivityLauncher.viewFeedbackForm(requireContext(), requireArguments().getString(ARG_FEEDBACK_PREFIX))
         }
         parentFragmentManager.beginTransaction().remove(this).commitAllowingStateLoss()
     }
