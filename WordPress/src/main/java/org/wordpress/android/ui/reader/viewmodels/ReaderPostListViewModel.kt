@@ -477,7 +477,6 @@ class ReaderPostListViewModel @Inject constructor(
             // the saved posts may have been replaced by the newer ones, so older posts would be requested from
             // the wrong place. Show the newer posts from the top instead, as tapping the new posts bar does
             scrollToPosition = 0
-            updateUiState()
             reload()
             return
         }

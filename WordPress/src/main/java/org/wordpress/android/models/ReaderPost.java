@@ -7,7 +7,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.wordpress.android.ui.Organization;
 import org.wordpress.android.ui.reader.ReaderConstants;
-import org.wordpress.android.ui.reader.models.ReaderBlogIdPostId;
 import org.wordpress.android.ui.reader.utils.ReaderUtils;
 import org.wordpress.android.util.DateTimeUtilsWrapper;
 import org.wordpress.android.util.HtmlUtils;
@@ -671,12 +670,6 @@ public class ReaderPost {
                && post.getTitle().equals(this.getTitle())
                && post.getExcerpt().equals(this.getExcerpt())
                && (!compareText || post.getText().equals(this.getText()));
-    }
-
-    public boolean hasIds(ReaderBlogIdPostId ids) {
-        return ids != null
-               && ids.getBlogId() == this.blogId
-               && ids.getPostId() == this.postId;
     }
 
     /*
