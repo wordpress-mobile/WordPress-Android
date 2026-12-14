@@ -733,13 +733,13 @@ class ReaderPostListViewModel @Inject constructor(
             return
         }
 
-        // the "new posts" bar appears when there are new posts in a followed tag and the user has
-        // scrolled past the first post - the new posts aren't shown until the user taps the bar
         if (event.result == UpdateResult.REPLACED) {
             // the posts shown were deleted, so there's nothing to keep the user's place in
             scrollToPosition = 0
             reload()
         } else if (isNewPostsUpdate(event) && listType == ReaderPostListType.TAG_FOLLOWED && canShowNewPostsBar()) {
+            // the "new posts" bar appears when there are new posts in a followed tag and the user has
+            // scrolled past the first post - the new posts aren't shown until the user taps the bar
             isNewPostsBarVisible = true
             updateUiState()
         } else if (event.result.isNewOrChanged || event.action == UpdateAction.REQUEST_REFRESH) {

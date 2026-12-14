@@ -69,19 +69,18 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.UNCHANGED)
 
         // only Latest's refresh replaces its posts when nothing changed, so no action should do anything here
-        UpdateAction.values()
-            .forEach { updateAction ->
-                clearInvocations(readerPostTableWrapper)
+        UpdateAction.values().forEach { updateAction ->
+            clearInvocations(readerPostTableWrapper)
 
-                // When
-                val result = localSource.saveUpdatedPosts(serverPosts, updateAction, requestedTag)
+            // When
+            val result = localSource.saveUpdatedPosts(serverPosts, updateAction, requestedTag)
 
-                // Then
-                // only comparePosts should be
-                verify(readerPostTableWrapper, only()).comparePosts(eq(serverPosts), anyOrNull())
+            // Then
+            // only comparePosts should be
+            verify(readerPostTableWrapper, only()).comparePosts(eq(serverPosts), anyOrNull())
 
-                assertThat(result).isEqualTo(UpdateResult.UNCHANGED)
-            }
+            assertThat(result).isEqualTo(UpdateResult.UNCHANGED)
+        }
     }
 
     @Test

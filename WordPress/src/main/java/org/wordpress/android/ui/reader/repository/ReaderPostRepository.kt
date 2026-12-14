@@ -72,6 +72,11 @@ class ReaderPostRepository @Inject constructor(
         updateAction: UpdateAction,
         resultListener: UpdateResultListener
     ) {
+        // saved posts are local, and without an endpoint they'd be requested from the public "bookmarked-posts" tag
+        if (tag.isBookmarked) {
+            resultListener.onUpdateResult(UpdateResult.UNCHANGED)
+            return
+        }
         if (routeDiscoverSubTab(tag, updateAction, resultListener)) return
         val path = getRelativeEndpointForTag(tag)
         if (path.isNullOrBlank()) {
@@ -431,6 +436,7 @@ class ReaderPostRepository @Inject constructor(
      * @param requestedFeedId If provided, ensures all posts have this feedId set. This is needed
      *        because the API response may not include feed_ID for external feeds, but we need it
      *        to properly query posts later.
+     * @param olderThan The oldest saved post's date that older posts were requested from.
      */
     private fun handleUpdatePostsResponse(
         tag: ReaderTag?,
@@ -438,7 +444,6 @@ class ReaderPostRepository @Inject constructor(
         updateAction: UpdateAction,
         resultListener: UpdateResultListener,
         requestedFeedId: Long? = null,
-        // the oldest saved post's date that older posts were requested from
         olderThan: String? = null
     ) {
         if (jsonObject == null) {
@@ -450,12 +455,6 @@ class ReaderPostRepository @Inject constructor(
         // it difficult to use coroutines. This should be refactored to use coroutines when possible.
         object : Thread() {
             override fun run() {
-                // the tag's posts were replaced while the older ones were on their way, so saving them would leave
-                // a gap between the new posts and these
-                if (tag != null && olderThan != null && olderThan != ReaderPostTable.getOldestDateWithTag(tag)) {
-                    resultListener.onUpdateResult(UpdateResult.UNCHANGED)
-                    return
-                }
                 val serverPosts = ReaderPostList.fromJson(jsonObject)
                 // For feed requests, always set the feedId on all posts to the requested feedId.
                 // The API response may not include feed_ID, or may include a different value,
@@ -465,7 +464,7 @@ class ReaderPostRepository @Inject constructor(
                         post.feedId = requestedFeedId
                     }
                 }
-                val updateResult = localSource.saveUpdatedPosts(serverPosts, updateAction, tag)
+                val updateResult = localSource.saveUpdatedPosts(serverPosts, updateAction, tag, olderThan)
                 resultListener.onUpdateResult(updateResult)
             }
         }.start()
@@ -516,9 +515,7 @@ class ReaderPostRepository @Inject constructor(
 
                 params["tags"] = buildFollowedTagsParam()
 
-                val isFirstPage =
-                    updateAction == UpdateAction.REQUEST_NEWER ||
-                        updateAction == UpdateAction.REQUEST_REFRESH
+                val isFirstPage = updateAction != UpdateAction.REQUEST_OLDER
 
                 if (isFirstPage) {
                     // Clear the stored cursor so the next "load more" starts from the new first
@@ -588,11 +585,8 @@ class ReaderPostRepository @Inject constructor(
                 params["orderBy"] = "date"
                 params["number"] = ReaderConstants.READER_MAX_POSTS_TO_REQUEST.toString()
 
-                val beforeDate = when (updateAction) {
-                    UpdateAction.REQUEST_OLDER ->
-                        ReaderPostTable.getOldestDateWithTag(tag)
-                    else -> null
-                }
+                val beforeDate =
+                    if (updateAction == UpdateAction.REQUEST_OLDER) ReaderPostTable.getOldestDateWithTag(tag) else null
                 if (!beforeDate.isNullOrBlank()) {
                     params["before"] = beforeDate
                 }

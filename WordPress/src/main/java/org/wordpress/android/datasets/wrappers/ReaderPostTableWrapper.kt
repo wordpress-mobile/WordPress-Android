@@ -45,6 +45,8 @@ class ReaderPostTableWrapper @Inject constructor() {
 
     fun isBlockedPost(post: ReaderPost): Boolean = ReaderPostTable.isBlockedPost(post)
 
+    fun getOldestDateWithTag(tag: ReaderTag): String? = ReaderPostTable.getOldestDateWithTag(tag)
+
     fun comparePosts(posts: ReaderPostList, tag: ReaderTag?): UpdateResult = ReaderPostTable.comparePosts(posts, tag)
 
     fun updateBookmarkedPostPseudoId(posts: ReaderPostList) = ReaderPostTable.updateBookmarkedPostPseudoId(posts)
