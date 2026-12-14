@@ -1620,8 +1620,6 @@ Language: es_VE
     <string name="show_more_desc">mostrar más</string>
     <string name="reader_photo_view_desc">foto</string>
     <string name="reader_list_item_suggestion_remove_desc">borrar</string>
-    <string name="plugin_detail_logo_desc">logo del plugin</string>
-    <string name="plugin_detail_banner_desc">banner del plugin</string>
     <string name="photo_picker_wpmedia_desc">elige desde medios de WordPress</string>
     <string name="photo_picker_camera_desc">abrir cámara</string>
     <string name="photo_picker_device_desc">elige desde el dispositivo</string>

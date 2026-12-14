@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Plugin detail redesigned**
+  A plugin's detail screen now looks like Reader's post detail: the plugin's banner runs edge to edge under translucent back and remove buttons, and the details sit on a rounded sheet over it. Install and Update are filled buttons.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** My Site → Plugins → any plugin
+  - **Notes:** The status bar is hidden on this screen. A plugin without a banner gets a short coloured header instead, in a colour that stays the same for that plugin.
+
 - **Post stats show the post's newsletter numbers**
   A post's stats screen in the redesigned Stats now has an Emails card with Emails Sent, Open Rate, Unique Opens and Total Opens for the newsletter email that went out with that post, which the iOS app already showed and Android did not. A post that was never emailed gets the card too, explaining that it hasn't been sent as a newsletter with a Learn more button that opens what one is, the way the web does.
   - **Apps:** Both

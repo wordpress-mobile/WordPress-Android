@@ -2873,7 +2873,6 @@ Language: es_CL
     <string name="show_more_desc">ver más</string>
     <string name="reader_photo_view_desc">foto</string>
     <string name="reader_list_item_suggestion_remove_desc">eliminar</string>
-    <string name="plugin_detail_banner_desc">banner de plugin</string>
     <string name="media_settings_play">reproducir</string>
     <string name="media_preview_desc">vista previa</string>
     <string name="media_preview_audio_desc">audio</string>
@@ -2890,7 +2889,6 @@ Language: es_CL
     <string name="photo_picker_device_desc">selecciona desde el dispositivo</string>
     <string name="photo_picker_thumbnail_desc">Reproducir vídeo</string>
     <string name="photo_picker_wpmedia_desc">selección de medios de WordPress</string>
-    <string name="plugin_detail_logo_desc">plugin logo</string>
     <string name="profile_picture">imagen del perfil de %s</string>
     <string name="comment_checkmark_desc">marca el check</string>
     <string name="open_external_link_desc">Abrir enlace externo</string>

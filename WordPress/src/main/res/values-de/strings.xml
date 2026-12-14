@@ -2900,8 +2900,6 @@ Language: de
     <string name="reader_photo_view_desc">Foto</string>
     <string name="reader_list_item_suggestion_remove_desc">löschen</string>
     <string name="photo_picker_thumbnail_desc">Video abspielen</string>
-    <string name="plugin_detail_logo_desc">Plugin-Logo</string>
-    <string name="plugin_detail_banner_desc">Plugin-Banner</string>
     <string name="photo_picker_wpmedia_desc">aus WordPress-Medien auswählen</string>
     <string name="photo_picker_camera_desc">Kamera öffnen</string>
     <string name="photo_picker_device_desc">vom Gerät auswählen</string>

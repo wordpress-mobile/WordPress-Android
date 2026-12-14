@@ -1088,8 +1088,6 @@ Language: nb_NO
     <string name="photo_picker_thumbnail_desc">Spill video</string>
     <string name="show_more_desc">vis mer</string>
     <string name="navigate_up_desc">naviger opp</string>
-    <string name="plugin_detail_logo_desc">logo for utvidelse</string>
-    <string name="plugin_detail_banner_desc">toppbilde for utvidelse</string>
     <string name="photo_picker_wpmedia_desc">velg fra media i WordPress</string>
     <string name="profile_picture">%s sitt profilbilde</string>
     <string name="people_invite_role_info_desc">rolleinformasjon</string>
