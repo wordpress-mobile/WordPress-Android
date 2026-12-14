@@ -14,20 +14,21 @@ import org.wordpress.android.util.AppLog
  * that opened it rather than delivering it as a separate intent.
  */
 object AuthTab {
-    /** The default browser's package, or null when it doesn't support Auth Tab. */
-    @JvmStatic
-    fun browserPackage(context: Context): String? =
-        CustomTabsClient.getPackageName(context, null)
-            ?.takeIf { CustomTabsClient.isAuthTabSupported(context, it) }
+    /** True when the default browser supports Auth Tab. */
+    fun isSupported(context: Context): Boolean = browserPackage(context) != null
 
-    /** Returns false when the browser couldn't be started, so the caller can fall back. */
+    /**
+     * Returns false when the default browser doesn't support Auth Tab or couldn't be started, so
+     * the caller can fall back to a Custom Tab.
+     */
     @JvmStatic
     fun launch(
+        context: Context,
         launcher: ActivityResultLauncher<Intent>,
-        browserPackage: String,
         uri: Uri,
         redirectScheme: String
     ): Boolean {
+        val browserPackage = browserPackage(context) ?: return false
         val authTabIntent = AuthTabIntent.Builder().build()
         authTabIntent.intent.setPackage(browserPackage)
         return try {
@@ -38,4 +39,8 @@ object AuthTab {
             false
         }
     }
+
+    private fun browserPackage(context: Context): String? =
+        CustomTabsClient.getPackageName(context, null)
+            ?.takeIf { CustomTabsClient.isAuthTabSupported(context, it) }
 }

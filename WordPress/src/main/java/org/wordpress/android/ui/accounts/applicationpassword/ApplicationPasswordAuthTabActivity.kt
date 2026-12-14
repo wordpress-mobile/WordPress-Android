@@ -28,9 +28,8 @@ class ApplicationPasswordAuthTabActivity : ComponentActivity() {
         if (savedInstanceState != null) return
 
         val url = intent.getStringExtra(EXTRA_URL).orEmpty()
-        val browser = AuthTab.browserPackage(this)
         val scheme = redirectScheme(url)
-        if (browser == null || scheme == null || !AuthTab.launch(launcher, browser, url.toUri(), scheme)) {
+        if (scheme == null || !AuthTab.launch(this, launcher, url.toUri(), scheme)) {
             ActivityLauncher.openUrlExternal(this, url)
             finish()
         }
@@ -40,7 +39,7 @@ class ApplicationPasswordAuthTabActivity : ComponentActivity() {
         private const val EXTRA_URL = "url"
 
         /** The scheme WordPress will redirect to, taken from the `success_url` the app added. */
-        fun redirectScheme(url: String): String? =
+        private fun redirectScheme(url: String): String? =
             url.toUri().getQueryParameter("success_url")?.toUri()?.scheme
 
         fun newIntent(context: Context, url: String): Intent =

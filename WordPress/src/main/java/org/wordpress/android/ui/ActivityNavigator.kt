@@ -297,10 +297,7 @@ class ActivityNavigator @Inject constructor(
 
     @Suppress("TooGenericExceptionCaught")
     fun openApplicationPasswordLogin(activity: Activity, url: String) {
-        // Browsers without Auth Tab fall back to a Custom Tab
-        if (AuthTab.browserPackage(activity) != null &&
-            ApplicationPasswordAuthTabActivity.redirectScheme(url) != null
-        ) {
+        if (AuthTab.isSupported(activity)) {
             activity.startActivity(ApplicationPasswordAuthTabActivity.newIntent(activity, url))
             return
         }

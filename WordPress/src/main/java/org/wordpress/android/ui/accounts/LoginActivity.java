@@ -613,13 +613,10 @@ public class LoginActivity extends BaseAppCompatActivity {
         AppPrefs.setPendingLoginFlow(getLoginFlow().name());
 
         Uri loginUri = mLoginHelper.startLogin();
-        String authTabBrowser = AuthTab.browserPackage(this);
-        if (authTabBrowser != null
-                && AuthTab.launch(mAuthTabLauncher, authTabBrowser, loginUri, mLoginHelper.getRedirectScheme())) {
+        if (AuthTab.launch(this, mAuthTabLauncher, loginUri, mLoginHelper.getRedirectScheme())) {
             return;
         }
 
-        // Browsers without Auth Tab fall back to a Custom Tab
         CustomTabsIntent intent = getCustomTabsIntent();
         try {
             intent.launchUrl(this, loginUri);
