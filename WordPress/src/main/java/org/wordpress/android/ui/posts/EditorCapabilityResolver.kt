@@ -138,4 +138,7 @@ sealed class EditorCapabilityState {
     val isAvailable: Boolean get() = this is Available
 
     val asAvailable: Available? get() = this as? Available
+
+    /** The reason this state is [Unsupported], or `null` otherwise. Safe for Java callers without a cast. */
+    val unsupportedReason: UnsupportedReason? get() = (this as? Unsupported)?.reason
 }

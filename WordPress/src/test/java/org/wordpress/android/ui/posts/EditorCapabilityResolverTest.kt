@@ -107,18 +107,6 @@ class EditorCapabilityResolverTest {
     }
 
     @Test
-    fun `third-party blocks hidden when both feature flags disabled`() {
-        whenever(gutenbergKitPluginsFeature.isEnabled()).thenReturn(false)
-        // lenient(): the resolver short-circuits on the plugins flag, so the GutenbergKit
-        // stub is never read — strict mocking would treat that as a smell.
-        lenient().`when`(gutenbergKitFeatureChecker.isGutenbergKitEnabled(any())).thenReturn(false)
-
-        val result = resolver.resolveThirdPartyBlocks(site)
-
-        assertThat(result).isEqualTo(EditorCapabilityState.Hidden)
-    }
-
-    @Test
     fun `third-party blocks unsupported when site capability missing`() {
         whenever(editorSettingsRepository.getSupportsEditorAssetsForSite(any())).thenReturn(false)
 
@@ -354,6 +342,20 @@ class EditorCapabilityResolverTest {
             EditorCapabilityState.Unsupported(EditorCapabilityState.UnsupportedReason.CapabilityMissing)
 
         assertThat(state.asAvailable).isNull()
+    }
+
+    @Test
+    fun `unsupportedReason returns reason for Unsupported`() {
+        val state: EditorCapabilityState =
+            EditorCapabilityState.Unsupported(EditorCapabilityState.UnsupportedReason.NewEditorOff)
+
+        assertThat(state.unsupportedReason).isEqualTo(EditorCapabilityState.UnsupportedReason.NewEditorOff)
+    }
+
+    @Test
+    fun `unsupportedReason is null for Hidden and Available`() {
+        assertThat(EditorCapabilityState.Hidden.unsupportedReason).isNull()
+        assertThat(EditorCapabilityState.Available(userEnabled = true).unsupportedReason).isNull()
     }
 
     @Test

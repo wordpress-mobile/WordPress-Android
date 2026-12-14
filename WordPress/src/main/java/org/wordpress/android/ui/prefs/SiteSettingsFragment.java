@@ -1109,14 +1109,6 @@ public class SiteSettingsFragment extends PreferenceFragment
             WPPrefUtils.removePreference(this, R.string.pref_key_homepage, R.string.pref_key_homepage_settings);
         }
 
-        // Hidden states come only from feature flags, so removing these rows once at inflation is enough.
-        if (mEditorCapabilityResolver.resolveThemeStyles(mSite).isHidden()) {
-            WPPrefUtils.removePreference(this, R.string.pref_key_site_editor, R.string.pref_key_use_theme_styles);
-        }
-        if (mEditorCapabilityResolver.resolveThirdPartyBlocks(mSite).isHidden()) {
-            WPPrefUtils.removePreference(this, R.string.pref_key_site_editor,
-                    R.string.pref_key_use_third_party_blocks);
-        }
         refreshEditorCapabilityPrefs();
 
         // hide the GutenbergKit switch unless the remote rollout flag is on
@@ -1184,19 +1176,15 @@ public class SiteSettingsFragment extends PreferenceFragment
      */
     private void refreshGutenbergKitToggleSummary() {
         if (mGutenbergKitPref == null || mSite == null) return;
-        if (mSiteSettingsProvider.isBlockEditorDefault(mSite)) {
-            mGutenbergKitPref.setSummary(R.string.site_settings_gutenberg_kit_use_new_editor_summary);
-        } else {
-            mGutenbergKitPref.setSummary(
-                    getString(R.string.site_settings_gutenberg_kit_use_new_editor_summary) + "\n\n"
-                            + getString(R.string.site_settings_gutenberg_kit_use_new_editor_existing_posts_only,
-                                    getString(R.string.site_settings_gutenberg_default_for_new_posts)));
-        }
+        String note = mSiteSettingsProvider.isBlockEditorDefault(mSite) ? null
+                : getString(R.string.site_settings_gutenberg_kit_use_new_editor_existing_posts_only,
+                        getString(R.string.site_settings_gutenberg_default_for_new_posts));
+        setSummaryWithNote(mGutenbergKitPref, R.string.site_settings_gutenberg_kit_use_new_editor_summary, note);
     }
 
     /**
-     * Theme styles and third-party blocks depend on "Use the new editor", so refresh them whenever it changes to
-     * keep their enabled state and explanation in step.
+     * Sole owner of the theme styles and third-party blocks rows' visibility, enabled state and summary. They
+     * depend on "Use the new editor" and connectivity, so this runs whenever either changes.
      */
     private void refreshEditorCapabilityPrefs() {
         if (mSite == null) return;
@@ -1210,20 +1198,27 @@ public class SiteSettingsFragment extends PreferenceFragment
 
     private void applyEditorCapabilityState(@Nullable WPSwitchPreference pref, @NonNull EditorCapabilityState state,
                                             @StringRes int summaryRes, @StringRes int capabilityMissingRes) {
-        if (pref == null || state.isHidden()) return;
+        if (pref == null) return;
+        if (state.isHidden()) {
+            // Hidden states come only from feature flags, which don't change while this screen is open.
+            PreferenceGroup editor = (PreferenceGroup) findPreference(getString(R.string.pref_key_site_editor));
+            if (editor != null) editor.removePreference(pref);
+            return;
+        }
         String note = null;
-        if (state instanceof EditorCapabilityState.Unsupported) {
-            if (((EditorCapabilityState.Unsupported) state).getReason()
-                == EditorCapabilityState.UnsupportedReason.NewEditorOff) {
-                note = getString(R.string.site_settings_editor_requires_new_editor,
-                        getString(R.string.site_settings_gutenberg_kit_use_new_editor));
-            } else {
-                note = getString(capabilityMissingRes);
-            }
+        if (state.getUnsupportedReason() == EditorCapabilityState.UnsupportedReason.NewEditorOff) {
+            note = getString(R.string.site_settings_editor_requires_new_editor,
+                    getString(R.string.site_settings_gutenberg_kit_use_new_editor));
+        } else if (state.isUnsupported()) {
+            note = getString(capabilityMissingRes);
         } else if (state.getAdvisory() == EditorCapabilityState.AdvisoryReason.ThemeNotBlockTheme) {
             note = getString(R.string.site_settings_use_theme_styles_not_block_theme);
         }
         pref.setEnabled(mEditingEnabled && !state.isUnsupported());
+        setSummaryWithNote(pref, summaryRes, note);
+    }
+
+    private void setSummaryWithNote(@NonNull Preference pref, @StringRes int summaryRes, @Nullable String note) {
         pref.setSummary(note == null ? getString(summaryRes) : getString(summaryRes) + "\n\n" + note);
     }
 
@@ -1303,8 +1298,7 @@ public class SiteSettingsFragment extends PreferenceFragment
                 mDateFormatPref, mTimeFormatPref, mTimezonePref, mBloggingRemindersPref, mPostsPerPagePref, mAmpPref,
                 mDeleteSitePref, mJpMonitorActivePref, mJpMonitorEmailNotesPref, mJpSsoPref,
                 mJpMonitorWpNotesPref, mJpBruteForcePref, mJpAllowlistPref, mJpMatchEmailPref, mJpUseTwoFactorPref,
-                mGutenbergDefaultForNewPosts, mUseThemeStylesPref, mUseThirdPartyBlocksPref,
-                mGutenbergKitPref, mHomepagePref, mBloggingPromptsPref
+                mGutenbergDefaultForNewPosts, mGutenbergKitPref, mHomepagePref, mBloggingPromptsPref
         };
 
         for (Preference preference : editablePreference) {
@@ -1314,7 +1308,6 @@ public class SiteSettingsFragment extends PreferenceFragment
         }
 
         mEditingEnabled = enabled;
-        // Re-enabling must not override rows the editor capability state keeps disabled.
         refreshEditorCapabilityPrefs();
     }
 
@@ -1656,7 +1649,6 @@ public class SiteSettingsFragment extends PreferenceFragment
             mGutenbergKitPref.setChecked(mGutenbergKitFeatureChecker.isGutenbergKitEnabled(mSite));
             refreshGutenbergKitToggleSummary();
         }
-        refreshEditorCapabilityPrefs();
         setAdFreeHostingChecked(mSiteSettings.isAdFreeHostingEnabled());
         boolean checked = mSiteSettings.isImprovedSearchEnabled() || mSiteSettings.getJetpackSearchEnabled();
         mImprovedSearch.setChecked(checked);
