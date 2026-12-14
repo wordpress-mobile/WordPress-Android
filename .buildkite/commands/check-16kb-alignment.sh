@@ -31,6 +31,7 @@ echo "All $EXPECTED 64-bit libraries are aligned for 16 KB pages."
 # loaded. Android 14 and earlier refuse to load a library whose RELRO range ends past its last
 # 4 KB page. Linkers older than LLD 18 produce one when given `-z common-page-size=16384`.
 LIBRARIES="$(mktemp -d)"
+trap 'rm -rf -- "${LIBRARIES:?}"' EXIT
 unzip -q "$APK" "lib/arm64-v8a/*.so" "lib/x86_64/*.so" -d "$LIBRARIES"
 PAST_THE_END=0
 while read -r library; do
