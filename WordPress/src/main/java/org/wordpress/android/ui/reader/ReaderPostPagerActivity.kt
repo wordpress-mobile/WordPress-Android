@@ -238,7 +238,12 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
                         is ReaderPostListEvent.UpdateStarted ->
                             if (event.action == UpdateAction.REQUEST_OLDER) onUpdatePostsStarted()
                         is ReaderPostListEvent.UpdateEnded ->
-                            if (event.action == UpdateAction.REQUEST_OLDER) onUpdatePostsEnded(event)
+                            if (event.action == UpdateAction.REQUEST_OLDER) {
+                                onUpdatePostsEnded(event)
+                            } else if (isReplaceOfCurrentTag(event)) {
+                                // older posts would now follow the new ones, not the ones the pager has
+                                pagerAdapter?.allPostsLoaded = true
+                            }
                         else -> Unit
                     }
                 }
@@ -906,6 +911,12 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
                         }
                 }
 
+                // the post being read is no longer saved when the tag's posts were replaced, so keep it in front
+                // of the new ones rather than showing another post in its place
+                if (!isSinglePostView && postId != 0L && idList.indexOf(blogId, postId) == -1) {
+                    idList.add(0, ReaderBlogIdPostId(blogId, postId))
+                }
+
                 val currentPosition = viewPager.currentItem
                 val newPosition = idList.indexOf(blogId, postId)
 
@@ -959,6 +970,10 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
     }
 
     private fun hasCurrentTag() = currentTag != null
+
+    private fun isReplaceOfCurrentTag(event: ReaderPostListEvent.UpdateEnded) =
+        (event.result == ReaderActions.UpdateResult.REPLACED || event.action == UpdateAction.REQUEST_REFRESH) &&
+            ReaderTag.isSameTag(event.tag, currentTag)
 
     /*
      * called when user scrolls towards the last posts - requests older posts with the
@@ -1017,6 +1032,8 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
             handOverReadingPosition()
             loadPosts(blogId, postId)
         } else {
+            // includes older posts dropped because the tag's posts were replaced while they were on their way,
+            // since any after that would follow the new posts rather than the ones the pager has
             AppLog.d(AppLog.T.READER, "reader pager > all posts loaded")
             adapter.allPostsLoaded = true
         }

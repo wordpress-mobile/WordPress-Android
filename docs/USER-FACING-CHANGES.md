@@ -14,7 +14,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Type:** Changed
   - **Availability:** Everyone
   - **Where:** Reader → Subscriptions, Discover and tag feeds
-  - **Notes:** When this happens, the older posts the feed had already loaded are dropped and fetched again on scrolling, so they're no longer readable offline until then. Discover's Recommended feed gets a different set of posts on almost every refresh, so it starts over from the top each time it refreshes. Saved posts (Reader → Saved) are not affected.
+  - **Notes:** When this happens, the older posts the feed had already loaded are dropped and fetched again on scrolling, so they're no longer readable offline until then. Discover's Recommended feed gets a different set of posts on almost every refresh, so it usually starts over from the top when it refreshes. Saved posts (Reader → Saved) are not affected.
 
 - **Reader's Tags feed is one stream with tag chips**
   The Reader's Tags feed no longer shows a row of posts for each followed tag. It's now one feed, in the gallery or list layout chosen for the other feeds, with a row of chips at the top: All, then each followed tag, then + to manage the followed tags. All shows the newest posts from every followed tag, the same stream as Discover's Latest, and a tag's chip shows only that tag's posts. Swiping sideways moves between the chips.

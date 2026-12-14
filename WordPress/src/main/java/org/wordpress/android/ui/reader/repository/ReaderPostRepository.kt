@@ -72,15 +72,11 @@ class ReaderPostRepository @Inject constructor(
         updateAction: UpdateAction,
         resultListener: UpdateResultListener
     ) {
-        // saved posts are local, and without an endpoint they'd be requested from the public "bookmarked-posts" tag
-        if (tag.isBookmarked) {
-            resultListener.onUpdateResult(UpdateResult.UNCHANGED)
-            return
-        }
         if (routeDiscoverSubTab(tag, updateAction, resultListener)) return
         val path = getRelativeEndpointForTag(tag)
         if (path.isNullOrBlank()) {
-            resultListener.onUpdateResult(UpdateResult.FAILED)
+            // saved posts are local, so there's nothing to request
+            resultListener.onUpdateResult(if (tag.isBookmarked) UpdateResult.UNCHANGED else UpdateResult.FAILED)
             return
         }
         val sb = StringBuilder(path)
@@ -516,6 +512,9 @@ class ReaderPostRepository @Inject constructor(
                 params["tags"] = buildFollowedTagsParam()
 
                 val isFirstPage = updateAction != UpdateAction.REQUEST_OLDER
+                // REQUEST_OLDER resumes pagination with the previously-stored cursor
+                val pageHandle =
+                    if (isFirstPage) null else appPrefsWrapper.getReaderDiscoverStreamPageHandle(tag.tagSlug)
 
                 if (isFirstPage) {
                     // Clear the stored cursor so the next "load more" starts from the new first
@@ -524,14 +523,10 @@ class ReaderPostRepository @Inject constructor(
                     params["refresh"] =
                         appPrefsWrapper.getReaderCardsRefreshCounter().toString()
                     appPrefsWrapper.incrementReaderCardsRefreshCounter()
+                } else if (pageHandle.isNullOrEmpty()) {
+                    resultListener.onUpdateResult(UpdateResult.UNCHANGED)
+                    return@launch
                 } else {
-                    // REQUEST_OLDER: resume pagination with the previously-stored cursor.
-                    val pageHandle =
-                        appPrefsWrapper.getReaderDiscoverStreamPageHandle(tag.tagSlug)
-                    if (pageHandle.isNullOrEmpty()) {
-                        resultListener.onUpdateResult(UpdateResult.UNCHANGED)
-                        return@launch
-                    }
                     params["page_handle"] = pageHandle
                 }
 
@@ -540,7 +535,7 @@ class ReaderPostRepository @Inject constructor(
                 val listener = RestRequest.Listener { jsonObject: JSONObject? ->
                     applicationScope.launch(ioDispatcher) {
                         handleDiscoverStreamResponse(
-                            tag, jsonObject, updateAction, resultListener
+                            tag, jsonObject, updateAction, pageHandle, resultListener
                         )
                     }
                 }
@@ -625,16 +620,25 @@ class ReaderPostRepository @Inject constructor(
      * by the requesting stream tag via ReaderPostLocalSource (so that the existing
      * REQUEST_REFRESH/REQUEST_NEWER semantics keep working).
      *
+     * @param pageHandle The page handle older posts were requested with.
+     *
      * Must be called from a coroutine on [ioDispatcher] (it does blocking DB work).
      */
     private fun handleDiscoverStreamResponse(
         tag: ReaderTag,
         jsonObject: JSONObject?,
         updateAction: UpdateAction,
+        pageHandle: String?,
         resultListener: UpdateResultListener
     ) {
         if (jsonObject == null) {
             resultListener.onUpdateResult(UpdateResult.FAILED)
+            return
+        }
+        // a refresh started while these older posts were on their way, so they'd land below a different set of
+        // posts and their page handle would replace the one for the new set
+        if (pageHandle != null && pageHandle != appPrefsWrapper.getReaderDiscoverStreamPageHandle(tag.tagSlug)) {
+            resultListener.onUpdateResult(UpdateResult.UNCHANGED)
             return
         }
         try {
@@ -751,8 +755,9 @@ class ReaderPostRepository @Inject constructor(
 
         return endpoint
             ?.let { getRelativeEndpoint(it) }
-            ?: if (tag.tagType == ReaderTagType.DEFAULT) {
-                // never hand craft the endpoint for default tags, since these MUST be updated using their endpoints
+            ?: if (tag.tagType == ReaderTagType.DEFAULT || tag.isBookmarked) {
+                // never hand craft the endpoint for default tags, since these MUST be updated using their endpoints,
+                // or for saved posts, which would be requested from the public "bookmarked-posts" tag
                 null
             } else {
                 ReaderUtils.getTagApiPath(tag.tagSlug, "posts")

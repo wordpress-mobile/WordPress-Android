@@ -640,6 +640,27 @@ public class ReaderPostTable {
         }
     }
 
+    /*
+     * Adds older posts to the tag's posts unless its oldest post is no longer the one they were requested from,
+     * which means the tag's posts were replaced while they were on their way and adding them would leave a gap.
+     * Returns whether they were added
+     */
+    public static boolean addOlderPostsWithTag(@NonNull ReaderTag tag, ReaderPostList posts,
+                                               @NonNull String olderThan) {
+        SQLiteDatabase db = ReaderDatabase.getWritableDb();
+        db.beginTransaction();
+        try {
+            if (!olderThan.equals(getOldestDateWithTag(tag))) {
+                return false;
+            }
+            addOrUpdatePosts(tag, posts);
+            db.setTransactionSuccessful();
+            return true;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     public static boolean isBlockedPost(ReaderPost post) {
         return BlockedAuthorTable.isBlockedAuthor(post) || ReaderBlockedBlogTable.isBlockedBlog(post);
     }

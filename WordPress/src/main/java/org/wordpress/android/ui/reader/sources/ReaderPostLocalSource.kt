@@ -32,13 +32,6 @@ class ReaderPostLocalSource @Inject constructor(
         requestedTag: ReaderTag?,
         olderThan: String? = null,
     ): ReaderActions.UpdateResult {
-        // the tag's posts were replaced while these older ones were on their way, so saving them would leave a gap
-        // between the new posts and these
-        if (requestedTag != null && olderThan != null &&
-            olderThan != readerPostTableWrapper.getOldestDateWithTag(requestedTag)
-        ) {
-            return ReaderActions.UpdateResult.UNCHANGED
-        }
         val updateResult = readerPostTableWrapper.comparePosts(serverPosts, requestedTag)
         // Latest is built from the followed tags, so its refresh replaces its posts even when the ones it got are
         // all saved already: the rest may be from a tag that's been unfollowed
@@ -49,6 +42,11 @@ class ReaderPostLocalSource @Inject constructor(
                 readerPostTableWrapper.replacePostsWithTag(requestedTag, serverPosts)
                 // the posts the list shows were deleted, which it needs to know to show the new ones from the top
                 if (updateAction == UpdateAction.REQUEST_NEWER) result = ReaderActions.UpdateResult.REPLACED
+            } else if (requestedTag != null && olderThan != null) {
+                // not added when the tag's posts were replaced while these older ones were on their way
+                if (!readerPostTableWrapper.addOlderPostsWithTag(requestedTag, serverPosts, olderThan)) {
+                    result = ReaderActions.UpdateResult.UNCHANGED
+                }
             } else {
                 readerPostTableWrapper.addOrUpdatePosts(requestedTag, serverPosts)
             }
