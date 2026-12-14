@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Feedback prompt when turning off the new editor in Site Settings**
+  Turning off "Use the new editor" in Site Settings now asks whether you'd like to share feedback on the new editor, like the prompt shown when turning the experimental editor off in Experimental Features. Send feedback opens the feedback form; Not now closes the prompt.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** My Site → Site Settings → Editor → Use the new editor (switch off)
+  - **Notes:** The editor switch is saved whichever button is chosen. Choosing "Switch back" on the new-editor notice does not show this prompt.
+
 - **Plugin detail redesigned**
   A plugin's detail screen now looks like Reader's post detail: the plugin's banner runs edge to edge under translucent back and remove buttons, and the details sit on a rounded sheet over it. Install and Update are filled buttons.
   - **Apps:** Both
