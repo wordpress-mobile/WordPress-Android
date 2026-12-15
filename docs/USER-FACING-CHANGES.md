@@ -16,6 +16,22 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Log in with WordPress.com; add a self-hosted site; any prompt to authorize an application password
   - **Notes:** Someone whose default browser is not Chrome may see these pages open in Chrome. Devices without Auth Tab support still get the previous Custom Tab.
 
+- **Reader's Tags feed is one stream with tag chips**
+  The Reader's Tags feed no longer shows a row of posts for each followed tag. It's now one feed, in the gallery or list layout chosen for the other feeds, with a row of chips at the top: All, then each followed tag, then + to manage the followed tags. All shows the newest posts from every followed tag, the same stream as Discover's Latest, and a tag's chip shows only that tag's posts. Swiping sideways moves between the chips.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → Tags
+  - **Notes:** The filter button in the Reader's top bar is gone for Tags, since the chips replace it. The list/gallery layout switch now shows on Tags too. Since All shares Discover's Latest stream, following or unfollowing a tag now refreshes Discover → Latest as well, replacing its posts with the newest for the new set of tags.
+
+- **Feedback prompt when turning off the new editor in Site Settings**
+  Turning off "Use the new editor" in Site Settings now asks whether you'd like to share feedback on the new editor, like the prompt shown when turning the experimental editor off in Experimental Features. Send feedback opens the feedback form; Not now closes the prompt.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** My Site → Site Settings → Editor → Use the new editor (switch off)
+  - **Notes:** The editor switch is saved whichever button is chosen. Choosing "Switch back" on the new-editor notice does not show this prompt.
+
 - **Plugin detail redesigned**
   A plugin's detail screen now looks like Reader's post detail: the plugin's banner runs edge to edge under translucent back and remove buttons, and the details sit on a rounded sheet over it. Install and Update are filled buttons.
   - **Apps:** Both

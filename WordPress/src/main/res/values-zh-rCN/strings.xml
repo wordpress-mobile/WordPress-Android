@@ -653,16 +653,6 @@ Language: zh_CN
     <string name="in_app_update_restart">重新启动</string>
     <string name="in_app_update_available">更新内容已下载。 重新启动以应用修改。</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">从音频创建的文章</string>
-    <string name="reader_tags_feed_action_label_open_menu">打开菜单</string>
-    <string name="reader_tags_feed_action_label_unlike_post">删除文章点赞</string>
-    <string name="reader_tags_feed_action_label_like_post">点赞文章</string>
-    <string name="reader_tags_feed_action_label_open_blog">打开博客</string>
-    <string name="reader_tags_feed_action_label_open_post">打开文章</string>
-    <string name="reader_tags_feed_error_retry">重试</string>
-    <string name="reader_tags_feed_no_content_error_description">我们现在无法找到任何标签为 %s 的文章</string>
-    <string name="reader_tags_feed_loading_error_description">我们现在无法加载此标签下的文章</string>
-    <string name="reader_tags_feed_error_title">未找到关于 %s 的文章</string>
-    <string name="reader_tags_feed_see_more_from_tag">更多来自 %s</string>
     <string name="reader_tags_display_name">标签</string>
     <string name="reader_dropdown_menu_tags">您的标签</string>
     <string name="no_connection_error_description">请检查您的网络连接，然后重试。</string>

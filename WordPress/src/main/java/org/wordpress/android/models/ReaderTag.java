@@ -197,6 +197,13 @@ public class ReaderTag implements Serializable, FilterCriteria {
         return tagType == ReaderTagType.DEFAULT && TAG_SLUG_RECOMMENDED.equals(getTagSlug());
     }
 
+    /*
+     * Returns true for the Discover "Latest" sub-tab, the newest posts from every followed tag
+     */
+    public boolean isLatestStream() {
+        return tagType == ReaderTagType.DEFAULT && TAG_SLUG_LATEST.equals(getTagSlug());
+    }
+
     public boolean isDefaultInMemoryTag() {
         return tagType == ReaderTagType.DEFAULT && mIsDefaultInMemoryTag;
     }

@@ -36,7 +36,7 @@ class ReaderPostListRepository @Inject constructor(
 
     val followEvents: Flow<ReaderPostListEvent> = tagsAndSitesUpdater.events.map { event ->
         when (event) {
-            is ReaderTagsAndSitesEvent.FollowedTagsChanged -> ReaderPostListEvent.FollowedTagsFetched
+            is ReaderTagsAndSitesEvent.FollowedTagsChanged -> ReaderPostListEvent.FollowedTagsFetched(event.didChange)
 
             is ReaderTagsAndSitesEvent.FollowedBlogsChanged ->
                 ReaderPostListEvent.FollowedBlogsFetched(event.didChange, event.didClearBlocks)
@@ -163,6 +163,6 @@ sealed class ReaderPostListEvent {
 
     data class SearchStarted(val query: String, val offset: Int) : ReaderPostListEvent()
     data class SearchEnded(val query: String, val offset: Int, val didSucceed: Boolean) : ReaderPostListEvent()
-    data object FollowedTagsFetched : ReaderPostListEvent()
+    data class FollowedTagsFetched(val didChange: Boolean) : ReaderPostListEvent()
     data class FollowedBlogsFetched(val didChange: Boolean, val didClearBlocks: Boolean) : ReaderPostListEvent()
 }

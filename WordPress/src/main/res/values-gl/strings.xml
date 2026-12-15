@@ -656,16 +656,6 @@ Language: gl_ES
     <string name="in_app_update_restart">Reiniciar</string>
     <string name="in_app_update_available">Actualización descargada. Reinicia para aplicar.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">Publicación desde un audio</string>
-    <string name="reader_tags_feed_action_label_open_menu">abrir menú</string>
-    <string name="reader_tags_feed_action_label_unlike_post">eliminar Me gusta da entrada</string>
-    <string name="reader_tags_feed_action_label_like_post">dar Me gusta na entrada</string>
-    <string name="reader_tags_feed_action_label_open_blog">abrir blog</string>
-    <string name="reader_tags_feed_action_label_open_post">abrir entrada</string>
-    <string name="reader_tags_feed_error_retry">Reintentar</string>
-    <string name="reader_tags_feed_no_content_error_description">Non puidemos atopar ningunha entrada etiquetada %s neste momento</string>
-    <string name="reader_tags_feed_loading_error_description">Non puidemos cargar as entradas desta etiqueta neste momento</string>
-    <string name="reader_tags_feed_error_title">No se atoparon entradas para %s</string>
-    <string name="reader_tags_feed_see_more_from_tag">Máis de %s</string>
     <string name="reader_tags_display_name">Etiquetas</string>
     <string name="reader_dropdown_menu_tags">As túas etiquetas:</string>
     <string name="no_connection_error_description">Comproba a túa conexión de rede e téntao de novo.</string>
