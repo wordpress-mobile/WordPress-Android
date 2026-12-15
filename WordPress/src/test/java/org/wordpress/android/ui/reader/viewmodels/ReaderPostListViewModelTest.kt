@@ -90,6 +90,7 @@ class ReaderPostListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
         whenever(actionsHandler.scrollToSiteId).thenReturn(scrollToSiteId)
         whenever(repository.updateEvents).thenReturn(repositoryEvents)
         whenever(repository.followEvents).thenReturn(emptyFlow())
+        whenever(markPostAsSeenUseCase.postMarkedSeen).thenReturn(MutableSharedFlow())
         whenever(repository.getPosts(any())).thenReturn(ReaderPostList())
         // the tag has saved posts, so starting doesn't request any unless it's time to update the tag
         whenever(repository.getPostCount(any())).thenReturn(1)

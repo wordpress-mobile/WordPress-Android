@@ -1,6 +1,7 @@
 package org.wordpress.android.ui.reader.usecases
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -104,6 +105,13 @@ class ReaderMarkPostAsSeenUseCaseTest : BaseUnitTest() {
 
         verify(readerPostTableWrapper).setPostSeenStatusInDb(post, true)
         verify(readerBlogTableWrapper).decrementUnseenCount(post.blogId)
+    }
+
+    @Test
+    fun `doesn't start a request in the background when the post is already seen`() {
+        givenState(isSeen = true)
+
+        assertThat(useCase.markPostAsSeenInBackground(post)).isFalse()
     }
 
     @Test

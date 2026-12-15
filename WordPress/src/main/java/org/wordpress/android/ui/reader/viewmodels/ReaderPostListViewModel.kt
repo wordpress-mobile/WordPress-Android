@@ -274,6 +274,10 @@ class ReaderPostListViewModel @Inject constructor(
         launch(start = CoroutineStart.UNDISPATCHED) {
             repository.followEvents.collect { onRepositoryEvent(it) }
         }
+        // a post opened from this list may be marked seen after the list reloaded on resume, so dim it now
+        launch {
+            markPostAsSeenUseCase.postMarkedSeen.collect { if (!isPaused) reload() }
+        }
 
         updateUiState()
     }

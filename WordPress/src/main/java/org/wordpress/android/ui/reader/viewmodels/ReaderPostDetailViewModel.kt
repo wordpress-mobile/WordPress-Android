@@ -191,8 +191,14 @@ class ReaderPostDetailViewModel @Inject constructor(
     /** Whether this screen is the one on screen, i.e. resumed - pagers only resume their current page */
     private var isOnScreen = false
 
-    /** The post last marked seen, so it's marked once however often it's loaded or shown */
-    private var markedSeenPost: Pair<Long, Long>? = null
+    /**
+     * Whether the post's fetch has finished, so it's marked seen with its fresh copy and the fetch can't then
+     * overwrite the seen state with one the server read before the mark
+     */
+    private var isPostFetched = false
+
+    /** Posts marked seen on this screen, so each is marked once however often it's loaded or shown */
+    private val markedSeenPosts = mutableSetOf<Pair<Long, Long>>()
 
     private data class RenderedLikesData(val blogId: Long, val postId: Long, val numLikes: Int, val iLike: Boolean) {
         fun isMatchingPostLikeStatus(post: ReaderPost): Boolean {
@@ -404,7 +410,12 @@ class ReaderPostDetailViewModel @Inject constructor(
         // waits on the network, either of which can resolve after the user has moved on, and
         // would otherwise render - or report an error - over the post now on screen.
         showPostJob?.cancel()
-        showPostJob = launch { getOrFetchReaderPost(blogId = blogId, postId = postId) }
+        isPostFetched = false
+        showPostJob = launch {
+            getOrFetchReaderPost(blogId = blogId, postId = postId)
+            isPostFetched = true
+            markPostSeenIfOnScreen()
+        }
     }
 
     private suspend fun getOrFetchReaderPost(blogId: Long, postId: Long) {
@@ -493,7 +504,6 @@ class ReaderPostDetailViewModel @Inject constructor(
         val (readerPost, isFeedPost) = readerGetPostUseCase.get(blogId = blogId, postId = postId, isFeed = this.isFeed)
         this.post = readerPost
         this.isFeed = isFeedPost
-        markPostSeenIfOnScreen()
     }
 
     fun onScreenVisibilityChanged(isVisible: Boolean) {
@@ -502,15 +512,15 @@ class ReaderPostDetailViewModel @Inject constructor(
     }
 
     /**
-     * Marks the post seen once it's both loaded and on screen, whichever comes last. Covers every way a
+     * Marks the post seen once it's both fetched and on screen, whichever comes last. Covers every way a
      * post is opened - the Reader pager, notifications, related posts and post history.
      */
     private fun markPostSeenIfOnScreen() {
-        val post = post ?: return
+        val post = post?.takeIf { isOnScreen && isPostFetched } ?: return
         val key = post.blogId to post.postId
-        if (isOnScreen && markedSeenPost != key) {
-            markedSeenPost = key
-            markPostAsSeenUseCase.markPostAsSeenInBackground(post)
+        // only a started request counts, so a post that couldn't be marked (e.g. offline) is tried again later
+        if (key !in markedSeenPosts && markPostAsSeenUseCase.markPostAsSeenInBackground(post)) {
+            markedSeenPosts += key
         }
     }
 
