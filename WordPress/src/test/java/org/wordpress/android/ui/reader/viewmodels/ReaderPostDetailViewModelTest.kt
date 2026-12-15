@@ -93,6 +93,7 @@ import org.wordpress.android.ui.reader.usecases.ReaderFetchPostUseCase.FetchRead
 import org.wordpress.android.ui.reader.usecases.ReaderFetchRelatedPostsUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderFetchRelatedPostsUseCase.FetchRelatedPostsState
 import org.wordpress.android.ui.reader.usecases.ReaderGetPostUseCase
+import org.wordpress.android.ui.reader.usecases.ReaderMarkPostAsSeenUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.FollowStatusChanged
 import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostDetailViewModel.CommentSnippetUiState
@@ -213,6 +214,9 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
     @Mock
     private lateinit var readerAvailability: ReaderAvailability
 
+    @Mock
+    private lateinit var markPostAsSeenUseCase: ReaderMarkPostAsSeenUseCase
+
     private val fakePostFollowStatusChangedFeed = MutableLiveData<FollowStatusChanged>()
     private val fakeRefreshPostFeed = MutableLiveData<Event<Unit>>()
     private val fakeNavigationFeed = MutableLiveData<Event<ReaderNavigationEvents>>()
@@ -263,6 +267,7 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
             readerPostRepository,
             readingPreferencesFeatureConfig,
             readerAvailability,
+            markPostAsSeenUseCase,
         )
         whenever(readerGetPostUseCase.get(any(), any(), any())).thenReturn(Pair(readerPost, false))
         whenever(readerPostCardActionsHandler.followStatusUpdated).thenReturn(fakePostFollowStatusChangedFeed)
@@ -374,6 +379,103 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
         viewModel.onShowPost(blogId = readerPost.blogId, postId = readerPost.postId)
 
         assertThat(observers.uiStates.first()).isNotInstanceOf(LoadingUiState::class.java)
+    }
+
+    /* MARK POST AS SEEN */
+    @Test
+    fun `given post on screen, when it loads and is refetched, then it's marked seen once`() = test {
+        givenPostCanBeMarkedSeen()
+        viewModel.onScreenVisibilityChanged(isVisible = true)
+
+        viewModel.onShowPost(blogId = readerPost.blogId, postId = readerPost.postId)
+        viewModel.onScreenVisibilityChanged(isVisible = false)
+        viewModel.onScreenVisibilityChanged(isVisible = true)
+
+        verify(markPostAsSeenUseCase, times(1)).markPostAsSeenInBackground(readerPost)
+    }
+
+    @Test
+    fun `given post fetched off screen, when it comes on screen, then it's marked seen`() = test {
+        givenPostCanBeMarkedSeen()
+        viewModel.onShowPost(blogId = readerPost.blogId, postId = readerPost.postId)
+        verify(markPostAsSeenUseCase, never()).markPostAsSeenInBackground(any())
+
+        viewModel.onScreenVisibilityChanged(isVisible = true)
+
+        verify(markPostAsSeenUseCase).markPostAsSeenInBackground(readerPost)
+    }
+
+    @Test
+    fun `given post on screen, when its fetch hasn't finished, then it isn't marked seen yet`() = test {
+        init(showPost = false)
+        whenever(readerFetchPostUseCase.fetchPost(anyLong(), anyLong(), anyBoolean()))
+            .doSuspendableAnswer { awaitCancellation() }
+        viewModel.onScreenVisibilityChanged(isVisible = true)
+
+        viewModel.onShowPost(blogId = readerPost.blogId, postId = readerPost.postId)
+
+        verify(markPostAsSeenUseCase, never()).markPostAsSeenInBackground(any())
+    }
+
+    @Test
+    fun `given post on screen, when it's left before its fetch finishes, then it's marked seen`() = test {
+        init(showPost = false)
+        whenever(readerFetchPostUseCase.fetchPost(anyLong(), anyLong(), anyBoolean()))
+            .doSuspendableAnswer { awaitCancellation() }
+        whenever(markPostAsSeenUseCase.markPostAsSeenInBackground(readerPost)).thenReturn(true)
+        viewModel.onScreenVisibilityChanged(isVisible = true)
+        viewModel.onShowPost(blogId = readerPost.blogId, postId = readerPost.postId)
+
+        viewModel.onScreenVisibilityChanged(isVisible = false)
+
+        verify(markPostAsSeenUseCase).markPostAsSeenInBackground(readerPost)
+    }
+
+    @Test
+    fun `given post left the screen, when it loads, then it isn't marked seen`() = test {
+        givenPostCanBeMarkedSeen()
+        viewModel.onScreenVisibilityChanged(isVisible = true)
+        viewModel.onScreenVisibilityChanged(isVisible = false)
+
+        viewModel.onShowPost(blogId = readerPost.blogId, postId = readerPost.postId)
+
+        verify(markPostAsSeenUseCase, never()).markPostAsSeenInBackground(any())
+    }
+
+    @Test
+    fun `given marking couldn't start, when the post comes on screen again, then it's tried again`() = test {
+        givenPostCanBeMarkedSeen()
+        whenever(markPostAsSeenUseCase.markPostAsSeenInBackground(readerPost)).thenReturn(false, true)
+        viewModel.onScreenVisibilityChanged(isVisible = true)
+        viewModel.onShowPost(blogId = readerPost.blogId, postId = readerPost.postId)
+
+        viewModel.onScreenVisibilityChanged(isVisible = false)
+        viewModel.onScreenVisibilityChanged(isVisible = true)
+
+        verify(markPostAsSeenUseCase, times(2)).markPostAsSeenInBackground(readerPost)
+    }
+
+    @Test
+    fun `given post marked seen, when returning to it through post history, then it isn't marked again`() = test {
+        givenPostCanBeMarkedSeen()
+        viewModel.onScreenVisibilityChanged(isVisible = true)
+        val otherPost = createDummyReaderPost(3)
+        whenever(readerGetPostUseCase.get(eq(otherPost.blogId), eq(otherPost.postId), anyBoolean()))
+            .thenReturn(Pair(otherPost, false))
+
+        viewModel.onShowPost(blogId = readerPost.blogId, postId = readerPost.postId)
+        viewModel.onShowPost(blogId = otherPost.blogId, postId = otherPost.postId)
+        viewModel.onShowPost(blogId = readerPost.blogId, postId = readerPost.postId)
+
+        verify(markPostAsSeenUseCase, times(1)).markPostAsSeenInBackground(readerPost)
+        verify(markPostAsSeenUseCase, times(1)).markPostAsSeenInBackground(otherPost)
+    }
+
+    private suspend fun givenPostCanBeMarkedSeen() {
+        init(showPost = false)
+        whenever(readerFetchPostUseCase.fetchPost(anyLong(), anyLong(), anyBoolean()))
+            .thenReturn(FetchReaderPostState.Success)
+        lenient().whenever(markPostAsSeenUseCase.markPostAsSeenInBackground(any())).thenReturn(true)
     }
 
     /* SHOW POST - GET LOCAL POST */

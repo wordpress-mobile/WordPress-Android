@@ -1820,13 +1820,8 @@ Language: id
     <string name="backup_download_complete_failed_title">Pengunduhan gagal</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="web_preview_mobile">Seluler</string>
-    <string name="reader_menu_mark_as_unseen">Tandai sebagai belum dilihat</string>
-    <string name="reader_menu_mark_as_seen">Tandai sebagai telah dilihat</string>
     <string name="error_media_upload_failed_for_reason">Unggahan media gagal.\n%1$s</string>
     <string name="error_media_not_enough_storage">Ruang penyimpanan situs yang tersedia tidak mencukupi</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Tidak dapat mengubah status dilihat pos ini</string>
-    <string name="reader_marked_post_as_unseen">Menandai pos sebagai belum dilihat</string>
-    <string name="reader_marked_post_as_seen">Menandai pos sebagai dilihat</string>
     <string name="threat_fix_all_status_error_message">Terjadi error saat mendapatkan status perbaikan. Silakan hubungi tim dukungan kami.</string>
     <string name="threat_fix_all_status_success_message_singular">Ancaman berhasil diperbaiki.</string>
     <string name="threat_fix_all_error_message">Terjadi error saat memperbaiki ancaman. Silakan hubungi tim dukungan kami.</string>

@@ -1846,13 +1846,8 @@ Language: es
     <string name="backup_download_complete_failed_title">La descarga ha fallado</string>
     <string name="web_preview_tablet">Tableta</string>
     <string name="web_preview_mobile">Dispositivos móviles</string>
-    <string name="reader_menu_mark_as_unseen">Marcar como no leída</string>
-    <string name="reader_menu_mark_as_seen">Marcar como leída</string>
     <string name="error_media_upload_failed_for_reason">No se han podido subir los elementos multimedia.\n%1$s</string>
     <string name="error_media_not_enough_storage">Espacio de almacenamiento del sitio insuficiente</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">No se puede activar o desactivar el estado Es visible de esta entrada</string>
-    <string name="reader_marked_post_as_unseen">Marcar entrada como no leída</string>
-    <string name="reader_marked_post_as_seen">Marcar entrada como leída</string>
     <string name="threat_fix_all_status_error_message">Se ha producido un error al comprobar el estado de la reparación. Ponte en contacto con el servicio de soporte.</string>
     <string name="threat_fix_all_status_success_message_singular">La amenaza se ha corregido correctamente.</string>
     <string name="threat_fix_all_error_message">Se ha producido un error al corregir las amenazas. Ponte en contacto con el servicio de soporte.</string>

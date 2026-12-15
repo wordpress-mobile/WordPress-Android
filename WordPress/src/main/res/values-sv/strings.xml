@@ -1832,13 +1832,8 @@ Language: sv_SE
     <string name="backup_download_complete_failed_title">Nedladdning misslyckades</string>
     <string name="web_preview_tablet">Surfplatta</string>
     <string name="web_preview_mobile">Mobil</string>
-    <string name="reader_menu_mark_as_unseen">Markera som ej visat</string>
-    <string name="reader_menu_mark_as_seen">Markera som visat</string>
     <string name="error_media_upload_failed_for_reason">Uppladdningen av media misslyckades.\n%1$s</string>
     <string name="error_media_not_enough_storage">Otillräckligt lagringsutrymme för webbplatsen</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Det gick inte att ändra statusen för om detta inlägg visats</string>
-    <string name="reader_marked_post_as_unseen">Markera inlägget som ej visat</string>
-    <string name="reader_marked_post_as_seen">Markera inlägget som visat</string>
     <string name="threat_fix_all_status_error_message">Ett fel inträffade när statusen för åtgärdandet skulle hämtas. Kontakta vår support.</string>
     <string name="threat_fix_all_status_success_message_singular">Hotet åtgärdades utan problem.</string>
     <string name="threat_fix_all_error_message">Fel när hotet åtgärdades. Kontakta vår support.</string>

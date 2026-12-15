@@ -1707,13 +1707,8 @@ Language: pl
     <string name="web_preview_tablet">Tablet</string>
     <string name="backup_download_complete_failed_title">Nie powiodło się pobieranie</string>
     <string name="web_preview_mobile">Urządzenie przenośne</string>
-    <string name="reader_menu_mark_as_unseen">Oznacz jako nie przeczytaną</string>
-    <string name="reader_menu_mark_as_seen">Oznacz jako przeczytane</string>
     <string name="error_media_upload_failed_for_reason">Nie udało się przesłać plików mediów.\n%1$s</string>
     <string name="error_media_not_enough_storage">Brak wystarczającej przestrzeni dla witryny</string>
-    <string name="reader_marked_post_as_seen">Oznacz wpis jako przeczytany</string>
-    <string name="reader_marked_post_as_unseen">Oznacz wpis jako nieprzeczytany</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Nie można określić statusu tego wpisu</string>
     <string name="threat_fix_all_status_success_message_singular">Zagrożenie zostało z powodzeniem usunięte.</string>
     <string name="threat_fix_all_error_message">Błąd podczas usuwania zagrożeń. Proszę skontaktować się ze wsparciem.</string>
     <string name="threat_fix_all_confirmation_message_singular">Proszę o potwierdzenie, że chcesz usunąć jedno aktywne zagrożenie.</string>

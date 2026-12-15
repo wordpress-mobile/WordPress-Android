@@ -72,7 +72,6 @@ import org.wordpress.android.ui.reader.usecases.BookmarkPostState.Success
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase.FetchSiteState
 import org.wordpress.android.ui.reader.usecases.ReaderPostBookmarkUseCase
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.Failed.NoNetwork
@@ -112,9 +111,6 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
 
     @Mock
     private lateinit var siteNotificationsUseCase: ReaderSiteNotificationsUseCase
-
-    @Mock
-    private lateinit var seenStatusToggleUseCase: ReaderSeenStatusToggleUseCase
 
     @Mock
     private lateinit var readerBlogRepository: ReaderBlogRepository
@@ -160,7 +156,6 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
             resourceProvider,
             htmlMessageUtils,
             mock(),
-            seenStatusToggleUseCase,
             readerBlogTableWrapper,
             accountStore,
             savedPostsRepository,

@@ -1809,13 +1809,8 @@ Language: ja_JP
     <string name="backup_download_complete_failed_title">ダウンロード失敗</string>
     <string name="web_preview_tablet">タブレット</string>
     <string name="web_preview_mobile">モバイル</string>
-    <string name="reader_menu_mark_as_unseen">未読にする</string>
-    <string name="reader_menu_mark_as_seen">既読にする</string>
     <string name="error_media_upload_failed_for_reason">メディアのアップロードに失敗しました。\n%1$s</string>
     <string name="error_media_not_enough_storage">サイトのストレージが不足しています</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">この投稿の既読ステータスを切り替えられません</string>
-    <string name="reader_marked_post_as_unseen">投稿を未読にする</string>
-    <string name="reader_marked_post_as_seen">投稿を既読にする</string>
     <string name="threat_fix_all_status_error_message">修正のステータスの取得中にエラーが発生しました。 サポートにご連絡ください。</string>
     <string name="threat_fix_all_status_success_message_singular">脅威は正常に修正されました。</string>
     <string name="threat_fix_all_error_message">脅威を修正する際にエラーが発生しました。 サポートにご連絡ください。</string>

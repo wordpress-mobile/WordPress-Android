@@ -1646,13 +1646,8 @@ Language: pt_BR
     <string name="backup_download_complete_failed_title">Falha no download</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="web_preview_mobile">Dispositivo móvel</string>
-    <string name="reader_menu_mark_as_unseen">Marcar como não lido</string>
-    <string name="reader_menu_mark_as_seen">Marcar como lido</string>
     <string name="error_media_upload_failed_for_reason">Envio da mídia falhou.\n%1$s</string>
     <string name="error_media_not_enough_storage">O armazenamento disponível no site não é suficiente</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Não foi possível alternar o status de visualização deste post</string>
-    <string name="reader_marked_post_as_unseen">Post marcado como não lido</string>
-    <string name="reader_marked_post_as_seen">Post marcado como visto</string>
     <string name="threat_fix_all_status_error_message">Erro ao gerar correção de status. Contate nosso suporte. </string>
     <string name="threat_fix_all_status_success_message_singular">A ameaça foi corrigida com sucesso. </string>
     <string name="threat_fix_all_error_message">Erro ao corrigir ameaças. Contate nosso suporte.</string>

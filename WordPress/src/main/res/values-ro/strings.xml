@@ -1846,11 +1846,6 @@ Language: ro
     <string name="backup_download_complete_failed_title">Descărcarea a eșuat</string>
     <string name="web_preview_tablet">Tabletă</string>
     <string name="web_preview_mobile">Mobil</string>
-    <string name="reader_marked_post_as_seen">Articolul a fost marcat ca văzut</string>
-    <string name="reader_marked_post_as_unseen">Articolul a fost marcat ca nevăzut</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Nu pot comuta la starea văzut pentru acest articol</string>
-    <string name="reader_menu_mark_as_unseen">Marchează ca nevăzut</string>
-    <string name="reader_menu_mark_as_seen">Marchează ca văzut</string>
     <string name="error_media_upload_failed_for_reason">Încărcarea elementului media a eșuat.\n%1$s</string>
     <string name="error_media_not_enough_storage">Nu este disponibil suficient spațiu de stocare pe site</string>
     <string name="threat_fix_all_status_error_message">Eroare la primirea stării pentru înlăturarea amenințărilor. Te rog contactează suportul.</string>

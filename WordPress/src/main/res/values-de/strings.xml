@@ -1846,13 +1846,8 @@ Language: de
     <string name="backup_download_complete_failed_title">Download fehlgeschlagen</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="web_preview_mobile">Mobil</string>
-    <string name="reader_menu_mark_as_unseen">Als nicht gesehen markieren</string>
-    <string name="reader_menu_mark_as_seen">Als gesehen markieren</string>
     <string name="error_media_upload_failed_for_reason">Medien-Upload fehlgeschlagen.\n%1$s</string>
     <string name="error_media_not_enough_storage">Nicht genügend Speicherplatz auf der Website verfügbar</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Gesehen-Status dieses Beitrags kann nicht umgeschaltet werden</string>
-    <string name="reader_marked_post_as_unseen">Beitrag als nicht gesehen markiert</string>
-    <string name="reader_marked_post_as_seen">Beitrag als gesehen markiert</string>
     <string name="threat_fix_all_status_error_message">Fehler beim Abrufen des Behebungsstatus. Bitte kontaktiere den Support.</string>
     <string name="threat_fix_all_status_success_message_singular">Die Bedrohung wurde erfolgreich behoben.</string>
     <string name="threat_fix_all_error_message">Fehler beim Beheben von Bedrohungen. Bitte kontaktiere den Support.</string>

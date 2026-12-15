@@ -235,8 +235,6 @@ Language: nb_NO
     <string name="restore_details_header">Gjenopprett nettsted</string>
     <string name="web_preview_tablet">Nettbrett</string>
     <string name="web_preview_mobile">Mobil</string>
-    <string name="reader_menu_mark_as_unseen">Merk som usett</string>
-    <string name="reader_menu_mark_as_seen">Merk som sett</string>
     <string name="threat_fix_all_warning_title">Fjern alle trusler</string>
     <string name="scan_history_all_threats_tab">Alle</string>
     <string name="scan_history_ignored_threats_tab">Ignorert</string>

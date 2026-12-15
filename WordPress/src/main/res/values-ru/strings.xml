@@ -1823,13 +1823,8 @@ Language: ru
     <string name="backup_download_complete_failed_title">Загрузка не удалась.</string>
     <string name="web_preview_tablet">Планшет</string>
     <string name="web_preview_mobile">Мобильное устройство</string>
-    <string name="reader_menu_mark_as_unseen">Отметить как непрочитанное</string>
-    <string name="reader_menu_mark_as_seen">Отметить как прочитанное</string>
     <string name="error_media_upload_failed_for_reason">Загрузка медиафайла не удалась.\n%1$s</string>
     <string name="error_media_not_enough_storage">Недостаточно места для данных на вашем сайте</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Не удается изменить статус прочтения для этой записи</string>
-    <string name="reader_marked_post_as_unseen">Запись отмечена как непрочитанная</string>
-    <string name="reader_marked_post_as_seen">Запись отмечена как прочитанная</string>
     <string name="threat_fix_all_status_error_message">Ошибка получения статуса исправлений. Обратитесь в  службу поддержки.</string>
     <string name="threat_fix_all_status_success_message_singular">Угрозы были успешно устранены.</string>
     <string name="threat_fix_all_error_message">Ошибка устранения угроз. Обратитесь в  службу поддержки.</string>

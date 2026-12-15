@@ -1707,13 +1707,8 @@ Language: es_MX
     <string name="backup_download_complete_failed_title">La descarga ha fallado</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="web_preview_mobile">Móvil</string>
-    <string name="reader_menu_mark_as_unseen">Marcar como no vista</string>
-    <string name="reader_menu_mark_as_seen">Marcar como vista</string>
     <string name="error_media_upload_failed_for_reason">Error al subir el medio.\n%1$s</string>
     <string name="error_media_not_enough_storage">No hay suficiente almacenamiento disponible en el sitio</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">No se puede alternar el estado de vista de esta entrada</string>
-    <string name="reader_marked_post_as_unseen">Entrada marcada como no vista</string>
-    <string name="reader_marked_post_as_seen">Entrada marcada como vista</string>
     <string name="threat_fix_all_status_error_message">Error al obtener el estado de la solución. Contacta con nuestro soporte.</string>
     <string name="threat_fix_all_status_success_message_singular">La amenaza se solucionó correctamente.</string>
     <string name="threat_fix_all_error_message">Error al solucionar las amenazas. Contacta con nuestro soporte.</string>

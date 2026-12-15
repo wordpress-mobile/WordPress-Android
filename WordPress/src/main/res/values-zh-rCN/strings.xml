@@ -1818,13 +1818,8 @@ Language: zh_CN
     <string name="backup_download_complete_failed_title">下载失败</string>
     <string name="web_preview_tablet">平板电脑</string>
     <string name="web_preview_mobile">移动设备</string>
-    <string name="reader_menu_mark_as_unseen">标记为未读</string>
-    <string name="reader_menu_mark_as_seen">标记为已读</string>
     <string name="error_media_upload_failed_for_reason">媒体上传失败。\n%1$s</string>
     <string name="error_media_not_enough_storage">可用的站点存储空间不足</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">无法切换此文章的已浏览状态</string>
-    <string name="reader_marked_post_as_unseen">将文章标记为未读</string>
-    <string name="reader_marked_post_as_seen">将文章标记为已读</string>
     <string name="threat_fix_all_status_error_message">获取修复状态时出错。 请联系我们的支持人员。</string>
     <string name="threat_fix_all_status_success_message_singular">威胁已成功修复。</string>
     <string name="threat_fix_all_error_message">修复威胁时出错。 请联系我们的支持人员。</string>

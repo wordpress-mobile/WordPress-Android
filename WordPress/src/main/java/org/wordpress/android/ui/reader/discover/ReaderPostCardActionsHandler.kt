@@ -8,7 +8,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.wordpress.android.R
@@ -45,7 +44,6 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.REPORT_
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SHARE
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SITE_NOTIFICATIONS
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SPACER_NO_ACTION
-import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.TOGGLE_SEEN_STATUS
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.VISIT_SITE
 import org.wordpress.android.ui.reader.reblog.ReblogUseCase
 import org.wordpress.android.ui.reader.repository.ReaderBlogRepository
@@ -63,12 +61,6 @@ import org.wordpress.android.ui.reader.usecases.BookmarkPostState.TooManySaves
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase.FetchSiteState
 import org.wordpress.android.ui.reader.usecases.ReaderPostBookmarkUseCase
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase.PostSeenState.Error
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase.PostSeenState.PostSeenStateChanged
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase.PostSeenState.UserNotAuthenticated
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase.ReaderPostSeenToggleSource.READER_POST_CARD
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase.ReaderPostSeenToggleSource.READER_POST_DETAILS
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.FollowStatusChanged
@@ -77,8 +69,6 @@ import org.wordpress.android.ui.reader.usecases.ReaderSiteNotificationsUseCase.S
 import org.wordpress.android.ui.utils.HtmlMessageUtils
 import org.wordpress.android.ui.utils.UiString.UiStringRes
 import org.wordpress.android.ui.utils.UiString.UiStringText
-import org.wordpress.android.util.AppLog
-import org.wordpress.android.util.AppLog.T
 import org.wordpress.android.viewmodel.Event
 import org.wordpress.android.viewmodel.ResourceProvider
 import org.wordpress.android.widgets.AppReviewsManagerWrapper
@@ -100,7 +90,6 @@ class ReaderPostCardActionsHandler @Inject constructor(
     private val resourceProvider: ResourceProvider,
     private val htmlMessageUtils: HtmlMessageUtils,
     private val appReviewsManagerWrapper: AppReviewsManagerWrapper,
-    private val seenStatusToggleUseCase: ReaderSeenStatusToggleUseCase,
     private val readerBlogTableWrapper: ReaderBlogTableWrapper,
     private val accountStore: AccountStore,
     private val savedPostsRepository: ReaderSavedPostsRepository,
@@ -207,7 +196,6 @@ class ReaderPostCardActionsHandler @Inject constructor(
             COMMENTS -> handleCommentsClicked(post.postId, post.blogId, source)
             REPORT_POST -> handleReportPostClicked(post)
             REPORT_USER -> handleReportUserClicked(post)
-            TOGGLE_SEEN_STATUS -> handleToggleSeenStatusClicked(post, source)
             READING_PREFERENCES -> handleReadingPreferencesClicked()
             SPACER_NO_ACTION -> Unit // Do nothing
         }
@@ -263,40 +251,6 @@ class ReaderPostCardActionsHandler @Inject constructor(
                 post.authorId
             )
             _navigationEvents.postValue(Event(ShowReportUser(post.blogUrl, post.authorId)))
-        }
-    }
-
-    private suspend fun handleToggleSeenStatusClicked(post: ReaderPost, source: String) {
-        val actionSource = if (source == ReaderTracker.SOURCE_POST_DETAIL) {
-            READER_POST_DETAILS
-        } else {
-            READER_POST_CARD
-        }
-        seenStatusToggleUseCase.toggleSeenStatus(post, actionSource).flowOn(bgDispatcher).collect { state ->
-            when (state) {
-                is Error -> {
-                    state.message?.let {
-                        _snackbarEvents.postValue(
-                            Event(SnackbarMessageHolder(it))
-                        )
-                    }
-                }
-                is PostSeenStateChanged -> {
-                    // re-render the card, which dims the title of a seen post
-                    _refreshPosts.postValue(Event(Unit))
-                    state.userMessage?.let {
-                        _snackbarEvents.postValue(
-                            Event(SnackbarMessageHolder(it))
-                        )
-                    }
-                }
-                is UserNotAuthenticated -> { // should not happen with current implementation
-                    AppLog.e(
-                        T.READER,
-                        "User was not authenticated when attempting to toggle Seen/Unseen status of the post"
-                    )
-                }
-            }
         }
     }
 

@@ -1846,13 +1846,8 @@ Language: tr
     <string name="backup_download_complete_failed_title">Dosya indirilemedi</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="web_preview_mobile">Mobil</string>
-    <string name="reader_menu_mark_as_unseen">Görülmedi olarak işaretle</string>
-    <string name="reader_menu_mark_as_seen">Görüldü olarak işaretle</string>
     <string name="error_media_upload_failed_for_reason">Ortam yüklenemedi.\n%1$s</string>
     <string name="error_media_not_enough_storage">Sitede yeterli depolama alanı yok</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Bu yazının görüldü durumu değiştirilemedi</string>
-    <string name="reader_marked_post_as_unseen">Yazı görülmedi olarak işaretlendi</string>
-    <string name="reader_marked_post_as_seen">Yazı görüldü olarak işaretlendi</string>
     <string name="threat_fix_all_status_error_message">Düzeltme durumu alınırken sorun çıktı. Lütfen destek ekibimizle görüşün.</string>
     <string name="threat_fix_all_status_success_message_singular">Tehditler düzeltildi.</string>
     <string name="threat_fix_all_error_message">Tehditler düzeltilirken sorun çıktı. Lütfen destek ekibimizle görüşün.</string>
