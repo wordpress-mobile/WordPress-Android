@@ -1697,13 +1697,8 @@ Language: fr
     <string name="backup_download_complete_failed_title">Échec du téléchargement</string>
     <string name="web_preview_tablet">Tablette</string>
     <string name="web_preview_mobile">Portable</string>
-    <string name="reader_menu_mark_as_unseen">Marquer comme non lu</string>
-    <string name="reader_menu_mark_as_seen">Marquer comme lu</string>
     <string name="error_media_upload_failed_for_reason">Échec de chargement du média.\n%1$s</string>
     <string name="error_media_not_enough_storage">Espace de stockage disponible sur le site insuffisant.</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Impossible de basculer vers le statut Lu pour cet article</string>
-    <string name="reader_marked_post_as_unseen">Article marqué comme non lu</string>
-    <string name="reader_marked_post_as_seen">Article marqué comme lu</string>
     <string name="threat_fix_all_status_error_message">Erreur lors de la récupération de l’état de la résolution. Veuillez contacter l’assistance.</string>
     <string name="threat_fix_all_status_success_message_singular">La menace a bien été corrigée.</string>
     <string name="threat_fix_all_error_message">Erreur lors de la correction de menaces. Veuillez contacter l’assistance.</string>

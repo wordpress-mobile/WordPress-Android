@@ -27,16 +27,12 @@ import org.wordpress.android.ui.reader.viewmodels.SubfilterPageViewModel
 import org.wordpress.android.ui.reader.views.compose.subfilter.SubfilterSheet
 import org.wordpress.android.ui.stats.refresh.utils.ONE_THOUSAND
 import org.wordpress.android.ui.stats.refresh.utils.StatsUtils
-import org.wordpress.android.util.config.SeenUnseenWithCounterFeatureConfig
 import org.wordpress.android.util.extensions.getSerializableCompat
 import javax.inject.Inject
 
 class SubfilterBottomSheetFragment : BottomSheetDialogFragment() {
     @Inject
     lateinit var viewModelFactory: ViewModelProvider.Factory
-
-    @Inject
-    lateinit var seenUnseenWithCounterFeatureConfig: SeenUnseenWithCounterFeatureConfig
 
     @Inject
     lateinit var statsUtils: StatsUtils
@@ -99,7 +95,7 @@ class SubfilterBottomSheetFragment : BottomSheetDialogFragment() {
     }
 
     private fun unseenCountText(site: Site): String? =
-        if (seenUnseenWithCounterFeatureConfig.isEnabled() && site.showUnseenCount) {
+        if (site.showUnseenCount) {
             statsUtils.toFormattedString(site.unseenCount, ONE_THOUSAND)
         } else {
             null

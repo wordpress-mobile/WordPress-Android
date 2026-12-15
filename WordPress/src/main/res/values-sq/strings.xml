@@ -1682,13 +1682,8 @@ Language: sq_AL
     <string name="backup_download_complete_failed_title">Shkarkimi dështoi</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="web_preview_mobile">Celular</string>
-    <string name="reader_menu_mark_as_unseen">Hiqi shenjë si i parë</string>
-    <string name="reader_menu_mark_as_seen">Vëri shenjë si i parë</string>
     <string name="error_media_upload_failed_for_reason">Ngarkimi i medias dështoi.\n%1$s</string>
     <string name="error_media_not_enough_storage">S’ka hapësirë të mjaftueshme depozitimi sajti</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">S’ndryshohet dot gjendja “parë” e këtij postimi</string>
-    <string name="reader_marked_post_as_unseen">Postimit iu hoq shenja si i parë</string>
-    <string name="reader_marked_post_as_seen">Postimit iu vu shenjë si i parë</string>
     <string name="threat_fix_all_status_error_message">Gabim në marrje gjendje zgjidhjeje. Ju lutemi, lidhuni me asistencën tonë.</string>
     <string name="threat_fix_all_status_success_message_singular">Kërcënimi u zgjidh me sukses.</string>
     <string name="threat_fix_all_error_message">Gabim në zgjidhje kërcënimesh. Ju lutemi, lidhuni me asistencën tonë.</string>
