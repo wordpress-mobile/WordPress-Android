@@ -19,12 +19,10 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.REPORT_
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.REPORT_USER
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SHARE
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SITE_NOTIFICATIONS
-import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.TOGGLE_SEEN_STATUS
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.VISIT_SITE
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository
 import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.utils.UiString.UiStringRes
-import org.wordpress.android.util.config.SeenUnseenWithCounterFeatureConfig
 import javax.inject.Inject
 import javax.inject.Named
 import com.google.android.material.R as MaterialR
@@ -34,7 +32,6 @@ class ReaderPostMoreButtonUiStateBuilder @Inject constructor(
     private val readerPostTableWrapper: ReaderPostTableWrapper,
     private val readerBlogTableWrapper: ReaderBlogTableWrapper,
     private val readerUtilsWrapper: ReaderUtilsWrapper,
-    private val seenUnseenWithCounterFeatureConfig: SeenUnseenWithCounterFeatureConfig,
     private val savedPostsRepository: ReaderSavedPostsRepository,
     @Named(BG_THREAD) private val bgDispatcher: CoroutineDispatcher
 ) {
@@ -59,7 +56,6 @@ class ReaderPostMoreButtonUiStateBuilder @Inject constructor(
 
         menuItems.add(buildVisitSite(onButtonClicked))
         checkAndAddMenuItemForSiteNotifications(menuItems, isPostFollowed, post, onButtonClicked)
-        checkAndAddMenuItemForPostSeenUnseen(menuItems, post, onButtonClicked)
         // reading whether it's saved reads the saved posts cache, so only when the menu offers it
         if (includeBookmark) menuItems.add(buildBookmark(savedPostsRepository.isSaved(post), onButtonClicked))
         menuItems.add(buildShare(onButtonClicked))
@@ -122,44 +118,6 @@ class ReaderPostMoreButtonUiStateBuilder @Inject constructor(
                 label = UiStringRes(R.string.reader_btn_blog_notifications_on),
                 labelColor = MaterialR.attr.colorOnSurface,
                 iconRes = R.drawable.ic_reader_bell_24dp,
-                iconColor = R.attr.wpColorOnSurfaceMedium,
-                isSelected = false,
-                onClicked = onButtonClicked
-            )
-        }
-
-    private fun checkAndAddMenuItemForPostSeenUnseen(
-        menuItems: MutableList<ReaderPostCardAction>,
-        post: ReaderPost,
-        onButtonClicked: (Long, Long, ReaderPostCardActionType) -> Unit
-    ) {
-        if (seenUnseenWithCounterFeatureConfig.isEnabled()) {
-            if (post.isSeenSupported) {
-                menuItems.add(buildPostSeenUnseen(readerPostTableWrapper.isPostSeen(post), onButtonClicked))
-            }
-        }
-    }
-
-    private fun buildPostSeenUnseen(
-        isPostSeen: Boolean,
-        onButtonClicked: (Long, Long, ReaderPostCardActionType) -> Unit
-    ): SecondaryAction =
-        if (isPostSeen) {
-            SecondaryAction(
-                type = TOGGLE_SEEN_STATUS,
-                label = UiStringRes(R.string.reader_menu_mark_as_unseen),
-                labelColor = MaterialR.attr.colorOnSurface,
-                iconRes = R.drawable.ic_not_visible_white_24dp,
-                iconColor = R.attr.wpColorOnSurfaceMedium,
-                isSelected = false,
-                onClicked = onButtonClicked
-            )
-        } else {
-            SecondaryAction(
-                type = TOGGLE_SEEN_STATUS,
-                label = UiStringRes(R.string.reader_menu_mark_as_seen),
-                labelColor = MaterialR.attr.colorOnSurface,
-                iconRes = R.drawable.ic_visible_white_24dp,
                 iconColor = R.attr.wpColorOnSurfaceMedium,
                 isSelected = false,
                 onClicked = onButtonClicked

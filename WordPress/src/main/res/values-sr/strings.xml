@@ -1848,11 +1848,6 @@ Language: sr_RS
     <string name="backup_download_complete_failed_title">Преузимање није успело</string>
     <string name="error_media_upload_failed_for_reason">Отпремање медија није успело.\n%1$s</string>
     <string name="error_media_not_enough_storage">Нема довољно доступног складишта сајта</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Није могуће променити стање виђености овог чланка</string>
-    <string name="reader_marked_post_as_unseen">Чланак је означен као невиђен</string>
-    <string name="reader_marked_post_as_seen">Чланак је означен као виђен</string>
-    <string name="reader_menu_mark_as_unseen">Означи као невиђено</string>
-    <string name="reader_menu_mark_as_seen">Означи као виђено</string>
     <string name="threat_fix_all_status_error_message">Грешка при добијању стања исправке. Обратите се нашој подршци.</string>
     <string name="threat_fix_all_status_success_message_singular">Претња је успешно исправљена.</string>
     <string name="threat_fix_all_confirmation_message_singular">Потврдите да желите да исправите једну активну претњу.</string>

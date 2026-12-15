@@ -1821,13 +1821,8 @@ Language: it
     <string name="backup_download_complete_failed_title">Download non riuscito</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="web_preview_mobile">Dispositivo mobile</string>
-    <string name="reader_menu_mark_as_unseen">Contrassegna come non letto</string>
-    <string name="reader_menu_mark_as_seen">Contrassegna come letto</string>
     <string name="error_media_upload_failed_for_reason">Caricamento media non riuscito.\n%1$s</string>
     <string name="error_media_not_enough_storage">Non si dispone di spazio di archiviazione sufficiente</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Impossibile attivare lo stato Letto per questo articolo</string>
-    <string name="reader_marked_post_as_unseen">Articolo contrassegnato come non letto</string>
-    <string name="reader_marked_post_as_seen">Articolo contrassegnato come letto</string>
     <string name="threat_fix_all_status_error_message">Errore durante il recupero dello stato della correzione. Contatta il nostro supporto.</string>
     <string name="threat_fix_all_status_success_message_singular">La minaccia è stata risolta correttamente.</string>
     <string name="threat_fix_all_error_message">Errore durante la risoluzione delle minacce. Contatta il nostro supporto.</string>

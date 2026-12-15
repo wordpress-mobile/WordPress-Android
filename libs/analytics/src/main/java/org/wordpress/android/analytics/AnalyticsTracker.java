@@ -740,8 +740,6 @@ public final class AnalyticsTracker {
         ENCRYPTED_LOGGING_UPLOAD_FAILED,
         READER_POST_REPORTED,
         READER_USER_REPORTED,
-        READER_POST_MARKED_AS_SEEN("reader_mark_as_seen"),
-        READER_POST_MARKED_AS_UNSEEN("reader_mark_as_unseen"),
         SUGGESTION_SESSION_FINISHED,
         COMMENT_APPROVED,
         COMMENT_UNAPPROVED,

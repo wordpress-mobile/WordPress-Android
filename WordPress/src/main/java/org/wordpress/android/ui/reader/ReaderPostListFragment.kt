@@ -83,7 +83,6 @@ import org.wordpress.android.util.NetworkUtils
 import org.wordpress.android.util.SnackbarItem
 import org.wordpress.android.util.SnackbarSequencer
 import org.wordpress.android.util.ToastUtils
-import org.wordpress.android.util.config.SeenUnseenWithCounterFeatureConfig
 import org.wordpress.android.viewmodel.Event
 import org.wordpress.android.widgets.AppReviewManager.incrementInteractions
 import javax.inject.Inject
@@ -96,9 +95,6 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
 
     @Inject
     lateinit var dispatcher: Dispatcher
-
-    @Inject
-    lateinit var seenUnseenWithCounterFeatureConfig: SeenUnseenWithCounterFeatureConfig
 
     @Inject
     lateinit var readerTracker: ReaderTracker
@@ -714,7 +710,6 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         }
     }
 
-    @Suppress("NestedBlockDepth")
     private fun handleDiscoverPostSelected(post: ReaderPost) {
         post.discoverData?.let { discoverData ->
             if (discoverData.discoverType == ReaderPostDiscoverData.DiscoverType.EDITOR_PICK) {
@@ -725,9 +720,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
                         discoverData.postId
                     )
                 } else if (discoverData.hasPermalink()) {
-                    if (seenUnseenWithCounterFeatureConfig.isEnabled()) {
-                        postListViewModel.onExternalPostOpened(post)
-                    }
+                    postListViewModel.onExternalPostOpened(post)
                     // if we don't have a blogId/postId, we sadly resort to showing the post
                     // in a WebView activity - this will happen for non-JP self-hosted
                     ReaderActivityLauncher.openUrl(requireActivity(), discoverData.permaLink)
@@ -837,14 +830,6 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
                 post.postId,
                 ThreadedCommentsActionSource.READER_POST_CARD.sourceDescription
             )
-
-            ReaderPostCardActionType.TOGGLE_SEEN_STATUS -> if (seenUnseenWithCounterFeatureConfig.isEnabled()) {
-                postListViewModel.onToggleSeenStatusClicked(
-                    post,
-                    isBookmarksList,
-                    source
-                )
-            }
 
             ReaderPostCardActionType.SPACER_NO_ACTION -> {}
             ReaderPostCardActionType.READING_PREFERENCES -> {}

@@ -116,7 +116,6 @@ enum class ReaderPostCardActionType {
     COMMENTS,
     REPORT_POST,
     REPORT_USER,
-    TOGGLE_SEEN_STATUS,
     SPACER_NO_ACTION,
     READING_PREFERENCES,
 }

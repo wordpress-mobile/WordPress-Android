@@ -22,7 +22,6 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SecondaryAc
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository
 import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.utils.UiString.UiStringRes
-import org.wordpress.android.util.config.SeenUnseenWithCounterFeatureConfig
 
 @ExperimentalCoroutinesApi
 @RunWith(MockitoJUnitRunner::class)
@@ -40,20 +39,14 @@ class ReaderPostMoreButtonUiStateBuilderTest : BaseUnitTest() {
     lateinit var readerUtilsWrapper: ReaderUtilsWrapper
 
     @Mock
-    lateinit var mSeenUnseenWithCounterFeatureConfig: SeenUnseenWithCounterFeatureConfig
-
-    @Mock
     lateinit var savedPostsRepository: ReaderSavedPostsRepository
 
     @Before
     fun setUp() = test {
-        whenever(mSeenUnseenWithCounterFeatureConfig.isEnabled()).thenReturn(true)
-
         builder = ReaderPostMoreButtonUiStateBuilder(
             readerPostTableWrapper,
             readerBlogTableWrapper,
             readerUtilsWrapper,
-            mSeenUnseenWithCounterFeatureConfig,
             savedPostsRepository,
             testDispatcher()
         )
@@ -279,52 +272,6 @@ class ReaderPostMoreButtonUiStateBuilderTest : BaseUnitTest() {
     }
 
     @Test
-    fun `contains mark as seen when post is unseen`() = test {
-        // Arrange
-        val post = init(isSeen = false)
-        // Act
-        val menuItems = builder.buildMoreMenuItems(post, false, dummyOnClick)
-        // Assert
-        assertThat(menuItems.find {
-            it.type == ReaderPostCardActionType.TOGGLE_SEEN_STATUS &&
-                    (it as SecondaryAction).label == UiStringRes(R.string.reader_menu_mark_as_seen)
-        }).isNotNull
-    }
-
-    @Test
-    fun `contains mark as unseen action when post is seen`() = test {
-        // Arrange
-        val post = init(isSeen = true)
-        // Act
-        val menuItems = builder.buildMoreMenuItems(post, false, dummyOnClick)
-        // Assert
-        assertThat(menuItems.find {
-            it.type == ReaderPostCardActionType.TOGGLE_SEEN_STATUS &&
-                    (it as SecondaryAction).label == UiStringRes(R.string.reader_menu_mark_as_unseen)
-        }).isNotNull
-    }
-
-    @Test
-    fun `contains seen status toggle action when posts isSeenSupported is true`() = test {
-        // Arrange
-        val post = init()
-        // Act
-        val menuItems = builder.buildMoreMenuItems(post, false, dummyOnClick)
-        // Assert
-        assertThat(menuItems.find { it.type == ReaderPostCardActionType.TOGGLE_SEEN_STATUS }).isNotNull
-    }
-
-    @Test
-    fun `does not contain seen status toggle action when posts isSeenSupported is false`() = test {
-        // Arrange
-        val post = init(isSeenSupported = false)
-        // Act
-        val menuItems = builder.buildMoreMenuItems(post, false, dummyOnClick)
-        // Assert
-        assertThat(menuItems.find { it.type == ReaderPostCardActionType.TOGGLE_SEEN_STATUS }).isNull()
-    }
-
-    @Test
     fun `contains bookmark action when includeBookmark is true`() = test {
         // Arrange
         val post = init()
@@ -412,18 +359,13 @@ class ReaderPostMoreButtonUiStateBuilderTest : BaseUnitTest() {
         isFollowed: Boolean = false,
         isNotificationsEnabled: Boolean = false,
         isFeed: Boolean = false,
-        isSeenSupported: Boolean = true,
-        isSeen: Boolean = false,
         isBookmarked: Boolean = false
     ): ReaderPost {
         whenever(readerPostTableWrapper.isPostFollowed(anyOrNull())).thenReturn(isFollowed)
-        whenever(readerPostTableWrapper.isPostSeen(anyOrNull())).thenReturn(isSeen)
         whenever(readerBlogTableWrapper.isNotificationsEnabled(anyLong())).thenReturn(isNotificationsEnabled)
         return ReaderPost().apply {
             this.blogId = 1L
             this.feedId = if (isFeed) 1L else 2L // set blogId == feedId so the post is treated as a feed
-            this.isSeenSupported = isSeenSupported
-            this.isSeen = isSeen
             this.isBookmarked = isBookmarked
         }
     }
