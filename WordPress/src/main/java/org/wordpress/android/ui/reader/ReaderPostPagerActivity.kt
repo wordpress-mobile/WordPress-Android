@@ -72,7 +72,6 @@ import org.wordpress.android.ui.reader.repository.UpdateAction
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTrackerType
 import org.wordpress.android.ui.reader.usecases.ReaderGetReadingPreferencesSyncUseCase
-import org.wordpress.android.ui.reader.usecases.ReaderMarkPostAsSeenUseCase
 import org.wordpress.android.ui.uploads.UploadActionUseCase
 import org.wordpress.android.ui.uploads.UploadUtils
 import org.wordpress.android.ui.uploads.UploadUtilsWrapper
@@ -181,9 +180,6 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
 
     @Inject
     lateinit var uploadUtilsWrapper: UploadUtilsWrapper
-
-    @Inject
-    lateinit var markPostAsSeenUseCase: ReaderMarkPostAsSeenUseCase
 
     @Inject
     lateinit var deepLinkTrackingUtils: DeepLinkTrackingUtils
@@ -850,7 +846,6 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
             val currentPost = ReaderPostTable.getBlogPost(blogId, postId, true)
             if (currentPost != null) {
                 readerPostRepository.bumpPageView(currentPost)
-                markPostAsSeenUseCase.markPostAsSeenInBackground(currentPost)
             }
 
             readerTracker.trackPost(

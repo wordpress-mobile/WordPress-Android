@@ -710,7 +710,6 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         }
     }
 
-    @Suppress("NestedBlockDepth")
     private fun handleDiscoverPostSelected(post: ReaderPost) {
         post.discoverData?.let { discoverData ->
             if (discoverData.discoverType == ReaderPostDiscoverData.DiscoverType.EDITOR_PICK) {

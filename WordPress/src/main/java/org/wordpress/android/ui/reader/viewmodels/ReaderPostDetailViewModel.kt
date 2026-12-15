@@ -74,6 +74,7 @@ import org.wordpress.android.ui.reader.usecases.ReaderFetchPostUseCase.FetchRead
 import org.wordpress.android.ui.reader.usecases.ReaderFetchRelatedPostsUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderFetchRelatedPostsUseCase.FetchRelatedPostsState
 import org.wordpress.android.ui.reader.usecases.ReaderGetPostUseCase
+import org.wordpress.android.ui.reader.usecases.ReaderMarkPostAsSeenUseCase
 import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostDetailViewModel.CommentSnippetState.CommentSnippetData
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostDetailViewModel.UiState.ErrorUiState
@@ -131,6 +132,7 @@ class ReaderPostDetailViewModel @Inject constructor(
     private val readerPostRepository: ReaderPostRepository,
     private val readingPreferencesFeatureConfig: ReaderReadingPreferencesFeatureConfig,
     private val readerAvailability: ReaderAvailability,
+    private val markPostAsSeenUseCase: ReaderMarkPostAsSeenUseCase,
 ) : ScopedViewModel(mainDispatcher) {
     private var getLikesJob: Job? = null
     private var commentSnippetJob: Job? = null
@@ -185,6 +187,12 @@ class ReaderPostDetailViewModel @Inject constructor(
      * started for - it is cancelled rather than left to resolve against a post no longer shown.
      */
     private var showPostJob: Job? = null
+
+    /** Whether this screen is the one on screen, i.e. resumed - pagers only resume their current page */
+    private var isOnScreen = false
+
+    /** The post last marked seen, so it's marked once however often it's loaded or shown */
+    private var markedSeenPost: Pair<Long, Long>? = null
 
     private data class RenderedLikesData(val blogId: Long, val postId: Long, val numLikes: Int, val iLike: Boolean) {
         fun isMatchingPostLikeStatus(post: ReaderPost): Boolean {
@@ -485,6 +493,25 @@ class ReaderPostDetailViewModel @Inject constructor(
         val (readerPost, isFeedPost) = readerGetPostUseCase.get(blogId = blogId, postId = postId, isFeed = this.isFeed)
         this.post = readerPost
         this.isFeed = isFeedPost
+        markPostSeenIfOnScreen()
+    }
+
+    fun onScreenVisibilityChanged(isVisible: Boolean) {
+        isOnScreen = isVisible
+        markPostSeenIfOnScreen()
+    }
+
+    /**
+     * Marks the post seen once it's both loaded and on screen, whichever comes last. Covers every way a
+     * post is opened - the Reader pager, notifications, related posts and post history.
+     */
+    private fun markPostSeenIfOnScreen() {
+        val post = post ?: return
+        val key = post.blogId to post.postId
+        if (isOnScreen && markedSeenPost != key) {
+            markedSeenPost = key
+            markPostAsSeenUseCase.markPostAsSeenInBackground(post)
+        }
     }
 
     /**

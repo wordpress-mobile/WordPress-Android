@@ -753,6 +753,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     override fun onResume() {
         super.onResume()
         updateBackCallback()
+        viewModel.onScreenVisibilityChanged(isVisible = true)
         // a subscription may have been made on top of this screen, by the liker profile the likes list opens
         viewModel.refreshFollowState()
     }
@@ -760,6 +761,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     override fun onPause() {
         super.onPause()
         updateBackCallback()
+        viewModel.onScreenVisibilityChanged(isVisible = false)
     }
 
     private fun updateBackCallback() {

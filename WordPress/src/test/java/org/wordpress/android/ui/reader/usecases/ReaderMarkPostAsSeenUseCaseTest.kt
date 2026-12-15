@@ -60,7 +60,7 @@ class ReaderMarkPostAsSeenUseCaseTest : BaseUnitTest() {
 
     @Test
     fun `does not call the API when offline`() = test {
-        whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(false)
+        givenState(isOnline = false)
 
         useCase.markPostAsSeenIfNecessary(post)
 
@@ -69,8 +69,7 @@ class ReaderMarkPostAsSeenUseCaseTest : BaseUnitTest() {
 
     @Test
     fun `does not call the API when logged out`() = test {
-        whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(true)
-        whenever(accountStore.hasAccessToken()).thenReturn(false)
+        givenState(isLoggedIn = false)
 
         useCase.markPostAsSeenIfNecessary(post)
 
@@ -79,9 +78,8 @@ class ReaderMarkPostAsSeenUseCaseTest : BaseUnitTest() {
 
     @Test
     fun `does not call the API when the post doesn't support seen status`() = test {
-        whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(true)
-        whenever(accountStore.hasAccessToken()).thenReturn(true)
         post.isSeenSupported = false
+        givenState()
 
         useCase.markPostAsSeenIfNecessary(post)
 
@@ -90,7 +88,7 @@ class ReaderMarkPostAsSeenUseCaseTest : BaseUnitTest() {
 
     @Test
     fun `does not call the API when the post is already seen`() = test {
-        givenCanMarkSeen(isSeen = true)
+        givenState(isSeen = true)
 
         useCase.markPostAsSeenIfNecessary(post)
 
@@ -99,7 +97,7 @@ class ReaderMarkPostAsSeenUseCaseTest : BaseUnitTest() {
 
     @Test
     fun `marks the post seen locally and decrements the unseen count on success`() = test {
-        givenCanMarkSeen(isSeen = false)
+        givenState()
         whenever(apiCallsProvider.markPostAsSeen(post)).thenReturn(true)
 
         useCase.markPostAsSeenIfNecessary(post)
@@ -110,7 +108,7 @@ class ReaderMarkPostAsSeenUseCaseTest : BaseUnitTest() {
 
     @Test
     fun `leaves local state alone when the API call fails`() = test {
-        givenCanMarkSeen(isSeen = false)
+        givenState()
         whenever(apiCallsProvider.markPostAsSeen(post)).thenReturn(false)
 
         useCase.markPostAsSeenIfNecessary(post)
@@ -119,9 +117,10 @@ class ReaderMarkPostAsSeenUseCaseTest : BaseUnitTest() {
         verify(readerBlogTableWrapper, never()).decrementUnseenCount(any())
     }
 
-    private fun givenCanMarkSeen(isSeen: Boolean) {
-        whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(true)
-        whenever(accountStore.hasAccessToken()).thenReturn(true)
-        whenever(readerPostTableWrapper.isPostSeen(post)).thenReturn(isSeen)
+    // Stubs only what the use case reads before it bails out, since unused stubs fail strict Mockito
+    private fun givenState(isOnline: Boolean = true, isLoggedIn: Boolean = true, isSeen: Boolean = false) {
+        post.isSeen = isSeen
+        whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(isOnline)
+        if (isOnline) whenever(accountStore.hasAccessToken()).thenReturn(isLoggedIn)
     }
 }

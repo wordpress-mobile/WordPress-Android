@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.reader.usecases
 
+import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -29,13 +30,11 @@ class ReaderMarkPostAsSeenUseCase @Inject constructor(
         appScope.launch(bgDispatcher) { markPostAsSeenIfNecessary(post) }
     }
 
-    suspend fun markPostAsSeenIfNecessary(post: ReaderPost) {
-        if (!networkUtilsWrapper.isNetworkAvailable() || !accountStore.hasAccessToken() || !post.isSeenSupported) {
-            return
-        }
-        if (readerPostTableWrapper.isPostSeen(post)) {
-            return
-        }
+    @VisibleForTesting
+    internal suspend fun markPostAsSeenIfNecessary(post: ReaderPost) {
+        val canMarkSeen = networkUtilsWrapper.isNetworkAvailable() && accountStore.hasAccessToken() &&
+            post.isSeenSupported && !post.isSeen
+        if (!canMarkSeen) return
         if (apiCallsProvider.markPostAsSeen(post)) {
             readerPostTableWrapper.setPostSeenStatusInDb(post, true)
             readerBlogTableWrapper.decrementUnseenCount(post.blogId)
