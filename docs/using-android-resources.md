@@ -37,3 +37,10 @@ Please use the following naming convention for drawables:
 `reply_white` (missing `ic_` and width)  
 `ic_confetti_284dp` (uses `ic_`, but should use `img_`)  
 `img_confetti_98dp` (uses height, but should use width)
+### Optimizing Vector Images and Using Pre-defined Colors
+
+When adding or updating vector drawables (`*.xml`), optimize the paths and replace hardcoded hex colors with pre-defined color resources:
+
+1. **Optimize the SVG before importing**: Run the source SVG through an optimizer (such as [SVGO](https://github.com/svg/svgo) or Android Studio's Vector Asset Studio) to remove unused groups, metadata, and redundant decimal precision.
+2. **Keep paths clean**: Prefer `<path>` elements over complex `<clip-path>` or `<group>` transforms when possible, and ensure `android:viewportWidth` / `android:viewportHeight` match the intended bounds.
+3. **Use pre-defined colors**: Avoid hardcoded hex values like `#FFFFFF` or `#000000` inside `android:fillColor` or `android:strokeColor`. Reference theme attributes (e.g., `?attr/colorOnSurface`) or existing color resources (`@color/...`) from `colors.xml` so the drawable adapts to light and dark themes.
