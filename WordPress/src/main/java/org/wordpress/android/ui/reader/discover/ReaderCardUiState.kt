@@ -4,7 +4,6 @@ import androidx.annotation.AttrRes
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Immutable
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
-import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_OR_REPORT
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SPACER_NO_ACTION
 import org.wordpress.android.ui.reader.models.ReaderImageList
 
@@ -108,11 +107,10 @@ sealed class ReaderPostCardAction {
      */
     data class SubmenuAction(
         val label: UiString,
-        @AttrRes val labelColor: Int,
+        @AttrRes val color: Int,
         @DrawableRes val iconRes: Int,
-        @AttrRes val iconColor: Int = labelColor,
         val items: List<SecondaryAction>,
-        override val type: ReaderPostCardActionType = BLOCK_OR_REPORT,
+        override val type: ReaderPostCardActionType,
     ) : ReaderPostCardAction()
 }
 

@@ -846,8 +846,8 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
                 )
             }
 
-            ReaderPostCardActionType.SPACER_NO_ACTION -> {}
-            ReaderPostCardActionType.BLOCK_OR_REPORT -> {}
+            ReaderPostCardActionType.SPACER_NO_ACTION,
+            ReaderPostCardActionType.BLOCK_OR_REPORT,
             ReaderPostCardActionType.READING_PREFERENCES -> {}
         }
     }

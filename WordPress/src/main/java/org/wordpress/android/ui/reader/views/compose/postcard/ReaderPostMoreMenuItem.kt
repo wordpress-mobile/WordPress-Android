@@ -1,5 +1,7 @@
 package org.wordpress.android.ui.reader.views.compose.postcard
 
+import androidx.annotation.AttrRes
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -25,6 +27,7 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SecondaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SubmenuAction
+import org.wordpress.android.ui.utils.UiString
 import org.wordpress.android.util.extensions.getColorFromAttribute
 
 /**
@@ -65,41 +68,37 @@ internal fun ReaderPostMoreMenuItem(
     onSubmenuClick: (SubmenuAction) -> Unit = {},
     onClick: (SecondaryAction) -> Unit,
 ) {
-    val context = LocalContext.current
     when (item) {
-        is SecondaryAction -> {
-            DropdownMenuItem(
-                text = {
-                    Text(text = uiStringText(item.label), color = Color(context.getColorFromAttribute(item.labelColor)))
-                },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(item.iconRes),
-                        contentDescription = null,
-                        tint = Color(context.getColorFromAttribute(item.iconColor)),
-                    )
-                },
-                onClick = { onClick(item) },
-            )
-        }
-        is SubmenuAction -> {
-            val iconTint = Color(context.getColorFromAttribute(item.iconColor))
-            DropdownMenuItem(
-                text = {
-                    Text(text = uiStringText(item.label), color = Color(context.getColorFromAttribute(item.labelColor)))
-                },
-                leadingIcon = {
-                    Icon(painter = painterResource(item.iconRes), contentDescription = null, tint = iconTint)
-                },
-                trailingIcon = {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = iconTint)
-                },
-                onClick = { onSubmenuClick(item) },
-            )
+        is SecondaryAction -> MoreMenuRow(item.label, item.labelColor, item.iconRes, item.iconColor) { onClick(item) }
+        is SubmenuAction -> MoreMenuRow(item.label, item.color, item.iconRes, item.color, hasSubmenu = true) {
+            onSubmenuClick(item)
         }
         is ReaderPostCardAction.SpacerNoAction -> {
             HorizontalDivider(modifier = Modifier.padding(vertical = Margin.Small.value))
         }
         is PrimaryAction -> Unit // never part of the more menu
     }
+}
+
+@Composable
+private fun MoreMenuRow(
+    label: UiString,
+    @AttrRes labelColor: Int,
+    @DrawableRes iconRes: Int,
+    @AttrRes iconColor: Int,
+    hasSubmenu: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val iconTint = Color(context.getColorFromAttribute(iconColor))
+    DropdownMenuItem(
+        text = { Text(text = uiStringText(label), color = Color(context.getColorFromAttribute(labelColor))) },
+        leadingIcon = { Icon(painter = painterResource(iconRes), contentDescription = null, tint = iconTint) },
+        trailingIcon = if (hasSubmenu) {
+            { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = iconTint) }
+        } else {
+            null
+        },
+        onClick = onClick,
+    )
 }

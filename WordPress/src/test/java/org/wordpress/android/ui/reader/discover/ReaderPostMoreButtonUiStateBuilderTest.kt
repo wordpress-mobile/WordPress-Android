@@ -422,9 +422,7 @@ class ReaderPostMoreButtonUiStateBuilderTest : BaseUnitTest() {
     }
 
     private fun blockOrReportItems(menuItems: List<ReaderPostCardAction>) =
-        menuItems.filterIsInstance<ReaderPostCardAction.SubmenuAction>()
-            .single { it.type == ReaderPostCardActionType.BLOCK_OR_REPORT }
-            .items
+        menuItems.filterIsInstance<ReaderPostCardAction.SubmenuAction>().single().items
 
     private fun init(
         isFollowed: Boolean = false,

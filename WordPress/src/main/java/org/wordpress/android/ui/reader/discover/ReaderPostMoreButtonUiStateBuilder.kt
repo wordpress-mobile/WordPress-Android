@@ -11,6 +11,7 @@ import org.wordpress.android.modules.BG_THREAD
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SecondaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SpacerNoAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SubmenuAction
+import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_OR_REPORT
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_SITE
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_USER
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BOOKMARK
@@ -88,10 +89,10 @@ class ReaderPostMoreButtonUiStateBuilder @Inject constructor(
         )
         return SubmenuAction(
             label = UiStringRes(R.string.reader_menu_block_or_report),
-            labelColor = R.attr.wpColorError,
+            color = R.attr.wpColorError,
             iconRes = R.drawable.ic_block_white_24dp,
-            iconColor = R.attr.wpColorError,
             items = items,
+            type = BLOCK_OR_REPORT,
         )
     }
 
