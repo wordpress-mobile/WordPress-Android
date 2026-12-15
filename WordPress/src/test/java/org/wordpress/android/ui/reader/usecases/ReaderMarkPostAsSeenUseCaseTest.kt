@@ -100,6 +100,17 @@ class ReaderMarkPostAsSeenUseCaseTest : BaseUnitTest() {
     }
 
     @Test
+    fun `does not call the API when the post's copy is stale but the database has it seen`() = test {
+        givenState()
+        whenever(readerPostTableWrapper.isPostSeen(post)).thenReturn(true)
+
+        useCase.markPostAsSeenIfNecessary(post)
+
+        verify(apiCallsProvider, never()).markPostAsSeen(any())
+        verify(readerBlogTableWrapper, never()).decrementUnseenCount(any())
+    }
+
+    @Test
     fun `marks the post seen locally and decrements the unseen count on success`() = test {
         givenState()
         whenever(apiCallsProvider.markPostAsSeen(post)).thenReturn(true)

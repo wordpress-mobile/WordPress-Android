@@ -66,6 +66,8 @@ class ReaderMarkPostAsSeenUseCase @Inject constructor(
         accountStore.hasAccessToken() && post.isSeenSupported && !post.isSeen
 
     private suspend fun markPostAsSeen(post: ReaderPost) {
+        // the caller's copy can be stale, e.g. a post the pager loaded before it was opened and marked elsewhere
+        if (readerPostTableWrapper.isPostSeen(post)) return
         if (apiCallsProvider.markPostAsSeen(post)) {
             readerPostTableWrapper.setPostSeenStatusInDb(post, true)
             readerBlogTableWrapper.decrementUnseenCount(post.blogId)
