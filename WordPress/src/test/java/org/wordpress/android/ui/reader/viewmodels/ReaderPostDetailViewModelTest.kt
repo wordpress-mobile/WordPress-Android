@@ -418,6 +418,20 @@ class ReaderPostDetailViewModelTest : BaseUnitTest() {
     }
 
     @Test
+    fun `given post on screen, when it's left before its fetch finishes, then it's marked seen`() = test {
+        init(showPost = false)
+        whenever(readerFetchPostUseCase.fetchPost(anyLong(), anyLong(), anyBoolean()))
+            .doSuspendableAnswer { awaitCancellation() }
+        whenever(markPostAsSeenUseCase.markPostAsSeenInBackground(readerPost)).thenReturn(true)
+        viewModel.onScreenVisibilityChanged(isVisible = true)
+        viewModel.onShowPost(blogId = readerPost.blogId, postId = readerPost.postId)
+
+        viewModel.onScreenVisibilityChanged(isVisible = false)
+
+        verify(markPostAsSeenUseCase).markPostAsSeenInBackground(readerPost)
+    }
+
+    @Test
     fun `given post left the screen, when it loads, then it isn't marked seen`() = test {
         givenPostCanBeMarkedSeen()
         viewModel.onScreenVisibilityChanged(isVisible = true)

@@ -507,8 +507,14 @@ class ReaderPostDetailViewModel @Inject constructor(
     }
 
     fun onScreenVisibilityChanged(isVisible: Boolean) {
+        val wasOnScreen = isOnScreen
         isOnScreen = isVisible
-        markPostSeenIfOnScreen()
+        if (wasOnScreen && !isVisible) {
+            // the post was read but left before its fetch finished, so mark its cached copy now
+            markPostSeen()
+        } else {
+            markPostSeenIfOnScreen()
+        }
     }
 
     /**
@@ -516,7 +522,11 @@ class ReaderPostDetailViewModel @Inject constructor(
      * post is opened - the Reader pager, notifications, related posts and post history.
      */
     private fun markPostSeenIfOnScreen() {
-        val post = post?.takeIf { isOnScreen && isPostFetched } ?: return
+        if (isOnScreen && isPostFetched) markPostSeen()
+    }
+
+    private fun markPostSeen() {
+        val post = post ?: return
         val key = post.blogId to post.postId
         // only a started request counts, so a post that couldn't be marked (e.g. offline) is tried again later
         if (key !in markedSeenPosts && markPostAsSeenUseCase.markPostAsSeenInBackground(post)) {

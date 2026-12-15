@@ -14,6 +14,7 @@ import org.wordpress.android.modules.APPLICATION_SCOPE
 import org.wordpress.android.modules.BG_THREAD
 import org.wordpress.android.ui.reader.utils.PostSeenStatusApiCallsProvider
 import org.wordpress.android.util.NetworkUtilsWrapper
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
@@ -29,18 +30,30 @@ class ReaderMarkPostAsSeenUseCase @Inject constructor(
     @Named(APPLICATION_SCOPE) private val appScope: CoroutineScope,
     @Named(BG_THREAD) private val bgDispatcher: CoroutineDispatcher
 ) {
-    private val _postMarkedSeen = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val _postMarkedSeen = MutableSharedFlow<Pair<Long, Long>>(extraBufferCapacity = MARKED_SEEN_BUFFER)
 
-    /** Emits once a post is marked seen locally, so post lists can re-render it dimmed */
-    val postMarkedSeen: SharedFlow<Unit> = _postMarkedSeen
+    /** Emits the blogId and postId of each post marked seen locally, so post lists can re-render it dimmed */
+    val postMarkedSeen: SharedFlow<Pair<Long, Long>> = _postMarkedSeen
+
+    /** Posts with a request in flight, so a post opened again before its request returns isn't marked twice */
+    private val postsInFlight = ConcurrentHashMap.newKeySet<Pair<Long, Long>>()
 
     /**
      * Runs on the app scope so leaving the post right away doesn't cancel the request. Returns whether a request
-     * was started, which it isn't when the post is already seen or can't be marked right now (e.g. offline).
+     * is underway, which it isn't when the post is already seen or can't be marked right now (e.g. offline).
      */
     fun markPostAsSeenInBackground(post: ReaderPost): Boolean {
         if (!canMarkSeen(post)) return false
-        appScope.launch(bgDispatcher) { markPostAsSeen(post) }
+        val key = post.blogId to post.postId
+        if (postsInFlight.add(key)) {
+            appScope.launch(bgDispatcher) {
+                try {
+                    markPostAsSeen(post)
+                } finally {
+                    postsInFlight.remove(key)
+                }
+            }
+        }
         return true
     }
 
@@ -56,7 +69,11 @@ class ReaderMarkPostAsSeenUseCase @Inject constructor(
         if (apiCallsProvider.markPostAsSeen(post)) {
             readerPostTableWrapper.setPostSeenStatusInDb(post, true)
             readerBlogTableWrapper.decrementUnseenCount(post.blogId)
-            _postMarkedSeen.tryEmit(Unit)
+            _postMarkedSeen.tryEmit(post.blogId to post.postId)
         }
+    }
+
+    companion object {
+        private const val MARKED_SEEN_BUFFER = 8
     }
 }

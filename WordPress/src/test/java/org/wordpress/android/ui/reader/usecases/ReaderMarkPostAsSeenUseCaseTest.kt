@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.reader.usecases
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
@@ -9,7 +10,9 @@ import org.mockito.Mock
 import org.mockito.junit.MockitoJUnitRunner
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
@@ -105,6 +108,20 @@ class ReaderMarkPostAsSeenUseCaseTest : BaseUnitTest() {
 
         verify(readerPostTableWrapper).setPostSeenStatusInDb(post, true)
         verify(readerBlogTableWrapper).decrementUnseenCount(post.blogId)
+    }
+
+    @Test
+    fun `doesn't send a second request for a post whose request is still in flight`() = test {
+        givenState()
+        val response = CompletableDeferred<Boolean>()
+        whenever(apiCallsProvider.markPostAsSeen(post)).doSuspendableAnswer { response.await() }
+
+        assertThat(useCase.markPostAsSeenInBackground(post)).isTrue()
+        assertThat(useCase.markPostAsSeenInBackground(post)).isTrue()
+        response.complete(true)
+
+        verify(apiCallsProvider, times(1)).markPostAsSeen(post)
+        verify(readerBlogTableWrapper, times(1)).decrementUnseenCount(post.blogId)
     }
 
     @Test

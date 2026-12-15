@@ -274,9 +274,8 @@ class ReaderPostListViewModel @Inject constructor(
         launch(start = CoroutineStart.UNDISPATCHED) {
             repository.followEvents.collect { onRepositoryEvent(it) }
         }
-        // a post opened from this list may be marked seen after the list reloaded on resume, so dim it now
         launch {
-            markPostAsSeenUseCase.postMarkedSeen.collect { if (!isPaused) reload() }
+            markPostAsSeenUseCase.postMarkedSeen.collect { (blogId, postId) -> onPostMarkedSeen(blogId, postId) }
         }
 
         updateUiState()
@@ -1265,6 +1264,23 @@ class ReaderPostListViewModel @Inject constructor(
         val changed = posts.filter { it.blogId == data.blogId && it.isFollowedByCurrentUser != data.following }
         if (changed.isEmpty()) return
         changed.forEach { it.isFollowedByCurrentUser = data.following }
+        rebuildCardStates()
+    }
+
+    /**
+     * Dims a post marked seen in place, rather than reloading the list, which would reset the new posts bar and
+     * an ongoing gap fill. The mark may land after the list reloaded on resume.
+     */
+    private fun onPostMarkedSeen(blogId: Long, postId: Long) {
+        val changed = posts.filter { it.blogId == blogId && it.postId == postId && !it.isSeen }
+        if (changed.isEmpty()) return
+        changed.forEach { it.isSeen = true }
+        // the site's unseen count changed too
+        reloadSubfilters()
+        rebuildCardStates()
+    }
+
+    private fun rebuildCardStates() {
         val postsSnapshot = posts
         launch {
             val newCardStates = buildCardStates(postsSnapshot)
