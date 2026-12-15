@@ -26,6 +26,7 @@ import org.wordpress.android.ui.posts.EditorLauncher;
 import org.wordpress.android.ui.posts.EditorLauncherParams;
 import org.wordpress.android.util.AppLog;
 import org.wordpress.android.util.AppLog.T;
+import org.wordpress.android.util.ExternalMediaCopier;
 import org.wordpress.android.util.FluxCUtils;
 import org.wordpress.android.util.MediaUtils;
 import org.wordpress.android.util.ToastUtils;
@@ -145,7 +146,7 @@ public class ShareIntentReceiverActivity extends BaseAppCompatActivity implement
      * EXTRA_STREAM and be skipped without any feedback.
      */
     private boolean addLocalMediaUri(@NonNull Uri uri) {
-        Uri localUri = MediaUtils.downloadExternalMedia(this, uri);
+        Uri localUri = ExternalMediaCopier.copyToCache(this, uri);
         if (localUri == null) {
             AppLog.e(T.MEDIA, "ShareIntentReceiver failed to download media " + uri);
             return false;
@@ -158,7 +159,7 @@ public class ShareIntentReceiverActivity extends BaseAppCompatActivity implement
      * Renames the cached copy so its name carries a file extension, using the MIME type the provider
      * reported for the shared URI.
      *
-     * <p>downloadExternalMedia() names the copy after the provider's display name, falling back to a
+     * <p>ExternalMediaCopier.copyToCache() names the copy after the provider's display name, falling back to a
      * MIME type parsed out of the URI string - which a content:// URI never carries. A provider that
      * reports no display name, or one without an extension, therefore leaves the copy with no
      * extension at all. Every MIME check downstream reads the file name, so the media ends up
@@ -191,7 +192,7 @@ public class ShareIntentReceiverActivity extends BaseAppCompatActivity implement
             return localUri;
         }
 
-        // an extension-less name still ends in a dot when downloadExternalMedia() had none to append
+        // an extension-less name still ends in a dot when copyToCache() had none to append
         String renamedPath = (path.endsWith(".") ? path.substring(0, path.length() - 1) : path) + "." + extension;
         // renameTo() overwrites, and an earlier share may still be uploading from that name
         File renamedFile = new File(renamedPath);
