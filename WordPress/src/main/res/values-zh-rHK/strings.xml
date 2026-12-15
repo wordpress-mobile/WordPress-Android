@@ -2793,7 +2793,6 @@ Language: zh_TW
     <string name="my_site_icon_dialog_title">網站圖示</string>
     <string name="reader_followed_blog_notifications_this">此網站</string>
     <string name="reader_followed_blog_notifications_action">啟用</string>
-    <string name="reader_followed_blog_notifications">要啟用 %1$s%2$s%3$s 的通知？</string>
     <string name="reader_btn_blog_notifications_on">開啟網誌通知</string>
     <string name="reader_btn_blog_notifications_off">關閉網誌通知</string>
     <string name="activity_log_jetpack_icon">Jetpack 圖示</string>

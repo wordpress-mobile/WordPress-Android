@@ -2829,7 +2829,6 @@ Language: tr
     <string name="my_site_icon_dialog_title">Site simgesi</string>
     <string name="reader_followed_blog_notifications_this">bu site</string>
     <string name="reader_followed_blog_notifications_action">Etkinleştir</string>
-    <string name="reader_followed_blog_notifications">%1$s%2$s%3$s için bildirimler açılsın mı?</string>
     <string name="reader_btn_blog_notifications_on">Blog bildirimlerini aç</string>
     <string name="reader_btn_blog_notifications_off">Blog bildirimlerini kapat</string>
     <string name="activity_log_jetpack_icon">Jetpack simgesi</string>
