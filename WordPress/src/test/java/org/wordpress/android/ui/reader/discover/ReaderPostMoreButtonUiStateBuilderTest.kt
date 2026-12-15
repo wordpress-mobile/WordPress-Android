@@ -179,7 +179,7 @@ class ReaderPostMoreButtonUiStateBuilderTest : BaseUnitTest() {
         // Act
         val menuItems = builder.buildMoreMenuItems(post, false, dummyOnClick)
         // Assert
-        assertThat(menuItems.find { it.type == ReaderPostCardActionType.BLOCK_SITE }).isNotNull
+        assertThat(blockOrReportItems(menuItems).find { it.type == ReaderPostCardActionType.BLOCK_SITE }).isNotNull
     }
 
     @Test
@@ -189,7 +189,7 @@ class ReaderPostMoreButtonUiStateBuilderTest : BaseUnitTest() {
         // Act
         val menuItems = builder.buildMoreMenuItems(post, false, dummyOnClick)
         // Assert
-        assertThat(menuItems.find { it.type == ReaderPostCardActionType.BLOCK_SITE }).isNotNull
+        assertThat(blockOrReportItems(menuItems).find { it.type == ReaderPostCardActionType.BLOCK_SITE }).isNotNull
     }
 
     @Test
@@ -251,7 +251,7 @@ class ReaderPostMoreButtonUiStateBuilderTest : BaseUnitTest() {
         // Act
         val menuItems = builder.buildMoreMenuItems(post, false, dummyOnClick)
         // Assert
-        assertThat(menuItems.find { it.type == ReaderPostCardActionType.REPORT_POST }).isNotNull
+        assertThat(blockOrReportItems(menuItems).find { it.type == ReaderPostCardActionType.REPORT_POST }).isNotNull
     }
 
     @Test
@@ -263,7 +263,7 @@ class ReaderPostMoreButtonUiStateBuilderTest : BaseUnitTest() {
         // Act
         val menuItems = builder.buildMoreMenuItems(post, false, dummyOnClick)
         // Assert
-        assertThat(menuItems.find { it.type == ReaderPostCardActionType.REPORT_USER }).isNotNull
+        assertThat(blockOrReportItems(menuItems).find { it.type == ReaderPostCardActionType.REPORT_USER }).isNotNull
     }
 
     @Test
@@ -275,7 +275,7 @@ class ReaderPostMoreButtonUiStateBuilderTest : BaseUnitTest() {
         // Act
         val menuItems = builder.buildMoreMenuItems(post, false, dummyOnClick)
         // Assert
-        assertThat(menuItems.find { it.type == ReaderPostCardActionType.REPORT_USER }).isNull()
+        assertThat(blockOrReportItems(menuItems).find { it.type == ReaderPostCardActionType.REPORT_USER }).isNull()
     }
 
     @Test
@@ -389,9 +389,7 @@ class ReaderPostMoreButtonUiStateBuilderTest : BaseUnitTest() {
         // Act
         val menuItems = builder.buildMoreMenuItems(post, false, dummyOnClick)
         // Assert
-        assertThat(menuItems.find {
-            it.type == ReaderPostCardActionType.BLOCK_USER
-        }).isNotNull()
+        assertThat(blockOrReportItems(menuItems).find { it.type == ReaderPostCardActionType.BLOCK_USER }).isNotNull()
     }
 
     @Test
@@ -403,10 +401,30 @@ class ReaderPostMoreButtonUiStateBuilderTest : BaseUnitTest() {
         // Act
         val menuItems = builder.buildMoreMenuItems(post, false, dummyOnClick)
         // Assert
-        assertThat(menuItems.find {
-            it.type == ReaderPostCardActionType.BLOCK_USER
-        }).isNull()
+        assertThat(blockOrReportItems(menuItems).find { it.type == ReaderPostCardActionType.BLOCK_USER }).isNull()
     }
+
+    @Test
+    fun `block and report actions are only in the block or report submenu`() = test {
+        // Arrange
+        val post = init()
+        // Act
+        val menuItems = builder.buildMoreMenuItems(post, false, dummyOnClick)
+        // Assert
+        val blockOrReportTypes = listOf(
+            ReaderPostCardActionType.BLOCK_SITE,
+            ReaderPostCardActionType.BLOCK_USER,
+            ReaderPostCardActionType.REPORT_POST,
+            ReaderPostCardActionType.REPORT_USER,
+        )
+        assertThat(menuItems.map { it.type }).doesNotContainAnyElementsOf(blockOrReportTypes)
+        assertThat(blockOrReportItems(menuItems).map { it.type }).containsExactlyElementsOf(blockOrReportTypes)
+    }
+
+    private fun blockOrReportItems(menuItems: List<ReaderPostCardAction>) =
+        menuItems.filterIsInstance<ReaderPostCardAction.SubmenuAction>()
+            .single { it.type == ReaderPostCardActionType.BLOCK_OR_REPORT }
+            .items
 
     private fun init(
         isFollowed: Boolean = false,

@@ -10,6 +10,7 @@ import org.wordpress.android.models.ReaderPost
 import org.wordpress.android.modules.BG_THREAD
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SecondaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SpacerNoAction
+import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SubmenuAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_SITE
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_USER
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BOOKMARK
@@ -69,10 +70,29 @@ class ReaderPostMoreButtonUiStateBuilder @Inject constructor(
             menuItems.add(buildReadingPreferences(onButtonClicked))
         }
         menuItems.add(SpacerNoAction())
-        menuItems.add(buildBlockSite(onButtonClicked))
-        menuItems.add(buildReportPost(onButtonClicked))
-        checkAndAddUserMenuItems(post, menuItems, onButtonClicked)
+        menuItems.add(buildBlockOrReport(post, onButtonClicked))
         return menuItems
+    }
+
+    private fun buildBlockOrReport(
+        post: ReaderPost,
+        onButtonClicked: (Long, Long, ReaderPostCardActionType) -> Unit
+    ): SubmenuAction {
+        // the user's items only for WP.com authors
+        val includeUser = !readerUtilsWrapper.isSelfHosted(post.authorBlogId)
+        val items = listOfNotNull(
+            buildBlockSite(onButtonClicked),
+            buildBlockUser(onButtonClicked).takeIf { includeUser },
+            buildReportPost(onButtonClicked),
+            buildReportUser(onButtonClicked).takeIf { includeUser },
+        )
+        return SubmenuAction(
+            label = UiStringRes(R.string.reader_menu_block_or_report),
+            labelColor = R.attr.wpColorError,
+            iconRes = R.drawable.ic_block_white_24dp,
+            iconColor = R.attr.wpColorError,
+            items = items,
+        )
     }
 
     private fun buildVisitSite(onButtonClicked: (Long, Long, ReaderPostCardActionType) -> Unit) =
@@ -239,17 +259,6 @@ class ReaderPostMoreButtonUiStateBuilder @Inject constructor(
             iconColor = R.attr.wpColorOnSurfaceMedium,
             onClicked = onButtonClicked
         )
-
-    private fun checkAndAddUserMenuItems(
-        post: ReaderPost,
-        menuItems: MutableList<ReaderPostCardAction>,
-        onButtonClicked: (Long, Long, ReaderPostCardActionType) -> Unit
-    ) {
-        if (!readerUtilsWrapper.isSelfHosted(post.authorBlogId)) {
-            menuItems.add(buildReportUser(onButtonClicked))
-            menuItems.add(buildBlockUser(onButtonClicked))
-        }
-    }
 
     private fun buildBlockUser(onButtonClicked: (Long, Long, ReaderPostCardActionType) -> Unit) =
         SecondaryAction(

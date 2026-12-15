@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Reader's block and report actions moved to a "Block or report" submenu**
+  A Reader post's more menu no longer lists Block this site, Block user, Report this post and Report this user at the bottom. They're now under a single "Block or report" item, which opens them in place of the menu's other items, with a back row to return to the menu.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → a post's ⋮ menu, in the feeds and on the post detail
+  - **Notes:** Block user and Report this user still only appear for WordPress.com authors. The order inside the submenu is the blocks, then the reports.
+
 - **Reader's Tags feed is one stream with tag chips**
   The Reader's Tags feed no longer shows a row of posts for each followed tag. It's now one feed, in the gallery or list layout chosen for the other feeds, with a row of chips at the top: All, then each followed tag, then + to manage the followed tags. All shows the newest posts from every followed tag, the same stream as Discover's Latest, and a tag's chip shows only that tag's posts. Swiping sideways moves between the chips.
   - **Apps:** Both

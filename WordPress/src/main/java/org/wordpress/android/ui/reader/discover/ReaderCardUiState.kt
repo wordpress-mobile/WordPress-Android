@@ -4,6 +4,7 @@ import androidx.annotation.AttrRes
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Immutable
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
+import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_OR_REPORT
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SPACER_NO_ACTION
 import org.wordpress.android.ui.reader.models.ReaderImageList
 
@@ -101,6 +102,18 @@ sealed class ReaderPostCardAction {
         override val type: ReaderPostCardActionType = SPACER_NO_ACTION,
         override val onClicked: ((Long, Long, ReaderPostCardActionType) -> Unit)? = null
     ) : ReaderPostCardAction()
+
+    /**
+     * A more-menu entry that opens a submenu of [items] in place of the menu's other items
+     */
+    data class SubmenuAction(
+        val label: UiString,
+        @AttrRes val labelColor: Int,
+        @DrawableRes val iconRes: Int,
+        @AttrRes val iconColor: Int = labelColor,
+        val items: List<SecondaryAction>,
+        override val type: ReaderPostCardActionType = BLOCK_OR_REPORT,
+    ) : ReaderPostCardAction()
 }
 
 enum class ReaderPostCardActionType {
@@ -119,4 +132,5 @@ enum class ReaderPostCardActionType {
     TOGGLE_SEEN_STATUS,
     SPACER_NO_ACTION,
     READING_PREFERENCES,
+    BLOCK_OR_REPORT,
 }
