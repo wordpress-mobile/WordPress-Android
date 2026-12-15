@@ -12,7 +12,6 @@ import org.mockito.Mock
 import org.mockito.junit.MockitoJUnitRunner
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.anyVararg
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
@@ -80,8 +79,8 @@ import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSi
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.FollowStatusChanged
 import org.wordpress.android.ui.reader.usecases.ReaderSiteNotificationsUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderSiteNotificationsUseCase.SiteNotificationState
-import org.wordpress.android.ui.utils.HtmlMessageUtils
 import org.wordpress.android.ui.utils.UiString.UiStringRes
+import org.wordpress.android.ui.utils.UiString.UiStringResWithParams
 import org.wordpress.android.viewmodel.ResourceProvider
 
 private const val SOURCE = "source"
@@ -140,9 +139,6 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
     @Mock
     private lateinit var resourceProvider: ResourceProvider
 
-    @Mock
-    private lateinit var htmlMessageUtils: HtmlMessageUtils
-
     @Before
     fun setUp() = test {
         actionHandler = ReaderPostCardActionsHandler(
@@ -158,7 +154,6 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
             appPrefsWrapper,
             dispatcher,
             resourceProvider,
-            htmlMessageUtils,
             mock(),
             seenStatusToggleUseCase,
             readerBlogTableWrapper,
@@ -168,7 +163,6 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
         )
         actionHandler.initScope(testScope())
         whenever(appPrefsWrapper.shouldShowBookmarksSavedLocallyDialog()).thenReturn(false)
-        whenever(htmlMessageUtils.getHtmlMessageFromStringFormatResId(any(), anyVararg())).thenReturn(mock())
         whenever(readerBlogTableWrapper.getReaderBlog(any(), any())).thenReturn(mock())
         whenever(accountStore.hasAccessToken()).thenReturn(true)
     }
@@ -374,11 +368,11 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
     }
 
     @Test
-    fun `Enable notifications snackbar shown when user follows a post`() = test {
+    fun `Subscribed snackbar offering notifications shown when user follows a post`() = test {
         // Arrange
         whenever(followUseCase.toggleFollow(anyOrNull(), any()))
             .thenReturn(
-                flowOf(FollowStatusChanged(-1, -1, following = true, showEnableNotification = true))
+                flowOf(FollowSiteState.Success(following = true, canEnableNotification = true))
             )
         val observedValues = startObserving(backgroundScope)
         // Act
@@ -391,6 +385,55 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
 
         // Assert
         assertThat(observedValues.snackbarMsgs.size).isEqualTo(1)
+        assertThat((observedValues.snackbarMsgs[0].message as UiStringResWithParams).stringRes)
+            .isEqualTo(R.string.reader_subscribed_to_blog)
+        assertThat(observedValues.snackbarMsgs[0].buttonTitle)
+            .isEqualTo(UiStringRes(R.string.reader_subscribed_notifications_action))
+    }
+
+    @Test
+    fun `Subscribed snackbar without notifications shown when user follows an external feed`() = test {
+        // Arrange
+        whenever(followUseCase.toggleFollow(anyOrNull(), any()))
+            .thenReturn(
+                flowOf(FollowSiteState.Success(following = true, canEnableNotification = false))
+            )
+        val observedValues = startObserving(backgroundScope)
+
+        // Act
+        actionHandler.onAction(
+            dummyReaderPostModel(),
+            FOLLOW,
+            false,
+            SOURCE
+        )
+
+        // Assert
+        assertThat((observedValues.snackbarMsgs[0].message as UiStringResWithParams).stringRes)
+            .isEqualTo(R.string.reader_subscribed_to_blog)
+        assertThat(observedValues.snackbarMsgs[0].buttonTitle).isNull()
+    }
+
+    @Test
+    fun `Unsubscribed snackbar shown when user unfollows a post`() = test {
+        // Arrange
+        whenever(followUseCase.toggleFollow(anyOrNull(), any()))
+            .thenReturn(flowOf(FollowSiteState.Success(following = false)))
+        val observedValues = startObserving(backgroundScope)
+
+        // Act
+        actionHandler.onAction(
+            dummyReaderPostModel(),
+            FOLLOW,
+            false,
+            SOURCE
+        )
+
+        // Assert
+        assertThat(observedValues.snackbarMsgs.size).isEqualTo(1)
+        assertThat((observedValues.snackbarMsgs[0].message as UiStringResWithParams).stringRes)
+            .isEqualTo(R.string.reader_unsubscribed_from_blog)
+        assertThat(observedValues.snackbarMsgs[0].buttonTitle).isNull()
     }
 
     @Test
@@ -425,7 +468,7 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
     fun `Post notifications are enabled when user clicks on enable notifications snackbar action`() = test {
         // Arrange
         whenever(followUseCase.toggleFollow(anyOrNull(), any()))
-            .thenReturn(flowOf(FollowStatusChanged(-1, -1, following = true, showEnableNotification = true)))
+            .thenReturn(flowOf(FollowSiteState.Success(following = true, canEnableNotification = true)))
         val observedValues = startObserving(backgroundScope)
 
         actionHandler.onAction(
@@ -485,7 +528,7 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
     fun `given site present in db, when follow action is requested, follow site is triggered`() = test {
         // Arrange
         whenever(followUseCase.toggleFollow(anyOrNull(), any()))
-            .thenReturn(flowOf(FollowSiteState.Success))
+            .thenReturn(flowOf(FollowSiteState.Success(following = true)))
 
         // Act
         actionHandler.onAction(
@@ -507,7 +550,7 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
         whenever(fetchSiteUseCase.fetchSite(any(), any(), anyOrNull()))
             .thenReturn(FetchSiteState.Success)
         whenever(followUseCase.toggleFollow(anyOrNull(), any()))
-            .thenReturn(flowOf(FollowSiteState.Success))
+            .thenReturn(flowOf(FollowSiteState.Success(following = true)))
 
         // Act
         actionHandler.onAction(
@@ -550,7 +593,7 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
         whenever(fetchSiteUseCase.fetchSite(any(), any(), anyOrNull()))
             .thenReturn(FetchSiteState.Success)
         whenever(followUseCase.toggleFollow(anyOrNull(), any()))
-            .thenReturn(flowOf(FollowSiteState.Success))
+            .thenReturn(flowOf(FollowSiteState.Success(following = true)))
 
         // Act
         actionHandler.onAction(

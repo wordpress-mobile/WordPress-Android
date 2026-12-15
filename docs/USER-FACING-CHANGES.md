@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Subscribing to a blog in the Reader confirms it**
+  Subscribing to or unsubscribing from a blog in the Reader now shows a message saying so, naming the blog: "Subscribed to <blog>" or "Unsubscribed from <blog>". Unsubscribing, and subscribing to a feed, previously showed nothing at all. The offer to turn on the blog's post notifications, which used to be the only message shown and only when subscribing to a WordPress.com blog, is now the Enable notifications button on the "Subscribed to <blog>" message.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → a post's blog → Subscribe / Subscribed, and the Subscribe action in a post's menu
+  - **Notes:** The message now appears once the change has gone through rather than as soon as the button is tapped, so a subscription that fails no longer offers notifications for a blog you aren't subscribed to. Feeds still can't have post notifications, so their message has no button.
+
 - **Reader's Tags feed is one stream with tag chips**
   The Reader's Tags feed no longer shows a row of posts for each followed tag. It's now one feed, in the gallery or list layout chosen for the other feeds, with a row of chips at the top: All, then each followed tag, then + to manage the followed tags. All shows the newest posts from every followed tag, the same stream as Discover's Latest, and a tag's chip shows only that tag's posts. Swiping sideways moves between the chips.
   - **Apps:** Both

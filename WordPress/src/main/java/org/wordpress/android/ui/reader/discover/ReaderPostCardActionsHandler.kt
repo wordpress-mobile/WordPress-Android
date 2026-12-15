@@ -74,8 +74,8 @@ import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSi
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.FollowStatusChanged
 import org.wordpress.android.ui.reader.usecases.ReaderSiteNotificationsUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderSiteNotificationsUseCase.SiteNotificationState
-import org.wordpress.android.ui.utils.HtmlMessageUtils
 import org.wordpress.android.ui.utils.UiString.UiStringRes
+import org.wordpress.android.ui.utils.UiString.UiStringResWithParams
 import org.wordpress.android.ui.utils.UiString.UiStringText
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
@@ -98,7 +98,6 @@ class ReaderPostCardActionsHandler @Inject constructor(
     private val appPrefsWrapper: AppPrefsWrapper,
     private val dispatcher: Dispatcher,
     private val resourceProvider: ResourceProvider,
-    private val htmlMessageUtils: HtmlMessageUtils,
     private val appReviewsManagerWrapper: AppReviewsManagerWrapper,
     private val seenStatusToggleUseCase: ReaderSeenStatusToggleUseCase,
     private val readerBlogTableWrapper: ReaderBlogTableWrapper,
@@ -333,23 +332,17 @@ class ReaderPostCardActionsHandler @Inject constructor(
                         Event(SnackbarMessageHolder((UiStringRes(R.string.reader_error_request_failed_title))))
                     )
                 }
-                is FollowSiteState.AlreadyRunning, FollowSiteState.Success -> Unit // Do nothing
+                is FollowSiteState.AlreadyRunning -> Unit // Do nothing
                 is FollowStatusChanged -> {
                     _followStatusUpdated.postValue(it)
                     siteNotificationsUseCase.fetchSubscriptions()
 
-                    if (it.showEnableNotification) {
-                        val action = prepareEnableNotificationSnackbarAction(
-                            followSiteParam.blogName,
-                            it.blogId,
-                            it.feedId
-                        )
-                        action.invoke()
-                    } else if (it.deleteNotificationSubscription) {
+                    if (it.deleteNotificationSubscription) {
                         siteNotificationsUseCase.updateSubscription(it.blogId, DELETE)
                         siteNotificationsUseCase.updateNotificationEnabledForBlogInDb(it.blogId, false)
                     }
                 }
+                is FollowSiteState.Success -> showFollowResultSnackbar(followSiteParam, it)
             }
         }
     }
@@ -598,40 +591,43 @@ class ReaderPostCardActionsHandler @Inject constructor(
         )
     }
 
-    private fun prepareEnableNotificationSnackbarAction(
-        blogName: String?,
-        blogId: Long,
-        feedId: Long
-    ): () -> Unit {
-        return {
-            val thisSite = resourceProvider.getString(R.string.reader_followed_blog_notifications_this)
-            val blog = if (blogName?.isEmpty() == true) thisSite else blogName
-            val notificationMessage = htmlMessageUtils
-                .getHtmlMessageFromStringFormatResId(
-                    R.string.reader_followed_blog_notifications,
-                    "<b>",
-                    blog,
-                    "</b>"
-                )
-            _snackbarEvents.postValue(
-                Event(
-                    SnackbarMessageHolder(
-                        UiStringText(notificationMessage),
-                        UiStringRes(R.string.reader_followed_blog_notifications_action),
-                        buttonAction = {
-                            coroutineScope.launch(bgDispatcher) {
-                                readerTracker.trackBlog(
-                                    AnalyticsTracker.Stat.FOLLOWED_BLOG_NOTIFICATIONS_READER_ENABLED,
-                                    blogId,
-                                    feedId
-                                )
-                                siteNotificationsUseCase.updateSubscription(blogId, NEW)
-                                siteNotificationsUseCase.updateNotificationEnabledForBlogInDb(blogId, true)
-                            }
-                        }
-                    )
+    /**
+     * Tells the user the subscription changed, since the button alone is easy to miss. A blog just subscribed to also
+     * offers its post notifications, which used to be the only snackbar shown here.
+     */
+    private fun showFollowResultSnackbar(
+        param: ReaderSiteFollowUseCase.Param,
+        result: FollowSiteState.Success
+    ) {
+        val blogName = param.blogName.ifEmpty {
+            resourceProvider.getString(R.string.reader_followed_blog_notifications_this)
+        }
+        val message = if (result.following) {
+            R.string.reader_subscribed_to_blog
+        } else {
+            R.string.reader_unsubscribed_from_blog
+        }
+        _snackbarEvents.postValue(
+            Event(
+                SnackbarMessageHolder(
+                    message = UiStringResWithParams(message, UiStringText(blogName)),
+                    buttonTitle = UiStringRes(R.string.reader_subscribed_notifications_action)
+                        .takeIf { result.canEnableNotification },
+                    buttonAction = { enableBlogNotifications(param.blogId, param.feedId) }
                 )
             )
+        )
+    }
+
+    private fun enableBlogNotifications(blogId: Long, feedId: Long) {
+        coroutineScope.launch(bgDispatcher) {
+            readerTracker.trackBlog(
+                AnalyticsTracker.Stat.FOLLOWED_BLOG_NOTIFICATIONS_READER_ENABLED,
+                blogId,
+                feedId
+            )
+            siteNotificationsUseCase.updateSubscription(blogId, NEW)
+            siteNotificationsUseCase.updateNotificationEnabledForBlogInDb(blogId, true)
         }
     }
 
