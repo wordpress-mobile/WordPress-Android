@@ -1846,13 +1846,8 @@ Language: en_GB
     <string name="backup_download_complete_failed_title">Download failed</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="web_preview_mobile">Mobile</string>
-    <string name="reader_menu_mark_as_unseen">Mark as unseen</string>
-    <string name="reader_menu_mark_as_seen">Mark as seen</string>
     <string name="error_media_upload_failed_for_reason">Media upload failed.\n%1$s</string>
     <string name="error_media_not_enough_storage">Not enough available site storage</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Can\'t toggle seen status of this post</string>
-    <string name="reader_marked_post_as_unseen">Marked post as unseen</string>
-    <string name="reader_marked_post_as_seen">Marked post as seen</string>
     <string name="threat_fix_all_status_error_message">Error getting fix status. Please contact our support.</string>
     <string name="threat_fix_all_status_success_message_singular">Threat was successfully fixed.</string>
     <string name="threat_fix_all_error_message">Error fixing threats. Please contact our support.</string>

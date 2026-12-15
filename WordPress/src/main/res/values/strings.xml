@@ -2036,9 +2036,6 @@
     <string name="reader_subscription_settings_email_posts">Email me new posts</string>
     <string name="reader_subscription_settings_email_comments">Email me new comments</string>
     <string name="reader_subscription_settings_update_error">Failed to update subscription settings</string>
-    <string name="reader_marked_post_as_seen">Marked post as seen</string>
-    <string name="reader_marked_post_as_unseen">Marked post as unseen</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Can\'t toggle seen status of this post</string>
     <string name="reader_search_content_description">Search</string>
     <string name="reader_dropdown_menu_discover">Discover</string>
     <string name="reader_dropdown_menu_subscriptions">Subscriptions</string>
@@ -2493,8 +2490,6 @@
     <string name="reader_menu_block_this_blog">Block this blog</string>
     <string name="reader_menu_report_post">Report this post</string>
     <string name="reader_menu_report_user">Report this user</string>
-    <string name="reader_menu_mark_as_seen">Mark as seen</string>
-    <string name="reader_menu_mark_as_unseen">Mark as unseen</string>
     <string name="reader_menu_block_user">Block user</string>
     <string name="reader_menu_reading_preferences">Reading Preferences</string>
 

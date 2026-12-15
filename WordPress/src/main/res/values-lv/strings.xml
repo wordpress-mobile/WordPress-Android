@@ -1252,13 +1252,8 @@ Language: lv
     <string name="web_preview_mobile">Mobilais</string>
     <string name="web_preview_tablet">Planšetdators</string>
     <string name="backup_download_complete_failed_title">Neizdevās lejupielādēt</string>
-    <string name="reader_marked_post_as_seen">Ziņa atzīmēta kā redzēta</string>
-    <string name="reader_marked_post_as_unseen">Ziņa atzīmēta kā neredzēta</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Nevar pārslēgt redzētās ziņas statusu</string>
     <string name="error_media_not_enough_storage">Nepietiek vietas krātuvē</string>
     <string name="error_media_upload_failed_for_reason">Multivides augšupielāde neizdevās. \n%1$s</string>
-    <string name="reader_menu_mark_as_seen">Atzīmēt kā redzētu</string>
-    <string name="reader_menu_mark_as_unseen">Atzīmēt kā neredzētu</string>
     <string name="threat_fix_all_confirmation_message_singular">Lūdzu, apstipriniet, ka vēlaties novērst vienu aktīvu draudu.</string>
     <string name="threat_fix_all_error_message">Kļūda, novēršot draudus. Lūdzu, sazinieties ar mūsu atbalsta dienestu.</string>
     <string name="threat_fix_all_status_success_message_singular">Draudi tika veiksmīgi novērsti.</string>
