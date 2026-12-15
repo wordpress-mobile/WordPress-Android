@@ -273,6 +273,15 @@ public class LoginActivity extends BaseAppCompatActivity {
             Intent intent = new Intent(getIntent()).setAction(Intent.ACTION_VIEW).setData(result.resultUri);
             handleNewIntent(intent);
         }
+        // Still set means no login is under way (the tab was cancelled, or returned an error or a
+        // callback we ignored). The no-UI flow has nothing to show, and onResume only notices if
+        // the tab stopped this activity first, so finish here.
+        if (mWpcomOAuthTabLaunched) {
+            mWpcomOAuthTabLaunched = false;
+            mWpcomOAuthTabShown = false;
+            setResult(hasNewAccessToken() ? Activity.RESULT_OK : Activity.RESULT_CANCELED);
+            finish();
+        }
     }
 
     private void handleNewIntent(@NonNull Intent intent) {
