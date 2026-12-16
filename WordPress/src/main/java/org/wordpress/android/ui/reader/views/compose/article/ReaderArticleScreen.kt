@@ -83,7 +83,7 @@ import org.wordpress.android.ui.reader.viewmodels.ReaderPostDetailViewModel.UiSt
 import org.wordpress.android.ui.reader.views.compose.detail.ReaderPostDetailScreenActions
 import org.wordpress.android.ui.reader.views.compose.postcard.CircleAvatar
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderCardImageKeys
-import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
+import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItems
 import org.wordpress.android.ui.reader.views.compose.postcard.countText
 import org.wordpress.android.ui.reader.views.compose.readableWidth
 import org.wordpress.android.ui.reader.views.uistates.ReaderPostDetailsHeaderUiState
@@ -485,14 +485,18 @@ private fun TopButtons(
             // the view model fills in the items when More is tapped, and clears them to close the menu
             val items = detailsState.moreMenuItems
             DropdownMenu(expanded = items != null, onDismissRequest = actions.screen.onMoreDismiss) {
-                items?.forEach { item -> ReaderPostMoreMenuItem(item) { actions.screen.onMoreItemClick(it.type) } }
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.reader_article_use_web_renderer)) },
-                    onClick = {
-                        actions.screen.onMoreDismiss()
-                        actions.onUseWebRenderer()
-                    },
-                )
+                ReaderPostMoreMenuItems(
+                    items = items.orEmpty(),
+                    onClick = { actions.screen.onMoreItemClick(it.type) },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.reader_article_use_web_renderer)) },
+                        onClick = {
+                            actions.screen.onMoreDismiss()
+                            actions.onUseWebRenderer()
+                        },
+                    )
+                }
             }
         }
     }

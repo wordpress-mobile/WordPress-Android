@@ -1031,7 +1031,6 @@ Language: nb_NO
     <string name="activity_log">Aktivitetslogg</string>
     <string name="preference_privacy_settings">Innstillinger for personvern</string>
     <string name="preference_collect_information">Samle informasjon</string>
-    <string name="reader_followed_blog_notifications">Aktiver varsler for %1$s%2$s%3$s?</string>
     <string name="privacy_policy_read">Les personvernerklæringen</string>
     <string name="activity_log_jetpack_icon">Jetpack-ikon</string>
     <string name="activity_log_icon">Aktivtitetsikon</string>

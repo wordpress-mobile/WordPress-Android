@@ -2623,7 +2623,6 @@ Language: pt_BR
     <string name="my_site_icon_dialog_title">Ícone do site</string>
     <string name="reader_followed_blog_notifications_this">este site</string>
     <string name="reader_followed_blog_notifications_action">Ativar</string>
-    <string name="reader_followed_blog_notifications">Ativar notificações para %1$s%2$s%3$s?</string>
     <string name="reader_btn_blog_notifications_on">Ativar notificações do blog</string>
     <string name="reader_btn_blog_notifications_off">Desativar notificações do blog</string>
     <string name="activity_log_jetpack_icon">Ícone do Jetpack</string>
