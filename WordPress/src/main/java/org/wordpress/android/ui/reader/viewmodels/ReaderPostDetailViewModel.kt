@@ -74,6 +74,7 @@ import org.wordpress.android.ui.reader.usecases.ReaderFetchPostUseCase.FetchRead
 import org.wordpress.android.ui.reader.usecases.ReaderFetchRelatedPostsUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderFetchRelatedPostsUseCase.FetchRelatedPostsState
 import org.wordpress.android.ui.reader.usecases.ReaderGetPostUseCase
+import org.wordpress.android.ui.reader.usecases.ReaderMarkPostAsSeenUseCase
 import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostDetailViewModel.CommentSnippetState.CommentSnippetData
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostDetailViewModel.UiState.ErrorUiState
@@ -131,6 +132,7 @@ class ReaderPostDetailViewModel @Inject constructor(
     private val readerPostRepository: ReaderPostRepository,
     private val readingPreferencesFeatureConfig: ReaderReadingPreferencesFeatureConfig,
     private val readerAvailability: ReaderAvailability,
+    private val markPostAsSeenUseCase: ReaderMarkPostAsSeenUseCase,
 ) : ScopedViewModel(mainDispatcher) {
     private var getLikesJob: Job? = null
     private var commentSnippetJob: Job? = null
@@ -185,6 +187,18 @@ class ReaderPostDetailViewModel @Inject constructor(
      * started for - it is cancelled rather than left to resolve against a post no longer shown.
      */
     private var showPostJob: Job? = null
+
+    /** Whether this screen is the one on screen, i.e. resumed - pagers only resume their current page */
+    private var isOnScreen = false
+
+    /**
+     * Whether the post's fetch has finished, so it's marked seen with its fresh copy and the fetch can't then
+     * overwrite the seen state with one the server read before the mark
+     */
+    private var isPostFetched = false
+
+    /** Posts marked seen on this screen, so each is marked once however often it's loaded or shown */
+    private val markedSeenPosts = mutableSetOf<Pair<Long, Long>>()
 
     private data class RenderedLikesData(val blogId: Long, val postId: Long, val numLikes: Int, val iLike: Boolean) {
         fun isMatchingPostLikeStatus(post: ReaderPost): Boolean {
@@ -396,7 +410,12 @@ class ReaderPostDetailViewModel @Inject constructor(
         // waits on the network, either of which can resolve after the user has moved on, and
         // would otherwise render - or report an error - over the post now on screen.
         showPostJob?.cancel()
-        showPostJob = launch { getOrFetchReaderPost(blogId = blogId, postId = postId) }
+        isPostFetched = false
+        showPostJob = launch {
+            getOrFetchReaderPost(blogId = blogId, postId = postId)
+            isPostFetched = true
+            markPostSeenIfOnScreen()
+        }
     }
 
     private suspend fun getOrFetchReaderPost(blogId: Long, postId: Long) {
@@ -485,6 +504,34 @@ class ReaderPostDetailViewModel @Inject constructor(
         val (readerPost, isFeedPost) = readerGetPostUseCase.get(blogId = blogId, postId = postId, isFeed = this.isFeed)
         this.post = readerPost
         this.isFeed = isFeedPost
+    }
+
+    fun onScreenVisibilityChanged(isVisible: Boolean) {
+        val wasOnScreen = isOnScreen
+        isOnScreen = isVisible
+        if (wasOnScreen && !isVisible) {
+            // the post was read but left before its fetch finished, so mark its cached copy now
+            markPostSeen()
+        } else {
+            markPostSeenIfOnScreen()
+        }
+    }
+
+    /**
+     * Marks the post seen once it's both fetched and on screen, whichever comes last. Covers every way a
+     * post is opened - the Reader pager, notifications, related posts and post history.
+     */
+    private fun markPostSeenIfOnScreen() {
+        if (isOnScreen && isPostFetched) markPostSeen()
+    }
+
+    private fun markPostSeen() {
+        val post = post ?: return
+        val key = post.blogId to post.postId
+        // only a started request counts, so a post that couldn't be marked (e.g. offline) is tried again later
+        if (key !in markedSeenPosts && markPostAsSeenUseCase.markPostAsSeenInBackground(post)) {
+            markedSeenPosts += key
+        }
     }
 
     /**

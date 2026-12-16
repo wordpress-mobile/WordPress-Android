@@ -15,6 +15,9 @@ class ReaderTagTableWrapper @Inject constructor() {
 
     fun getFollowedTags(): ReaderTagList = ReaderTagTable.getFollowedTags()
 
+    /** Whether the tags have been fetched, since a fetch saves the default tags along with the followed ones */
+    fun hasFetchedTags(): Boolean = ReaderTagTable.getDefaultTags().isNotEmpty()
+
     fun clearTagLastUpdated(readerTag: ReaderTag) = ReaderTagTable.clearTagLastUpdated(readerTag)
 
     fun addOrUpdateTag(readerTag: ReaderTag) = ReaderTagTable.addOrUpdateTag(readerTag)
