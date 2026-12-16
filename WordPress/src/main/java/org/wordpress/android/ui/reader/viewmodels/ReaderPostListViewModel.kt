@@ -46,7 +46,6 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.REBLOG
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.REPORT_POST
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.REPORT_USER
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SITE_NOTIFICATIONS
-import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.TOGGLE_SEEN_STATUS
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionsHandler
 import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuilder
 import org.wordpress.android.ui.reader.discover.ReaderPostUiStateBuilder
@@ -62,7 +61,7 @@ import org.wordpress.android.ui.reader.tracker.ReaderTrackerType
 import org.wordpress.android.ui.reader.usecases.BookmarkPostState.PreLoadPostContent
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase.FetchSiteState
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase
+import org.wordpress.android.ui.reader.usecases.ReaderMarkPostAsSeenUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.FollowStatusChanged
 import org.wordpress.android.ui.reader.utils.ReaderUtils
 import org.wordpress.android.ui.utils.UiString.UiStringRes
@@ -80,7 +79,7 @@ class ReaderPostListViewModel @Inject constructor(
     private val readerPostCardActionsHandler: ReaderPostCardActionsHandler,
     private val reblogUseCase: ReblogUseCase,
     private val readerTracker: ReaderTracker,
-    private val seenStatusToggleUseCase: ReaderSeenStatusToggleUseCase,
+    private val markPostAsSeenUseCase: ReaderMarkPostAsSeenUseCase,
     private val repository: ReaderPostListRepository,
     private val postUiStateBuilder: ReaderPostUiStateBuilder,
     private val moreMenuBuilder: ReaderPostMoreButtonUiStateBuilder,
@@ -274,6 +273,9 @@ class ReaderPostListViewModel @Inject constructor(
         }
         launch(start = CoroutineStart.UNDISPATCHED) {
             repository.followEvents.collect { onRepositoryEvent(it) }
+        }
+        launch {
+            markPostAsSeenUseCase.postMarkedSeen.collect { (blogId, postId) -> onPostMarkedSeen(blogId, postId) }
         }
 
         updateUiState()
@@ -1262,6 +1264,23 @@ class ReaderPostListViewModel @Inject constructor(
         val changed = posts.filter { it.blogId == data.blogId && it.isFollowedByCurrentUser != data.following }
         if (changed.isEmpty()) return
         changed.forEach { it.isFollowedByCurrentUser = data.following }
+        rebuildCardStates()
+    }
+
+    /**
+     * Dims a post marked seen in place, rather than reloading the list, which would reset the new posts bar and
+     * an ongoing gap fill. The mark may land after the list reloaded on resume.
+     */
+    private fun onPostMarkedSeen(blogId: Long, postId: Long) {
+        val changed = posts.filter { it.blogId == blogId && it.postId == postId && !it.isSeen }
+        if (changed.isEmpty()) return
+        changed.forEach { it.isSeen = true }
+        // the site's unseen count changed too
+        reloadSubfilters()
+        rebuildCardStates()
+    }
+
+    private fun rebuildCardStates() {
         val postsSnapshot = posts
         launch {
             val newCardStates = buildCardStates(postsSnapshot)
@@ -1437,25 +1456,8 @@ class ReaderPostListViewModel @Inject constructor(
         }
     }
 
-    fun onToggleSeenStatusClicked(
-        post: ReaderPost,
-        bookmarksList: Boolean,
-        source: String
-    ) {
-        launch(bgDispatcher) {
-            readerPostCardActionsHandler.onAction(
-                post,
-                TOGGLE_SEEN_STATUS,
-                bookmarksList,
-                source = source
-            )
-        }
-    }
-
     fun onExternalPostOpened(post: ReaderPost) {
-        launch(bgDispatcher) {
-            seenStatusToggleUseCase.markPostAsSeenIfNecessary(post)
-        }
+        markPostAsSeenUseCase.markPostAsSeenInBackground(post)
     }
 
     /**

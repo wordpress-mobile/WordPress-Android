@@ -10,6 +10,8 @@ import org.wordpress.android.models.ReaderPost
 import org.wordpress.android.modules.BG_THREAD
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SecondaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SpacerNoAction
+import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SubmenuAction
+import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_OR_REPORT
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_SITE
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_USER
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BOOKMARK
@@ -19,12 +21,10 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.REPORT_
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.REPORT_USER
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SHARE
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SITE_NOTIFICATIONS
-import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.TOGGLE_SEEN_STATUS
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.VISIT_SITE
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository
 import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.utils.UiString.UiStringRes
-import org.wordpress.android.util.config.SeenUnseenWithCounterFeatureConfig
 import javax.inject.Inject
 import javax.inject.Named
 import com.google.android.material.R as MaterialR
@@ -34,7 +34,6 @@ class ReaderPostMoreButtonUiStateBuilder @Inject constructor(
     private val readerPostTableWrapper: ReaderPostTableWrapper,
     private val readerBlogTableWrapper: ReaderBlogTableWrapper,
     private val readerUtilsWrapper: ReaderUtilsWrapper,
-    private val seenUnseenWithCounterFeatureConfig: SeenUnseenWithCounterFeatureConfig,
     private val savedPostsRepository: ReaderSavedPostsRepository,
     @Named(BG_THREAD) private val bgDispatcher: CoroutineDispatcher
 ) {
@@ -59,7 +58,6 @@ class ReaderPostMoreButtonUiStateBuilder @Inject constructor(
 
         menuItems.add(buildVisitSite(onButtonClicked))
         checkAndAddMenuItemForSiteNotifications(menuItems, isPostFollowed, post, onButtonClicked)
-        checkAndAddMenuItemForPostSeenUnseen(menuItems, post, onButtonClicked)
         // reading whether it's saved reads the saved posts cache, so only when the menu offers it
         if (includeBookmark) menuItems.add(buildBookmark(savedPostsRepository.isSaved(post), onButtonClicked))
         menuItems.add(buildShare(onButtonClicked))
@@ -69,10 +67,30 @@ class ReaderPostMoreButtonUiStateBuilder @Inject constructor(
             menuItems.add(buildReadingPreferences(onButtonClicked))
         }
         menuItems.add(SpacerNoAction())
-        menuItems.add(buildBlockSite(onButtonClicked))
-        menuItems.add(buildReportPost(onButtonClicked))
-        checkAndAddUserMenuItems(post, menuItems, onButtonClicked)
+        menuItems.add(buildBlockOrReport(post, onButtonClicked))
         return menuItems
+    }
+
+    private fun buildBlockOrReport(
+        post: ReaderPost,
+        onButtonClicked: (Long, Long, ReaderPostCardActionType) -> Unit
+    ): SubmenuAction {
+        // the user's items only for WP.com authors
+        val includeUser = !readerUtilsWrapper.isSelfHosted(post.authorBlogId)
+        val items = listOfNotNull(
+            buildBlockSite(onButtonClicked),
+            buildBlockUser(onButtonClicked).takeIf { includeUser },
+            buildReportPost(onButtonClicked),
+            buildReportUser(onButtonClicked).takeIf { includeUser },
+        )
+        return SubmenuAction(
+            label = UiStringRes(R.string.reader_menu_block_or_report),
+            submenuDescription = UiStringRes(R.string.reader_menu_block_or_report_submenu),
+            color = R.attr.wpColorError,
+            iconRes = R.drawable.ic_block_white_24dp,
+            items = items,
+            type = BLOCK_OR_REPORT,
+        )
     }
 
     private fun buildVisitSite(onButtonClicked: (Long, Long, ReaderPostCardActionType) -> Unit) =
@@ -122,44 +140,6 @@ class ReaderPostMoreButtonUiStateBuilder @Inject constructor(
                 label = UiStringRes(R.string.reader_btn_blog_notifications_on),
                 labelColor = MaterialR.attr.colorOnSurface,
                 iconRes = R.drawable.ic_reader_bell_24dp,
-                iconColor = R.attr.wpColorOnSurfaceMedium,
-                isSelected = false,
-                onClicked = onButtonClicked
-            )
-        }
-
-    private fun checkAndAddMenuItemForPostSeenUnseen(
-        menuItems: MutableList<ReaderPostCardAction>,
-        post: ReaderPost,
-        onButtonClicked: (Long, Long, ReaderPostCardActionType) -> Unit
-    ) {
-        if (seenUnseenWithCounterFeatureConfig.isEnabled()) {
-            if (post.isSeenSupported) {
-                menuItems.add(buildPostSeenUnseen(readerPostTableWrapper.isPostSeen(post), onButtonClicked))
-            }
-        }
-    }
-
-    private fun buildPostSeenUnseen(
-        isPostSeen: Boolean,
-        onButtonClicked: (Long, Long, ReaderPostCardActionType) -> Unit
-    ): SecondaryAction =
-        if (isPostSeen) {
-            SecondaryAction(
-                type = TOGGLE_SEEN_STATUS,
-                label = UiStringRes(R.string.reader_menu_mark_as_unseen),
-                labelColor = MaterialR.attr.colorOnSurface,
-                iconRes = R.drawable.ic_not_visible_white_24dp,
-                iconColor = R.attr.wpColorOnSurfaceMedium,
-                isSelected = false,
-                onClicked = onButtonClicked
-            )
-        } else {
-            SecondaryAction(
-                type = TOGGLE_SEEN_STATUS,
-                label = UiStringRes(R.string.reader_menu_mark_as_seen),
-                labelColor = MaterialR.attr.colorOnSurface,
-                iconRes = R.drawable.ic_visible_white_24dp,
                 iconColor = R.attr.wpColorOnSurfaceMedium,
                 isSelected = false,
                 onClicked = onButtonClicked
@@ -239,17 +219,6 @@ class ReaderPostMoreButtonUiStateBuilder @Inject constructor(
             iconColor = R.attr.wpColorOnSurfaceMedium,
             onClicked = onButtonClicked
         )
-
-    private fun checkAndAddUserMenuItems(
-        post: ReaderPost,
-        menuItems: MutableList<ReaderPostCardAction>,
-        onButtonClicked: (Long, Long, ReaderPostCardActionType) -> Unit
-    ) {
-        if (!readerUtilsWrapper.isSelfHosted(post.authorBlogId)) {
-            menuItems.add(buildReportUser(onButtonClicked))
-            menuItems.add(buildBlockUser(onButtonClicked))
-        }
-    }
 
     private fun buildBlockUser(onButtonClicked: (Long, Long, ReaderPostCardActionType) -> Unit) =
         SecondaryAction(

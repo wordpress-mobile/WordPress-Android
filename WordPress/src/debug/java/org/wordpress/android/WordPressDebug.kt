@@ -6,11 +6,15 @@ import android.os.StrictMode.ThreadPolicy
 import android.os.StrictMode.VmPolicy
 import dagger.hilt.android.HiltAndroidApp
 import org.wordpress.android.util.AppLog
+import javax.inject.Inject
 
 @HiltAndroidApp
 class WordPressDebug : WordPressApp() {
+    @Inject lateinit var startHooks: Set<@JvmSuppressWildcards DebugAppStartHook>
+
     override fun onCreate() {
         super.onCreate()
+        startHooks.forEach { it.onAppCreate() }
         // enableStrictMode()
     }
 

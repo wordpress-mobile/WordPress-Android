@@ -1819,13 +1819,8 @@ Language: ko_KR
     <string name="backup_download_complete_failed_title">다운로드 실패</string>
     <string name="web_preview_tablet">태블릿</string>
     <string name="web_preview_mobile">모바일</string>
-    <string name="reader_menu_mark_as_unseen">안 읽음으로 표시</string>
-    <string name="reader_menu_mark_as_seen">읽음으로 표시</string>
     <string name="error_media_upload_failed_for_reason">미디어 업로드에 실패했습니다.\n%1$s</string>
     <string name="error_media_not_enough_storage">사용 가능한 사이트 저장 공간 부족</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">이 글의 읽음 상태를 전환할 수 없음</string>
-    <string name="reader_marked_post_as_unseen">안 읽음으로 표시됨</string>
-    <string name="reader_marked_post_as_seen">읽음으로 표시됨</string>
     <string name="threat_fix_all_status_error_message">해결 상태를 가져오는 중 오류가 발생했습니다. 지원팀에 문의하세요.</string>
     <string name="threat_fix_all_status_success_message_singular">위협이 해결되었습니다.</string>
     <string name="threat_fix_all_error_message">위협 해결 중 오류가 발생했습니다. 지원팀에 문의하세요.</string>
@@ -2802,7 +2797,6 @@ Language: ko_KR
     <string name="my_site_icon_dialog_title">사이트 아이콘</string>
     <string name="reader_followed_blog_notifications_this">이 사이트</string>
     <string name="reader_followed_blog_notifications_action">활성화</string>
-    <string name="reader_followed_blog_notifications">%1$s%2$s%3$s에 대한 알림을 활성화하시겠습니까?</string>
     <string name="reader_btn_blog_notifications_on">블로그 알림 켜기</string>
     <string name="reader_btn_blog_notifications_off">블로그 알림 끄기</string>
     <string name="activity_log_jetpack_icon">젯팩 아이콘</string>

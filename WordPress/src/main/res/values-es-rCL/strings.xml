@@ -1825,11 +1825,6 @@ Language: es_CL
     <string name="web_preview_tablet">Tableta</string>
     <string name="error_media_not_enough_storage">Espacio de almacenamiento del sitio insuficiente</string>
     <string name="error_media_upload_failed_for_reason">No se pudieron subir los elementos multimedia.\n%1$s</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">No se puede activar o desactivar el estado Es visible de esta entrada</string>
-    <string name="reader_marked_post_as_seen">Marcar entrada como leída</string>
-    <string name="reader_marked_post_as_unseen">Marcar entrada como no leída</string>
-    <string name="reader_menu_mark_as_seen">Marcar como leída</string>
-    <string name="reader_menu_mark_as_unseen">Marcar como no leída</string>
     <string name="threat_fix_all_confirmation_message_singular">Por favor, confirma que quieres corregir una amenaza activa.</string>
     <string name="threat_fix_all_error_message">Se ha producido un error al corregir las amenazas. Ponte en contacto con el servicio de soporte.</string>
     <string name="threat_fix_all_status_error_message">Se ha producido un error al comprobar el estado de la reparación. Ponte en contacto con el servicio de soporte.</string>
@@ -2815,7 +2810,6 @@ Language: es_CL
     <string name="preference_privacy_settings">Opciones de privacidad</string>
     <string name="privacy_policy_learn_more_caption">Esta información nos ayuda a mejorar nuestros productos, hacer marketing más relevante para ti, personalizar tu experiencia en WordPress.com, y más, como se detalla en nuestra política de privacidad.</string>
     <string name="privacy_policy_read">Leer la política de privacidad</string>
-    <string name="reader_followed_blog_notifications">¿Habilitar notificaciones para %1$s%2$s%3$s?</string>
     <string name="third_party_policy_learn_more_caption">Usamos otras herramientas de rastreo, incluyendo algunas de terceras partes. Lee acerca de estos y cómo controlarlos.</string>
     <string name="reader_btn_blog_notifications_off">Desactivar los avisos del blog</string>
     <string name="reader_btn_blog_notifications_on">Activar los avisos del blog</string>
