@@ -221,6 +221,8 @@ class ReaderSavedPostsViewModel @Inject constructor(
             val succeeded = runRequest { collection.refresh() }
             val error = if (succeeded) null else ReaderPostListEmptyState.RequestFailed(isSearch = false)
             _uiState.update { it.copy(isRefreshing = false, error = error) }
+            // a refresh replaces the list, so its hidden pages can be asked for again
+            hiddenPageItemCount = 0
             if (!succeeded && _uiState.value.posts.isNotEmpty()) _events.send(Event.RequestFailed)
             requestReload()
         }
@@ -285,14 +287,22 @@ class ReaderSavedPostsViewModel @Inject constructor(
                 closeMoreMenu()
                 viewModelScope.launch { onAction(item, post, type) }
             }
-            setMoreMenu(item.key to items.withoutBlockUser())
+            setMoreMenu(item.key to items.withoutUnsupportedBlocks(post))
         }
     }
 
-    // the saved list doesn't say who wrote a post, so it couldn't hide a blocked author's other saved posts
-    private fun List<ReaderPostCardAction>.withoutBlockUser() = map { action ->
+    /**
+     * Without Block user, as the saved list doesn't say who wrote a post, so it couldn't hide the author's other
+     * saved posts, and without Block site for an external feed's post, which has no site to block.
+     */
+    private fun List<ReaderPostCardAction>.withoutUnsupportedBlocks(post: ReaderPost) = map { action ->
         if (action is SubmenuAction) {
-            action.copy(items = action.items.filterNot { it.type == ReaderPostCardActionType.BLOCK_USER })
+            action.copy(
+                items = action.items.filterNot {
+                    it.type == ReaderPostCardActionType.BLOCK_USER ||
+                        (it.type == ReaderPostCardActionType.BLOCK_SITE && post.blogId == 0L)
+                }
+            )
         } else {
             action
         }
@@ -315,14 +325,16 @@ class ReaderSavedPostsViewModel @Inject constructor(
     }
 
     /**
-     * Gives the local copy the card's liked state, which differs for a post liked elsewhere since it was stored, so
-     * Like does what the card shows. The local count stays, as it may be fresher, moved by one to match.
+     * Gives the local copy the card's likes, which differ for a post liked elsewhere or since it was stored, so
+     * Like does what the card shows and counts on from the card's number.
      */
     private suspend fun matchCardLikes(item: ReaderSavedListItem, post: ReaderPost) {
-        val isLiked = item.post?.iLike ?: return
-        if (post.isLikedByCurrentUser == isLiked) return
+        val record = item.post ?: return
+        val isLiked = record.iLike ?: return
+        val numLikes = record.likeCount?.toInt() ?: post.numLikes
+        if (post.isLikedByCurrentUser == isLiked && post.numLikes == numLikes) return
         post.isLikedByCurrentUser = isLiked
-        post.numLikes = (post.numLikes + if (isLiked) 1 else -1).coerceAtLeast(0)
+        post.numLikes = numLikes
         withContext(ioDispatcher) {
             readerPostTableWrapper.setLikesForPost(post, post.numLikes, post.isLikedByCurrentUser)
         }
@@ -444,9 +456,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
                 // as the Reader's other lists, which drop a blocked site's posts
                 val blockedBlogIds = readerBlogTableWrapper.getBlockedBlogIds()
                 val items = collection.loadItems()
-                val posts = items.filterNot { item ->
-                    item.postIds()?.takeIf { !it.isFeed && it.blogId != 0L }?.blogId in blockedBlogIds
-                }.map { item ->
+                val posts = items.filterNot { it.siteId() in blockedBlogIds }.map { item ->
                     SavedPost(item, cards[item] ?: buildCard(item, likedItems))
                 }
                 (items.size to posts) to collection.listInfo()
@@ -487,6 +497,10 @@ class ReaderSavedPostsViewModel @Inject constructor(
         hiddenPageItemCount = itemCount
         loadMore()
     }
+
+    /** The site a saved post is from, also for a Jetpack site's post saved as external; null for an external feed's */
+    private fun ReaderSavedListItem.siteId(): Long? =
+        (post?.identity?.siteId ?: (key as? ReaderSavedKey.Post)?.blogId)?.toLong()?.takeIf { it != 0L }
 
     /** [likedItems] is a snapshot taken on the main thread, as cards are built off it. */
     private fun buildCard(
