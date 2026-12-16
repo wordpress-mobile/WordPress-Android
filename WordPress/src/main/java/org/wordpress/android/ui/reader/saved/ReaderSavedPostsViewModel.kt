@@ -458,12 +458,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
             _uiState.update {
                 it.copy(posts = withMoreMenu(posts), isLoaded = true, hasMore = info.hasMore == true)
             }
-            // with only blocked sites' posts there's nothing to scroll, so the list wouldn't ask for more; once per
-            // count, so a failed page doesn't keep retrying
-            if (posts.isEmpty() && info.hasMore == true && itemCount > hiddenPageItemCount) {
-                hiddenPageItemCount = itemCount
-                loadMore()
-            }
+            if (posts.isEmpty() && info.hasMore == true) loadMoreHidden(itemCount)
             revealKey?.let { key ->
                 val index = posts.indexOfFirst { it.item.key == key }
                 if (index >= 0) {
@@ -481,6 +476,16 @@ class ReaderSavedPostsViewModel @Inject constructor(
             if (isRebuildingLikedCards) areLikedCardsStale = true
             _uiState.update { it.copy(isLoaded = true) }
         }
+    }
+
+    /**
+     * With only blocked sites' posts there's nothing to scroll, so the list wouldn't ask for more. Once per count of
+     * saves, so a failed page doesn't keep retrying.
+     */
+    private fun loadMoreHidden(itemCount: Int) {
+        if (itemCount <= hiddenPageItemCount) return
+        hiddenPageItemCount = itemCount
+        loadMore()
     }
 
     /** [likedItems] is a snapshot taken on the main thread, as cards are built off it. */
