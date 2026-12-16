@@ -69,6 +69,7 @@ import org.wordpress.android.ui.reader.repository.ReaderPostRepository
 import org.wordpress.android.ui.reader.repository.ReaderPostListTarget
 import org.wordpress.android.ui.reader.repository.ReaderPostUpdater
 import org.wordpress.android.ui.reader.repository.UpdateAction
+import org.wordpress.android.ui.reader.sources.ReaderPostReplaceGate
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTrackerType
 import org.wordpress.android.ui.reader.usecases.ReaderGetReadingPreferencesSyncUseCase
@@ -152,12 +153,13 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
     private var backFromLogin = false
 
     private val trackedPositions = HashSet<Int>()
-    // the tag's saved posts were replaced after the pager loaded its own, so it can't page past them
-    private var hasReplacedPosts = false
     private var pagerGeneration = 0L
 
     @Inject
     lateinit var siteStore: SiteStore
+
+    @Inject
+    lateinit var replaceGate: ReaderPostReplaceGate
 
     @Inject
     lateinit var readerPostRepository: ReaderPostRepository
@@ -238,7 +240,6 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
                 }
             }
         }
-        collectReplacedPosts()
 
         if (savedInstanceState != null) {
             pendingReadingPosition = savedInstanceState.getBundle(KEY_READING_POSITION)
@@ -317,6 +318,7 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         if (postListType == null) {
             postListType = ReaderPostListType.TAG_FOLLOWED
         }
+        holdTagPosts()
 
         viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
@@ -959,17 +961,19 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
     private fun hasCurrentTag() = currentTag != null
 
     /*
-     * Collected while the pager exists rather than only while it's resumed, so a replace isn't missed: older posts
-     * would then follow the new ones, not the ones the pager has
+     * Newer posts that can't be joined to the saved ones would replace them, deleting the posts the pager shows and
+     * leaving it nothing to page from, so they're kept while it's open
      */
-    private fun collectReplacedPosts() = lifecycleScope.launch {
-        readerPostUpdater.events.collect { event ->
-            if (event is ReaderPostListEvent.UpdateEnded && event.result == ReaderActions.UpdateResult.REPLACED &&
-                ReaderTag.isSameTag(event.tag, currentTag)
-            ) {
-                hasReplacedPosts = true
-            }
+    private fun holdTagPosts() {
+        val tag = currentTag
+        if (tag != null && !isSinglePostView && postListType?.isTagType == true) {
+            replaceGate.hold(this, tag)
         }
+    }
+
+    override fun onDestroy() {
+        replaceGate.release(this)
+        super.onDestroy()
     }
 
     /*
@@ -977,7 +981,7 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
      * current tag or in the current blog
      */
     private fun requestMorePosts() {
-        if (isRequestingMorePosts || hasReplacedPosts) {
+        if (isRequestingMorePosts) {
             return
         }
 

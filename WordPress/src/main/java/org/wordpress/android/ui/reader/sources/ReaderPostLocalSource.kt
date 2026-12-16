@@ -17,6 +17,7 @@ import javax.inject.Inject
 class ReaderPostLocalSource @Inject constructor(
     private val readerPostTableWrapper: ReaderPostTableWrapper,
     private val appPrefsWrapper: AppPrefsWrapper,
+    private val replaceGate: ReaderPostReplaceGate,
 ) {
     /**
      * Save the list of posts to the local database, replacing a tag's posts when they can't be joined to the new ones.
@@ -39,6 +40,11 @@ class ReaderPostLocalSource @Inject constructor(
         var result = updateResult
         if (updateResult.isNewOrChanged || isLatestRefresh) {
             if (requestedTag != null && shouldReplaceTagPosts(serverPosts, updateAction, requestedTag)) {
+                // replacing would delete the posts being read, so the list asks again once it's back at the top
+                if (updateAction == UpdateAction.REQUEST_NEWER && replaceGate.isHeld(requestedTag)) {
+                    AppLog.d(AppLog.T.READER, "requested posts response = DEFERRED")
+                    return ReaderActions.UpdateResult.DEFERRED
+                }
                 readerPostTableWrapper.replacePostsWithTag(requestedTag, serverPosts)
                 // the posts the list and pager show were deleted, which they need to know
                 result = ReaderActions.UpdateResult.REPLACED

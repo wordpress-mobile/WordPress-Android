@@ -520,9 +520,8 @@ class ReaderPostRepository @Inject constructor(
                     if (isFirstPage) null else appPrefsWrapper.getReaderDiscoverStreamPageHandle(tag.tagSlug)
 
                 if (isFirstPage) {
-                    // Clear the stored cursor so the next "load more" starts from the new first
-                    // page, then bump the refresh counter so the server rotates the shard.
-                    appPrefsWrapper.setReaderDiscoverStreamPageHandle(tag.tagSlug, null)
+                    // Bump the refresh counter so the server rotates the shard. The stored cursor is replaced
+                    // once the new first page is saved, so the saved posts can still page if this fails.
                     params["refresh"] =
                         appPrefsWrapper.getReaderCardsRefreshCounter().toString()
                     appPrefsWrapper.incrementReaderCardsRefreshCounter()
@@ -641,8 +640,8 @@ class ReaderPostRepository @Inject constructor(
             resultListener.onUpdateResult(UpdateResult.FAILED)
             return
         }
-        // a refresh started while these older posts were on their way, so they'd land below a different set of
-        // posts and their page handle would replace the one for the new set
+        // a refresh saved a different set of posts while these older ones were on their way, so they'd land below
+        // it and their page handle would replace the one for the new set
         if (pageHandle != null && pageHandle != appPrefsWrapper.getReaderDiscoverStreamPageHandle(tag.tagSlug)) {
             resultListener.onUpdateResult(UpdateResult.UNCHANGED)
             return
@@ -658,17 +657,19 @@ class ReaderPostRepository @Inject constructor(
                 ReaderTagTable.setTagLastUpdated(tag)
             }
 
-            // Store the next_page_handle for this stream (empty means we're at the end).
-            val nextPageHandle = parseDiscoverCardsJsonUseCase.parseNextPageHandle(jsonObject)
-                .takeIf { it.isNotEmpty() }
-            appPrefsWrapper.setReaderDiscoverStreamPageHandle(tag.tagSlug, nextPageHandle)
-
             // Recommended is editorially curated, so date_published ordering shuffles the list.
             // Stamp each post with a monotonically decreasing date_tagged so getSortColumnForTag's
             // datetime(date_tagged) sort reflects the server's insertion order.
             stampServerOrderOnPosts(serverPosts, tag, updateAction)
 
             val updateResult = localSource.saveUpdatedPosts(serverPosts, updateAction, tag)
+            // Store the next_page_handle for this stream (empty means we're at the end), unless the posts weren't
+            // saved, so the saved ones keep paging from their own
+            if (updateResult != UpdateResult.DEFERRED) {
+                val nextPageHandle = parseDiscoverCardsJsonUseCase.parseNextPageHandle(jsonObject)
+                    .takeIf { it.isNotEmpty() }
+                appPrefsWrapper.setReaderDiscoverStreamPageHandle(tag.tagSlug, nextPageHandle)
+            }
             resultListener.onUpdateResult(updateResult)
         } catch (e: JSONException) {
             AppLog.e(AppLog.T.READER, e)

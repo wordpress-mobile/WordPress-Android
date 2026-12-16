@@ -16,6 +16,7 @@ import org.wordpress.android.models.ReaderTagType
 import org.wordpress.android.modules.IO_THREAD
 import org.wordpress.android.ui.reader.ReaderConstants
 import org.wordpress.android.ui.reader.actions.ReaderActions.UpdateResult
+import org.wordpress.android.ui.reader.sources.ReaderPostReplaceGate
 import org.wordpress.android.ui.reader.utils.ReaderUtils
 import javax.inject.Inject
 import javax.inject.Named
@@ -28,6 +29,7 @@ class ReaderPostListRepository @Inject constructor(
     private val readerPostUpdater: ReaderPostUpdater,
     private val tagsAndSitesUpdater: ReaderTagsAndSitesUpdater,
     private val readerBlogTableWrapper: ReaderBlogTableWrapper,
+    private val replaceGate: ReaderPostReplaceGate,
     @Named(IO_THREAD) private val ioDispatcher: CoroutineDispatcher
 ) {
     // not merged, since merge() subscribes late and these don't replay, so events sent in between would be lost
@@ -112,6 +114,14 @@ class ReaderPostListRepository @Inject constructor(
     suspend fun isTimeToUpdateBlogInfo(blog: ReaderBlog): Boolean = withContext(ioDispatcher) {
         ReaderBlogTable.isTimeToUpdateBlogInfo(blog)
     }
+
+    /**
+     * Keeps newer posts that can't be joined to the tag's saved ones from replacing them while [holder] is showing
+     * them away from the top of the list
+     */
+    fun holdTagPosts(holder: Any, tag: ReaderTag) = replaceGate.hold(holder, tag)
+
+    fun releaseTagPosts(holder: Any) = replaceGate.release(holder)
 
     fun requestPosts(target: ReaderPostListTarget, action: UpdateAction) =
         readerPostUpdater.updatePosts(target, action)

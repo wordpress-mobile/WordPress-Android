@@ -158,7 +158,7 @@ class ReaderPostListViewModel @Inject constructor(
     private var siteHeaderJob: Job? = null
 
     private var isFirstItemVisible = true
-    // the update on resume waits until the user is back at the top, since it can replace the posts they're reading
+    // newer posts that would have replaced the ones being read are asked for again once the list is at the top
     private var isUpdatePendingUntilTop = false
     // older posts are asked for once the running update ends, since the list may not ask again
     private var isLoadMorePending = false
@@ -283,6 +283,7 @@ class ReaderPostListViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        repository.releaseTagPosts(this)
         readerPostCardActionsHandler.refreshPosts.removeObserver(refreshPostsObserver)
         readerPostCardActionsHandler.followStatusUpdated.removeObserver(followStatusObserver)
     }
@@ -346,8 +347,8 @@ class ReaderPostListViewModel @Inject constructor(
                     reload()
                     when {
                         isLatestStale -> refreshStaleLatest()
-                        isFirstItemVisible -> updateCurrentTagIfTime()
-                        else -> isUpdatePendingUntilTop = true
+                        isUpdatePendingUntilTop -> requestPendingUpdate()
+                        else -> updateCurrentTagIfTime()
                     }
                 }
             }
@@ -551,9 +552,20 @@ class ReaderPostListViewModel @Inject constructor(
 
     fun onFirstItemVisibilityChanged(isVisible: Boolean) {
         isFirstItemVisible = isVisible
-        if (isVisible && isUpdatePendingUntilTop) {
+        val tag = currentTag
+        if (isVisible || tag == null || !listType.isTagType) {
+            repository.releaseTagPosts(this)
+            requestPendingUpdate()
+        } else {
+            repository.holdTagPosts(this, tag)
+        }
+    }
+
+    private fun requestPendingUpdate() {
+        val tag = currentTag ?: return
+        if (isUpdatePendingUntilTop && isFirstItemVisible) {
             isUpdatePendingUntilTop = false
-            updateCurrentTagIfTime()
+            requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_NEWER)
         }
     }
 
@@ -750,7 +762,12 @@ class ReaderPostListViewModel @Inject constructor(
             return
         }
 
-        if (event.result == UpdateResult.REPLACED) {
+        if (event.result == UpdateResult.DEFERRED) {
+            isUpdatePendingUntilTop = true
+            // the user may have got back to the top while the update was running
+            requestPendingUpdate()
+            updateUiState()
+        } else if (event.result == UpdateResult.REPLACED) {
             // the posts shown were deleted, so there's nothing to keep the user's place in
             scrollToPosition = 0
             reload()
@@ -870,6 +887,7 @@ class ReaderPostListViewModel @Inject constructor(
         autoUpdateSkipped = false
         isUpdatePendingUntilTop = false
         isLoadMorePending = false
+        repository.releaseTagPosts(this)
         clearPosts()
         reload()
     }

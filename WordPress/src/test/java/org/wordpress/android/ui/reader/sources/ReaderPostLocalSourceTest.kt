@@ -31,11 +31,13 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
     @Mock
     lateinit var appPrefsWrapper: AppPrefsWrapper
 
+    private val replaceGate = ReaderPostReplaceGate()
+
     private lateinit var localSource: ReaderPostLocalSource
 
     @Before
     fun setUp() {
-        localSource = ReaderPostLocalSource(readerPostTableWrapper, appPrefsWrapper)
+        localSource = ReaderPostLocalSource(readerPostTableWrapper, appPrefsWrapper, replaceGate)
     }
 
     @Test
@@ -228,6 +230,27 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
 
             assertThat(result).isEqualTo(UpdateResult.REPLACED)
         }
+    }
+
+    @Test
+    fun `given NEWER with no overlap and the tag's posts held, when saveUpdatedPosts, then defer`() {
+        // Given
+        val serverPosts = ReaderPostList().apply {
+            repeat(4) { add(mock()) }
+        }
+        val requestedTag = ReaderTag("tag", "tag", "tag", "endpoint", ReaderTagType.FOLLOWED)
+        whenever(readerPostTableWrapper.getNumPostsWithTag(requestedTag)).thenReturn(4)
+        whenever(readerPostTableWrapper.hasOverlap(serverPosts, requestedTag)).thenReturn(false)
+        whenever(readerPostTableWrapper.comparePosts(eq(serverPosts), anyOrNull())).thenReturn(UpdateResult.HAS_NEW)
+        replaceGate.hold(this, requestedTag)
+
+        // When
+        val result = localSource.saveUpdatedPosts(serverPosts, UpdateAction.REQUEST_NEWER, requestedTag)
+
+        // Then
+        verify(readerPostTableWrapper, never()).replacePostsWithTag(any(), any())
+        verify(readerPostTableWrapper, never()).addOrUpdatePosts(any(), any())
+        assertThat(result).isEqualTo(UpdateResult.DEFERRED)
     }
 
     @Test
