@@ -27,24 +27,31 @@ object ExternalMediaCopier {
     fun copyToCache(context: Context, uri: Uri, headers: Map<String, String>? = null): Uri? {
         val cacheDir = context.cacheDir.apply { mkdirs() }
         return try {
-            val input = openInputStream(context, uri, headers) ?: run {
+            val input = openInputStream(context, uri, headers)
+            if (input == null) {
                 AppLog.e(T.UTILS, "openInputStream returned null")
-                return null
-            }
-            input.use {
-                val fileName = safeFileName(MediaUtils.getFilenameFromURI(context, uri))
-                    ?: MediaUtils.generateTimeStampedFileName(UrlUtils.getUrlMimeType(uri.toString()))
-                val file = uniqueFileIn(cacheDir, fileName) ?: run {
-                    AppLog.e(T.UTILS, "Refusing to copy media outside the cache directory: $fileName")
-                    return null
+                null
+            } else {
+                input.use {
+                    val fileName = safeFileName(MediaUtils.getFilenameFromURI(context, uri))
+                        ?: MediaUtils.generateTimeStampedFileName(UrlUtils.getUrlMimeType(uri.toString()))
+                    copyInto(cacheDir, fileName, it)
                 }
-                file.outputStream().use { output -> input.copyTo(output) }
-                Uri.fromFile(file)
             }
         } catch (e: IOException) {
             AppLog.e(T.UTILS, e)
             null
         }
+    }
+
+    private fun copyInto(dir: File, fileName: String, input: InputStream): Uri? {
+        val file = uniqueFileIn(dir, fileName)
+        if (file == null) {
+            AppLog.e(T.UTILS, "Refusing to copy media outside the cache directory: $fileName")
+            return null
+        }
+        file.outputStream().use { output -> input.copyTo(output) }
+        return Uri.fromFile(file)
     }
 
     private fun openInputStream(context: Context, uri: Uri, headers: Map<String, String>?): InputStream? =
