@@ -24,10 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -53,8 +51,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -71,8 +67,6 @@ import org.wordpress.android.ui.compose.utils.htmlToAnnotatedString
 import org.wordpress.android.ui.notifications.Filter
 import org.wordpress.android.ui.notifications.NoteRowUiModel
 import org.wordpress.android.ui.notifications.NotificationsListUiState
-import org.wordpress.android.ui.rs.contentlist.ContentListSearchClearButton
-import org.wordpress.android.ui.rs.contentlist.ContentListSearchField
 
 /** The list's filters, in chip order */
 enum class NotificationsTab(@StringRes val titleRes: Int, val filter: Filter) {
@@ -96,9 +90,6 @@ class NotificationsListActions(
     val onRefresh: () -> Unit,
     val onNoteClick: (NoteRowUiModel, NotificationsTab) -> Unit,
     val onInlineActionClick: (NoteRowUiModel) -> Unit,
-    val onSearchOpen: () -> Unit,
-    val onSearchClose: () -> Unit,
-    val onQueryChange: (String) -> Unit,
     val onMenuOpened: () -> Unit,
     val onMarkAllRead: (NotificationsTab) -> Unit,
     val onSettings: () -> Unit,
@@ -154,8 +145,6 @@ fun NotificationsListScreen(
         topBar = {
             NotificationsTopBar(
                 isLoggedIn = hostState.isLoggedIn,
-                isSearchActive = state.isSearchActive,
-                query = state.query,
                 onMarkAllRead = { actions.onMarkAllRead(currentTab) },
                 actions = actions
             )
@@ -205,45 +194,15 @@ fun NotificationsListScreen(
 @Composable
 private fun NotificationsTopBar(
     isLoggedIn: Boolean,
-    isSearchActive: Boolean,
-    query: String,
     onMarkAllRead: () -> Unit,
     actions: NotificationsListActions,
 ) {
-    val focusRequester = remember { FocusRequester() }
     var isMenuShown by remember { mutableStateOf(false) }
     TopAppBar(
         windowInsets = WindowInsets(0),
-        title = {
-            if (isSearchActive) {
-                ContentListSearchField(
-                    query = query,
-                    onQueryChange = actions.onQueryChange,
-                    placeholderResId = R.string.notifications_search_prompt,
-                    modifier = Modifier.focusRequester(focusRequester)
-                )
-                LaunchedEffect(Unit) { focusRequester.requestFocus() }
-            } else {
-                Text(stringResource(R.string.notifications_screen_title))
-            }
-        },
-        navigationIcon = {
-            if (isSearchActive) {
-                IconButton(onClick = actions.onSearchClose) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                }
-            }
-        },
+        title = { Text(stringResource(R.string.notifications_screen_title)) },
         actions = {
-            if (isSearchActive) {
-                ContentListSearchClearButton(query) { actions.onQueryChange("") }
-            } else if (isLoggedIn) {
-                IconButton(onClick = actions.onSearchOpen) {
-                    Icon(
-                        Icons.Default.Search,
-                        contentDescription = stringResource(R.string.notifications_search_prompt)
-                    )
-                }
+            if (isLoggedIn) {
                 Box {
                     IconButton(onClick = {
                         actions.onMenuOpened()
@@ -282,7 +241,7 @@ private fun NotificationsPage(
     listState: LazyListState,
     actions: NotificationsListActions,
 ) {
-    val rows = remember(state.rows, state.query, tab) { state.rowsFor(tab.filter) }
+    val rows = remember(state.rows, tab) { state.rowsFor(tab.filter) }
     PullToRefreshBox(
         isRefreshing = state.isRefreshing && rows.isNotEmpty(),
         onRefresh = actions.onRefresh,
@@ -298,10 +257,6 @@ private fun NotificationsPage(
             !state.isLoaded || state.isRefreshing -> Box(Modifier.fillMaxSize(), Alignment.Center) {
                 CircularProgressIndicator()
             }
-            state.query.isNotBlank() -> EmptyNotifications(
-                titleRes = R.string.notifications_search_no_matches,
-                onAction = null
-            )
             else -> {
                 val empty = tab.emptyState(hostState.hasSelectedSite)
                 EmptyNotifications(
@@ -382,7 +337,7 @@ private fun EmptyNotifications(
     @StringRes titleRes: Int,
     @StringRes subtitleRes: Int? = null,
     @StringRes buttonRes: Int? = null,
-    onAction: (() -> Unit)?,
+    onAction: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -406,7 +361,7 @@ private fun EmptyNotifications(
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
-        if (buttonRes != null && onAction != null) {
+        if (buttonRes != null) {
             Button(onClick = onAction, modifier = Modifier.padding(top = 24.dp)) {
                 Text(stringResource(buttonRes))
             }

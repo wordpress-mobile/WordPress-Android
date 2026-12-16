@@ -403,9 +403,7 @@ public class NotificationsDetailActivity extends BaseAppCompatActivity implement
         ArrayList<Note> notes = NotificationsTable.getLatestNotes();
 
         // apply filter to the list so we show the same items that the list show vertically, but horizontally
-        // and with the list's search, so swiping moves through the results the list showed
-        String query = getIntent().getStringExtra(NotificationsListFragment.NOTE_SEARCH_QUERY_EXTRA);
-        ArrayList<Note> filteredNotes = NotesFilterKt.buildFilteredNotesList(notes, filter, query == null ? "" : query);
+        ArrayList<Note> filteredNotes = NotesFilterKt.buildFilteredNotesList(notes, filter);
 
         adapter = new NotificationDetailFragmentAdapter(getSupportFragmentManager(), getLifecycle(), filteredNotes);
 

@@ -168,9 +168,6 @@ class NotificationsListFragment : Fragment(), OnScrollToTopListener {
             viewModel.onInlineActionTapped(row)
         },
         // lambdas rather than references: this is built before the fragment can reach its ViewModel
-        onSearchOpen = { viewModel.onSearchOpened() },
-        onSearchClose = { viewModel.onSearchClosed() },
-        onQueryChange = { viewModel.onQueryChanged(it) },
         onMenuOpened = { analyticsTrackerWrapper.track(NOTIFICATION_MENU_TAPPED) },
         onMarkAllRead = { tab ->
             analyticsTrackerWrapper.track(NOTIFICATIONS_MARK_ALL_READ_TAPPED)
@@ -216,8 +213,7 @@ class NotificationsListFragment : Fragment(), OnScrollToTopListener {
                     shouldShowKeyboard = false,
                     replyText = null,
                     filter = tab.filter,
-                    isTappedFromPushNotification = false,
-                    searchQuery = viewModel.uiState.value.query
+                    isTappedFromPushNotification = false
                 )
             }
         )
@@ -317,7 +313,6 @@ class NotificationsListFragment : Fragment(), OnScrollToTopListener {
         const val NOTE_MODERATE_ID_EXTRA = "moderateNoteId"
         const val NOTE_MODERATE_STATUS_EXTRA = "moderateNoteStatus"
         const val NOTE_CURRENT_LIST_FILTER_EXTRA = "currentFilter"
-        const val NOTE_SEARCH_QUERY_EXTRA = "searchQuery"
         private const val KEY_INLINE_ACTION = "inline_action"
 
         fun newInstance(): NotificationsListFragment = NotificationsListFragment()
@@ -330,7 +325,6 @@ class NotificationsListFragment : Fragment(), OnScrollToTopListener {
         }
 
         @JvmStatic
-        @JvmOverloads
         @Suppress("LongParameterList")
         fun openNoteForReply(
             activity: Activity?,
@@ -338,8 +332,7 @@ class NotificationsListFragment : Fragment(), OnScrollToTopListener {
             shouldShowKeyboard: Boolean,
             replyText: String?,
             filter: Filter?,
-            isTappedFromPushNotification: Boolean,
-            searchQuery: String? = null
+            isTappedFromPushNotification: Boolean
         ) {
             if (noteId == null || activity == null || activity.isFinishing) {
                 return
@@ -351,9 +344,6 @@ class NotificationsListFragment : Fragment(), OnScrollToTopListener {
                 detailIntent.putExtra(NOTE_PREFILLED_REPLY_EXTRA, replyText)
             }
             detailIntent.putExtra(NOTE_CURRENT_LIST_FILTER_EXTRA, filter)
-            if (!searchQuery.isNullOrBlank()) {
-                detailIntent.putExtra(NOTE_SEARCH_QUERY_EXTRA, searchQuery)
-            }
             detailIntent.putExtra(IS_TAPPED_ON_NOTIFICATION, isTappedFromPushNotification)
             @Suppress("DEPRECATION")
             activity.startActivityForResult(detailIntent, RequestCodes.NOTE_DETAIL)

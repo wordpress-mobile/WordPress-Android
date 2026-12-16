@@ -1870,8 +1870,6 @@
     <string name="notifications_tab_title_comments">Comments</string>
     <string name="notifications_tab_title_subscribers">Subscribers</string>
     <string name="notifications_tab_title_likes">Likes</string>
-    <string name="notifications_search_prompt">Search notifications</string>
-    <string name="notifications_search_no_matches">No notifications match your search</string>
     <string name="notifications_unread_content_description">Unread</string>
 
     <!-- Notification permission -->

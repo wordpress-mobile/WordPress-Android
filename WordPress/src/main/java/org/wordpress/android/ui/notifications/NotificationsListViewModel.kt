@@ -114,23 +114,11 @@ class NotificationsListViewModel @Inject constructor(
         _uiState.update { it.copy(isRefreshing = isFetching) }
     }
 
-    fun onSearchOpened() {
-        _uiState.update { it.copy(isSearchActive = true) }
-    }
-
-    fun onSearchClosed() {
-        _uiState.update { it.copy(isSearchActive = false, query = "") }
-    }
-
-    fun onQueryChanged(query: String) {
-        _uiState.update { it.copy(query = query) }
-    }
-
     fun onNewNotificationsSeen() {
         _uiState.update { it.copy(hasNewNotifications = false) }
     }
 
-    /** The notes the given filter shows, after the search query, for marking them read */
+    /** The notes the given filter shows, for marking them read */
     fun notesFor(filter: Filter): List<Note> = uiState.value.rowsFor(filter).map { it.note }
 
     private fun reloadLocalNotes() {
@@ -354,13 +342,10 @@ data class NotificationsListUiState(
     /** Whether the stored notes have been read at least once, so an empty list means there are none */
     val isLoaded: Boolean = false,
     val isRefreshing: Boolean = false,
-    val isSearchActive: Boolean = false,
-    val query: String = "",
     /** New notes arrived while the list was open, which shows the pill when the top is scrolled away */
     val hasNewNotifications: Boolean = false,
 ) {
-    fun rowsFor(filter: Filter): List<NoteRowUiModel> =
-        rows.filter { it.note.matches(filter) && it.note.matchesQuery(query) }
+    fun rowsFor(filter: Filter): List<NoteRowUiModel> = rows.filter { it.note.matches(filter) }
 }
 
 data class NoteRowUiModel(

@@ -8,14 +8,6 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
-- **Notifications can be searched, and the tabs are now chips**
-  The Notifications screen has a search button in its top bar that filters the list by the notification's text and the comment it's about. The All, Unread, Comments, Subscribers and Likes tabs are now a row of chips; swiping between them still works. Opening a notification from search results and swiping in its detail moves through the search results only.
-  - **Apps:** Jetpack
-  - **Type:** New
-  - **Availability:** Everyone
-  - **Where:** Notifications → search icon; Notifications → filter chips
-  - **Notes:** Search only covers the notifications already downloaded to the device, and it searches within the selected chip rather than across all of them. Mark all as read and Notification Settings are still in the ⋮ menu.
-
 - **Subscribing to a blog in the Reader confirms it**
   Subscribing to or unsubscribing from a blog on a post card, in a post's menu, on a post's detail or on a blog's preview now shows a message saying so, naming the blog: "Subscribed to <blog>" or "Unsubscribed from <blog>". Unsubscribing, and subscribing to a feed, previously showed nothing at all. The offer to turn on the blog's post notifications, which used to be the only message shown and only when subscribing to a WordPress.com blog, is now the Enable notifications button on the "Subscribed to <blog>" message.
   - **Apps:** Both

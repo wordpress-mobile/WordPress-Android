@@ -18,15 +18,6 @@ fun Note.matches(filter: Filter): Boolean = when (filter) {
     Filter.LIKE -> isLikeType
 }
 
-/** The note's subject followed by its comment snippet, which is what the list shows and search matches */
-val Note.searchableText: String
-    get() = listOfNotNull(subject?.optString("text"), commentSubject).joinToString(" ")
-
-/** A blank query matches everything; otherwise a case-insensitive match on [searchableText] */
-fun Note.matchesQuery(query: String): Boolean =
-    query.isBlank() || searchableText.contains(query.trim(), ignoreCase = true)
-
-/** The notes [filter] and [query] select, newest first, as the list shows them */
-@JvmOverloads
-fun buildFilteredNotesList(notes: List<Note>, filter: Filter, query: String = ""): ArrayList<Note> =
-    ArrayList(notes.filter { it.matches(filter) && it.matchesQuery(query) }.sortedByDescending { it.timestamp })
+/** The notes [filter] selects, newest first, as the list shows them */
+fun buildFilteredNotesList(notes: List<Note>, filter: Filter): ArrayList<Note> =
+    ArrayList(notes.filter { it.matches(filter) }.sortedByDescending { it.timestamp })
