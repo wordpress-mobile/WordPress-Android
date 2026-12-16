@@ -947,7 +947,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         }
     }
 
-    @Suppress("ComplexMethod", "LongMethod")
     private fun ReaderNavigationEvents.handleNavigationEvent() {
         if (!isAdded) {
             return
