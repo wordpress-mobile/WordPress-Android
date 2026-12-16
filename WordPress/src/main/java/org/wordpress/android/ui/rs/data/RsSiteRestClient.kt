@@ -307,8 +307,9 @@ class RsSiteRestClient @Inject constructor(
      * longer has those terms", and a caller that stores it would drop
      * tags the post really has.
      *
-     * Tag names read from the site are also kept in [RsTagNameStore], so
-     * a post can be opened offline later.
+     * Tag names it returns are also kept in [RsTagNameStore], so a post
+     * can be opened offline later. Cache hits are kept too, since the tag
+     * picker fills the cache without storing anything.
      */
     suspend fun fetchTermNames(
         site: SiteModel,
@@ -322,7 +323,10 @@ class RsSiteRestClient @Inject constructor(
             val cached = cache[termCacheKey(site, id)]
             if (cached != null) result[id] = cached else uncached.add(id)
         }
-        if (uncached.isEmpty()) return result
+        if (uncached.isEmpty()) {
+            storeTagNames(site, endpointType, result)
+            return result
+        }
 
         val client = wpApiClientProvider.getWpApiClient(site)
         // The REST API caps results per page (defaulting to 10), so request a larger page size
@@ -334,7 +338,6 @@ class RsSiteRestClient @Inject constructor(
             perPage = PER_PAGE,
         )
         var failed = false
-        val fetched = mutableMapOf<Long, String>()
         while (params != null) {
             val currentParams = params
             val response = client.request {
@@ -347,7 +350,6 @@ class RsSiteRestClient @Inject constructor(
                     for (term in response.response.data) {
                         cache[termCacheKey(site, term.id)] = term.name
                         result[term.id] = term.name
-                        fetched[term.id] = term.name
                     }
                     params = response.response.nextPageParams
                 }
@@ -365,8 +367,16 @@ class RsSiteRestClient @Inject constructor(
             }
         }
         // Each name read is correct on its own, so it's kept even when a later page failed.
-        if (endpointType is TermEndpointType.Tags) tagNameStore.save(site, fetched)
+        storeTagNames(site, endpointType, result)
         return if (failed) null else result
+    }
+
+    private suspend fun storeTagNames(
+        site: SiteModel,
+        endpointType: TermEndpointType,
+        namesById: Map<Long, String>
+    ) {
+        if (endpointType is TermEndpointType.Tags) tagNameStore.save(site, namesById)
     }
 
     /**

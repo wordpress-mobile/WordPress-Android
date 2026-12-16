@@ -8,6 +8,7 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.wordpress.android.fluxc.model.SiteModel
@@ -96,6 +97,18 @@ class RsSiteRestClientTest {
 
         // Stored as the site returned them; the mapper decodes them when it reads them back.
         verify(tagNameStore).save(siteA, mapOf(5L to "news", 6L to "AT&amp;T"))
+    }
+
+    /** The tag picker fills the shared cache without storing, so cache hits have to be stored too. */
+    @Test
+    fun `tag names answered from the cache are stored too`() = runTest {
+        val client = clientReturning(term(5L, "news"))
+        whenever(wpApiClientProvider.getWpApiClient(eq(siteA), anyOrNull())).thenReturn(client)
+
+        restClient.fetchTermNames(siteA, listOf(5L), TermEndpointType.Tags)
+        restClient.fetchTermNames(siteA, listOf(5L), TermEndpointType.Tags)
+
+        verify(tagNameStore, times(2)).save(siteA, mapOf(5L to "news"))
     }
 
     @Test
