@@ -329,9 +329,8 @@ class ReaderSavedPostsViewModel @Inject constructor(
      * Like does what the card shows and counts on from the card's number.
      */
     private suspend fun matchCardLikes(item: ReaderSavedListItem, post: ReaderPost) {
-        val record = item.post ?: return
-        val isLiked = record.iLike ?: return
-        val numLikes = record.likeCount?.toInt() ?: post.numLikes
+        val isLiked = item.post?.iLike ?: return
+        val numLikes = item.post?.likeCount?.toInt() ?: post.numLikes
         if (post.isLikedByCurrentUser == isLiked && post.numLikes == numLikes) return
         post.isLikedByCurrentUser = isLiked
         post.numLikes = numLikes
