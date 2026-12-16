@@ -63,6 +63,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.components.FilterChipTabRow
+import org.wordpress.android.ui.compose.components.LoadingState
 import org.wordpress.android.ui.compose.utils.htmlToAnnotatedString
 import org.wordpress.android.ui.notifications.Filter
 import org.wordpress.android.ui.notifications.NoteRowUiModel
@@ -117,13 +118,9 @@ fun NotificationsListScreen(
     val currentTab = tabs[pagerState.settledPage]
     val currentListState = listStates[pagerState.settledPage]
 
+    // also reports the page shown when the screen opens, as the old tab layout did
     LaunchedEffect(pagerState) {
-        var isFirst = true
-        snapshotFlow { pagerState.settledPage }.collect { page ->
-            // the restored page isn't a selection the user made
-            if (!isFirst) actions.onTabSelected(tabs[page])
-            isFirst = false
-        }
+        snapshotFlow { pagerState.settledPage }.collect { page -> actions.onTabSelected(tabs[page]) }
     }
 
     LaunchedEffect(scrollToTopRequests) {
@@ -254,18 +251,8 @@ private fun NotificationsPage(
                 onNoteClick = { actions.onNoteClick(it, tab) },
                 onActionClick = actions.onInlineActionClick
             )
-            !state.isLoaded || state.isRefreshing -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                CircularProgressIndicator()
-            }
-            else -> {
-                val empty = tab.emptyState(hostState.hasSelectedSite)
-                EmptyNotifications(
-                    titleRes = empty.titleRes,
-                    subtitleRes = empty.subtitleRes,
-                    buttonRes = empty.buttonRes,
-                    onAction = { actions.onEmptyAction(tab) }
-                )
-            }
+            !state.isLoaded || state.isRefreshing -> LoadingState()
+            else -> EmptyNotifications(tab.emptyState(hostState.hasSelectedSite)) { actions.onEmptyAction(tab) }
         }
     }
 }
@@ -333,12 +320,7 @@ private fun NotificationsTab.emptyState(hasSelectedSite: Boolean) = when (this) 
 
 /** Scrollable so pull-to-refresh still works on an empty page */
 @Composable
-private fun EmptyNotifications(
-    @StringRes titleRes: Int,
-    @StringRes subtitleRes: Int? = null,
-    @StringRes buttonRes: Int? = null,
-    onAction: () -> Unit,
-) {
+private fun EmptyNotifications(empty: EmptyState, onAction: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -348,22 +330,22 @@ private fun EmptyNotifications(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = stringResource(titleRes),
+            text = stringResource(empty.titleRes),
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center
         )
-        if (subtitleRes != null) {
+        empty.subtitleRes?.let {
             Text(
-                text = stringResource(subtitleRes),
+                text = stringResource(it),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
-        if (buttonRes != null) {
+        empty.buttonRes?.let {
             Button(onClick = onAction, modifier = Modifier.padding(top = 24.dp)) {
-                Text(stringResource(buttonRes))
+                Text(stringResource(it))
             }
         }
     }

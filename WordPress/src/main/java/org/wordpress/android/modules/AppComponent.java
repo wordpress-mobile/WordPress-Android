@@ -239,7 +239,6 @@ public interface AppComponent {
 
     void inject(HistoryDetailContainerFragment object);
 
-
     void inject(NotificationsSettingsFragment object);
 
     void inject(NotificationsDetailActivity object);
@@ -262,8 +261,6 @@ public interface AppComponent {
     void inject(WPWebViewActivity object);
 
     void inject(WPWebViewClient object);
-
-
 
     void inject(ThemeBrowserFragment object);
 

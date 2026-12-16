@@ -19,14 +19,12 @@ import javax.inject.Singleton
  */
 @Singleton
 class NotificationsUtilsWrapper @Inject constructor(private val formattableContentMapper: FormattableContentMapper) {
-    fun getSpannableContentForRanges(subject: FormattableContent?): SpannableStringBuilder =
-        getSpannableContentForRanges(subject, isFooter = false)
-
     /** Without a click listener: the caller turns the spans into links, or leaves them as styling */
     fun getSpannableContentForRanges(
         formattableContent: FormattableContent?,
-        isFooter: Boolean
-    ): SpannableStringBuilder = NotificationsUtils.getSpannableContentForRanges(formattableContent, null, isFooter, null)
+        isFooter: Boolean = false
+    ): SpannableStringBuilder =
+        NotificationsUtils.getSpannableContentForRanges(formattableContent, null, isFooter, null)
 
     fun getSpannableContentForRanges(subject: JSONObject): SpannableStringBuilder =
         NotificationsUtils.getSpannableContentForRanges(formattableContentMapper, subject, false)

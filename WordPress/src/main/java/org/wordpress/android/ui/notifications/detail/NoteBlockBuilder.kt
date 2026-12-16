@@ -14,7 +14,6 @@ import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.getMediaOrNull
 import org.wordpress.android.util.getMediaUrlOrEmpty
 import org.wordpress.android.util.getMetaIdsSiteIdOrZero
-import org.wordpress.android.util.getMetaIdsUserIdOrZero
 import org.wordpress.android.util.getMetaLinksHomeOrEmpty
 import org.wordpress.android.util.getMetaTitlesHomeOrEmpty
 import org.wordpress.android.util.getMetaTitlesTaglineOrEmpty
@@ -35,8 +34,8 @@ data class NoteDetailContent(
     val isViewMilestone: Boolean,
 )
 
-/** Where a tapped avatar leads: the person's site in the Reader, or their URL */
-data class GravatarTarget(val siteId: Long, val userId: Long, val siteUrl: String)
+/** Where a tapped avatar or site leads: the site in the Reader when it has an id, otherwise its URL */
+data class SiteTarget(val siteId: Long, val siteUrl: String)
 
 /**
  * One block of a note's detail. The text blocks carry Spannables holding the note's
@@ -44,14 +43,14 @@ data class GravatarTarget(val siteId: Long, val userId: Long, val siteUrl: Strin
  */
 sealed interface NoteBlockUiModel {
     data class Header(
-        val name: Spannable,
+        val name: String,
         val snippet: String,
         val avatarUrl: String,
         /** Follow notes show the site's icon, which is square, rather than a person's avatar */
         val isSiteIcon: Boolean,
         val isComment: Boolean,
         /** Null when the avatar doesn't lead anywhere */
-        val gravatarTarget: GravatarTarget?,
+        val avatarTarget: SiteTarget?,
     ) : NoteBlockUiModel
 
     data class User(
@@ -60,18 +59,21 @@ sealed interface NoteBlockUiModel {
         val tagline: String?,
         val avatarUrl: String?,
         /** Null when the row doesn't lead anywhere */
-        val gravatarTarget: GravatarTarget?,
+        val avatarTarget: SiteTarget?,
     ) : NoteBlockUiModel
 
     data class CommentUser(
         val name: String,
         val timestamp: Long,
         val siteLabel: String?,
-        val siteId: Long,
-        val siteUrl: String,
+        /** Where the site label leads */
+        val site: SiteTarget,
         val avatarUrl: String?,
-        val gravatarTarget: GravatarTarget?,
+        /** Null when the avatar doesn't lead anywhere */
+        val avatarTarget: SiteTarget?,
         val comment: Spannable,
+        /** Images in the comment, drawn after its text */
+        val imageUrls: List<String>,
         val isReply: Boolean,
         val status: CommentStatus,
     ) : NoteBlockUiModel
@@ -81,7 +83,8 @@ sealed interface NoteBlockUiModel {
         val imageUrl: String?,
         val videoUrl: String?,
         val isBadge: Boolean,
-        val isViewMilestone: Boolean,
+        /** A view milestone's badge text, drawn large */
+        val isHeadline: Boolean,
         /** Set when a view milestone's text is a button rather than a headline */
         val buttonRange: FormattableRange?,
         /** Pingback blocks are drawn as a button leading to [siteUrl] */
@@ -119,8 +122,9 @@ class NoteBlockBuilder @Inject constructor(
                 if (content.containsBadge()) {
                     isBadge = true
                 }
+                val isUserBlock = BlockType.fromString(content.type) == BlockType.USER
                 when {
-                    BlockType.fromString(content.type) == BlockType.USER && note.isCommentType -> {
+                    isUserBlock && note.isCommentType -> {
                         // the block after a comment's author is the comment itself
                         val comment = if (index + 1 < body.length()) {
                             index++
@@ -131,7 +135,7 @@ class NoteBlockBuilder @Inject constructor(
                         blocks += commentUser(note, content, comment)
                         pingbackUrl = content.getMetaLinksHomeOrEmpty()
                     }
-                    BlockType.fromString(content.type) == BlockType.USER -> blocks += user(content)
+                    isUserBlock -> blocks += user(content)
                     isFooterBlock(note, content) -> blocks += footer(note, content)
                     else -> blocks += basic(content, isBadge, note.isViewMilestoneType, isPingback)
                 }
@@ -148,7 +152,7 @@ class NoteBlockBuilder @Inject constructor(
                 imageUrl = null,
                 videoUrl = null,
                 isBadge = false,
-                isViewMilestone = false,
+                isHeadline = false,
                 buttonRange = null,
                 isPingback = true,
                 siteUrl = pingbackUrl
@@ -163,13 +167,13 @@ class NoteBlockBuilder @Inject constructor(
         val userId = first.getRangeIdOrZero(0)
         val userUrl = first.getRangeUrlOrEmpty(0)
         return NoteBlockUiModel.Header(
-            name = notificationsUtilsWrapper.getSpannableContentForRanges(first),
+            name = notificationsUtilsWrapper.getSpannableContentForRanges(first).toString(),
             snippet = headers.getOrNull(1).getTextOrEmpty(),
             avatarUrl = first.getMediaUrlOrEmpty(0),
             isSiteIcon = note.isFollowType,
             isComment = note.isCommentType,
-            gravatarTarget = if (userUrl.isNotEmpty() && siteId > 0 && userId > 0) {
-                GravatarTarget(siteId, userId, userUrl)
+            avatarTarget = if (userUrl.isNotEmpty() && siteId > 0 && userId > 0) {
+                SiteTarget(siteId, userUrl)
             } else {
                 null
             }
@@ -181,7 +185,7 @@ class NoteBlockBuilder @Inject constructor(
         val blogTitle = content.getMetaTitlesHomeOrEmpty()
         val avatarUrl = content.imageUrl()
         return NoteBlockUiModel.User(
-            name = textOf(content).toString(),
+            name = notificationsUtilsWrapper.getSpannableContentForRanges(content).toString(),
             link = when {
                 userUrl.isNotEmpty() && blogTitle.isNotEmpty() -> blogTitle
                 userUrl.isNotEmpty() -> userUrl
@@ -189,7 +193,7 @@ class NoteBlockBuilder @Inject constructor(
             },
             tagline = content.getMetaTitlesTaglineOrEmpty().takeIf { it.isNotEmpty() },
             avatarUrl = avatarUrl,
-            gravatarTarget = content.gravatarTarget().takeIf { avatarUrl != null && userUrl.isNotEmpty() }
+            avatarTarget = content.siteTarget().takeIf { avatarUrl != null && userUrl.isNotEmpty() }
         )
     }
 
@@ -199,21 +203,24 @@ class NoteBlockBuilder @Inject constructor(
         comment: FormattableContent?
     ): NoteBlockUiModel.CommentUser {
         val siteTitle = content.getMetaTitlesHomeOrEmpty()
-        val siteUrl = content.getMetaLinksHomeOrEmpty()
+        val site = content.siteTarget()
+        val siteUrl = site.siteUrl
         val avatarUrl = content.imageUrl()
+        val commentText = notificationsUtilsWrapper.getSpannableContentForRanges(comment)
+        val imageUrls = removeMediaText(comment, commentText)
         return NoteBlockUiModel.CommentUser(
-            name = textOf(content).toString(),
+            name = notificationsUtilsWrapper.getSpannableContentForRanges(content).toString(),
             timestamp = note.timestamp,
             siteLabel = when {
                 siteTitle.isNotEmpty() -> siteTitle
                 siteUrl.isNotEmpty() -> siteUrl.replace("http://", "").replace("https://", "")
                 else -> null
             },
-            siteId = content.getMetaIdsSiteIdOrZero(),
-            siteUrl = siteUrl,
+            site = site,
             avatarUrl = avatarUrl,
-            gravatarTarget = content.gravatarTarget().takeIf { avatarUrl != null && siteUrl.isNotEmpty() },
-            comment = removeDoubleEmptyLines(notificationsUtilsWrapper.getSpannableContentForRanges(comment)),
+            avatarTarget = site.takeIf { avatarUrl != null && siteUrl.isNotEmpty() },
+            comment = removeDoubleEmptyLines(commentText),
+            imageUrls = imageUrls,
             isReply = (comment?.nestLevel ?: 0) > 0,
             status = note.commentStatus
         )
@@ -226,16 +233,12 @@ class NoteBlockBuilder @Inject constructor(
         isPingback: Boolean
     ): NoteBlockUiModel.Basic {
         val media = content.getMediaOrNull(0)
-        val mediaType = media?.type.orEmpty()
-        val mediaUrl = media?.url.orEmpty()
         return NoteBlockUiModel.Basic(
-            text = textOf(content),
-            imageUrl = mediaUrl.takeIf {
-                it.isNotEmpty() && (mediaType.startsWith("image") || mediaType == BADGE_MEDIA_TYPE)
-            },
-            videoUrl = mediaUrl.takeIf { it.isNotEmpty() && mediaType.startsWith("video") },
+            text = notificationsUtilsWrapper.getSpannableContentForRanges(content),
+            imageUrl = content.imageUrl(),
+            videoUrl = media?.url?.takeIf { it.isNotEmpty() && media.type.orEmpty().startsWith("video") },
             isBadge = isBadge,
-            isViewMilestone = isViewMilestone,
+            isHeadline = isBadge && isViewMilestone,
             buttonRange = if (isViewMilestone && isBadge && content.isMobileButton()) {
                 content.getMobileButtonRange()
             } else {
@@ -253,9 +256,6 @@ class NoteBlockBuilder @Inject constructor(
         noteType = note.rawType
     )
 
-    private fun textOf(content: FormattableContent): Spannable =
-        notificationsUtilsWrapper.getSpannableContentForRanges(content, isFooter = false)
-
     private fun FormattableContent.imageUrl(): String? {
         val media = getMediaOrNull(0) ?: return null
         val type = media.type.orEmpty()
@@ -263,8 +263,7 @@ class NoteBlockBuilder @Inject constructor(
         return url.takeIf { it.isNotEmpty() && (type.startsWith("image") || type == BADGE_MEDIA_TYPE) }
     }
 
-    private fun FormattableContent.gravatarTarget() =
-        GravatarTarget(getMetaIdsSiteIdOrZero(), getMetaIdsUserIdOrZero(), getMetaLinksHomeOrEmpty())
+    private fun FormattableContent.siteTarget() = SiteTarget(getMetaIdsSiteIdOrZero(), getMetaLinksHomeOrEmpty())
 
     private fun FormattableContent.containsBadge() = media?.any { it.type == BADGE_MEDIA_TYPE } == true
 
@@ -283,6 +282,20 @@ class NoteBlockBuilder @Inject constructor(
         val ranges = note.subject?.optJSONArray("ranges") ?: return false
         val types = (0 until ranges.length()).mapNotNull { ranges.optJSONObject(it)?.optString("type") }
         return SITE_RANGE in types && POST_RANGE in types
+    }
+
+    /**
+     * Removes the alt text each media item in [content] covers, which the old inline images replaced, and returns
+     * the media URLs. Removing from the end first keeps the earlier indices valid; the link spans shift with it.
+     */
+    private fun removeMediaText(content: FormattableContent?, builder: SpannableStringBuilder): List<String> {
+        val media = content?.media.orEmpty()
+        media.mapNotNull { item -> item.indices?.takeIf { it.size == 2 } }
+            .sortedByDescending { it[0] }
+            .forEach { (start, end) ->
+                if (start in 0 until end && end <= builder.length) builder.delete(start, end)
+            }
+        return media.mapNotNull { item -> item.url?.takeIf { it.isNotEmpty() } }
     }
 
     /** Lists in comments come with an empty line between items; one is enough */

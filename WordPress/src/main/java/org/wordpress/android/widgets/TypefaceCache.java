@@ -14,7 +14,7 @@ public class TypefaceCache {
     /**
      * returns the desired typeface from the cache, loading it from app's assets if necessary
      */
-    public static Typeface getTypefaceForTypefaceName(Context context, String typefaceName) {
+    protected static Typeface getTypefaceForTypefaceName(Context context, String typefaceName) {
         if (!TYPEFACE_CACHE.containsKey(typefaceName)) {
             Typeface typeface = Typeface.createFromAsset(context.getApplicationContext().getAssets(),
                                                          "fonts/" + typefaceName);

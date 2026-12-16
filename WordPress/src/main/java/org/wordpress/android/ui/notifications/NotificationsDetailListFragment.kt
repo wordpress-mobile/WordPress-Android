@@ -37,7 +37,7 @@ import org.wordpress.android.models.Note
 import org.wordpress.android.modules.IO_THREAD
 import org.wordpress.android.ui.compose.theme.AppThemeM3WithoutBackground
 import org.wordpress.android.ui.notifications.blocks.NoteBlockClickableSpan
-import org.wordpress.android.ui.notifications.detail.GravatarTarget
+import org.wordpress.android.ui.notifications.detail.SiteTarget
 import org.wordpress.android.ui.notifications.detail.NoteBlockActions
 import org.wordpress.android.ui.notifications.detail.NoteBlockBuilder
 import org.wordpress.android.ui.notifications.detail.NoteBlockUiModel
@@ -96,8 +96,6 @@ class NotificationsDetailListFragment : Fragment(), NotificationFragment {
                         content?.let {
                             NoteDetailBlocks(
                                 content = it,
-                                // the legacy comment detail scrolls this itself
-                                isScrollable = footerView == null,
                                 footerView = footerView,
                                 actions = blockActions
                             )
@@ -189,15 +187,27 @@ class NotificationsDetailListFragment : Fragment(), NotificationFragment {
         onSpanClick = { span -> detailActivity?.let { handleNoteBlockSpanClick(it, span) } },
         onHeaderClick = { showDetailForNote() },
         onCommentClick = { showReaderPostComments() },
-        onSitePreview = { siteId, siteUrl -> showSitePreview(siteId, siteUrl) },
-        onGravatarClick = { target -> onGravatarClicked(target) },
+        onSiteClick = { target -> openSite(target) },
     )
 
     private fun showDetailForNote() {
         val activity = detailActivity ?: return
         val note = notification ?: return
+        val siteId = note.siteId.toLong()
+        val postId = note.postId.toLong()
         if (note.isCommentReplyType || !note.isCommentType && note.commentId > 0) {
-            activity.showPostActivity(note.siteId.toLong(), note.postId.toLong())
+            val commentId = if (note.isCommentReplyType) note.parentCommentId else note.commentId
+            // show the comments list if it exists in the reader
+            if (ReaderUtils.postAndCommentExists(siteId, postId, commentId)) {
+                activity.showReaderCommentsList(siteId, postId, commentId)
+            } else {
+                activity.showWebViewActivityForUrl(note.url)
+            }
+        } else if (note.isFollowType) {
+            activity.showBlogPreviewActivity(siteId, true)
+        } else {
+            // otherwise, load the post in the Reader
+            activity.showPostActivity(siteId, postId)
         }
     }
 
@@ -215,22 +225,12 @@ class NotificationsDetailListFragment : Fragment(), NotificationFragment {
         }
     }
 
-    private fun showSitePreview(siteId: Long, siteUrl: String) {
+    private fun openSite(target: SiteTarget) {
         val activity = detailActivity ?: return
-        if (notification == null) return
-        if (siteId != 0L) {
-            activity.showBlogPreviewActivity(siteId, notification?.isFollowType)
-        } else if (siteUrl.isNotEmpty()) {
-            activity.showWebViewActivityForUrl(siteUrl)
-        }
-    }
-
-    private fun onGravatarClicked(target: GravatarTarget) {
-        val activity = detailActivity ?: return
-        if (target.siteId == 0L && target.siteUrl.isNotEmpty()) {
-            activity.showWebViewActivityForUrl(target.siteUrl)
-        } else if (target.siteId != 0L) {
+        if (target.siteId != 0L) {
             activity.showBlogPreviewActivity(target.siteId, notification?.isFollowType)
+        } else if (target.siteUrl.isNotEmpty()) {
+            activity.showWebViewActivityForUrl(target.siteUrl)
         }
     }
 

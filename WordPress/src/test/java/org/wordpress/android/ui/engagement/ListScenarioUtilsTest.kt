@@ -12,6 +12,7 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mock
 import org.mockito.junit.MockitoJUnitRunner
+import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -53,7 +54,7 @@ class ListScenarioUtilsTest {
         ).thenReturn(listOf<NoteBlockClickableSpan>().toTypedArray())
         whenever(spannableBuilder.length).thenReturn(0)
         whenever(
-            notificationsUtilsWrapper.getSpannableContentForRanges(anyOrNull<FormattableContent>())
+            notificationsUtilsWrapper.getSpannableContentForRanges(anyOrNull<FormattableContent>(), any())
         ).thenReturn(spannableBuilder)
 
         listScenarioUtils = ListScenarioUtils(notificationsUtilsWrapper)

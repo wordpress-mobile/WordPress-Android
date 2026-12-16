@@ -1,8 +1,8 @@
 package org.wordpress.android.ui.notifications.compose
 
 import androidx.annotation.StringRes
+import androidx.core.text.BidiFormatter
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,19 +18,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -39,7 +35,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,14 +43,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import org.wordpress.android.R
 import org.wordpress.android.models.Note
 import org.wordpress.android.ui.notifications.NoteRowAction
 import org.wordpress.android.ui.notifications.NoteRowUiModel
 import org.wordpress.android.util.GravatarUtils
-import org.wordpress.android.widgets.TypefaceCache
-import kotlin.math.roundToInt
 
 /** A time-group header ("Today", "Yesterday"...), drawn above the first note of each group */
 @Composable
@@ -116,84 +108,57 @@ fun NotificationRow(
     }
 }
 
-/**
- * One avatar, or two or three overlapping ones in the same 48x44dp box. Text lines up after the box either way,
- * as it did when the single avatar was laid out (invisibly) under the multiple ones.
- */
+/** One avatar, or two or three overlapping ones, in a 48x44dp box so the text lines up after it either way */
 @Composable
 private fun NotificationAvatars(urls: List<String>) {
     Box(modifier = Modifier.size(width = AVATAR_BOX_WIDTH, height = AVATAR_BOX_HEIGHT)) {
         when (urls.size) {
-            0, 1 -> Avatar(
-                url = urls.firstOrNull().orEmpty(),
-                size = SINGLE_AVATAR_SIZE,
-                hasBorder = false,
-                modifier = Modifier.padding(start = SINGLE_AVATAR_OFFSET)
-            )
+            0, 1 -> RowAvatar(urls.firstOrNull().orEmpty(), SINGLE_AVATAR_SIZE, Modifier.padding(start = 3.dp))
             2 -> {
-                Avatar(urls[0], DOUBLE_AVATAR_SIZE, hasBorder = true, Modifier.align(Alignment.CenterStart))
-                Avatar(urls[1], DOUBLE_AVATAR_SIZE, hasBorder = true, Modifier.align(Alignment.CenterEnd))
+                RowAvatar(urls[0], DOUBLE_AVATAR_SIZE, Modifier.align(Alignment.CenterStart), hasBorder = true)
+                RowAvatar(urls[1], DOUBLE_AVATAR_SIZE, Modifier.align(Alignment.CenterEnd), hasBorder = true)
             }
             else -> {
-                Avatar(urls[0], TRIPLE_AVATAR_SIZE, hasBorder = true, Modifier.align(Alignment.BottomStart))
-                Avatar(urls[1], TRIPLE_AVATAR_SIZE, hasBorder = true, Modifier.align(Alignment.TopCenter))
-                Avatar(urls[2], TRIPLE_AVATAR_SIZE, hasBorder = true, Modifier.align(Alignment.BottomEnd))
+                RowAvatar(urls[0], TRIPLE_AVATAR_SIZE, Modifier.align(Alignment.BottomStart), hasBorder = true)
+                RowAvatar(urls[1], TRIPLE_AVATAR_SIZE, Modifier.align(Alignment.TopCenter), hasBorder = true)
+                RowAvatar(urls[2], TRIPLE_AVATAR_SIZE, Modifier.align(Alignment.BottomEnd), hasBorder = true)
             }
         }
     }
 }
 
 @Composable
-private fun Avatar(url: String, size: Dp, hasBorder: Boolean, modifier: Modifier = Modifier) {
-    val sizePx = with(LocalDensity.current) { size.toPx() }.roundToInt()
-    val placeholder = ColorPainter(colorResource(R.color.placeholder))
-    val borderModifier = if (hasBorder) {
-        Modifier
-            .background(MaterialTheme.colorScheme.surface, CircleShape)
-            .padding(1.dp)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-    } else {
-        Modifier
-    }
-    AsyncImage(
-        model = remember(url, sizePx) { GravatarUtils.fixGravatarUrl(url, sizePx) },
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        placeholder = placeholder,
-        error = placeholder,
-        fallback = placeholder,
-        modifier = modifier
-            .size(size)
-            .then(borderModifier)
-            .clip(CircleShape)
-    )
-}
-
-@Composable
 private fun NotificationText(row: NoteRowUiModel, modifier: Modifier = Modifier) {
     var subjectLineCount by remember(row.noteId) { mutableIntStateOf(1) }
+    val isUiRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // the glyph and the indent go on the side the subject starts, which follows its text rather than the UI
+    val subjectDirection = remember(row.subject) {
+        if (BidiFormatter.getInstance().isRtl(row.subject)) LayoutDirection.Rtl else LayoutDirection.Ltr
+    }
     Column(modifier = modifier) {
-        Box {
-            val subject = buildAnnotatedString {
-                if (row.noticon != null) {
-                    withStyle(ParagraphStyle(textIndent = TextIndent(firstLine = NOTICON_INDENT))) {
+        CompositionLocalProvider(LocalLayoutDirection provides subjectDirection) {
+            Box {
+                val subject = buildAnnotatedString {
+                    if (row.noticon != null) {
+                        withStyle(ParagraphStyle(textIndent = TextIndent(firstLine = NOTICON_INDENT))) {
+                            append(row.subject)
+                        }
+                    } else {
                         append(row.subject)
                     }
-                } else {
-                    append(row.subject)
                 }
-            }
-            Text(
-                text = subject,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = { subjectLineCount = it.lineCount },
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (row.noticon != null) {
-                NoticonText(row.noticon)
+                Text(
+                    text = subject,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { subjectLineCount = it.lineCount },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (row.noticon != null) {
+                    NoticonGlyph(row.noticon, modifier = Modifier.padding(top = 2.dp), isMirrored = isUiRtl)
+                }
             }
         }
         if (row.snippet != null) {
@@ -210,36 +175,18 @@ private fun NotificationText(row: NoteRowUiModel, modifier: Modifier = Modifier)
     }
 }
 
-/** The note-type glyph from the Noticons font, drawn into the subject's indented first line */
-@Composable
-private fun NoticonText(noticon: String) {
-    val context = LocalContext.current
-    val fontFamily = remember {
-        FontFamily(TypefaceCache.getTypefaceForTypefaceName(context, NOTICON_FONT_NAME))
-    }
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Text(
-        text = noticon,
-        fontFamily = fontFamily,
-        fontSize = 18.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .padding(top = 2.dp)
-            .clearAndSetSemantics { }
-            // the glyphs point right, so they're mirrored for right-to-left text
-            .graphicsLayer { scaleX = if (isRtl) -1f else 1f }
-    )
-}
-
 @Composable
 private fun NotificationAction(action: NoteRowAction, onClick: () -> Unit) {
-    val (iconRes, descriptionRes) = when (action) {
-        is NoteRowAction.LikeComment -> likeIcon(action.liked)
-        is NoteRowAction.LikePost -> likeIcon(action.liked)
-        is NoteRowAction.Share -> R.drawable.block_share to R.string.share_action
+    val isLiked = when (action) {
+        is NoteRowAction.LikeComment -> action.liked
+        is NoteRowAction.LikePost -> action.liked
+        is NoteRowAction.Share -> false
     }
-    val isLiked = (action as? NoteRowAction.LikeComment)?.liked == true ||
-            (action as? NoteRowAction.LikePost)?.liked == true
+    val (iconRes, descriptionRes) = when {
+        action is NoteRowAction.Share -> R.drawable.block_share to R.string.share_action
+        isLiked -> R.drawable.star_filled to R.string.mnu_comment_liked
+        else -> R.drawable.star_empty to R.string.reader_label_like
+    }
     IconButton(onClick = onClick) {
         Icon(
             painter = painterResource(iconRes),
@@ -253,20 +200,21 @@ private fun NotificationAction(action: NoteRowAction, onClick: () -> Unit) {
     }
 }
 
-private fun likeIcon(liked: Boolean) = if (liked) {
-    R.drawable.star_filled to R.string.mnu_comment_liked
-} else {
-    R.drawable.star_empty to R.string.reader_label_like
-}
+@Composable
+private fun RowAvatar(url: String, size: Dp, modifier: Modifier, hasBorder: Boolean = false) = NoteAvatar(
+    url = url,
+    size = size,
+    rewriteUrl = { avatarUrl, sizePx -> GravatarUtils.fixGravatarUrl(avatarUrl, sizePx) },
+    modifier = modifier,
+    hasBorder = hasBorder
+)
 
-private const val NOTICON_FONT_NAME = "Noticons.ttf"
 private val NOTICON_INDENT = 22.sp
 
 private val AVATAR_START = 17.dp
 private val AVATAR_BOX_WIDTH = 48.dp
 private val AVATAR_BOX_HEIGHT = 44.dp
 private val SINGLE_AVATAR_SIZE = 40.dp
-private val SINGLE_AVATAR_OFFSET = 3.dp
 private val DOUBLE_AVATAR_SIZE = 32.dp
 private val TRIPLE_AVATAR_SIZE = 28.dp
 private val UNREAD_DOT_SIZE = 8.dp

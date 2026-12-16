@@ -8,10 +8,8 @@ import android.view.ViewGroup
 import android.widget.MediaController
 import android.widget.VideoView
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,18 +38,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
@@ -71,17 +65,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
-import com.airbnb.lottie.LottieAnimationView
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.rememberLottieComposition
 import org.wordpress.android.R
 import org.wordpress.android.fluxc.model.CommentStatus
 import org.wordpress.android.fluxc.tools.FormattableRangeType
 import org.wordpress.android.ui.notifications.blocks.NoteBlockClickableSpan
+import org.wordpress.android.ui.notifications.compose.NoteAvatar
+import org.wordpress.android.ui.notifications.compose.NoticonGlyph
 import org.wordpress.android.util.DateTimeUtils
 import org.wordpress.android.util.WPAvatarUtils
-import org.wordpress.android.widgets.TypefaceCache
-import kotlin.math.roundToInt
 
-/** Where the detail's taps go; each mirrors a handler the old note blocks called */
+/** Where the detail's taps go */
 class NoteBlockActions(
     /** A link in a block's text, or a footer or button standing in for one */
     val onSpanClick: (NoteBlockClickableSpan) -> Unit,
@@ -89,25 +85,24 @@ class NoteBlockActions(
     val onHeaderClick: () -> Unit,
     /** A comment's text, which opens the post's comments */
     val onCommentClick: () -> Unit,
-    val onSitePreview: (siteId: Long, siteUrl: String) -> Unit,
-    val onGravatarClick: (GravatarTarget) -> Unit,
+    /** An avatar, a comment's site or a pingback's source */
+    val onSiteClick: (SiteTarget) -> Unit,
 )
 
 /**
  * A note's blocks in one column.
  *
- * @param isScrollable false when the legacy comment detail hosts this inside its own scroll view, where a
- * scrollable column would be measured with an unbounded height
- * @param footerView the legacy comment detail's moderation buttons, drawn after the blocks
+ * @param footerView the legacy comment detail's moderation buttons, drawn after the blocks. That screen hosts this
+ * inside its own scroll view, where a scrollable column would be measured with an unbounded height, so the column
+ * only scrolls when there's no footer.
  */
 @Composable
 fun NoteDetailBlocks(
     content: NoteDetailContent,
-    isScrollable: Boolean,
     footerView: View?,
     actions: NoteBlockActions,
 ) {
-    if (!isScrollable) {
+    if (footerView != null) {
         Column(modifier = Modifier.fillMaxWidth()) {
             NoteBlocksColumnContent(content, footerView, actions)
         }
@@ -163,17 +158,16 @@ private fun HeaderBlock(block: NoteBlockUiModel.Header, actions: NoteBlockAction
                 .clickable(onClick = actions.onHeaderClick)
                 .padding(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 8.dp)
         ) {
-            val name = block.name.toString()
-            Avatar(
+            BlockAvatar(
                 url = block.avatarUrl,
                 size = SMALL_AVATAR_SIZE,
                 shape = if (block.isSiteIcon) RoundedCornerShape(2.dp) else CircleShape,
-                contentDescription = block.gravatarTarget?.let { stringResource(R.string.profile_picture, name) },
-                onClick = block.gravatarTarget?.let { target -> { actions.onGravatarClick(target) } }
+                contentDescription = block.avatarTarget?.let { stringResource(R.string.profile_picture, block.name) },
+                onClick = block.avatarTarget?.let { target -> { actions.onSiteClick(target) } }
             )
             Column(modifier = Modifier.padding(start = 10.dp)) {
                 Text(
-                    text = name,
+                    text = block.name,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -198,18 +192,18 @@ private fun HeaderBlock(block: NoteBlockUiModel.Header, actions: NoteBlockAction
 
 @Composable
 private fun UserBlock(block: NoteBlockUiModel.User, actions: NoteBlockActions) {
-    val target = block.gravatarTarget
+    val target = block.avatarTarget
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (target != null) Modifier.clickable { actions.onGravatarClick(target) } else Modifier)
+            .then(if (target != null) Modifier.clickable { actions.onSiteClick(target) } else Modifier)
             .padding(horizontal = 16.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(vertical = 8.dp)
         ) {
-            Avatar(url = block.avatarUrl.orEmpty(), size = USER_AVATAR_SIZE, shape = CircleShape)
+            BlockAvatar(url = block.avatarUrl.orEmpty(), size = USER_AVATAR_SIZE)
             Column(modifier = Modifier.padding(start = 10.dp)) {
                 Text(
                     text = block.name,
@@ -264,17 +258,16 @@ private fun CommentUserBlock(block: NoteBlockUiModel.CommentUser, actions: NoteB
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(alpha.value)
+            .graphicsLayer { this.alpha = alpha.value }
             .then(if (barColor != null) Modifier.commentBar(barColor, isRtl) else Modifier)
             .padding(start = if (block.isReply) 32.dp else 16.dp, top = 6.dp, end = 16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(
+            BlockAvatar(
                 url = block.avatarUrl.orEmpty(),
                 size = SMALL_AVATAR_SIZE,
-                shape = CircleShape,
-                contentDescription = block.gravatarTarget?.let { stringResource(R.string.profile_picture, block.name) },
-                onClick = block.gravatarTarget?.let { target -> { actions.onGravatarClick(target) } }
+                contentDescription = block.avatarTarget?.let { stringResource(R.string.profile_picture, block.name) },
+                onClick = block.avatarTarget?.let { target -> { actions.onSiteClick(target) } }
             )
             Column(modifier = Modifier.padding(start = 10.dp)) {
                 Text(
@@ -309,7 +302,7 @@ private fun CommentUserBlock(block: NoteBlockUiModel.CommentUser, actions: NoteB
                             color = secondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable { actions.onSitePreview(block.siteId, block.siteUrl) }
+                            modifier = Modifier.clickable { actions.onSiteClick(block.site) }
                         )
                     }
                 }
@@ -324,6 +317,9 @@ private fun CommentUserBlock(block: NoteBlockUiModel.CommentUser, actions: NoteB
                 .clickable(onClick = actions.onCommentClick)
                 .padding(bottom = 8.dp)
         )
+        block.imageUrls.forEach { url ->
+            NoteImage(url, maxSize = COMMENT_IMAGE_MAX_SIZE, modifier = Modifier.padding(bottom = 8.dp))
+        }
         if (barColor == null) {
             HorizontalDivider()
         }
@@ -341,7 +337,9 @@ private fun Modifier.commentBar(color: Color, isRtl: Boolean) = drawBehind {
 @Composable
 private fun BasicBlock(block: NoteBlockUiModel.Basic, actions: NoteBlockActions) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        block.imageUrl?.let { NoteImage(it, modifier = Modifier.align(Alignment.CenterHorizontally)) }
+        block.imageUrl?.let {
+            NoteImage(it, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp).size(IMAGE_SIZE))
+        }
         block.videoUrl?.let { NoteVideo(it) }
         Column(
             horizontalAlignment = if (block.isBadge) Alignment.CenterHorizontally else Alignment.Start,
@@ -350,8 +348,10 @@ private fun BasicBlock(block: NoteBlockUiModel.Basic, actions: NoteBlockActions)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             when {
+                // an empty block shows only its media, as the old block hid its text, button and divider
+                block.text.isEmpty() -> Unit
                 block.isPingback -> TextButton(
-                    onClick = { actions.onSitePreview(0, block.siteUrl) },
+                    onClick = { actions.onSiteClick(SiteTarget(0, block.siteUrl)) },
                     modifier = Modifier.align(Alignment.End)
                 ) {
                     Text(block.text.toString())
@@ -361,8 +361,8 @@ private fun BasicBlock(block: NoteBlockUiModel.Basic, actions: NoteBlockActions)
                 }) {
                     Text(block.text.toString())
                 }
-                block.text.isNotEmpty() -> {
-                    val isHeadline = block.isBadge && block.isViewMilestone
+                else -> {
+                    val isHeadline = block.isHeadline
                     val badgeTopPadding = if (isHeadline) 40.dp else 8.dp
                     Text(
                         text = rememberNoteText(block.text, isFooter = false, onSpanClick = actions.onSpanClick),
@@ -377,23 +377,22 @@ private fun BasicBlock(block: NoteBlockUiModel.Basic, actions: NoteBlockActions)
                 }
             }
         }
-        if (block.isPingback) {
+        if (block.isPingback && block.text.isNotEmpty()) {
             HorizontalDivider()
         }
     }
 }
 
 @Composable
-private fun NoteImage(url: String, modifier: Modifier = Modifier) {
+private fun NoteImage(url: String, modifier: Modifier = Modifier, maxSize: Dp? = null) {
     var hasFailed by remember(url) { mutableStateOf(false) }
     if (hasFailed) return
     AsyncImage(
         model = url,
         contentDescription = null,
+        contentScale = ContentScale.Fit,
         onError = { hasFailed = true },
-        modifier = modifier
-            .padding(top = 12.dp)
-            .size(IMAGE_SIZE)
+        modifier = if (maxSize != null) modifier.sizeIn(maxWidth = maxSize, maxHeight = maxSize) else modifier
     )
 }
 
@@ -418,7 +417,6 @@ private fun NoteVideo(url: String) {
 
 @Composable
 private fun FooterBlock(block: NoteBlockUiModel.Footer, actions: NoteBlockActions) {
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Column {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -432,18 +430,7 @@ private fun FooterBlock(block: NoteBlockUiModel.Footer, actions: NoteBlockAction
                 }
                 .padding(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 8.dp)
         ) {
-            block.noticon?.let { noticon ->
-                Text(
-                    text = noticon,
-                    fontFamily = rememberNoticonFont(),
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .padding(end = 4.dp)
-                        // the glyphs point right, so they're mirrored for right-to-left text
-                        .graphicsLayer { scaleX = if (isRtl) -1f else 1f }
-                )
-            }
+            block.noticon?.let { NoticonGlyph(it, modifier = Modifier.padding(end = 4.dp)) }
             Text(
                 text = rememberNoteText(block.text, isFooter = true, onSpanClick = null),
                 style = MaterialTheme.typography.bodyLarge,
@@ -455,52 +442,30 @@ private fun FooterBlock(block: NoteBlockUiModel.Footer, actions: NoteBlockAction
 }
 
 @Composable
-private fun Avatar(
+private fun BlockAvatar(
     url: String,
     size: Dp,
-    shape: Shape,
+    shape: Shape = CircleShape,
     contentDescription: String? = null,
     onClick: (() -> Unit)? = null,
-) {
-    val sizePx = with(LocalDensity.current) { size.toPx() }.roundToInt()
-    val placeholder = ColorPainter(colorResource(R.color.placeholder))
-    AsyncImage(
-        model = remember(url, sizePx) { WPAvatarUtils.rewriteAvatarUrl(url, sizePx) },
-        contentDescription = contentDescription,
-        contentScale = ContentScale.Crop,
-        placeholder = placeholder,
-        error = placeholder,
-        fallback = placeholder,
-        modifier = Modifier
-            .size(size)
-            .clip(shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-    )
-}
+) = NoteAvatar(
+    url = url,
+    size = size,
+    rewriteUrl = { avatarUrl, sizePx -> WPAvatarUtils.rewriteAvatarUrl(avatarUrl, sizePx) },
+    shape = shape,
+    contentDescription = contentDescription,
+    onClick = onClick
+)
 
 @Composable
 private fun Confetti() {
-    AndroidView(
-        factory = { context ->
-            LottieAnimationView(context).apply {
-                setAnimation(R.raw.confetti)
-                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                playAnimation()
-            }
-        },
-        modifier = Modifier.fillMaxSize()
-    )
-}
-
-@Composable
-private fun rememberNoticonFont(): FontFamily {
-    val context = LocalContext.current
-    return remember { FontFamily(TypefaceCache.getTypefaceForTypefaceName(context, NOTICON_FONT_NAME)) }
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.confetti))
+    LottieAnimation(composition = composition, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
 }
 
 /**
- * The note's text with its ranges styled as the old spans drew them: linkable ranges as primary-coloured links
- * (no underline), and a footer's ranges underlined in the footer's colour.
+ * The note's text with its ranges styled: linkable ranges as primary-coloured links (no underline), and a footer's
+ * ranges underlined in the footer's colour.
  */
 @Composable
 private fun rememberNoteText(
@@ -531,17 +496,17 @@ private fun rememberNoteText(
     }
 }
 
-/** The ranges the old span linked: not quotes, matches or bold, and unknown ones only when they have a URL */
+/** The ranges that are links: not quotes, matches or bold, and unknown ones only when they have a URL */
 private fun NoteBlockClickableSpan.isLinkable(): Boolean = when (rangeType) {
     FormattableRangeType.BLOCKQUOTE, FormattableRangeType.MATCH, FormattableRangeType.B -> false
     FormattableRangeType.UNKNOWN -> !url.isNullOrEmpty()
     else -> true
 }
 
-private const val NOTICON_FONT_NAME = "Noticons.ttf"
 private const val FADE_START_ALPHA = 0.4f
 private val SMALL_AVATAR_SIZE = 32.dp
 private val USER_AVATAR_SIZE = 48.dp
 private val COMMENT_BAR_WIDTH = 6.dp
 private val IMAGE_SIZE = 180.dp
+private val COMMENT_IMAGE_MAX_SIZE = 240.dp
 private val VIDEO_HEIGHT = 220.dp

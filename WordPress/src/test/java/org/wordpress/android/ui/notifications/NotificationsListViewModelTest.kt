@@ -239,7 +239,6 @@ class NotificationsListViewModelTest : BaseUnitTest() {
         verify(note, times(1)).setLikedComment(true)
         verify(commentStore, times(1)).likeComment(site, commentId, null, true)
         verify(notificationsTableWrapper, times(1)).saveNote(note)
-        verify(eventBusWrapper, times(1)).postSticky(any<NotificationEvents.OnNoteCommentLikeChanged>())
     }
 
     @Test
@@ -265,7 +264,6 @@ class NotificationsListViewModelTest : BaseUnitTest() {
         verify(note, times(1)).setLikedComment(false)
         verify(commentStore, times(1)).likeComment(site, commentId, null, false)
         verify(notificationsTableWrapper, times(1)).saveNote(note)
-        verify(eventBusWrapper, times(1)).postSticky(any<NotificationEvents.OnNoteCommentLikeChanged>())
     }
 
     @Test
@@ -291,7 +289,6 @@ class NotificationsListViewModelTest : BaseUnitTest() {
         verify(note, times(1)).setLikedComment(true)
         verify(commentStore, times(1)).likeComment(site, commentId, null, true)
         verify(notificationsTableWrapper, times(0)).saveNote(note)
-        verify(eventBusWrapper, times(1)).postSticky(any<NotificationEvents.OnNoteCommentLikeChanged>())
     }
 
     @Test
@@ -317,7 +314,6 @@ class NotificationsListViewModelTest : BaseUnitTest() {
         verify(note, times(1)).setLikedPost(true)
         verify(readerPostRepository, times(1))
             .likePostRemote(eq(post), eq(siteId), eq(postId), eq(true), eq(userId))
-        verify(eventBusWrapper, times(1)).postSticky(any<NotificationEvents.OnNotePostLikeChanged>())
         verify(notificationsTableWrapper, times(1)).saveNote(note)
     }
 
@@ -344,7 +340,6 @@ class NotificationsListViewModelTest : BaseUnitTest() {
         verify(note, times(1)).setLikedPost(false)
         verify(readerPostRepository, times(1))
             .likePostRemote(eq(post), eq(siteId), eq(postId), eq(false), eq(userId))
-        verify(eventBusWrapper, times(1)).postSticky(any<NotificationEvents.OnNotePostLikeChanged>())
         verify(notificationsTableWrapper, times(1)).saveNote(note)
     }
 
@@ -371,7 +366,6 @@ class NotificationsListViewModelTest : BaseUnitTest() {
         verify(note, times(1)).setLikedPost(true)
         verify(readerPostRepository, times(1))
             .likePostRemote(eq(post), eq(siteId), eq(postId), eq(true), eq(userId))
-        verify(eventBusWrapper, times(1)).postSticky(any<NotificationEvents.OnNotePostLikeChanged>())
         verify(notificationsTableWrapper, times(0)).saveNote(note)
     }
 

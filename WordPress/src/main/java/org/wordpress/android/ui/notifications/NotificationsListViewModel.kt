@@ -1,8 +1,6 @@
 package org.wordpress.android.ui.notifications
 
 import android.content.Context
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -36,7 +34,6 @@ import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsRe
 import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsRefreshError
 import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsUnseenStatus
 import org.wordpress.android.ui.notifications.NotificationEvents.OnNoteCommentLikeChanged
-import org.wordpress.android.ui.notifications.NotificationEvents.OnNotePostLikeChanged
 import org.wordpress.android.ui.notifications.utils.NotificationsActionsWrapper
 import org.wordpress.android.ui.notifications.utils.NotificationsUtilsWrapper
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
@@ -46,7 +43,6 @@ import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.EventBusWrapper
 import org.wordpress.android.util.NetworkUtilsWrapper
 import org.wordpress.android.util.ToastUtilsWrapper
-import org.wordpress.android.viewmodel.Event
 import org.wordpress.android.viewmodel.ScopedViewModel
 import org.wordpress.android.widgets.AppReviewsManagerWrapper
 import javax.inject.Inject
@@ -55,7 +51,7 @@ import javax.inject.Named
 @Suppress("TooManyFunctions")
 @HiltViewModel
 class NotificationsListViewModel @Inject constructor(
-    @Named(BG_THREAD) private val bgDispatcher: CoroutineDispatcher,
+    @Named(BG_THREAD) bgDispatcher: CoroutineDispatcher,
     @Named(UI_THREAD) private val mainDispatcher: CoroutineDispatcher,
     private val appPrefsWrapper: AppPrefsWrapper,
     private val gcmMessageHandler: GCMMessageHandler,
@@ -73,9 +69,6 @@ class NotificationsListViewModel @Inject constructor(
     private val eventBusWrapper: EventBusWrapper,
     private val accountStore: AccountStore
 ) : ScopedViewModel(bgDispatcher) {
-    private val _showJetpackPoweredBottomSheet = MutableLiveData<Event<Boolean>>()
-    val showJetpackPoweredBottomSheet: LiveData<Event<Boolean>> = _showJetpackPoweredBottomSheet
-
     private val _uiState = MutableStateFlow(NotificationsListUiState())
     val uiState: StateFlow<NotificationsListUiState> = _uiState.asStateFlow()
 
@@ -83,7 +76,6 @@ class NotificationsListViewModel @Inject constructor(
     val shareEvents = MutableSharedFlow<PostLike>(extraBufferCapacity = 1)
 
     private var reloadJob: Job? = null
-    private var isStarted = false
 
     val isNotificationsPermissionsWarningDismissed
         get() = appPrefsWrapper.notificationPermissionsWarningDismissed
@@ -96,17 +88,14 @@ class NotificationsListViewModel @Inject constructor(
         appPrefsWrapper.notificationPermissionsWarningDismissed = false
     }
 
-    /** Loads the stored notes and starts listening for changes; later calls do nothing */
-    fun start() {
-        if (isStarted) return
-        isStarted = true
+    /** Listens for changes only while the list is visible; the sticky events catch it up when it returns */
+    fun onStart() {
         eventBusWrapper.register(this)
         reloadLocalNotes()
     }
 
-    override fun onCleared() {
-        if (isStarted) eventBusWrapper.unregister(this)
-        super.onCleared()
+    fun onStop() {
+        eventBusWrapper.unregister(this)
     }
 
     /** Called as a remote fetch starts, or is skipped because there's no network */
@@ -128,9 +117,16 @@ class NotificationsListViewModel @Inject constructor(
         }
     }
 
-    private fun setNotes(notes: List<Note>) {
-        val rows = notes.sortedByDescending { it.timestamp }.map { it.toRow() }
-        _uiState.update { it.copy(rows = rows, isLoaded = true) }
+    /** @param isRefreshDone also ends the refresh, in the same update so the empty state can't flash between */
+    private fun setNotes(notes: List<Note>, isRefreshDone: Boolean = false) {
+        // the list is keyed by note id, so a repeated id would crash it; Note.timestamp parses a date, so read it once
+        val rows = notes.distinctBy { it.id }
+            .map { it to it.timestamp }
+            .sortedByDescending { it.second }
+            .map { (note, timestamp) -> note.toRow(timestamp) }
+        _uiState.update {
+            it.copy(rows = rows, isLoaded = true, isRefreshing = if (isRefreshDone) false else it.isRefreshing)
+        }
     }
 
     private fun replaceRow(note: Note) {
@@ -139,7 +135,7 @@ class NotificationsListViewModel @Inject constructor(
         }
     }
 
-    private fun Note.toRow() = NoteRowUiModel(
+    private fun Note.toRow(timestamp: Long = this.timestamp) = NoteRowUiModel(
         note = this,
         noteId = id,
         subject = subject?.optString("text").orEmpty().trim(),
@@ -210,22 +206,26 @@ class NotificationsListViewModel @Inject constructor(
 
     fun onInlineActionTapped(row: NoteRowUiModel) {
         when (val action = row.action) {
-            is NoteRowAction.LikeComment -> likeComment(row.note, !action.liked)
-            is NoteRowAction.LikePost -> likePost(row.note, !action.liked)
+            // read the note rather than the row, which may not have caught up with a tap just before this one
+            is NoteRowAction.LikeComment -> likeComment(row.note, !row.note.hasLikedComment())
+            is NoteRowAction.LikePost -> likePost(row.note, !row.note.hasLikedPost())
             is NoteRowAction.Share -> shareEvents.tryEmit(action.notification)
             null -> Unit
         }
     }
 
-    fun likeComment(note: Note, liked: Boolean) = launch {
+    fun likeComment(note: Note, liked: Boolean): Job {
+        // changed before launching, so a second tap sees the new state
+        note.setLikedComment(liked)
+        replaceRow(note)
+        return launch { saveCommentLike(note, liked) }
+    }
+
+    private suspend fun saveCommentLike(note: Note, liked: Boolean) {
         val site = siteStore.getSiteBySiteId(note.siteId.toLong()) ?: SiteModel().apply {
             siteId = note.siteId.toLong()
             setIsWPCom(true)
         }
-        note.setLikedComment(liked)
-        replaceRow(note)
-        // for updating the UI in other screens showing this note
-        eventBusWrapper.postSticky(OnNoteCommentLikeChanged(note, liked))
         val result = commentStore.likeComment(site, note.commentId, null, liked)
         if (result.isError.not()) {
             notificationsTableWrapper.saveNote(note)
@@ -260,11 +260,14 @@ class NotificationsListViewModel @Inject constructor(
         }
     }
 
-    fun likePost(note: Note, liked: Boolean) = launch {
+    fun likePost(note: Note, liked: Boolean): Job {
+        // changed before launching, so a second tap sees the new state
         note.setLikedPost(liked)
         replaceRow(note)
-        // for updating the UI in other screens showing this note
-        eventBusWrapper.postSticky(OnNotePostLikeChanged(note, liked))
+        return launch { saveLikePost(note, liked) }
+    }
+
+    private suspend fun saveLikePost(note: Note, liked: Boolean) {
         val post = readerPostTableWrapper.getBlogPost(note.siteId.toLong(), note.postId.toLong(), true)
         // saving the note is part of the like, so it isn't skipped if the screen goes away mid-request
         withContext(NonCancellable) {
@@ -295,8 +298,8 @@ class NotificationsListViewModel @Inject constructor(
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onEventMainThread(event: NotificationsRefreshCompleted) {
-        _uiState.update { it.copy(isRefreshing = false) }
-        launch { setNotes(event.notes) }
+        reloadJob?.cancel()
+        reloadJob = launch { setNotes(event.notes, isRefreshDone = true) }
     }
 
     @Suppress("UNUSED_PARAMETER")
@@ -321,14 +324,10 @@ class NotificationsListViewModel @Inject constructor(
         }
     }
 
+    /** Posted by the legacy comment detail when a comment is liked there */
     @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
     fun onEventMainThread(event: OnNoteCommentLikeChanged) {
         replaceRow(event.note)
-    }
-
-    @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
-    fun onEventMainThread(event: OnNotePostLikeChanged) {
-        replaceRow(event.note.apply { setLikedPost(event.liked) })
     }
 
     companion object {

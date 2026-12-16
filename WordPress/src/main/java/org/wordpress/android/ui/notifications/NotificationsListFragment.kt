@@ -44,8 +44,6 @@ import org.wordpress.android.ui.jetpackrestconnection.JetpackRestConnectionActiv
 import org.wordpress.android.ui.jetpackrestconnection.JetpackRestConnectionViewModel
 import org.wordpress.android.ui.main.WPMainActivity
 import org.wordpress.android.ui.main.WPMainActivity.OnScrollToTopListener
-import org.wordpress.android.ui.main.WPMainNavigationView.PageType
-import org.wordpress.android.ui.mysite.jetpackbadge.JetpackPoweredBottomSheetFragment
 import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsUnseenStatus
 import org.wordpress.android.ui.notifications.compose.NotificationsHostState
 import org.wordpress.android.ui.notifications.compose.NotificationsListActions
@@ -64,7 +62,6 @@ import org.wordpress.android.util.WPPermissionUtils
 import org.wordpress.android.util.WPPermissionUtils.NOTIFICATIONS_PERMISSION_REQUEST_CODE
 import org.wordpress.android.util.WPUrlUtils
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
-import org.wordpress.android.viewmodel.observeEvent
 import org.wordpress.android.widgets.AppReviewManager.incrementInteractions
 import javax.inject.Inject
 
@@ -102,12 +99,6 @@ class NotificationsListFragment : Fragment(), OnScrollToTopListener {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        viewModel.start()
-        viewModel.showJetpackPoweredBottomSheet.observeEvent(viewLifecycleOwner) {
-            JetpackPoweredBottomSheetFragment
-                .newInstance(it, PageType.NOTIFS)
-                .show(childFragmentManager, JetpackPoweredBottomSheetFragment.TAG)
-        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.shareEvents.collect { notification ->
@@ -115,6 +106,16 @@ class NotificationsListFragment : Fragment(), OnScrollToTopListener {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.onStart()
+    }
+
+    override fun onStop() {
+        viewModel.onStop()
+        super.onStop()
     }
 
     override fun onResume() {
@@ -167,7 +168,6 @@ class NotificationsListFragment : Fragment(), OnScrollToTopListener {
             }
             viewModel.onInlineActionTapped(row)
         },
-        // lambdas rather than references: this is built before the fragment can reach its ViewModel
         onMenuOpened = { analyticsTrackerWrapper.track(NOTIFICATION_MENU_TAPPED) },
         onMarkAllRead = { tab ->
             analyticsTrackerWrapper.track(NOTIFICATIONS_MARK_ALL_READ_TAPPED)
@@ -301,7 +301,6 @@ class NotificationsListFragment : Fragment(), OnScrollToTopListener {
 
     override fun onScrollToTop() {
         if (isAdded) {
-            clearPendingNotifications()
             scrollToTopRequests.tryEmit(Unit)
         }
     }
@@ -317,7 +316,7 @@ class NotificationsListFragment : Fragment(), OnScrollToTopListener {
 
         fun newInstance(): NotificationsListFragment = NotificationsListFragment()
 
-        /** The values the inline-action event has always reported, from the classes that once modelled the taps */
+        /** The inline-action event's existing values, kept so the analytics don't change */
         private fun NoteRowAction.analyticsName() = when (this) {
             is NoteRowAction.LikeComment -> "LikeCommentButtonTapped"
             is NoteRowAction.LikePost -> "LikePostButtonTapped"

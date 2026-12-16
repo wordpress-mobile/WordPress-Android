@@ -22,7 +22,6 @@ import org.wordpress.android.support.BaseTest;
 import org.wordpress.android.support.DemoModeEnabler;
 import org.wordpress.android.ui.WPLaunchActivity;
 import org.wordpress.android.util.UiTestingUtils;
-import org.wordpress.android.util.image.ImageType;
 
 import java.util.Locale;
 
@@ -54,10 +53,8 @@ import static org.wordpress.android.support.WPSupportUtils.isTabletScreen;
 import static org.wordpress.android.support.WPSupportUtils.isTextDisplayed;
 import static org.wordpress.android.support.WPSupportUtils.pressBackUntilElementIsDisplayed;
 import static org.wordpress.android.support.WPSupportUtils.setNightMode;
-import static org.wordpress.android.support.WPSupportUtils.waitForAtLeastOneElementWithIdToBeDisplayed;
 import static org.wordpress.android.support.WPSupportUtils.waitForElementToBeDisplayed;
 import static org.wordpress.android.support.WPSupportUtils.waitForElementToBeDisplayedWithoutFailure;
-import static org.wordpress.android.support.WPSupportUtils.waitForImagesOfTypeWithPlaceholder;
 
 @LargeTest
 @HiltAndroidTest
@@ -189,11 +186,8 @@ public class JPScreenshotTest extends BaseTest {
         // Click on the "Notifications" tab in the nav
         clickOn(R.id.nav_notifications);
 
-        waitForAtLeastOneElementWithIdToBeDisplayed(R.id.note_content_container);
-        waitForImagesOfTypeWithPlaceholder(R.id.note_avatar, ImageType.AVATAR);
-
-        // Wait for the images to load
-        idleFor(6000);
+        // Wait for the notes and their images to load; the Compose list has no view ids to wait on
+        idleFor(10000);
 
         takeScreenshot(Screenshots.buildScreenshotName(Screenshots.NOTIFICATIONS));
 
