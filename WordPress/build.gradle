@@ -585,8 +585,8 @@ dependencies {
 }
 
 // Lustro debug inspector (network, logs, prefs, SQLite, screen; sources in src/lustro) is opt-in per developer via
-// `enable_lustro=true` in developer.properties, so it never reaches CI, lint or prototype builds
-if (gradle.ext.developerProperties["enable_lustro"]?.toBoolean() == true) {
+// `enable_lustro=true` in developer.properties, and never applies on CI, so it can't reach lint or prototype builds
+if (gradle.ext.developerProperties["enable_lustro"]?.toBoolean() == true && !gradle.ext.isCi) {
     android.sourceSets.debug.kotlin.srcDir("src/lustro/java")
     dependencies {
         debugImplementation(libs.lustro)
