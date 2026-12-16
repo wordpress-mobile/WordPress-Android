@@ -8,7 +8,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.wordpress.android.R
@@ -32,6 +31,7 @@ import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowReade
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowReadingPreferences
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowReportPost
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowReportUser
+import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_OR_REPORT
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_SITE
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_USER
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BOOKMARK
@@ -45,7 +45,6 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.REPORT_
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SHARE
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SITE_NOTIFICATIONS
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.SPACER_NO_ACTION
-import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.TOGGLE_SEEN_STATUS
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.VISIT_SITE
 import org.wordpress.android.ui.reader.reblog.ReblogUseCase
 import org.wordpress.android.ui.reader.repository.ReaderBlogRepository
@@ -63,24 +62,15 @@ import org.wordpress.android.ui.reader.usecases.BookmarkPostState.TooManySaves
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase.FetchSiteState
 import org.wordpress.android.ui.reader.usecases.ReaderPostBookmarkUseCase
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase.PostSeenState.Error
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase.PostSeenState.PostSeenStateChanged
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase.PostSeenState.UserNotAuthenticated
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase.ReaderPostSeenToggleSource.READER_POST_CARD
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase.ReaderPostSeenToggleSource.READER_POST_DETAILS
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.FollowStatusChanged
 import org.wordpress.android.ui.reader.usecases.ReaderSiteNotificationsUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderSiteNotificationsUseCase.SiteNotificationState
-import org.wordpress.android.ui.utils.HtmlMessageUtils
 import org.wordpress.android.ui.utils.UiString.UiStringRes
+import org.wordpress.android.ui.utils.UiString.UiStringResWithParams
 import org.wordpress.android.ui.utils.UiString.UiStringText
-import org.wordpress.android.util.AppLog
-import org.wordpress.android.util.AppLog.T
 import org.wordpress.android.viewmodel.Event
-import org.wordpress.android.viewmodel.ResourceProvider
 import org.wordpress.android.widgets.AppReviewsManagerWrapper
 import javax.inject.Inject
 import javax.inject.Named
@@ -97,10 +87,7 @@ class ReaderPostCardActionsHandler @Inject constructor(
     private val fetchSiteUseCase: ReaderFetchSiteUseCase,
     private val appPrefsWrapper: AppPrefsWrapper,
     private val dispatcher: Dispatcher,
-    private val resourceProvider: ResourceProvider,
-    private val htmlMessageUtils: HtmlMessageUtils,
     private val appReviewsManagerWrapper: AppReviewsManagerWrapper,
-    private val seenStatusToggleUseCase: ReaderSeenStatusToggleUseCase,
     private val readerBlogTableWrapper: ReaderBlogTableWrapper,
     private val accountStore: AccountStore,
     private val savedPostsRepository: ReaderSavedPostsRepository,
@@ -207,9 +194,8 @@ class ReaderPostCardActionsHandler @Inject constructor(
             COMMENTS -> handleCommentsClicked(post.postId, post.blogId, source)
             REPORT_POST -> handleReportPostClicked(post)
             REPORT_USER -> handleReportUserClicked(post)
-            TOGGLE_SEEN_STATUS -> handleToggleSeenStatusClicked(post, source)
             READING_PREFERENCES -> handleReadingPreferencesClicked()
-            SPACER_NO_ACTION -> Unit // Do nothing
+            SPACER_NO_ACTION, BLOCK_OR_REPORT -> Unit // Do nothing
         }
     }
 
@@ -266,40 +252,6 @@ class ReaderPostCardActionsHandler @Inject constructor(
         }
     }
 
-    private suspend fun handleToggleSeenStatusClicked(post: ReaderPost, source: String) {
-        val actionSource = if (source == ReaderTracker.SOURCE_POST_DETAIL) {
-            READER_POST_DETAILS
-        } else {
-            READER_POST_CARD
-        }
-        seenStatusToggleUseCase.toggleSeenStatus(post, actionSource).flowOn(bgDispatcher).collect { state ->
-            when (state) {
-                is Error -> {
-                    state.message?.let {
-                        _snackbarEvents.postValue(
-                            Event(SnackbarMessageHolder(it))
-                        )
-                    }
-                }
-                is PostSeenStateChanged -> {
-                    // re-render the card, which dims the title of a seen post
-                    _refreshPosts.postValue(Event(Unit))
-                    state.userMessage?.let {
-                        _snackbarEvents.postValue(
-                            Event(SnackbarMessageHolder(it))
-                        )
-                    }
-                }
-                is UserNotAuthenticated -> { // should not happen with current implementation
-                    AppLog.e(
-                        T.READER,
-                        "User was not authenticated when attempting to toggle Seen/Unseen status of the post"
-                    )
-                }
-            }
-        }
-    }
-
     suspend fun handleFollowSiteClicked(
         blogId: Long,
         feedId: Long,
@@ -333,23 +285,17 @@ class ReaderPostCardActionsHandler @Inject constructor(
                         Event(SnackbarMessageHolder((UiStringRes(R.string.reader_error_request_failed_title))))
                     )
                 }
-                is FollowSiteState.AlreadyRunning, FollowSiteState.Success -> Unit // Do nothing
+                is FollowSiteState.AlreadyRunning -> Unit // Do nothing
                 is FollowStatusChanged -> {
                     _followStatusUpdated.postValue(it)
                     siteNotificationsUseCase.fetchSubscriptions()
 
-                    if (it.showEnableNotification) {
-                        val action = prepareEnableNotificationSnackbarAction(
-                            followSiteParam.blogName,
-                            it.blogId,
-                            it.feedId
-                        )
-                        action.invoke()
-                    } else if (it.deleteNotificationSubscription) {
+                    if (it.deleteNotificationSubscription) {
                         siteNotificationsUseCase.updateSubscription(it.blogId, DELETE)
                         siteNotificationsUseCase.updateNotificationEnabledForBlogInDb(it.blogId, false)
                     }
                 }
+                is FollowSiteState.Success -> showFollowResultSnackbar(followSiteParam, it)
             }
         }
     }
@@ -598,40 +544,52 @@ class ReaderPostCardActionsHandler @Inject constructor(
         )
     }
 
-    private fun prepareEnableNotificationSnackbarAction(
-        blogName: String?,
-        blogId: Long,
-        feedId: Long
-    ): () -> Unit {
-        return {
-            val thisSite = resourceProvider.getString(R.string.reader_followed_blog_notifications_this)
-            val blog = if (blogName?.isEmpty() == true) thisSite else blogName
-            val notificationMessage = htmlMessageUtils
-                .getHtmlMessageFromStringFormatResId(
-                    R.string.reader_followed_blog_notifications,
-                    "<b>",
-                    blog,
-                    "</b>"
-                )
-            _snackbarEvents.postValue(
-                Event(
+    /**
+     * Tells the user the subscription changed, since the button alone is easy to miss. A blog just subscribed to also
+     * offers its post notifications.
+     */
+    private fun showFollowResultSnackbar(
+        param: ReaderSiteFollowUseCase.Param,
+        result: FollowSiteState.Success
+    ) {
+        val (blogId, feedId, blogName) = param
+        val messageRes = if (result.following) {
+            R.string.reader_subscribed_to_blog
+        } else {
+            R.string.reader_unsubscribed_from_blog
+        }
+        val message = UiStringResWithParams(
+            messageRes,
+            blogName.takeIf { it.isNotEmpty() }?.let { UiStringText(it) }
+                ?: UiStringRes(R.string.reader_followed_blog_notifications_this)
+        )
+        _snackbarEvents.postValue(
+            Event(
+                if (result.canEnableNotification) {
                     SnackbarMessageHolder(
-                        UiStringText(notificationMessage),
-                        UiStringRes(R.string.reader_followed_blog_notifications_action),
-                        buttonAction = {
-                            coroutineScope.launch(bgDispatcher) {
-                                readerTracker.trackBlog(
-                                    AnalyticsTracker.Stat.FOLLOWED_BLOG_NOTIFICATIONS_READER_ENABLED,
-                                    blogId,
-                                    feedId
-                                )
-                                siteNotificationsUseCase.updateSubscription(blogId, NEW)
-                                siteNotificationsUseCase.updateNotificationEnabledForBlogInDb(blogId, true)
-                            }
-                        }
+                        message = message,
+                        buttonTitle = UiStringRes(R.string.reader_subscribed_notifications_action),
+                        buttonAction = { enableBlogNotifications(blogId, feedId) }
                     )
-                )
+                } else {
+                    SnackbarMessageHolder(message = message)
+                }
             )
+        )
+    }
+
+    private fun enableBlogNotifications(blogId: Long, feedId: Long) {
+        coroutineScope.launch(bgDispatcher) {
+            // The snackbar can outlive the subscription it confirms: it is held while the screen is stopped and
+            // shown again on return, by which time the user may have unsubscribed somewhere else.
+            if (!readerBlogTableWrapper.isSiteFollowed(blogId, feedId)) return@launch
+            readerTracker.trackBlog(
+                AnalyticsTracker.Stat.FOLLOWED_BLOG_NOTIFICATIONS_READER_ENABLED,
+                blogId,
+                feedId
+            )
+            siteNotificationsUseCase.updateSubscription(blogId, NEW)
+            siteNotificationsUseCase.updateNotificationEnabledForBlogInDb(blogId, true)
         }
     }
 

@@ -637,16 +637,6 @@ Language: ar
     <string name="in_app_update_restart">إعادة البدء</string>
     <string name="in_app_update_available">تم تنزيل التحديث. أعد التشغيل للتطبيق.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">تدوينة من ملف صوتي</string>
-    <string name="reader_tags_feed_action_label_open_menu">فتح قائمة</string>
-    <string name="reader_tags_feed_action_label_unlike_post">إزالة تدوينة تنال الإعجاب</string>
-    <string name="reader_tags_feed_action_label_like_post">الإعجاب بتدوينة</string>
-    <string name="reader_tags_feed_action_label_open_blog">فتح مدونة</string>
-    <string name="reader_tags_feed_action_label_open_post">فتح تدوينة</string>
-    <string name="reader_tags_feed_error_retry">إعادة المحاولة</string>
-    <string name="reader_tags_feed_no_content_error_description">يتعذر علينا العثور على أي تدوينات موسومة بـ %s الآن</string>
-    <string name="reader_tags_feed_loading_error_description">يتعذر علينا تحميل التدوينات من هذا الوسم الآن</string>
-    <string name="reader_tags_feed_error_title">لا توجد تدوينات لـ %s</string>
-    <string name="reader_tags_feed_see_more_from_tag">المزيد من %s</string>
     <string name="reader_tags_display_name">الوسوم</string>
     <string name="reader_dropdown_menu_tags">الوسوم الخاصة بك</string>
     <string name="no_connection_error_description">تحقق من اتصالك بالشبكة وحاول مرة أخرى.</string>
@@ -1815,11 +1805,6 @@ Language: ar
     <string name="backup_download_complete_failed_title">فشل في التنزيل</string>
     <string name="error_media_not_enough_storage">لا توجد مساحة تخزين كافية في الموقع</string>
     <string name="error_media_upload_failed_for_reason">فشل رفع الوسائط.\n%1$s</string>
-    <string name="reader_menu_mark_as_seen">وضع علامة تمت المشاهدة</string>
-    <string name="reader_menu_mark_as_unseen">وضع علامة لم تتم المشاهدة</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">يتعذر التبديل إلى الحالة المرئية لهذه المقالة.</string>
-    <string name="reader_marked_post_as_unseen">تم وضع علامة على المقالة بوصفها لم يتم الاطلاع عليها</string>
-    <string name="reader_marked_post_as_seen">تم وضع علامة على المقالة بوصفها تم الاطلاع عليها</string>
     <string name="threat_fix_all_error_message">خطأ في معالجة التهديدات. يرجى الاتصال بالدعم الفني الخاص بنا.</string>
     <string name="threat_fix_all_status_error_message">خطأ في الحصول على حالة المعالجة. يرجى الاتصال بالدعم الفني الخاص بنا.</string>
     <string name="threat_fix_all_status_success_message_singular">تم معالجة التهديد بنجاح.</string>
@@ -2795,7 +2780,6 @@ Language: ar
     <string name="my_site_icon_dialog_title">أيقونة الموقع</string>
     <string name="reader_followed_blog_notifications_this">هذا الموقع</string>
     <string name="reader_followed_blog_notifications_action">تفعيل</string>
-    <string name="reader_followed_blog_notifications">هل ترغب في تمكين التنبيهات لـ %1$s%2$s%3$s؟</string>
     <string name="activity_log_jetpack_icon">أيقونة Jetpack</string>
     <string name="activity_log_event">الحدث</string>
     <string name="activity_log_icon">أيقونة النشاط</string>
@@ -2869,8 +2853,6 @@ Language: ar
     <string name="profile_picture">صورة الملف الشخصي لـ %s</string>
     <string name="comment_checkmark_desc">علامة الاختيار</string>
     <string name="photo_picker_wpmedia_desc">اختر من وسائط ووردبريس</string>
-    <string name="plugin_detail_banner_desc">لافتة الإضافة</string>
-    <string name="plugin_detail_logo_desc">شعار الإضافة</string>
     <string name="open_external_link_desc">فتح الرابط الخارجي</string>
     <string name="notification_settings_switch_desc">الإشعارات</string>
     <string name="jetpack_connection_failed_with_reason">فشل الاتصال بـ Jetpack: %s</string>

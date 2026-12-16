@@ -705,6 +705,7 @@
     <string name="site_settings_gutenberg_kit_use_new_editor_summary">Use the next-generation block editor for this site</string>
     <!-- %1$s is the "Use Block Editor" setting label (site_settings_gutenberg_default_for_new_posts) -->
     <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Turn on %1$s to change this.</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">Are you willing to share feedback on the new editor?</string>
 
     <!-- GutenbergKit default editor notice -->
     <string name="gutenberg_kit_default_notice_title">You\'re on the new editor</string>
@@ -2035,9 +2036,6 @@
     <string name="reader_subscription_settings_email_posts">Email me new posts</string>
     <string name="reader_subscription_settings_email_comments">Email me new comments</string>
     <string name="reader_subscription_settings_update_error">Failed to update subscription settings</string>
-    <string name="reader_marked_post_as_seen">Marked post as seen</string>
-    <string name="reader_marked_post_as_unseen">Marked post as unseen</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Can\'t toggle seen status of this post</string>
     <string name="reader_search_content_description">Search</string>
     <string name="reader_dropdown_menu_discover">Discover</string>
     <string name="reader_dropdown_menu_subscriptions">Subscriptions</string>
@@ -2492,9 +2490,9 @@
     <string name="reader_menu_block_this_blog">Block this blog</string>
     <string name="reader_menu_report_post">Report this post</string>
     <string name="reader_menu_report_user">Report this user</string>
-    <string name="reader_menu_mark_as_seen">Mark as seen</string>
-    <string name="reader_menu_mark_as_unseen">Mark as unseen</string>
     <string name="reader_menu_block_user">Block user</string>
+    <string name="reader_menu_block_or_report">Block or report</string>
+    <string name="reader_menu_block_or_report_submenu">Open block and report options</string>
     <string name="reader_menu_reading_preferences">Reading Preferences</string>
 
     <!-- button text -->
@@ -2520,9 +2518,11 @@
     <string name="reader_bottom_sheet_select_content_description">Select a Tag or Blog, Pop Up Window</string>
     <string name="reader_choose_interests_tags_content_description">Choose your tags</string>
 
-    <string name="reader_followed_blog_notifications">Enable notifications for %1$s%2$s%3$s?</string>
     <string name="reader_followed_blog_notifications_action">Enable</string>
     <string name="reader_followed_blog_notifications_this">this site</string>
+    <string name="reader_subscribed_to_blog">Subscribed to %1$s</string>
+    <string name="reader_unsubscribed_from_blog">Unsubscribed from %1$s</string>
+    <string name="reader_subscribed_notifications_action">Enable notifications</string>
 
     <!-- EditText hints -->
     <string name="reader_hint_comment_on_post">Reply to post…</string>
@@ -2675,16 +2675,8 @@
     <string name="reader_save_posts_locally_dialog_message">Save this post, and come back to read it whenever you\'d like. It will only be available on this device — saved posts don\'t sync to your other devices.</string>
 
     <!-- Reader tags feed -->
-    <string name="reader_tags_feed_see_more_from_tag">More from %s</string>
-    <string name="reader_tags_feed_error_title">No posts found for %s</string>
-    <string name="reader_tags_feed_loading_error_description">We couldn\'t load posts from this tag right now</string>
-    <string name="reader_tags_feed_no_content_error_description">We couldn\'t find any posts tagged %s right now</string>
-    <string name="reader_tags_feed_error_retry">Retry</string>
-    <string name="reader_tags_feed_action_label_open_post">open post</string>
-    <string name="reader_tags_feed_action_label_open_blog">open blog</string>
-    <string name="reader_tags_feed_action_label_like_post">like post</string>
-    <string name="reader_tags_feed_action_label_unlike_post">remove post like</string>
-    <string name="reader_tags_feed_action_label_open_menu">open menu</string>
+    <string name="reader_tags_feed_all">All</string>
+    <string name="reader_tags_feed_manage_tags">Manage tags</string>
 
     <!-- connection bar which appears on main activity when there's no connection -->
     <string name="connectionbar_no_connection">No connection</string>
@@ -3101,6 +3093,7 @@
     <string name="plugin_manage">Manage</string>
     <string name="plugin_see_all">See All</string>
     <string name="plugins_empty_search_list">No matches</string>
+    <string name="plugins_empty_list">No plugins</string>
     <string name="plugin_install_first_plugin_progress_dialog_message">Installing plugin…</string>
     <string name="plugin_install_first_plugin_almost_finished_dialog_message">We\'re doing the final setup — almost done…</string>
 
@@ -3513,8 +3506,6 @@
     <string name="photo_picker_device_desc">pick from device</string>
     <string name="photo_picker_camera_desc">open camera</string>
     <string name="photo_picker_wpmedia_desc">pick from WordPress media</string>
-    <string name="plugin_detail_banner_desc">plugin banner</string>
-    <string name="plugin_detail_logo_desc">plugin logo</string>
     <string name="photo_picker_thumbnail_desc">Play video</string>
     <string name="reader_list_item_suggestion_remove_desc">delete</string>
     <string name="reader_photo_view_desc">photo</string>

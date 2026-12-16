@@ -53,7 +53,7 @@ import org.wordpress.android.ui.reader.repository.UpdateAction
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase.FetchSiteState
-import org.wordpress.android.ui.reader.usecases.ReaderSeenStatusToggleUseCase
+import org.wordpress.android.ui.reader.usecases.ReaderMarkPostAsSeenUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderSiteFollowUseCase.FollowSiteState.FollowStatusChanged
 import org.wordpress.android.ui.utils.UiString.UiStringText
 import org.wordpress.android.util.NetworkUtilsWrapper
@@ -65,7 +65,7 @@ class ReaderPostListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
     @Mock lateinit var actionsHandler: ReaderPostCardActionsHandler
     @Mock lateinit var reblogUseCase: ReblogUseCase
     @Mock lateinit var readerTracker: ReaderTracker
-    @Mock lateinit var seenStatusToggleUseCase: ReaderSeenStatusToggleUseCase
+    @Mock lateinit var markPostAsSeenUseCase: ReaderMarkPostAsSeenUseCase
     @Mock lateinit var repository: ReaderPostListRepository
     @Mock lateinit var postUiStateBuilder: ReaderPostUiStateBuilder
     @Mock lateinit var moreMenuBuilder: ReaderPostMoreButtonUiStateBuilder
@@ -90,6 +90,7 @@ class ReaderPostListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
         whenever(actionsHandler.scrollToSiteId).thenReturn(scrollToSiteId)
         whenever(repository.updateEvents).thenReturn(repositoryEvents)
         whenever(repository.followEvents).thenReturn(emptyFlow())
+        whenever(markPostAsSeenUseCase.postMarkedSeen).thenReturn(MutableSharedFlow())
         whenever(repository.getPosts(any())).thenReturn(ReaderPostList())
         // the tag has saved posts, so starting doesn't request any unless it's time to update the tag
         whenever(repository.getPostCount(any())).thenReturn(1)
@@ -109,7 +110,7 @@ class ReaderPostListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
             actionsHandler,
             reblogUseCase,
             readerTracker,
-            seenStatusToggleUseCase,
+            markPostAsSeenUseCase,
             repository,
             postUiStateBuilder,
             moreMenuBuilder,

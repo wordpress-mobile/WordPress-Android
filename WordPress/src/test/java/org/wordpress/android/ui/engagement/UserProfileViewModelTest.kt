@@ -190,7 +190,7 @@ class UserProfileViewModelTest : BaseUnitTest() {
 
     @Test
     fun `tapping subscribe toggles the follow for the liker's blog`() = test {
-        openProfileWith(Success)
+        openProfileWith(Success(following = true))
 
         viewModel.onSubscribeClick()
 
@@ -214,7 +214,7 @@ class UserProfileViewModelTest : BaseUnitTest() {
         openProfileWith(
             followStatusChanged(following = true, isChangeFinal = false),
             followStatusChanged(following = true, isChangeFinal = true),
-            Success
+            Success(following = true)
         )
 
         viewModel.onSubscribeClick()
@@ -267,7 +267,7 @@ class UserProfileViewModelTest : BaseUnitTest() {
 
     @Test
     fun `a blog the reader does not hold is fetched once the subscribe succeeds`() = test {
-        openProfileWith(followStatusChanged(following = true, isChangeFinal = true), Success)
+        openProfileWith(followStatusChanged(following = true, isChangeFinal = true), Success(following = true))
         whenever(readerBlogTableWrapper.getBlogInfo(BLOG_ID)).thenReturn(null)
 
         viewModel.onSubscribeClick()
@@ -296,7 +296,7 @@ class UserProfileViewModelTest : BaseUnitTest() {
             CoroutineScope(testDispatcher() + Job().apply { cancel() })
         )
         setupObservers()
-        openProfileWith(followStatusChanged(following = true, isChangeFinal = true), Success)
+        openProfileWith(followStatusChanged(following = true, isChangeFinal = true), Success(following = true))
 
         viewModel.onSubscribeClick()
 
@@ -305,7 +305,7 @@ class UserProfileViewModelTest : BaseUnitTest() {
 
     @Test
     fun `a blog the reader already holds is not fetched again`() = test {
-        openProfileWith(followStatusChanged(following = true, isChangeFinal = true), Success)
+        openProfileWith(followStatusChanged(following = true, isChangeFinal = true), Success(following = true))
         whenever(readerBlogTableWrapper.getBlogInfo(BLOG_ID)).thenReturn(mock<ReaderBlog>())
 
         viewModel.onSubscribeClick()

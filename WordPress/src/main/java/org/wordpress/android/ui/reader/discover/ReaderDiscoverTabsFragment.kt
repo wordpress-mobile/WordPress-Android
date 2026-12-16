@@ -88,11 +88,7 @@ class ReaderDiscoverTabsFragment : Fragment(), OnScrollToTopListener, ReaderScro
                 titleRes = R.string.reader_discover_tab_recommended,
             ),
             DiscoverSubTab(
-                tag = createDiscoverTag(
-                    ReaderTag.TAG_SLUG_LATEST,
-                    ReaderTag.TAG_TITLE_LATEST,
-                    LATEST_PATH,
-                ),
+                tag = createLatestTag(),
                 titleRes = R.string.reader_discover_tab_latest,
             ),
         )
@@ -188,6 +184,10 @@ class ReaderDiscoverTabsFragment : Fragment(), OnScrollToTopListener, ReaderScro
 
         private fun createDiscoverTag(slug: String, title: String, endpoint: String): ReaderTag =
             ReaderTag(slug, title, title, endpoint, ReaderTagType.DEFAULT)
+
+        /** The newest posts from every followed tag, which the Tags feed also shows as its "All" page */
+        fun createLatestTag(): ReaderTag =
+            createDiscoverTag(ReaderTag.TAG_SLUG_LATEST, ReaderTag.TAG_TITLE_LATEST, LATEST_PATH)
 
         /**
          * Clamps a persisted sub-tab index into the current tab range. Returns 0 when

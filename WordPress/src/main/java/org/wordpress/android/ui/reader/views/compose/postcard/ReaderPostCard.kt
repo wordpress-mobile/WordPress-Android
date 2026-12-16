@@ -348,10 +348,11 @@ private fun MoreMenu(uiState: ReaderPostUiState) {
             expanded = items != null,
             onDismissRequest = { uiState.onMoreDismissed(uiState) },
         ) {
-            items?.forEach { item ->
-                // the item's handler re-binds the card without the menu items, which closes the menu
-                ReaderPostMoreMenuItem(item) { it.onClicked(uiState.postId, uiState.blogId, it.type) }
-            }
+            // the item's handler re-binds the card without the menu items, which closes the menu
+            ReaderPostMoreMenuItems(
+                items = items.orEmpty(),
+                onClick = { it.onClicked(uiState.postId, uiState.blogId, it.type) },
+            )
         }
     }
 }

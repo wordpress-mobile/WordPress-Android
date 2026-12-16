@@ -2,7 +2,6 @@ package org.wordpress.android.ui.reader
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.os.Bundle
@@ -84,7 +83,6 @@ import org.wordpress.android.util.NetworkUtils
 import org.wordpress.android.util.SnackbarItem
 import org.wordpress.android.util.SnackbarSequencer
 import org.wordpress.android.util.ToastUtils
-import org.wordpress.android.util.config.SeenUnseenWithCounterFeatureConfig
 import org.wordpress.android.viewmodel.Event
 import org.wordpress.android.widgets.AppReviewManager.incrementInteractions
 import javax.inject.Inject
@@ -97,9 +95,6 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
 
     @Inject
     lateinit var dispatcher: Dispatcher
-
-    @Inject
-    lateinit var seenUnseenWithCounterFeatureConfig: SeenUnseenWithCounterFeatureConfig
 
     @Inject
     lateinit var readerTracker: ReaderTracker
@@ -202,7 +197,8 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
             tagHistory = savedInstanceState?.getStringArrayList(KEY_TAG_PREVIEW_HISTORY).orEmpty(),
             hasRequestedPosts = savedInstanceState?.getBoolean(ReaderConstants.KEY_ALREADY_REQUESTED) ?: false,
             hasUpdatedPosts = savedInstanceState?.getBoolean(ReaderConstants.KEY_ALREADY_UPDATED) ?: false,
-            restorePosition = savedInstanceState?.getInt(ReaderConstants.KEY_RESTORE_POSITION) ?: 0
+            restorePosition = savedInstanceState?.getInt(ReaderConstants.KEY_RESTORE_POSITION) ?: 0,
+            isTagsFeedPage = arguments.getBoolean(ARG_IS_TAGS_FEED_PAGE)
         )
     }
 
@@ -440,17 +436,6 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
             return subFilterViewModel!!.getCurrentSubfilterValue() as? SubfilterListItem.Site
         }
         return null
-    }
-
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-
-        val activity: Activity? = activity
-        if (activity != null) {
-            val intent = Intent()
-            intent.putExtra(ReaderTagsFeedFragment.RESULT_SHOULD_REFRESH_TAGS_FEED, true)
-            activity.setResult(Activity.RESULT_OK, intent)
-        }
     }
 
     override fun onStart() {
@@ -725,7 +710,6 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         }
     }
 
-    @Suppress("NestedBlockDepth")
     private fun handleDiscoverPostSelected(post: ReaderPost) {
         post.discoverData?.let { discoverData ->
             if (discoverData.discoverType == ReaderPostDiscoverData.DiscoverType.EDITOR_PICK) {
@@ -736,9 +720,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
                         discoverData.postId
                     )
                 } else if (discoverData.hasPermalink()) {
-                    if (seenUnseenWithCounterFeatureConfig.isEnabled()) {
-                        postListViewModel.onExternalPostOpened(post)
-                    }
+                    postListViewModel.onExternalPostOpened(post)
                     // if we don't have a blogId/postId, we sadly resort to showing the post
                     // in a WebView activity - this will happen for non-JP self-hosted
                     ReaderActivityLauncher.openUrl(requireActivity(), discoverData.permaLink)
@@ -849,15 +831,8 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
                 ThreadedCommentsActionSource.READER_POST_CARD.sourceDescription
             )
 
-            ReaderPostCardActionType.TOGGLE_SEEN_STATUS -> if (seenUnseenWithCounterFeatureConfig.isEnabled()) {
-                postListViewModel.onToggleSeenStatusClicked(
-                    post,
-                    isBookmarksList,
-                    source
-                )
-            }
-
-            ReaderPostCardActionType.SPACER_NO_ACTION -> {}
+            ReaderPostCardActionType.SPACER_NO_ACTION,
+            ReaderPostCardActionType.BLOCK_OR_REPORT,
             ReaderPostCardActionType.READING_PREFERENCES -> {}
         }
     }
@@ -932,6 +907,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
 
     companion object {
         private const val ARG_HAS_GALLERY_LAYOUT = "has_gallery_layout"
+        private const val ARG_IS_TAGS_FEED_PAGE = "is_tags_feed_page"
 
         private const val READER_FEATURED_IMAGE_ASPECT_RATIO = 16 / 9f
         private const val KEY_TAG_PREVIEW_HISTORY = "tag_preview_history"
@@ -946,7 +922,8 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
             listType: ReaderPostListType?,
             isTopLevel: Boolean = false,
             isFilterable: Boolean = false,
-            hasGalleryLayout: Boolean = false
+            hasGalleryLayout: Boolean = false,
+            isTagsFeedPage: Boolean = false
         ) = Bundle().apply {
             // Tag this fragment is started with
             putSerializable(ReaderConstants.ARG_ORIGINAL_TAG, tag)
@@ -956,6 +933,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
             putBoolean(ReaderConstants.ARG_IS_TOP_LEVEL, isTopLevel)
             putBoolean(ReaderConstants.ARG_IS_FILTERABLE, isFilterable)
             putBoolean(ARG_HAS_GALLERY_LAYOUT, hasGalleryLayout)
+            putBoolean(ARG_IS_TAGS_FEED_PAGE, isTagsFeedPage)
         }
 
         /*
