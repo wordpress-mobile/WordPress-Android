@@ -14,6 +14,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -461,6 +462,7 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
         // Arrange
         whenever(followUseCase.toggleFollow(anyOrNull(), any()))
             .thenReturn(flowOf(FollowSiteState.Success(following = true, canEnableNotification = true)))
+        whenever(readerBlogTableWrapper.isSiteFollowed(any(), any())).thenReturn(true)
         val observedValues = startObserving(backgroundScope)
 
         actionHandler.onAction(
@@ -476,6 +478,29 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
         // Assert
         verify(siteNotificationsUseCase).updateSubscription(any(), eq(SubscriptionAction.NEW))
         verify(siteNotificationsUseCase).updateNotificationEnabledForBlogInDb(any(), eq(true))
+    }
+
+    @Test
+    fun `Post notifications are not enabled when the blog is no longer followed`() = test {
+        // Arrange
+        whenever(followUseCase.toggleFollow(anyOrNull(), any()))
+            .thenReturn(flowOf(FollowSiteState.Success(following = true, canEnableNotification = true)))
+        whenever(readerBlogTableWrapper.isSiteFollowed(any(), any())).thenReturn(false)
+        val observedValues = startObserving(backgroundScope)
+
+        actionHandler.onAction(
+            dummyReaderPostModel(),
+            FOLLOW,
+            false,
+            SOURCE
+        )
+
+        // Act
+        observedValues.snackbarMsgs[0].buttonAction.invoke()
+
+        // Assert
+        verify(siteNotificationsUseCase, never()).updateSubscription(any(), eq(SubscriptionAction.NEW))
+        verify(siteNotificationsUseCase, never()).updateNotificationEnabledForBlogInDb(any(), eq(true))
     }
 
     @Test

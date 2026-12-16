@@ -580,6 +580,9 @@ class ReaderPostCardActionsHandler @Inject constructor(
 
     private fun enableBlogNotifications(blogId: Long, feedId: Long) {
         coroutineScope.launch(bgDispatcher) {
+            // The snackbar can outlive the subscription it confirms: it is held while the screen is stopped and
+            // shown again on return, by which time the user may have unsubscribed somewhere else.
+            if (!readerBlogTableWrapper.isSiteFollowed(blogId, feedId)) return@launch
             readerTracker.trackBlog(
                 AnalyticsTracker.Stat.FOLLOWED_BLOG_NOTIFICATIONS_READER_ENABLED,
                 blogId,
