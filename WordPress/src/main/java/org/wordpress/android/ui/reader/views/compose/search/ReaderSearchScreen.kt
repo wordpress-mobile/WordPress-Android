@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -60,6 +61,7 @@ import kotlinx.coroutines.launch
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.components.FilterChipTabRow
 import org.wordpress.android.ui.compose.components.LoadingState
+import org.wordpress.android.ui.compose.unit.Margin
 import org.wordpress.android.ui.reader.views.compose.ReaderSiteRow
 import org.wordpress.android.ui.reader.viewmodels.ReaderSearchContent
 import org.wordpress.android.ui.reader.viewmodels.ReaderSearchTab
@@ -102,6 +104,9 @@ fun ReaderSearchScreen(
         topBar = {
             Column {
                 TopAppBar(
+                    // a search field needs none of the room a title bar leaves around its text, and
+                    // the space it doesn't use is dead space above the tabs
+                    expandedHeight = SEARCH_BAR_HEIGHT,
                     title = {
                         ContentListSearchField(
                             query = uiState.query,
@@ -179,6 +184,13 @@ private fun SearchTabs(
             val tab = tabs[index]
             if (tab == selectedTab) onTabReselected(tab) else onTabSelected(tab)
         },
+        // no padding above: the chips already carry their touch target as space around them, and the
+        // search bar leaves room of its own, so any more only widens the gap under the query
+        contentPadding = PaddingValues(
+            start = Margin.Medium.value,
+            end = Margin.Medium.value,
+            bottom = Margin.Small.value
+        ),
         modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
     )
 }
@@ -344,3 +356,6 @@ private fun SearchMessage(title: String, description: AnnotatedString? = null) {
         }
     }
 }
+
+/** A search bar needs less height than a title bar, and Material sizes its own search bar this way. */
+private val SEARCH_BAR_HEIGHT = 56.dp
