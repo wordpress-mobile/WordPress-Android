@@ -148,14 +148,6 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
                 event.postId,
                 ThreadedCommentsActionSource.READER_POST_CARD.sourceDescription
             )
-            is ReaderSavedPostsViewModel.Event.OpenSite -> ReaderActivityLauncher.showReaderBlogOrFeedPreview(
-                requireContext(),
-                event.blogId,
-                event.feedId,
-                event.isFollowed,
-                ReaderTracker.SOURCE_SAVED,
-                readerTracker
-            )
             // only an item with a post can be saved again
             is ReaderSavedPostsViewModel.Event.Unsaved -> showMessage(
                 R.string.reader_saved_post_removed,
@@ -176,29 +168,19 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
 
     private fun openItem(item: ReaderSavedListItem) {
         val context = requireContext()
-        when (val key = item.key) {
-            is ReaderSavedKey.Post -> ReaderActivityLauncher.showReaderPostDetail(
-                context,
-                key.blogId.toLong(),
-                key.postId
+        val ids = item.postIds()
+        if (ids != null) {
+            ReaderActivityLauncher.showReaderPostDetail(
+                context = context,
+                isFeed = ids.isFeed,
+                blogId = ids.blogId,
+                postId = ids.postId,
+                directOperation = null,
+                isRelatedPost = false
             )
-            is ReaderSavedKey.FeedItem -> {
-                val identity = item.post?.identity
-                val feedId = identity?.feedId?.toLong()
-                if (feedId != null) {
-                    ReaderActivityLauncher.showReaderPostDetail(
-                        context = context,
-                        isFeed = true,
-                        blogId = feedId,
-                        postId = key.feedItemId.toLong(),
-                        directOperation = null,
-                        isRelatedPost = false
-                    )
-                } else {
-                    ReaderActivityLauncher.openUrl(context, identity?.url)
-                }
-            }
-            is ReaderSavedKey.Url -> ReaderActivityLauncher.openUrl(context, key.url)
+        } else {
+            // a page saved by URL, or a feed's post without its feed
+            ReaderActivityLauncher.openUrl(context, item.post?.identity?.url ?: (item.key as? ReaderSavedKey.Url)?.url)
         }
     }
 

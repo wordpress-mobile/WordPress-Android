@@ -25,7 +25,7 @@ class ReaderSavedPostCardBuilder @Inject constructor(
         val onActionClicked: (ReaderSavedListItem, ReaderPostCardActionType) -> Unit,
         val onSiteClicked: (ReaderSavedListItem) -> Unit,
         val onMoreClicked: (ReaderSavedListItem) -> Unit,
-        val onMoreDismissed: (ReaderSavedListItem) -> Unit,
+        val onMoreDismissed: () -> Unit,
     )
 
     /**
@@ -54,7 +54,7 @@ class ReaderSavedPostCardBuilder @Inject constructor(
             onItemClicked = { _, _ -> callbacks.onClicked(item) },
             onItemRendered = {},
             onMoreButtonClicked = { callbacks.onMoreClicked(item) },
-            onMoreDismissed = { callbacks.onMoreDismissed(item) },
+            onMoreDismissed = { callbacks.onMoreDismissed() },
             onPostHeaderViewClicked = { _, _ -> callbacks.onSiteClicked(item) },
         )
         val blogSection = card.blogSection.copy(

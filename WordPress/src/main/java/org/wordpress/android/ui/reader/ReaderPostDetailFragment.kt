@@ -106,7 +106,6 @@ import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTracker.Companion.SOURCE_POST_DETAIL_TOOLBAR
 import org.wordpress.android.ui.reader.usecases.ReaderGetReadingPreferencesSyncUseCase
 import org.wordpress.android.ui.reader.utils.ReaderUtils
-import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.reader.utils.ReaderVideoUtils
 import org.wordpress.android.ui.reader.viewmodels.ConversationNotificationsViewModel
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostDetailViewModel
@@ -264,9 +263,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     @Inject
     internal lateinit var readerCssProvider: ReaderCssProvider
-
-    @Inject
-    lateinit var readerUtilsWrapper: ReaderUtilsWrapper
 
     @Inject
     lateinit var viewModelFactory: Factory

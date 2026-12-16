@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,7 +78,6 @@ class ReaderSavedPostsViewModel @Inject constructor(
     sealed class Event {
         data class OpenItem(val item: ReaderSavedListItem) : Event()
         data class OpenComments(val blogId: Long, val postId: Long) : Event()
-        data class OpenSite(val blogId: Long, val feedId: Long, val isFollowed: Boolean) : Event()
         data class Unsaved(val item: ReaderSavedListItem) : Event()
         data object RequestFailed : Event()
         data object NoNetwork : Event()
@@ -111,14 +111,15 @@ class ReaderSavedPostsViewModel @Inject constructor(
     // a card only changes when its item does, so cards are kept across reloads
     private var cards = emptyMap<ReaderSavedListItem, ReaderPostUiState>()
 
-    // posts liked or unliked here, whose cards show the local copy's likes until the saved list catches up
+    // posts liked or unliked here, whose cards show the local copy's likes from then on, as the saved list's own
+    // copy doesn't have them until its next refresh
     private val likedKeys = mutableSetOf<ReaderSavedKey>()
 
     // the post whose more menu is open, and the menu's items
     private var moreMenu: Pair<ReaderSavedKey, List<ReaderPostCardAction>>? = null
 
-    // the post whose menu is being built, which may need it fetched first, unless it was dismissed meanwhile
-    private var pendingMoreMenuKey: ReaderSavedKey? = null
+    // builds the more menu, which may need its post fetched first, cancelled if the menu is dismissed meanwhile
+    private var moreMenuJob: Job? = null
     private var photonWidth = 0
     private var photonHeight = 0
     private val cardCallbacks = ReaderSavedPostCardBuilder.Callbacks(
@@ -127,7 +128,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
         onActionClicked = ::onActionClicked,
         onSiteClicked = ::onSiteClicked,
         onMoreClicked = ::onMoreClicked,
-        onMoreDismissed = { closeMoreMenu() },
+        onMoreDismissed = ::closeMoreMenu,
     )
 
     // a like or other action changed the local copy of a post
@@ -138,12 +139,13 @@ class ReaderSavedPostsViewModel @Inject constructor(
         }
     }
 
+    private var collection: ReaderSavedPostsCollection? = null
+    private var observable: ObservableCollection<ReaderSavedListItem>? = null
+
     init {
         actionsHandler.initScope(viewModelScope)
         actionsHandler.refreshPosts.observeForever(refreshPostsObserver)
     }
-    private var collection: ReaderSavedPostsCollection? = null
-    private var observable: ObservableCollection<ReaderSavedListItem>? = null
 
     /** [photonWidth] and [photonHeight] size the cards' images, as in the Reader's other post lists. */
     fun start(photonWidth: Int, photonHeight: Int) {
@@ -243,32 +245,38 @@ class ReaderSavedPostsViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            val post = storedPost(item) ?: return@launch
-            if (type == ReaderPostCardActionType.LIKE) likedKeys += item.key
-            actionsHandler.onAction(post, type, isBookmarkList = true, source = ReaderTracker.SOURCE_SAVED)
+            storedPost(item)?.let { onAction(item, it, type) }
         }
+    }
+
+    private suspend fun onAction(item: ReaderSavedListItem, post: ReaderPost, type: ReaderPostCardActionType) {
+        if (type == ReaderPostCardActionType.LIKE) likedKeys += item.key
+        actionsHandler.onAction(post, type, isBookmarkList = true, source = ReaderTracker.SOURCE_SAVED)
     }
 
     private fun onMoreClicked(item: ReaderSavedListItem) {
         readerTracker.track(AnalyticsTracker.Stat.POST_CARD_MORE_TAPPED)
-        pendingMoreMenuKey = item.key
-        viewModelScope.launch {
-            val post = storedPost(item)
-            if (post == null || pendingMoreMenuKey != item.key) return@launch
-            pendingMoreMenuKey = null
+        moreMenuJob?.cancel()
+        moreMenuJob = viewModelScope.launch {
+            val post = storedPost(item) ?: return@launch
             // the card's own save button removes the post, so the menu doesn't offer it
             val items = moreMenuBuilder.buildMoreMenuItems(post, includeBookmark = false) { _, _, type ->
-                onActionClicked(item, type)
+                closeMoreMenu()
+                viewModelScope.launch { onAction(item, post, type) }
             }
             moreMenu = item.key to items
-            _uiState.update { it.copy(posts = withMoreMenu(it.posts)) }
+            showMoreMenu()
         }
     }
 
     private fun closeMoreMenu() {
-        pendingMoreMenuKey = null
+        moreMenuJob?.cancel()
         if (moreMenu == null) return
         moreMenu = null
+        showMoreMenu()
+    }
+
+    private fun showMoreMenu() {
         _uiState.update { it.copy(posts = withMoreMenu(it.posts)) }
     }
 
@@ -310,7 +318,8 @@ class ReaderSavedPostsViewModel @Inject constructor(
     private fun onSiteClicked(item: ReaderSavedListItem) {
         val identity = item.post?.identity ?: return
         val feedId = identity.feedId?.toLong() ?: 0L
-        _events.trySend(Event.OpenSite(identity.localBlogId, feedId, isFollowed = item.post?.isFollowing == true))
+        val isFollowed = item.post?.isFollowing == true
+        viewModelScope.launch { actionsHandler.handleHeaderClicked(identity.localBlogId, feedId, isFollowed) }
     }
 
     fun onUnsaveClicked(item: ReaderSavedListItem) {
@@ -413,7 +422,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
     }
 
     private fun buildCard(item: ReaderSavedListItem): ReaderPostUiState {
-        val likedPost = item.postIds()?.takeIf { item.key in likedKeys }?.let { readStoredPost(it) }
+        val likedPost = item.takeIf { it.key in likedKeys }?.postIds()?.let { readStoredPost(it) }
         return cardBuilder.build(item, photonWidth, photonHeight, cardCallbacks, likedPost)
     }
 
@@ -431,6 +440,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
 
     override fun onCleared() {
         actionsHandler.refreshPosts.removeObserver(refreshPostsObserver)
+        actionsHandler.onCleared()
         observable?.close()
         collection?.close()
     }
