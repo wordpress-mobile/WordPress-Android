@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.reader.saved
 
+import androidx.lifecycle.MutableLiveData
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import org.assertj.core.api.Assertions.assertThat
@@ -7,6 +8,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -14,11 +16,15 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
 import org.wordpress.android.analytics.AnalyticsTracker
+import org.wordpress.android.datasets.ReaderBlogTableWrapper
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
 import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiState
 import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiState.CompactBlogSectionData
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
+import org.wordpress.android.ui.reader.discover.ReaderPostCardActionsHandler
+import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuilder
+import org.wordpress.android.ui.reader.repository.ReaderPostRepository
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository.WriteResult
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsViewModel.Event
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
@@ -52,16 +58,33 @@ class ReaderSavedPostsViewModelTest : BaseUnitTest() {
     @Mock
     lateinit var cardBuilder: ReaderSavedPostCardBuilder
 
+    @Mock
+    lateinit var actionsHandler: ReaderPostCardActionsHandler
+
+    @Mock
+    lateinit var moreMenuBuilder: ReaderPostMoreButtonUiStateBuilder
+
+    @Mock
+    lateinit var readerPostRepository: ReaderPostRepository
+
+    @Mock
+    lateinit var readerBlogTableWrapper: ReaderBlogTableWrapper
+
     private lateinit var viewModel: ReaderSavedPostsViewModel
 
     @Before
     fun setUp() {
+        whenever(actionsHandler.refreshPosts).thenReturn(MutableLiveData())
         viewModel = ReaderSavedPostsViewModel(
             repository,
             readerPostTableWrapper,
             readerTracker,
             networkUtilsWrapper,
             cardBuilder,
+            actionsHandler,
+            moreMenuBuilder,
+            readerPostRepository,
+            readerBlogTableWrapper,
             testDispatcher()
         )
     }
@@ -133,7 +156,7 @@ class ReaderSavedPostsViewModelTest : BaseUnitTest() {
         whenever(collection.listInfo()).thenReturn(ReaderSavedListInfo(ListState.ERROR, null, false, null))
         whenever(collection.refresh()).thenThrow(ReaderSavedException.PostCannotBeSaved())
         whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(true)
-        whenever(cardBuilder.build(any(), any(), any(), any())).thenReturn(card)
+        whenever(cardBuilder.build(any(), any(), any(), any(), anyOrNull())).thenReturn(card)
 
         viewModel.start(photonWidth = 100, photonHeight = 50)
 

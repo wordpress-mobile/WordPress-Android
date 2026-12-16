@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -348,11 +349,16 @@ private fun MoreMenu(uiState: ReaderPostUiState) {
             expanded = items != null,
             onDismissRequest = { uiState.onMoreDismissed(uiState) },
         ) {
-            // the item's handler re-binds the card without the menu items, which closes the menu
-            ReaderPostMoreMenuItems(
-                items = items.orEmpty(),
-                onClick = { it.onClicked(uiState.postId, uiState.blogId, it.type) },
-            )
+            if (items?.isEmpty() == true) {
+                // the items are still loading, such as while the post is fetched
+                CircularProgressIndicator(modifier = Modifier.padding(16.dp).size(24.dp))
+            } else {
+                // the item's handler re-binds the card without the menu items, which closes the menu
+                ReaderPostMoreMenuItems(
+                    items = items.orEmpty(),
+                    onClick = { it.onClicked(uiState.postId, uiState.blogId, it.type) },
+                )
+            }
         }
     }
 }
