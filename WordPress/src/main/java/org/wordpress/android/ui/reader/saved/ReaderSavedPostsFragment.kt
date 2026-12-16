@@ -126,6 +126,11 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
         viewModel.start(photonWidth, (photonWidth / FEATURED_IMAGE_ASPECT_RATIO).toInt())
     }
 
+    override fun onResume() {
+        super.onResume()
+        viewModel.onResume()
+    }
+
     override fun onScrollToTop() {
         if (isGalleryShown) gridState.requestScrollToItem(0) else listState.requestScrollToItem(0)
     }

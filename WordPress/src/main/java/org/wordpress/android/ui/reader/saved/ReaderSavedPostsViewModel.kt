@@ -114,9 +114,12 @@ class ReaderSavedPostsViewModel @Inject constructor(
     // a card only changes when its item does, so cards are kept across reloads
     private var cards = emptyMap<ReaderSavedListItem, ReaderPostUiState>()
 
-    // posts liked or unliked here, whose cards show the local copy's likes from then on, as the saved list's own
-    // copy doesn't have them until its next refresh
-    private val likedKeys = mutableSetOf<ReaderSavedKey>()
+    // posts liked or unliked here, and the saved list's copy each was liked against: their cards show the local
+    // copy's likes until the saved list has a newer copy, as this one doesn't have them
+    private val likedItems = mutableMapOf<ReaderSavedKey, ReaderSavedListItem>()
+
+    // how many saves the list had when a page of only blocked sites' posts last asked for more
+    private var hiddenPageItemCount = 0
 
     // the next reload rebuilds liked posts' cards, rather than a reload already under way putting them back
     private var areLikedCardsStale = false
@@ -223,6 +226,11 @@ class ReaderSavedPostsViewModel @Inject constructor(
         }
     }
 
+    /** Picks up a site blocked elsewhere, such as from a saved post's detail, which the saved list doesn't hear of. */
+    fun onResume() {
+        requestReload()
+    }
+
     fun loadMore() {
         val collection = collection ?: return
         val state = _uiState.value
@@ -257,7 +265,9 @@ class ReaderSavedPostsViewModel @Inject constructor(
     }
 
     private suspend fun onAction(item: ReaderSavedListItem, post: ReaderPost, type: ReaderPostCardActionType) {
-        if (type == ReaderPostCardActionType.LIKE && likedKeys.add(item.key)) matchCardLikes(item, post)
+        if (type == ReaderPostCardActionType.LIKE && likedItems.put(item.key, item) != item) {
+            matchCardLikes(item, post)
+        }
         actionsHandler.onAction(post, type, isBookmarkList = true, source = ReaderTracker.SOURCE_SAVED)
     }
 
@@ -265,14 +275,17 @@ class ReaderSavedPostsViewModel @Inject constructor(
         readerTracker.track(AnalyticsTracker.Stat.POST_CARD_MORE_TAPPED)
         moreMenuJob?.cancel()
         moreMenuJob = viewModelScope.launch {
-            val post = storedPost(item) ?: return@launch
+            // a post that isn't stored locally is fetched first, so the menu opens loading, and can be dismissed
+            val post = storedPost(item, onFetching = { setMoreMenu(item.key to emptyList()) }) ?: run {
+                setMoreMenu(null)
+                return@launch
+            }
             // the card's own save button removes the post, so the menu doesn't offer it
             val items = moreMenuBuilder.buildMoreMenuItems(post, includeBookmark = false) { _, _, type ->
                 closeMoreMenu()
                 viewModelScope.launch { onAction(item, post, type) }
             }
-            moreMenu = item.key to items.withoutBlockUser()
-            showMoreMenu()
+            setMoreMenu(item.key to items.withoutBlockUser())
         }
     }
 
@@ -287,12 +300,11 @@ class ReaderSavedPostsViewModel @Inject constructor(
 
     private fun closeMoreMenu() {
         moreMenuJob?.cancel()
-        if (moreMenu == null) return
-        moreMenu = null
-        showMoreMenu()
+        if (moreMenu != null) setMoreMenu(null)
     }
 
-    private fun showMoreMenu() {
+    private fun setMoreMenu(menu: Pair<ReaderSavedKey, List<ReaderPostCardAction>>?) {
+        moreMenu = menu
         _uiState.update { it.copy(posts = withMoreMenu(it.posts)) }
     }
 
@@ -302,9 +314,15 @@ class ReaderSavedPostsViewModel @Inject constructor(
         if (post.card.moreMenuItems == items) post else post.copy(card = post.card.copy(moreMenuItems = items))
     }
 
-    // gives the local copy the card's likes, which differ for a post liked elsewhere since it was stored
+    /**
+     * Gives the local copy the card's liked state, which differs for a post liked elsewhere since it was stored, so
+     * Like does what the card shows. The local count stays, as it may be fresher, moved by one to match.
+     */
     private suspend fun matchCardLikes(item: ReaderSavedListItem, post: ReaderPost) {
-        post.setLikesFrom(item.post ?: return)
+        val isLiked = item.post?.iLike ?: return
+        if (post.isLikedByCurrentUser == isLiked) return
+        post.isLikedByCurrentUser = isLiked
+        post.numLikes = (post.numLikes + if (isLiked) 1 else -1).coerceAtLeast(0)
         withContext(ioDispatcher) {
             readerPostTableWrapper.setLikesForPost(post, post.numLikes, post.isLikedByCurrentUser)
         }
@@ -314,24 +332,26 @@ class ReaderSavedPostsViewModel @Inject constructor(
      * The post as the Reader's shared actions need it: stored locally, as many saved posts aren't, such as those
      * saved on another device, so it's fetched when it isn't
      */
-    private suspend fun storedPost(item: ReaderSavedListItem): ReaderPost? {
+    private suspend fun storedPost(item: ReaderSavedListItem, onFetching: () -> Unit = {}): ReaderPost? {
         val ids = item.postIds() ?: return null
         val stored = withContext(ioDispatcher) { readStoredPost(ids) }
-        val post = when {
+        return when {
             stored != null -> stored
             !networkUtilsWrapper.isNetworkAvailable() -> {
                 _events.send(Event.NoNetwork)
                 null
             }
-            else -> when (val result = readerPostRepository.fetchPost(ids.blogId, ids.postId, ids.isFeed)) {
-                is FetchPostResult.Success -> result.post
-                is FetchPostResult.Failure -> {
-                    _events.send(Event.RequestFailed)
-                    null
+            else -> {
+                onFetching()
+                when (val result = readerPostRepository.fetchPost(ids.blogId, ids.postId, ids.isFeed)) {
+                    is FetchPostResult.Success -> result.post
+                    is FetchPostResult.Failure -> {
+                        _events.send(Event.RequestFailed)
+                        null
+                    }
                 }
             }
         }
-        return post
     }
 
     private fun readStoredPost(ids: ReaderSavedPostIds): ReaderPost? = if (ids.isFeed) {
@@ -415,24 +435,34 @@ class ReaderSavedPostsViewModel @Inject constructor(
 
     private suspend fun reload() {
         val collection = collection ?: return
+        val isRebuildingLikedCards = areLikedCardsStale
+        areLikedCardsStale = false
         try {
-            val cards = if (areLikedCardsStale) cards.filterKeys { it.key !in likedKeys } else cards
-            areLikedCardsStale = false
-            val (posts, info) = withContext(ioDispatcher) {
+            val likedItems = likedItems.toMap()
+            val cards = if (isRebuildingLikedCards) cards.filterKeys { it.key !in likedItems } else cards
+            val (loaded, info) = withContext(ioDispatcher) {
                 // as the Reader's other lists, which drop a blocked site's posts
                 val blockedBlogIds = readerBlogTableWrapper.getBlockedBlogIds()
-                val posts = collection.loadItems().filterNot { item ->
-                    item.post?.identity?.localBlogId in blockedBlogIds
+                val items = collection.loadItems()
+                val posts = items.filterNot { item ->
+                    item.postIds()?.takeIf { !it.isFeed && it.blogId != 0L }?.blogId in blockedBlogIds
                 }.map { item ->
-                    SavedPost(item, cards[item] ?: buildCard(item))
+                    SavedPost(item, cards[item] ?: buildCard(item, likedItems))
                 }
-                posts to collection.listInfo()
+                (items.size to posts) to collection.listInfo()
             }
+            val (itemCount, posts) = loaded
             this.cards = posts.associate { it.item to it.card }
             // an open menu stays open, unless its post is gone
             if (posts.none { it.item.key == moreMenu?.first }) moreMenu = null
             _uiState.update {
                 it.copy(posts = withMoreMenu(posts), isLoaded = true, hasMore = info.hasMore == true)
+            }
+            // with only blocked sites' posts there's nothing to scroll, so the list wouldn't ask for more; once per
+            // count, so a failed page doesn't keep retrying
+            if (posts.isEmpty() && info.hasMore == true && itemCount > hiddenPageItemCount) {
+                hiddenPageItemCount = itemCount
+                loadMore()
             }
             revealKey?.let { key ->
                 val index = posts.indexOfFirst { it.item.key == key }
@@ -447,12 +477,18 @@ class ReaderSavedPostsViewModel @Inject constructor(
             if (isBackOnline) refresh()
         } catch (e: ReaderSavedException) {
             AppLog.e(T.READER, "Loading saved posts failed", e)
+            // the next reload rebuilds them instead
+            if (isRebuildingLikedCards) areLikedCardsStale = true
             _uiState.update { it.copy(isLoaded = true) }
         }
     }
 
-    private fun buildCard(item: ReaderSavedListItem): ReaderPostUiState {
-        val likedPost = item.takeIf { it.key in likedKeys }?.postIds()?.let { readStoredPost(it) }
+    /** [likedItems] is a snapshot taken on the main thread, as cards are built off it. */
+    private fun buildCard(
+        item: ReaderSavedListItem,
+        likedItems: Map<ReaderSavedKey, ReaderSavedListItem>,
+    ): ReaderPostUiState {
+        val likedPost = item.takeIf { likedItems[it.key] == it }?.postIds()?.let { readStoredPost(it) }
         return cardBuilder.build(item, photonWidth, photonHeight, cardCallbacks, likedPost)
     }
 
