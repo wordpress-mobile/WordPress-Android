@@ -582,12 +582,7 @@ Language: vi_VN
     <string name="backup_download_complete_failed_title">Tải về thất bại</string>
     <string name="web_preview_tablet">Máy tính bảng</string>
     <string name="web_preview_mobile">Điện thoại</string>
-    <string name="reader_menu_mark_as_unseen">Đánh dấu chưa đọc</string>
-    <string name="reader_menu_mark_as_seen">Đánh dấu đã đọc</string>
     <string name="error_media_upload_failed_for_reason">Tải lên media thất bại.\n%1$s</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Không thể xem trạng thái của bài viết này</string>
-    <string name="reader_marked_post_as_unseen">Đánh dấu chưa đọc</string>
-    <string name="reader_marked_post_as_seen">Đánh dấu đã đọc</string>
     <string name="error_media_not_enough_storage">Không đủ dung lượng lưu trữ blog.</string>
     <string name="threat_fix_all_status_error_message">Lỗi sửa mối đe dọa. Xin liên hệ hỗ trợ.</string>
     <string name="threat_fix_all_status_success_message_singular">Đã sửa mối đe dọa xong.</string>

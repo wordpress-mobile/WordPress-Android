@@ -16,6 +16,22 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Reader → a post's blog → Subscribe / Subscribed, and the Subscribe action in a post's menu
   - **Notes:** The message now appears once the change has gone through rather than as soon as the button is tapped, so a subscription that fails no longer offers notifications for a blog you aren't subscribed to. Feeds still can't have post notifications, so their message has no button.
 
+- **Reader's block and report actions moved to a "Block or report" submenu**
+  A Reader post's more menu no longer lists Block this site, Block user, Report this post and Report this user at the bottom. They're now under a single "Block or report" item, which opens them in place of the menu's other items, with a back row to return to the menu.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → a post's ⋮ menu, in the feeds and on the post detail
+  - **Notes:** Block user and Report this user still only appear for WordPress.com authors. The order inside the submenu is the blocks, then the reports.
+
+- **Reader's "Mark as seen" and "Mark as unseen" removed**
+  The Reader's more menu no longer offers "Mark as seen" or "Mark as unseen", on post cards or in post detail. Opening a post still marks it as seen, as on iOS and the web, and a seen post's title shows dimmed in the post list.
+  - **Apps:** Both
+  - **Type:** Moved
+  - **Availability:** Everyone
+  - **Where:** Reader → any post's ⋯ menu
+  - **Notes:** There's no way to mark a post as unseen in the app any more. Seen state syncs with WordPress.com, so a post opened on another device or the web also shows as seen. The unread counts in the Subscriptions filter no longer depend on a remote flag.
+
 - **Reader's Tags feed is one stream with tag chips**
   The Reader's Tags feed no longer shows a row of posts for each followed tag. It's now one feed, in the gallery or list layout chosen for the other feeds, with a row of chips at the top: All, then each followed tag, then + to manage the followed tags. All shows the newest posts from every followed tag, the same stream as Discover's Latest, and a tag's chip shows only that tag's posts. Swiping sideways moves between the chips.
   - **Apps:** Both

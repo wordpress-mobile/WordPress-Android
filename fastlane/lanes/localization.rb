@@ -360,6 +360,35 @@ platform :android do
     git_commit(path: WORDPRESS_MAIN_STRINGS_PATH, message: 'Merge strings from libraries for translation', allow_nothing_to_commit: true)
   end
 
+  # Applies temporary, exact-value patches for known GlotPress translations that fail Android Lint.
+  # GlotPress still serves a stale `es-mx` translation for `confirm_delete_multi_media` without the
+  # `%1$d` placeholder, which fails `StringFormatCount`. Remove each entry once corrected in GlotPress.
+  def apply_glotpress_translation_patch(res_dir:)
+    patches = {
+      'es-rMX' => [
+        ['confirm_delete_multi_media', '¿Quieres eliminar los elementos seleccionados?', '¿Quieres eliminar %1$d elementos multimedia?']
+      ]
+    }
+
+    # Fastlane runs lane Ruby code from `fastlane/`, so resolve relative paths against the repo root.
+    resolved_res_dir = File.expand_path(res_dir, PROJECT_ROOT_FOLDER)
+
+    patches.each do |locale, replacements|
+      path = File.join(resolved_res_dir, "values-#{locale}", 'strings.xml')
+      content = File.read(path)
+      patched = replacements.reduce(content) do |result, (key, current, replacement)|
+        result.sub(
+          %(<string name="#{key}">#{current}</string>),
+          %(<string name="#{key}">#{replacement}</string>)
+        )
+      end
+      next if patched == content
+
+      File.write(path, patched)
+      UI.message("Applied temporary GlotPress translation patch for #{locale}.")
+    end
+  end
+
   #####################################################################################
   # download_translations
   # -----------------------------------------------------------------------------------
@@ -369,12 +398,16 @@ platform :android do
   # bundle exec fastlane download_translations
   #####################################################################################
   lane :download_translations do
+    main_res = File.join('WordPress', 'src', 'main', 'res')
+
     # WordPress strings
     android_download_translations(
-      res_dir: File.join('WordPress', 'src', 'main', 'res'),
+      res_dir: main_res,
       glotpress_url: APP_SPECIFIC_VALUES[:wordpress][:glotpress_appstrings_project],
       locales: WP_APP_LOCALES
     )
+    apply_glotpress_translation_patch(res_dir: main_res)
+    Fastlane::Helper::GitHelper.commit(message: 'Patch invalid GlotPress translations', files: :all)
 
     # Jetpack strings
     android_download_translations(

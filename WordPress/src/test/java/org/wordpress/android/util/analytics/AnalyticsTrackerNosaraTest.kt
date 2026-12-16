@@ -214,8 +214,6 @@ class AnalyticsTrackerNosaraTest {
         Stat.FEATURE_ANNOUNCEMENT_CLOSE_DIALOG_BUTTON_TAPPED to "feature_announcement_button_tapped",
         Stat.EDITOR_GUTENBERG_UNSUPPORTED_BLOCK_WEBVIEW_SHOWN to "gutenberg_unsupported_block_webview_shown",
         Stat.EDITOR_GUTENBERG_UNSUPPORTED_BLOCK_WEBVIEW_CLOSED to "gutenberg_unsupported_block_webview_closed",
-        Stat.READER_POST_MARKED_AS_SEEN to "reader_mark_as_seen",
-        Stat.READER_POST_MARKED_AS_UNSEEN to "reader_mark_as_unseen",
         Stat.COMMENT_QUICK_ACTION_APPROVED to "comment_approved",
         Stat.COMMENT_QUICK_ACTION_LIKED to "comment_liked",
         Stat.COMMENT_QUICK_ACTION_REPLIED_TO to "comment_replied_to",

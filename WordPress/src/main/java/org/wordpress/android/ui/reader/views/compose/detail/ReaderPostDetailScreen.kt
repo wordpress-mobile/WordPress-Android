@@ -66,7 +66,7 @@ import org.wordpress.android.ui.reader.viewmodels.ReaderPostDetailViewModel.UiSt
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostDetailViewModel.UiState.ReaderPostDetailsUiState
 import org.wordpress.android.ui.reader.views.compose.ReaderShellLayout
 import org.wordpress.android.ui.reader.views.compose.ReaderTopBarScrollConnection
-import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
+import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItems
 
 private const val ACTION_MAX_WIDTH_DP = 80
 
@@ -306,17 +306,19 @@ private fun TopBar(
                 Box {
                     TopBarAction(R.drawable.ic_ellipsis_vertical_white_24dp, R.string.more, actions.onMoreClick)
                     DropdownMenu(expanded = moreMenuItems != null, onDismissRequest = actions.onMoreDismiss) {
-                        moreMenuItems?.forEach { item ->
-                            ReaderPostMoreMenuItem(item) { actions.onMoreItemClick(it.type) }
-                        }
-                        actions.onUseNativeRenderer?.takeIf { state.showUseNativeRenderer }?.let { onUseNative ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.reader_article_use_native_renderer)) },
-                                onClick = {
-                                    actions.onMoreDismiss()
-                                    onUseNative()
-                                },
-                            )
+                        ReaderPostMoreMenuItems(
+                            items = moreMenuItems.orEmpty(),
+                            onClick = { actions.onMoreItemClick(it.type) },
+                        ) {
+                            actions.onUseNativeRenderer?.takeIf { state.showUseNativeRenderer }?.let { onUseNative ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.reader_article_use_native_renderer)) },
+                                    onClick = {
+                                        actions.onMoreDismiss()
+                                        onUseNative()
+                                    },
+                                )
+                            }
                         }
                     }
                 }

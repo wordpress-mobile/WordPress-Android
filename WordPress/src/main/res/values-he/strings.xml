@@ -1812,13 +1812,8 @@ Language: he_IL
     <string name="backup_download_complete_failed_title">ההורדה נכשלה</string>
     <string name="web_preview_tablet">טאבלט</string>
     <string name="web_preview_mobile">טלפון נייד</string>
-    <string name="reader_menu_mark_as_unseen">לסמן כ\'לא נקרא\'</string>
-    <string name="reader_menu_mark_as_seen">לסמן כ\'נקרא\'</string>
     <string name="error_media_upload_failed_for_reason">העלאת המדיה נכשלה.\n%1$s</string>
     <string name="error_media_not_enough_storage">אין מספיק שטח אחסון זמין באתר</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">לא ניתן לשנות את המצב \'נקרא\' בפוסט זה</string>
-    <string name="reader_marked_post_as_unseen">הפוסט סומן כ\'לא נקרא\'</string>
-    <string name="reader_marked_post_as_seen">הפוסט סומן כ\'נקרא\'</string>
     <string name="threat_fix_all_status_error_message">שגיאה בקבלה של מצב התיקון. יש לפנות לתמיכה שלנו.</string>
     <string name="threat_fix_all_status_success_message_singular">האיום תוקן בהצלחה.</string>
     <string name="threat_fix_all_error_message">שגיאה בתיקון האיומים. יש לפנות לתמיכה שלנו.</string>

@@ -1823,13 +1823,8 @@ Language: gl_ES
     <string name="backup_download_complete_failed_title">A descarga fallou</string>
     <string name="web_preview_tablet">Tableta</string>
     <string name="web_preview_mobile">Dispositivos móbiles</string>
-    <string name="reader_menu_mark_as_unseen">Marcar como non lida</string>
-    <string name="reader_menu_mark_as_seen">Marcar como lida</string>
     <string name="error_media_upload_failed_for_reason">Non se puideron subir los elementos multimedia.\n%1$s</string>
     <string name="error_media_not_enough_storage">Espazo de almacenamento do sitio insuficiente</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Non se pode alternar o estado visto desta entrada</string>
-    <string name="reader_marked_post_as_unseen">Marcar entrada como non lida</string>
-    <string name="reader_marked_post_as_seen">Marcar entrada como lida</string>
     <string name="threat_fix_all_status_error_message">Produciuse un erro ao comprobar o estado da reparación. Ponte en contacto co servizo de soporte.</string>
     <string name="threat_fix_all_status_success_message_singular">A ameaza correxiuse correctamente.</string>
     <string name="threat_fix_all_error_message">Produciuse un erro ao corrixir as ameazas. Ponte en contacto co servizo de soporte.</string>

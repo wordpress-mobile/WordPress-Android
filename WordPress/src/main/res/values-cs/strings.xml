@@ -1823,13 +1823,8 @@ Language: cs_CZ
     <string name="web_preview_mobile">Mobil</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="backup_download_complete_failed_title">Stažení se nezdařilo</string>
-    <string name="reader_marked_post_as_seen">Označený příspěvek jako viděný</string>
-    <string name="reader_marked_post_as_unseen">Příspěvek byl označen jako neviditelný</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Stav viditelnosti tohoto příspěvku nelze přepnout</string>
     <string name="error_media_not_enough_storage">Nedostatek dostupného úložiště na webu</string>
     <string name="error_media_upload_failed_for_reason">Nahrávání médií se nezdařilo.\n%1$s</string>
-    <string name="reader_menu_mark_as_seen">Označit jako viditelné</string>
-    <string name="reader_menu_mark_as_unseen">Označit jako neviditelné</string>
     <string name="threat_fix_all_error_message">Chyba při opravě hrozeb. Kontaktujte naši podporu.</string>
     <string name="threat_fix_all_status_success_message_singular">Hrozby byly úspěšně opraveny.</string>
     <string name="threat_fix_all_status_error_message">Chyba při získávání stavu opravy. Kontaktujte naši podporu.</string>

@@ -1805,11 +1805,6 @@ Language: ar
     <string name="backup_download_complete_failed_title">فشل في التنزيل</string>
     <string name="error_media_not_enough_storage">لا توجد مساحة تخزين كافية في الموقع</string>
     <string name="error_media_upload_failed_for_reason">فشل رفع الوسائط.\n%1$s</string>
-    <string name="reader_menu_mark_as_seen">وضع علامة تمت المشاهدة</string>
-    <string name="reader_menu_mark_as_unseen">وضع علامة لم تتم المشاهدة</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">يتعذر التبديل إلى الحالة المرئية لهذه المقالة.</string>
-    <string name="reader_marked_post_as_unseen">تم وضع علامة على المقالة بوصفها لم يتم الاطلاع عليها</string>
-    <string name="reader_marked_post_as_seen">تم وضع علامة على المقالة بوصفها تم الاطلاع عليها</string>
     <string name="threat_fix_all_error_message">خطأ في معالجة التهديدات. يرجى الاتصال بالدعم الفني الخاص بنا.</string>
     <string name="threat_fix_all_status_error_message">خطأ في الحصول على حالة المعالجة. يرجى الاتصال بالدعم الفني الخاص بنا.</string>
     <string name="threat_fix_all_status_success_message_singular">تم معالجة التهديد بنجاح.</string>
