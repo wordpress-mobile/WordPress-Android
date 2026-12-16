@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Reader's Saved list gets the same post actions as the other feeds**
+  Posts in the Reader's Saved list can now be liked, and they have the same ⋯ menu as the other feeds (Visit site, Share, Follow, Block or report). In the gallery layout, a saved post's menu shows Saved, Like with its count, and Share, as in the other feeds, instead of only Saved.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone whose saved posts sync with their WordPress.com account
+  - **Where:** Reader → Saved → a post's ⋯ menu, or a long press on a gallery tile
+  - **Notes:** Reblog stays off in the Saved list. A page saved by its address still only offers removing it. The first action on a post saved on another device loads the post first, so it needs a connection.
+
 - **Reader's block and report actions moved to a "Block or report" submenu**
   A Reader post's more menu no longer lists Block this site, Block user, Report this post and Report this user at the bottom. They're now under a single "Block or report" item, which opens them in place of the menu's other items, with a back row to return to the menu.
   - **Apps:** Both

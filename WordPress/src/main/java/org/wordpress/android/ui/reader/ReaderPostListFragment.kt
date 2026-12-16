@@ -38,7 +38,6 @@ import org.wordpress.android.fluxc.store.AccountStore.OnSubscriptionUpdated
 import org.wordpress.android.models.ReaderPost
 import org.wordpress.android.models.ReaderPostDiscoverData
 import org.wordpress.android.models.ReaderTag
-import org.wordpress.android.ui.ActivityLauncher
 import org.wordpress.android.ui.RequestCodes
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.main.ChooseSiteActivity
@@ -46,19 +45,11 @@ import org.wordpress.android.ui.main.WPMainActivity.OnActivityBackPressedListene
 import org.wordpress.android.ui.main.WPMainActivity.OnScrollToTopListener
 import org.wordpress.android.ui.mysite.SelectedSiteRepository
 import org.wordpress.android.ui.pages.SnackbarMessageHolder
-import org.wordpress.android.ui.reader.ReaderActivityLauncher.OpenUrlType
 import org.wordpress.android.ui.reader.ReaderInterfaces.OnBlogInfoFailedListener
 import org.wordpress.android.ui.reader.ReaderTypes.ReaderPostListType
 import org.wordpress.android.ui.reader.comments.ThreadedCommentsActionSource
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.OpenEditorForReblog
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowBookmarkedSavedOnlyLocallyDialog
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowBookmarkedTab
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowNoSitesToReblog
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowLoginRequiredBottomSheet
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowReportPost
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowReportUser
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowSitePickerForResult
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.subfilter.SubFilterViewModel
 import org.wordpress.android.ui.reader.subfilter.SubFilterViewModelProvider.Companion.getSubFilterViewModelForTag
@@ -67,7 +58,6 @@ import org.wordpress.android.ui.reader.subscription.ReaderSubscriptionSettingsBo
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.usecases.BookmarkPostState.PreLoadPostContent
 import org.wordpress.android.ui.reader.utils.ReaderLayoutPreference
-import org.wordpress.android.ui.reader.utils.ReaderUtils
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListArgs
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListUiEvent
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListViewModel
@@ -221,58 +211,10 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
     }
 
     private fun handleNavigationEventObserved(navTarget: ReaderNavigationEvents) {
+        if (handleCommonReaderNavigationEvent(navTarget, postListViewModel.source, readerTracker)) return
         when (navTarget) {
-            is ShowSitePickerForResult -> {
-                ActivityLauncher.showSitePickerForResult(
-                    this@ReaderPostListFragment,
-                    navTarget.preselectedSite,
-                    navTarget.mode
-                )
-            }
-
-            is OpenEditorForReblog -> {
-                ActivityLauncher.openEditorForReblog(
-                    activity,
-                    navTarget.site,
-                    navTarget.post,
-                    navTarget.source
-                )
-            }
-
-            is ShowNoSitesToReblog -> {
-                ReaderActivityLauncher.showNoSiteToReblog(requireActivity())
-            }
-
-            is ShowBookmarkedTab -> {
-                ActivityLauncher.viewSavedPostsListInReader(requireActivity())
-            }
-
             is ShowBookmarkedSavedOnlyLocallyDialog -> {
                 showBookmarksSavedLocallyDialog(navTarget)
-            }
-
-            is ShowReportPost -> {
-                ReaderActivityLauncher.openUrl(
-                    requireActivity(),
-                    ReaderUtils.getReportPostUrl(navTarget.url),
-                    OpenUrlType.INTERNAL
-                )
-            }
-
-            is ShowReportUser -> {
-                ReaderActivityLauncher.openUrl(
-                    requireActivity(),
-                    ReaderUtils.getReportUserUrl(
-                        navTarget.url,
-                        navTarget.authorId
-                    ),
-                    OpenUrlType.INTERNAL
-                )
-            }
-
-            is ShowLoginRequiredBottomSheet -> {
-                ReaderLoginRequiredBottomSheetFragment.newInstance()
-                    .show(childFragmentManager, ReaderLoginRequiredBottomSheetFragment.TAG)
             }
 
             else -> {

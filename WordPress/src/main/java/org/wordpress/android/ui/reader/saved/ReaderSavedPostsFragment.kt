@@ -26,7 +26,9 @@ import org.wordpress.android.R
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.main.WPMainActivity
+import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.reader.ReaderActivityLauncher
+import org.wordpress.android.ui.reader.handleCommonReaderNavigationEvent
 import org.wordpress.android.ui.reader.comments.ThreadedCommentsActionSource
 import org.wordpress.android.ui.reader.repository.ReaderPostListRepository
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
@@ -40,6 +42,8 @@ import org.wordpress.android.ui.reader.views.compose.ReaderScrollingFeed
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderGalleryPostListScreen
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderPostListActions
 import org.wordpress.android.util.DisplayUtils
+import org.wordpress.android.util.SnackbarItem
+import org.wordpress.android.util.SnackbarSequencer
 import org.wordpress.android.widgets.WPSnackbar
 import uniffi.wp_api.ReaderSavedKey
 import uniffi.wp_mobile.ReaderSavedListItem
@@ -55,6 +59,9 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
 
     @Inject
     lateinit var readerTracker: ReaderTracker
+
+    @Inject
+    lateinit var snackbarSequencer: SnackbarSequencer
 
     private val viewModel: ReaderSavedPostsViewModel by viewModels()
     @Inject
@@ -104,6 +111,15 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.events.collect(::handleEvent)
             }
+        }
+        // the post's actions, shared with the Reader's other post lists
+        viewModel.navigationEvents.observe(viewLifecycleOwner) { event ->
+            event.applyIfNotHandled {
+                handleCommonReaderNavigationEvent(this, ReaderTracker.SOURCE_SAVED, readerTracker)
+            }
+        }
+        viewModel.snackbarEvents.observe(viewLifecycleOwner) { event ->
+            event.applyIfNotHandled { showSnackbar(this) }
         }
         // the images are sized as in the Reader's other post lists
         val photonWidth = DisplayUtils.getWindowPixelWidth(requireContext()) -
@@ -201,6 +217,20 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
         val snackbar = WPSnackbar.make(snackbarParent(), getString(stringRes), Snackbar.LENGTH_LONG)
         actionRes?.let { snackbar.setAction(it) { onAction() } }
         snackbar.show()
+    }
+
+    private fun showSnackbar(holder: SnackbarMessageHolder) {
+        snackbarSequencer.enqueue(
+            SnackbarItem(
+                SnackbarItem.Info(
+                    view = snackbarParent(),
+                    textRes = holder.message,
+                    duration = holder.duration,
+                    isImportant = holder.isImportant
+                ),
+                holder.buttonTitle?.let { SnackbarItem.Action(it) { holder.buttonAction() } }
+            )
+        )
     }
 
     // the main activity's coordinator, which sits above the bottom navigation

@@ -1,5 +1,7 @@
 package org.wordpress.android.ui.reader.saved
 
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,14 +17,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.wordpress.android.analytics.AnalyticsTracker
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
+import org.wordpress.android.models.ReaderPost
 import org.wordpress.android.modules.IO_THREAD
+import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiState
+import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents
+import org.wordpress.android.ui.reader.discover.ReaderPostCardAction
+import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
+import org.wordpress.android.ui.reader.discover.ReaderPostCardActionsHandler
+import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuilder
+import org.wordpress.android.ui.reader.repository.FetchPostResult
+import org.wordpress.android.ui.reader.repository.ReaderPostRepository
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository.WriteResult
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
 import org.wordpress.android.util.NetworkUtilsWrapper
+import org.wordpress.android.viewmodel.Event as LiveEvent
 import rs.wordpress.cache.kotlin.ObservableCollection
 import rs.wordpress.cache.kotlin.createObservableCollection
 import uniffi.wp_api.ReaderPostSaveIdentity
@@ -44,6 +56,9 @@ class ReaderSavedPostsViewModel @Inject constructor(
     private val readerTracker: ReaderTracker,
     private val networkUtilsWrapper: NetworkUtilsWrapper,
     private val cardBuilder: ReaderSavedPostCardBuilder,
+    private val actionsHandler: ReaderPostCardActionsHandler,
+    private val moreMenuBuilder: ReaderPostMoreButtonUiStateBuilder,
+    private val readerPostRepository: ReaderPostRepository,
     @Named(IO_THREAD) private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     /** A saved item and the card that shows it. */
@@ -81,6 +96,10 @@ class ReaderSavedPostsViewModel @Inject constructor(
     private val _events = Channel<Event>(Channel.BUFFERED)
     val events: Flow<Event> = _events.receiveAsFlow()
 
+    /** What the post's actions, shared with the Reader's other post lists, open */
+    val navigationEvents: LiveData<LiveEvent<ReaderNavigationEvents>> = actionsHandler.navigationEvents
+    val snackbarEvents: LiveData<LiveEvent<SnackbarMessageHolder>> = actionsHandler.snackbarEvents
+
     private val reloadRequests = Channel<Unit>(Channel.CONFLATED)
 
     private var isStarted = false
@@ -91,14 +110,38 @@ class ReaderSavedPostsViewModel @Inject constructor(
 
     // a card only changes when its item does, so cards are kept across reloads
     private var cards = emptyMap<ReaderSavedListItem, ReaderPostUiState>()
+
+    // posts liked or unliked here, whose cards show the local copy's likes until the saved list catches up
+    private val likedKeys = mutableSetOf<ReaderSavedKey>()
+
+    // the post whose more menu is open, and the menu's items
+    private var moreMenu: Pair<ReaderSavedKey, List<ReaderPostCardAction>>? = null
+
+    // the post whose menu is being built, which may need it fetched first, unless it was dismissed meanwhile
+    private var pendingMoreMenuKey: ReaderSavedKey? = null
     private var photonWidth = 0
     private var photonHeight = 0
     private val cardCallbacks = ReaderSavedPostCardBuilder.Callbacks(
         onClicked = ::onItemClicked,
         onUnsaveClicked = ::onUnsaveClicked,
-        onCommentsClicked = ::onCommentsClicked,
+        onActionClicked = ::onActionClicked,
         onSiteClicked = ::onSiteClicked,
+        onMoreClicked = ::onMoreClicked,
+        onMoreDismissed = { closeMoreMenu() },
     )
+
+    // a like or other action changed the local copy of a post
+    private val refreshPostsObserver = Observer<LiveEvent<Unit>> { event ->
+        event.getContentIfNotHandled()?.let {
+            cards = cards.filterKeys { it.key !in likedKeys }
+            requestReload()
+        }
+    }
+
+    init {
+        actionsHandler.initScope(viewModelScope)
+        actionsHandler.refreshPosts.observeForever(refreshPostsObserver)
+    }
     private var collection: ReaderSavedPostsCollection? = null
     private var observable: ObservableCollection<ReaderSavedListItem>? = null
 
@@ -191,9 +234,77 @@ class ReaderSavedPostsViewModel @Inject constructor(
         _events.trySend(Event.OpenItem(item))
     }
 
-    private fun onCommentsClicked(item: ReaderSavedListItem) {
-        val identity = item.post?.identity ?: return
-        _events.trySend(Event.OpenComments(identity.localBlogId, identity.localPostId))
+    /** Comments open as they always have here, and the other actions go through the Reader's shared handler. */
+    private fun onActionClicked(item: ReaderSavedListItem, type: ReaderPostCardActionType) {
+        closeMoreMenu()
+        if (type == ReaderPostCardActionType.COMMENTS) {
+            val identity = item.post?.identity ?: return
+            _events.trySend(Event.OpenComments(identity.localBlogId, identity.localPostId))
+            return
+        }
+        viewModelScope.launch {
+            val post = storedPost(item) ?: return@launch
+            if (type == ReaderPostCardActionType.LIKE) likedKeys += item.key
+            actionsHandler.onAction(post, type, isBookmarkList = true, source = ReaderTracker.SOURCE_SAVED)
+        }
+    }
+
+    private fun onMoreClicked(item: ReaderSavedListItem) {
+        readerTracker.track(AnalyticsTracker.Stat.POST_CARD_MORE_TAPPED)
+        pendingMoreMenuKey = item.key
+        viewModelScope.launch {
+            val post = storedPost(item)
+            if (post == null || pendingMoreMenuKey != item.key) return@launch
+            pendingMoreMenuKey = null
+            // the card's own save button removes the post, so the menu doesn't offer it
+            val items = moreMenuBuilder.buildMoreMenuItems(post, includeBookmark = false) { _, _, type ->
+                onActionClicked(item, type)
+            }
+            moreMenu = item.key to items
+            _uiState.update { it.copy(posts = withMoreMenu(it.posts)) }
+        }
+    }
+
+    private fun closeMoreMenu() {
+        pendingMoreMenuKey = null
+        if (moreMenu == null) return
+        moreMenu = null
+        _uiState.update { it.copy(posts = withMoreMenu(it.posts)) }
+    }
+
+    /** The cards with the open more menu's items, which is how a card shows its menu as open */
+    private fun withMoreMenu(posts: List<SavedPost>): List<SavedPost> = posts.map { post ->
+        val items = moreMenu?.takeIf { it.first == post.item.key }?.second
+        if (post.card.moreMenuItems == items) post else post.copy(card = post.card.copy(moreMenuItems = items))
+    }
+
+    /**
+     * The post as the Reader's shared actions need it: stored locally, as many saved posts aren't, such as those
+     * saved on another device, so it's fetched when it isn't
+     */
+    private suspend fun storedPost(item: ReaderSavedListItem): ReaderPost? {
+        val ids = item.postIds() ?: return null
+        val stored = withContext(ioDispatcher) { readStoredPost(ids) }
+        return when {
+            stored != null -> stored
+            !networkUtilsWrapper.isNetworkAvailable() -> {
+                _events.send(Event.NoNetwork)
+                null
+            }
+            else -> when (val result = readerPostRepository.fetchPost(ids.blogId, ids.postId, ids.isFeed)) {
+                is FetchPostResult.Success -> result.post
+                is FetchPostResult.Failure -> {
+                    _events.send(Event.RequestFailed)
+                    null
+                }
+            }
+        }
+    }
+
+    private fun readStoredPost(ids: ReaderSavedPostIds): ReaderPost? = if (ids.isFeed) {
+        readerPostTableWrapper.getFeedPost(ids.blogId, ids.postId, excludeTextColumn = true)
+    } else {
+        readerPostTableWrapper.getBlogPost(ids.blogId, ids.postId, excludeTextColumn = true)
     }
 
     private fun onSiteClicked(item: ReaderSavedListItem) {
@@ -274,13 +385,15 @@ class ReaderSavedPostsViewModel @Inject constructor(
             val cards = cards
             val (posts, info) = withContext(ioDispatcher) {
                 val posts = collection.loadItems().map { item ->
-                    SavedPost(item, cards[item] ?: cardBuilder.build(item, photonWidth, photonHeight, cardCallbacks))
+                    SavedPost(item, cards[item] ?: buildCard(item))
                 }
                 posts to collection.listInfo()
             }
             this.cards = posts.associate { it.item to it.card }
+            // an open menu stays open, unless its post is gone
+            if (posts.none { it.item.key == moreMenu?.first }) moreMenu = null
             _uiState.update {
-                it.copy(posts = posts, isLoaded = true, hasMore = info.hasMore == true)
+                it.copy(posts = withMoreMenu(posts), isLoaded = true, hasMore = info.hasMore == true)
             }
             revealKey?.let { key ->
                 val index = posts.indexOfFirst { it.item.key == key }
@@ -299,6 +412,11 @@ class ReaderSavedPostsViewModel @Inject constructor(
         }
     }
 
+    private fun buildCard(item: ReaderSavedListItem): ReaderPostUiState {
+        val likedPost = item.postIds()?.takeIf { item.key in likedKeys }?.let { readStoredPost(it) }
+        return cardBuilder.build(item, photonWidth, photonHeight, cardCallbacks, likedPost)
+    }
+
     /**
      * Runs a request against the server, and returns whether it worked. Off the main thread, since the
      * cache writes what comes back as part of the call.
@@ -312,6 +430,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        actionsHandler.refreshPosts.removeObserver(refreshPostsObserver)
         observable?.close()
         collection?.close()
     }
