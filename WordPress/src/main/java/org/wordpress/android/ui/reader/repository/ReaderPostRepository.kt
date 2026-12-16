@@ -107,12 +107,6 @@ class ReaderPostRepository @Inject constructor(
         sb.append("&lang=").append(perAppLocaleManager.getCurrentLocaleLanguageCode())
 
         val listener = RestRequest.Listener { jsonObject: JSONObject? ->
-            // remember when this tag was updated if newer posts were requested
-            if (updateAction == UpdateAction.REQUEST_NEWER ||
-                updateAction == UpdateAction.REQUEST_REFRESH
-            ) {
-                applicationScope.launch(ioDispatcher) { ReaderTagTable.setTagLastUpdated(tag) }
-            }
             handleUpdatePostsResponse(tag, jsonObject, updateAction, resultListener, replaceCount = replaceCount)
         }
 
@@ -591,11 +585,6 @@ class ReaderPostRepository @Inject constructor(
                 params["_locale"] = perAppLocaleManager.getCurrentLocaleLanguageCode()
 
                 val listener = RestRequest.Listener { jsonObject: JSONObject? ->
-                    if (updateAction == UpdateAction.REQUEST_NEWER ||
-                        updateAction == UpdateAction.REQUEST_REFRESH
-                    ) {
-                        applicationScope.launch(ioDispatcher) { ReaderTagTable.setTagLastUpdated(tag) }
-                    }
                     handleUpdatePostsResponse(
                         tag, jsonObject, updateAction, resultListener, replaceCount = replaceCount
                     )
@@ -648,14 +637,6 @@ class ReaderPostRepository @Inject constructor(
         }
         try {
             val serverPosts = parsePostCards(jsonObject)
-
-            // Remember when the tag was last updated for first-page requests, matching the
-            // behavior of the regular tag-based flow in requestPostsWithTag.
-            if (updateAction == UpdateAction.REQUEST_NEWER ||
-                updateAction == UpdateAction.REQUEST_REFRESH
-            ) {
-                ReaderTagTable.setTagLastUpdated(tag)
-            }
 
             // Recommended is editorially curated, so date_published ordering shuffles the list.
             // Stamp each post with a monotonically decreasing date_tagged so getSortColumnForTag's

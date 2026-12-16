@@ -16,6 +16,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
+import org.wordpress.android.datasets.wrappers.ReaderTagTableWrapper
 import org.wordpress.android.models.ReaderPostList
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.models.ReaderTagType
@@ -31,13 +32,16 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
     @Mock
     lateinit var appPrefsWrapper: AppPrefsWrapper
 
+    @Mock
+    lateinit var readerTagTableWrapper: ReaderTagTableWrapper
+
     private val replaceGate = ReaderPostReplaceGate()
 
     private lateinit var localSource: ReaderPostLocalSource
 
     @Before
     fun setUp() {
-        localSource = ReaderPostLocalSource(readerPostTableWrapper, appPrefsWrapper, replaceGate)
+        localSource = ReaderPostLocalSource(readerPostTableWrapper, readerTagTableWrapper, appPrefsWrapper, replaceGate)
     }
 
     @Test
@@ -250,6 +254,7 @@ class ReaderPostLocalSourceTest : BaseUnitTest() {
         // Then
         verify(readerPostTableWrapper, never()).replacePostsWithTag(any(), any())
         verify(readerPostTableWrapper, never()).addOrUpdatePosts(any(), any())
+        verify(readerTagTableWrapper, never()).setTagLastUpdated(any())
         assertThat(result).isEqualTo(UpdateResult.DEFERRED)
     }
 

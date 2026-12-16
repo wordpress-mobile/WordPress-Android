@@ -345,11 +345,7 @@ class ReaderPostListViewModel @Inject constructor(
                     sendUiEvent(ReaderPostListUiEvent.SetDefaultSubfilter)
                 } else {
                     reload()
-                    when {
-                        isLatestStale -> refreshStaleLatest()
-                        isUpdatePendingUntilTop -> requestPendingUpdate()
-                        else -> updateCurrentTagIfTime()
-                    }
+                    if (isLatestStale || isUpdatePendingUntilTop) requestDeferredUpdate() else updateCurrentTagIfTime()
                 }
             }
 
@@ -555,19 +551,29 @@ class ReaderPostListViewModel @Inject constructor(
         val tag = currentTag
         if (isVisible || tag == null || !listType.isTagType) {
             repository.releaseTagPosts(this)
-            requestPendingUpdate()
+            requestDeferredUpdate()
         } else {
             repository.holdTagPosts(this, tag)
         }
     }
 
-    private fun requestPendingUpdate() {
-        val tag = currentTag ?: return
-        if (isUpdatePendingUntilTop && isFirstItemVisible) {
-            isUpdatePendingUntilTop = false
-            requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_NEWER)
+    /*
+     * Asks again for posts that weren't saved since they'd have replaced the ones being read, once nothing is
+     * reading them: the list is at the top and no pager has them open
+     */
+    private fun requestDeferredUpdate() {
+        if (isLatestStale) {
+            refreshStaleLatest()
+        } else {
+            val tag = currentTag?.takeIf { isUpdatePendingUntilTop && listType.isTagType && canReplacePosts(it) }
+            if (tag != null && updateActions.isEmpty() && networkUtilsWrapper.isNetworkAvailable()) {
+                isUpdatePendingUntilTop = false
+                requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_NEWER)
+            }
         }
     }
+
+    private fun canReplacePosts(tag: ReaderTag) = isFirstItemVisible && !repository.isTagPostsHeld(tag)
 
     fun onNewPostsBarScrolledAway() {
         if (isNewPostsBarVisible) {
@@ -735,12 +741,15 @@ class ReaderPostListViewModel @Inject constructor(
     /*
      * Replaces Latest's posts once its followed tags have changed. It waits while the list is paused, so several
      * changes in Manage tags make one refresh on return; while another update runs, since that update was built from
-     * the old tags and could land after the refresh; and while offline, so the refresh isn't forgotten.
+     * the old tags and could land after the refresh; while offline, so the refresh isn't forgotten; and while the
+     * posts are being read away from the top, since the refresh would replace them.
      */
     private fun refreshStaleLatest() {
-        val tag = currentTag?.takeIf { isLatestStale && !isPaused } ?: return
+        val tag = currentTag?.takeIf { isLatestStale && !isPaused && canReplacePosts(it) } ?: return
         if (updateActions.isNotEmpty() || !networkUtilsWrapper.isNetworkAvailable()) return
         isLatestStale = false
+        // the refresh replaces the posts, so it covers any deferred update
+        isUpdatePendingUntilTop = false
         isRefreshingStaleLatest = true
         requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_REFRESH)
     }
@@ -751,8 +760,8 @@ class ReaderPostListViewModel @Inject constructor(
         loadMoreIfPending()
         if (isRefreshingStaleLatest && event.action == UpdateAction.REQUEST_REFRESH) {
             isRefreshingStaleLatest = false
-            // tried again when the list next resumes, rather than straight away
-            if (event.result == UpdateResult.FAILED) isLatestStale = true
+            // tried again when the list next resumes or is back at the top, rather than straight away
+            if (event.result == UpdateResult.FAILED || event.result == UpdateResult.DEFERRED) isLatestStale = true
         } else {
             refreshStaleLatest()
         }
@@ -763,9 +772,9 @@ class ReaderPostListViewModel @Inject constructor(
         }
 
         if (event.result == UpdateResult.DEFERRED) {
-            isUpdatePendingUntilTop = true
+            isUpdatePendingUntilTop = listType.isTagType
             // the user may have got back to the top while the update was running
-            requestPendingUpdate()
+            requestDeferredUpdate()
             updateUiState()
         } else if (event.result == UpdateResult.REPLACED) {
             // the posts shown were deleted, so there's nothing to keep the user's place in

@@ -123,6 +123,8 @@ class ReaderPostListRepository @Inject constructor(
 
     fun releaseTagPosts(holder: Any) = replaceGate.release(holder)
 
+    fun isTagPostsHeld(tag: ReaderTag) = replaceGate.isHeld(tag)
+
     fun requestPosts(target: ReaderPostListTarget, action: UpdateAction) =
         readerPostUpdater.updatePosts(target, action)
 

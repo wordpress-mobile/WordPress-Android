@@ -2,6 +2,7 @@ package org.wordpress.android.ui.reader.sources
 
 import dagger.Reusable
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
+import org.wordpress.android.datasets.wrappers.ReaderTagTableWrapper
 import org.wordpress.android.models.ReaderPostList
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
@@ -16,6 +17,7 @@ import javax.inject.Inject
 @Reusable
 class ReaderPostLocalSource @Inject constructor(
     private val readerPostTableWrapper: ReaderPostTableWrapper,
+    private val readerTagTableWrapper: ReaderTagTableWrapper,
     private val appPrefsWrapper: AppPrefsWrapper,
     private val replaceGate: ReaderPostReplaceGate,
 ) {
@@ -41,7 +43,7 @@ class ReaderPostLocalSource @Inject constructor(
         if (updateResult.isNewOrChanged || isLatestRefresh) {
             if (requestedTag != null && shouldReplaceTagPosts(serverPosts, updateAction, requestedTag)) {
                 // replacing would delete the posts being read, so the list asks again once it's back at the top
-                if (updateAction == UpdateAction.REQUEST_NEWER && replaceGate.isHeld(requestedTag)) {
+                if (replaceGate.isHeld(requestedTag)) {
                     AppLog.d(AppLog.T.READER, "requested posts response = DEFERRED")
                     return ReaderActions.UpdateResult.DEFERRED
                 }
@@ -61,6 +63,10 @@ class ReaderPostLocalSource @Inject constructor(
                 readerPostTableWrapper.updateBookmarkedPostPseudoId(serverPosts)
                 appPrefsWrapper.setBookmarkPostsPseudoIdsUpdated()
             }
+        }
+        // remember when the tag's newer posts were last saved, so they aren't asked for again too soon
+        if (requestedTag != null && updateAction != UpdateAction.REQUEST_OLDER) {
+            readerTagTableWrapper.setTagLastUpdated(requestedTag)
         }
         AppLog.d(AppLog.T.READER, "requested posts response = $result")
         return result
