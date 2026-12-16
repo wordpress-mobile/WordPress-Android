@@ -2797,7 +2797,6 @@ Language: ko_KR
     <string name="my_site_icon_dialog_title">사이트 아이콘</string>
     <string name="reader_followed_blog_notifications_this">이 사이트</string>
     <string name="reader_followed_blog_notifications_action">활성화</string>
-    <string name="reader_followed_blog_notifications">%1$s%2$s%3$s에 대한 알림을 활성화하시겠습니까?</string>
     <string name="reader_btn_blog_notifications_on">블로그 알림 켜기</string>
     <string name="reader_btn_blog_notifications_off">블로그 알림 끄기</string>
     <string name="activity_log_jetpack_icon">젯팩 아이콘</string>

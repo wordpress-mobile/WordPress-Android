@@ -2824,7 +2824,6 @@ Language: nl
     <string name="my_site_icon_dialog_title">Site icoon</string>
     <string name="reader_followed_blog_notifications_this">deze site</string>
     <string name="reader_followed_blog_notifications_action">Inschakelen</string>
-    <string name="reader_followed_blog_notifications">Meldingen voor %1$s%2$s%3$s inschakelen?</string>
     <string name="reader_btn_blog_notifications_on">Blogmeldingen inschakelen</string>
     <string name="reader_btn_blog_notifications_off">Blogmeldingen uitschakelen</string>
     <string name="activity_log_jetpack_icon">Jetpack icoon</string>

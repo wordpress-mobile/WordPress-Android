@@ -2836,7 +2836,6 @@ Language: sr_RS
     <string name="activity_log_jetpack_icon">Jetpack иконица</string>
     <string name="privacy_policy_read">Прочитај правила о приватности</string>
     <string name="preference_collect_information">Прикупљај информације</string>
-    <string name="reader_followed_blog_notifications">Омогућити обавештења за %1$s%2$s%3$s?</string>
     <string name="post_submitted">Чланак је послат</string>
     <string name="plugin_install_site_ineligible_not_domain_owner">Могућност додатака захтева да претплата на главни домен буде повезана са овим корисником.</string>
     <string name="plugin_install_site_ineligible_site_graylisted">Могућност додатака захтева да сајт буде у добром стању.</string>

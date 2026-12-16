@@ -79,7 +79,7 @@ class ReaderSiteFollowUseCaseTest : BaseUnitTest() {
                 .toList(mutableListOf())
 
             // Assert
-            assertThat((result)).contains(Success)
+            assertThat((result)).contains(Success(following = false))
         }
 
     @Test
@@ -94,25 +94,25 @@ class ReaderSiteFollowUseCaseTest : BaseUnitTest() {
         }
 
     @Test
-    fun `follow site action returns info to show enable notification`() =
+    fun `follow site action succeeds with notifications on offer`() =
         testWithUnFollowedSitePost {
             // Act
             val result = useCase.toggleFollow(useCaseParam, SOURCE)
                 .toList(mutableListOf())
 
             // Assert
-            assertThat((result[0] as FollowStatusChanged).showEnableNotification).isTrue
+            assertThat(result.last()).isEqualTo(Success(following = true, canEnableNotification = true))
         }
 
     @Test
-    fun `un-follow site action returns info to not show enable notification`() =
+    fun `un-follow site action succeeds without notifications on offer`() =
         testWithFollowedSitePost {
             // Act
             val result = useCase.toggleFollow(useCaseParam, SOURCE)
                 .toList(mutableListOf())
 
             // Assert
-            assertThat((result[0] as FollowStatusChanged).showEnableNotification).isFalse
+            assertThat(result.last()).isEqualTo(Success(following = false, canEnableNotification = false))
         }
 
     @Test
@@ -186,7 +186,7 @@ class ReaderSiteFollowUseCaseTest : BaseUnitTest() {
         }
 
     @Test
-    fun `follow external feed post action returns info to not show enable notification`() =
+    fun `follow external feed post action succeeds without notifications on offer`() =
         testWithUnFollowedSitePost {
             // Given
             whenever(readerUtilsWrapper.isExternalFeed(anyLong(), anyLong())).thenReturn(true)
@@ -196,11 +196,11 @@ class ReaderSiteFollowUseCaseTest : BaseUnitTest() {
                 .toList(mutableListOf())
 
             // Assert
-            assertThat((result[0] as FollowStatusChanged).showEnableNotification).isFalse
+            assertThat(result.last()).isEqualTo(Success(following = true, canEnableNotification = false))
         }
 
     @Test
-    fun `un-follow external feed post action returns info to not show enable notification`() =
+    fun `un-follow external feed post action succeeds without notifications on offer`() =
         testWithFollowedSitePost {
             // Given
             whenever(readerUtilsWrapper.isExternalFeed(anyLong(), anyLong())).thenReturn(true)
@@ -210,7 +210,7 @@ class ReaderSiteFollowUseCaseTest : BaseUnitTest() {
                 .toList(mutableListOf())
 
             // Assert
-            assertThat((result[0] as FollowStatusChanged).showEnableNotification).isFalse
+            assertThat(result.last()).isEqualTo(Success(following = false, canEnableNotification = false))
         }
 
     @Test

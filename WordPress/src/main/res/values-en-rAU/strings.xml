@@ -466,7 +466,6 @@ Language: en_AU
     <string name="preference_privacy_settings">Privacy settings</string>
     <string name="activity_log_jetpack_icon">Jetpack icon</string>
     <string name="activity_log_event">Event</string>
-    <string name="reader_followed_blog_notifications">Enable notifications for %1$s%2$s%3$s?</string>
     <string name="preference_collect_information">Collect information</string>
     <string name="activity_log">Activity Log</string>
     <string name="activity_log_icon">Activity icon</string>

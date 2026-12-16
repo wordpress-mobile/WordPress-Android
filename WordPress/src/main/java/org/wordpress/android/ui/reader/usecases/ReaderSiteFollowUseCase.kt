@@ -38,9 +38,8 @@ class ReaderSiteFollowUseCase @Inject constructor(
                 return@flow
             }
             val isAskingToFollow = !readerBlogTableWrapper.isSiteFollowed(blogId, feedId)
-            val showEnableNotification = !readerUtilsWrapper.isExternalFeed(blogId, feedId) && isAskingToFollow
 
-            emit(FollowStatusChanged(blogId, feedId, isAskingToFollow, showEnableNotification, isChangeFinal = false))
+            emit(FollowStatusChanged(blogId, feedId, isAskingToFollow, isChangeFinal = false))
             performAction(param, isAskingToFollow, source)
         }
     }
@@ -55,18 +54,17 @@ class ReaderSiteFollowUseCase @Inject constructor(
             emit(FollowStatusChanged(param.blogId, param.feedId, !isAskingToFollow, isChangeFinal = true))
             emit(RequestFailed)
         } else {
-            val deleteNotificationSubscription = !readerUtilsWrapper.isExternalFeed(param.blogId, param.feedId) &&
-                    !isAskingToFollow
+            val isExternalFeed = readerUtilsWrapper.isExternalFeed(param.blogId, param.feedId)
             emit(
                 FollowStatusChanged(
                     param.blogId,
                     param.feedId,
                     isAskingToFollow,
-                    deleteNotificationSubscription = deleteNotificationSubscription,
+                    deleteNotificationSubscription = !isExternalFeed && !isAskingToFollow,
                     isChangeFinal = true,
                 )
             )
-            emit(Success)
+            emit(Success(following = isAskingToFollow, canEnableNotification = !isExternalFeed && isAskingToFollow))
         }
     }
 
@@ -88,12 +86,18 @@ class ReaderSiteFollowUseCase @Inject constructor(
             val blogId: Long,
             val feedId: Long,
             val following: Boolean,
-            val showEnableNotification: Boolean = false,
             val deleteNotificationSubscription: Boolean = false,
             val isChangeFinal: Boolean = true,
         ) : FollowSiteState()
 
-        object Success : FollowSiteState()
+        /**
+         * The toggle finished: [following] is the site's new state, and [canEnableNotification] whether the user can
+         * be offered the site's post notifications, which only a blog just subscribed to has.
+         */
+        data class Success(
+            val following: Boolean,
+            val canEnableNotification: Boolean = false,
+        ) : FollowSiteState()
         object AlreadyRunning : FollowSiteState()
         sealed class Failed : FollowSiteState() {
             object NoNetwork : Failed()
