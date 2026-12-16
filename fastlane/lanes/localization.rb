@@ -370,10 +370,11 @@ platform :android do
       ]
     }
 
-    patches.each do |locale, replacements|
-      path = File.join(res_dir, "values-#{locale}", 'strings.xml')
-      next unless File.exist?(path)
+    # Fastlane runs lane Ruby code from `fastlane/`, so resolve relative paths against the repo root.
+    resolved_res_dir = File.expand_path(res_dir, PROJECT_ROOT_FOLDER)
 
+    patches.each do |locale, replacements|
+      path = File.join(resolved_res_dir, "values-#{locale}", 'strings.xml')
       content = File.read(path)
       patched = replacements.reduce(content) do |result, (key, current, replacement)|
         result.sub(
