@@ -3760,7 +3760,6 @@ Language: es
     <string name="error_refresh_pages">Las páginas no pueden ser actualizadas en este momento.</string>
     <string name="error_refresh_posts">Las entradas no pueden ser actualizadas en este momento</string>
     <string name="error_deleting_post">Ocurrió un error al eliminar la entrada</string>
-    <string name="notifications_empty_list">Sin avisos</string>
     <string name="sdcard_message">Se necesita una tarjeta SD montada para subir medios</string>
     <string name="cat_name_required">El campo nombre de categoría es necesario</string>
     <string name="adding_cat_success">Categoría añadida correctamente</string>

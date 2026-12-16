@@ -3729,7 +3729,6 @@ Language: es_CL
     <string name="adding_cat_failed">No se pudo añadir la categoría</string>
     <string name="cat_name_required">El campo nombre de categoría es necesario</string>
     <string name="sdcard_message">Se necesita una tarjeta SD montada para subir medios</string>
-    <string name="notifications_empty_list">Sin notificaciones</string>
     <string name="error_refresh_posts">Las entradas no pueden ser actualizadas en este momento</string>
     <string name="error_refresh_comments">No se pudieron actualizar los comentarios</string>
     <string name="error_generic">Ocurrió un error</string>

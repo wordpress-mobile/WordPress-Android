@@ -2466,7 +2466,6 @@ Language: es_VE
     <string name="error_downloading_image">Error al descargar la imagen</string>
     <string name="invalid_email_message">Tu dirección de correo electrónico no es válida</string>
     <string name="error_deleting_post">Ocurrió un error al eliminar la entrada</string>
-    <string name="notifications_empty_list">Sin avisos</string>
     <string name="username_or_password_incorrect">El nombre de usuario o contraseña que has introducido son incorrectos</string>
     <string name="gallery_error">El elemento multimedia no ha podido ser recuperado</string>
     <string name="adding_cat_success">Categoría añadida correctamente</string>

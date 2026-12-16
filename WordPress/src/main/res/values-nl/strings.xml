@@ -3760,7 +3760,6 @@ Language: nl
     <string name="error_refresh_pages">Pagina\'s kunnen momenteel niet worden ververst</string>
     <string name="error_refresh_posts">Berichten kunnen momenteel niet worden ververst</string>
     <string name="error_deleting_post">Er heeft zich een fout voorgedaan bij het verwijderen van het bericht</string>
-    <string name="notifications_empty_list">Geen meldingen</string>
     <string name="sdcard_message">Er moet een SD-kaart zijn gekoppeld om media te uploaden</string>
     <string name="cat_name_required">Het veld categorienaam is vereist</string>
     <string name="adding_cat_success">Categorie succesvol toegevoegd</string>

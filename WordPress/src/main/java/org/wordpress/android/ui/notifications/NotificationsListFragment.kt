@@ -1,49 +1,45 @@
-@file:Suppress("DEPRECATION")
-
 package org.wordpress.android.ui.notifications
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.text.TextUtils
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
 import android.view.View
-import android.widget.PopupWindow
-import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.text.HtmlCompat
-import androidx.core.view.isVisible
+import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.setValue
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.recyclerview.widget.RecyclerView
-import androidx.viewpager2.adapter.FragmentStateAdapter
-import androidx.viewpager2.widget.MarginPageTransformer
-import com.google.android.material.appbar.AppBarLayout.LayoutParams
-import com.google.android.material.tabs.TabLayout.OnTabSelectedListener
-import com.google.android.material.tabs.TabLayout.Tab
-import com.google.android.material.tabs.TabLayoutMediator
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.EventBus
-import org.wordpress.android.R
-import org.wordpress.android.analytics.AnalyticsTracker
 import org.wordpress.android.analytics.AnalyticsTracker.NOTIFICATIONS_SELECTED_FILTER
+import org.wordpress.android.analytics.AnalyticsTracker.Stat.APP_REVIEWS_EVENT_INCREMENTED_BY_CHECKING_NOTIFICATION
+import org.wordpress.android.analytics.AnalyticsTracker.Stat.NOTIFICATIONS_INLINE_ACTION_TAPPED
 import org.wordpress.android.analytics.AnalyticsTracker.Stat.NOTIFICATIONS_MARK_ALL_READ_TAPPED
 import org.wordpress.android.analytics.AnalyticsTracker.Stat.NOTIFICATION_MENU_TAPPED
 import org.wordpress.android.analytics.AnalyticsTracker.Stat.NOTIFICATION_TAPPED_SEGMENTED_CONTROL
-import org.wordpress.android.databinding.NotificationsListFragmentBinding
+import org.wordpress.android.fluxc.model.CommentStatus
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.store.AccountStore
+import org.wordpress.android.push.GCMMessageHandler
 import org.wordpress.android.ui.ActivityLauncher
 import org.wordpress.android.ui.JetpackConnectionSource.NOTIFICATIONS
 import org.wordpress.android.ui.JetpackConnectionWebViewActivity
+import org.wordpress.android.ui.PagePostCreationSourcesDetail.POST_FROM_NOTIFS_EMPTY_VIEW
 import org.wordpress.android.ui.RequestCodes
-import org.wordpress.android.ui.ScrollableViewInitializedListener
 import org.wordpress.android.ui.WPWebViewActivity
+import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.jetpackrestconnection.JetpackRestConnectionActivity
 import org.wordpress.android.ui.jetpackrestconnection.JetpackRestConnectionViewModel
 import org.wordpress.android.ui.main.WPMainActivity
@@ -51,182 +47,226 @@ import org.wordpress.android.ui.main.WPMainActivity.OnScrollToTopListener
 import org.wordpress.android.ui.main.WPMainNavigationView.PageType
 import org.wordpress.android.ui.mysite.jetpackbadge.JetpackPoweredBottomSheetFragment
 import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsUnseenStatus
-import org.wordpress.android.ui.notifications.NotificationsListFragment.Companion.TabPosition.All
-import org.wordpress.android.ui.notifications.NotificationsListFragmentPage.Companion.KEY_TAB_POSITION
-import org.wordpress.android.ui.notifications.adapters.Filter
+import org.wordpress.android.ui.notifications.compose.NotificationsHostState
+import org.wordpress.android.ui.notifications.compose.NotificationsListActions
+import org.wordpress.android.ui.notifications.compose.NotificationsListScreen
+import org.wordpress.android.ui.notifications.compose.NotificationsTab
 import org.wordpress.android.ui.notifications.services.NotificationsUpdateServiceStarter
 import org.wordpress.android.ui.notifications.services.NotificationsUpdateServiceStarter.IS_TAPPED_ON_NOTIFICATION
+import org.wordpress.android.ui.notifications.utils.NotificationsActions
+import org.wordpress.android.ui.reader.ReaderActivityLauncher
+import org.wordpress.android.ui.reader.comments.ThreadedCommentsActionSource
+import org.wordpress.android.ui.reader.views.compose.MeasureOnLayoutComposeView
 import org.wordpress.android.ui.stats.StatsConnectJetpackActivity
+import org.wordpress.android.util.NetworkUtils
 import org.wordpress.android.util.PermissionUtils
 import org.wordpress.android.util.WPPermissionUtils
 import org.wordpress.android.util.WPPermissionUtils.NOTIFICATIONS_PERMISSION_REQUEST_CODE
 import org.wordpress.android.util.WPUrlUtils
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
-import org.wordpress.android.util.extensions.setLiftOnScrollTargetViewIdAndRequestLayout
 import org.wordpress.android.viewmodel.observeEvent
+import org.wordpress.android.widgets.AppReviewManager.incrementInteractions
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class NotificationsListFragment : Fragment(R.layout.notifications_list_fragment), ScrollableViewInitializedListener,
-    OnScrollToTopListener {
+class NotificationsListFragment : Fragment(), OnScrollToTopListener {
     @Inject
     lateinit var accountStore: AccountStore
 
     @Inject
     lateinit var analyticsTrackerWrapper: AnalyticsTrackerWrapper
 
+    @Inject
+    lateinit var gcmMessageHandler: GCMMessageHandler
+
     private val viewModel: NotificationsListViewModel by viewModels()
 
-    private var lastTabPosition = 0
-    private var binding: NotificationsListFragmentBinding? = null
+    private var hostState by mutableStateOf(NotificationsHostState())
+    private val scrollToTopRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-    private var containerId: Int? = null
+    private val selectedSite: SiteModel?
+        get() = (activity as? WPMainActivity)?.selectedSite
 
-    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        super.onActivityCreated(savedInstanceState)
-        if (savedInstanceState != null) {
-            binding?.setSelectedTab(savedInstanceState.getInt(KEY_LAST_TAB_POSITION, All.ordinal))
-        }
-    }
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        MeasureOnLayoutComposeView(requireContext(), content = {
+            AppThemeM3 {
+                val state by viewModel.uiState.collectAsState()
+                NotificationsListScreen(
+                    state = state,
+                    hostState = hostState,
+                    scrollToTopRequests = scrollToTopRequests,
+                    actions = screenActions
+                )
+            }
+        })
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        setHasOptionsMenu(true)
-        binding = NotificationsListFragmentBinding.bind(view).apply {
-            toolbarMain.setTitle(R.string.notifications_screen_title)
-            (requireActivity() as AppCompatActivity).setSupportActionBar(toolbarMain)
-
-            tabLayout.addOnTabSelectedListener(object : OnTabSelectedListener {
-                override fun onTabSelected(tab: Tab) {
-                    val tabPosition = TabPosition.values().getOrNull(tab.position) ?: All
-                    AnalyticsTracker.track(
-                        NOTIFICATION_TAPPED_SEGMENTED_CONTROL, hashMapOf(
-                            NOTIFICATIONS_SELECTED_FILTER to tabPosition.filter.toString()
-                        )
-                    )
-                    lastTabPosition = tab.position
-                }
-
-                override fun onTabUnselected(tab: Tab) = Unit
-                override fun onTabReselected(tab: Tab) = Unit
-            })
-            viewPager.adapter = NotificationsFragmentAdapter(this@NotificationsListFragment)
-            TabLayoutMediator(tabLayout, viewPager) { tab, position ->
-                tab.text = TabPosition.values().getOrNull(position)?.let { getString(it.titleRes) } ?: ""
-            }.attach()
-            viewPager.setPageTransformer(
-                MarginPageTransformer(resources.getDimensionPixelSize(R.dimen.margin_extra_large))
-            )
-
-            jetpackTermsAndConditions.text = HtmlCompat.fromHtml(
-                String.format(resources.getString(R.string.jetpack_connection_terms_and_conditions), "<u>", "</u>"),
-                HtmlCompat.FROM_HTML_MODE_LEGACY
-            )
-            jetpackTermsAndConditions.setOnClickListener {
-                WPWebViewActivity.openURL(requireContext(), WPUrlUtils.buildTermsOfServiceUrl(context))
-            }
-            jetpackFaq.setOnClickListener {
-                WPWebViewActivity.openURL(requireContext(), StatsConnectJetpackActivity.FAQ_URL)
-            }
-        }
-
+        viewModel.start()
         viewModel.showJetpackPoweredBottomSheet.observeEvent(viewLifecycleOwner) {
             JetpackPoweredBottomSheetFragment
                 .newInstance(it, PageType.NOTIFS)
                 .show(childFragmentManager, JetpackPoweredBottomSheetFragment.TAG)
         }
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        binding = null
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.shareEvents.collect { notification ->
+                    ActivityLauncher.openShareIntent(requireContext(), notification.url, notification.title)
+                }
+            }
+        }
     }
 
     override fun onResume() {
         super.onResume()
         EventBus.getDefault().post(NotificationsUnseenStatus(false))
-        binding?.apply {
-            if (!accountStore.hasAccessToken()) {
-                showConnectJetpackView()
-                connectJetpack.visibility = View.VISIBLE
-                tabLayout.visibility = View.GONE
-                viewPager.visibility = View.GONE
-            } else {
-                connectJetpack.visibility = View.GONE
-                tabLayout.visibility = View.VISIBLE
-                viewPager.visibility = View.VISIBLE
-                fetchRemoteNotes()
-            }
-            setSelectedTab(lastTabPosition)
-            setNotificationPermissionWarning()
+        val isLoggedIn = accountStore.hasAccessToken()
+        hostState = NotificationsHostState(
+            isLoggedIn = isLoggedIn,
+            hasSelectedSite = selectedSite != null,
+            showPermissionBanner = shouldShowPermissionBanner()
+        )
+        if (isLoggedIn) {
+            fetchRemoteNotes()
         }
     }
 
     private fun fetchRemoteNotes() {
-        if (!isAdded) {
-            return
-        }
-        NotificationsUpdateServiceStarter.startService(activity)
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        outState.putInt(KEY_LAST_TAB_POSITION, lastTabPosition)
-        super.onSaveInstanceState(outState)
-    }
-
-    private fun NotificationsListFragmentBinding.clearToolbarScrollFlags() {
-        if (toolbarMain.layoutParams is LayoutParams) {
-            val params = toolbarMain.layoutParams as LayoutParams
-            params.scrollFlags = 0
+        val isOnline = NetworkUtils.isNetworkAvailable(activity)
+        viewModel.onRefreshStarted(isFetching = isOnline)
+        if (isOnline) {
+            NotificationsUpdateServiceStarter.startService(activity)
         }
     }
 
-    private fun NotificationsListFragmentBinding.setSelectedTab(position: Int) {
-        lastTabPosition = position
-        tabLayout.getTabAt(lastTabPosition)?.select()
-    }
-
-    private fun NotificationsListFragmentBinding.setNotificationPermissionWarning() {
+    private fun shouldShowPermissionBanner(): Boolean {
         val hasPermission = PermissionUtils.checkNotificationsPermission(activity)
         if (hasPermission) {
-            // If the permissions is granted, we should reset the state of the warning. Because the permission may be
-            // disabled later, then we should be able to show the warning again to inform the user.
+            // Reset the dismissal, so the warning can show again if the permission is turned off later
             viewModel.resetNotificationsPermissionWarningDismissState()
         }
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasPermission &&
+                !viewModel.isNotificationsPermissionsWarningDismissed
+    }
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || hasPermission ||
-            viewModel.isNotificationsPermissionsWarningDismissed
-        ) {
-            // If the user dismissed the warning, don't show it again.
-            notificationPermissionWarning.isVisible = false
-        } else {
-            notificationPermissionWarning.isVisible = true
-            notificationPermissionWarning.setOnClickListener {
-                val isAlwaysDenied = WPPermissionUtils.isPermissionAlwaysDenied(
-                    requireActivity(),
-                    Manifest.permission.POST_NOTIFICATIONS
+    private val screenActions = NotificationsListActions(
+        onTabSelected = { tab ->
+            analyticsTrackerWrapper.track(
+                NOTIFICATION_TAPPED_SEGMENTED_CONTROL,
+                mapOf(NOTIFICATIONS_SELECTED_FILTER to tab.filter.toString())
+            )
+        },
+        onRefresh = { fetchRemoteNotes() },
+        onNoteClick = { row, tab -> onNoteClick(row.noteId, tab) },
+        onInlineActionClick = { row ->
+            row.action?.let { action ->
+                analyticsTrackerWrapper.track(
+                    NOTIFICATIONS_INLINE_ACTION_TAPPED,
+                    mapOf(KEY_INLINE_ACTION to action.analyticsName())
                 )
-                if (isAlwaysDenied) {
-                    NotificationsPermissionBottomSheetFragment().show(
-                        parentFragmentManager,
-                        NotificationsPermissionBottomSheetFragment.TAG
-                    )
-                } else {
-                    requestPermissions(
-                        arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                        NOTIFICATIONS_PERMISSION_REQUEST_CODE
+            }
+            viewModel.onInlineActionTapped(row)
+        },
+        // lambdas rather than references: this is built before the fragment can reach its ViewModel
+        onSearchOpen = { viewModel.onSearchOpened() },
+        onSearchClose = { viewModel.onSearchClosed() },
+        onQueryChange = { viewModel.onQueryChanged(it) },
+        onMenuOpened = { analyticsTrackerWrapper.track(NOTIFICATION_MENU_TAPPED) },
+        onMarkAllRead = { tab ->
+            analyticsTrackerWrapper.track(NOTIFICATIONS_MARK_ALL_READ_TAPPED)
+            viewModel.markNoteAsRead(requireContext(), viewModel.notesFor(tab.filter))
+        },
+        onSettings = { ActivityLauncher.viewNotificationsSettings(activity) },
+        onEmptyAction = { onEmptyAction(it) },
+        onNewNotificationsSeen = { clearPendingNotifications() },
+        onPermissionBannerClick = { requestNotificationsPermission() },
+        onPermissionBannerDismiss = {
+            viewModel.onNotificationsPermissionWarningDismissed()
+            hostState = hostState.copy(showPermissionBanner = false)
+        },
+        onJetpackSetup = { startJetpackConnection() },
+        onJetpackTerms = {
+            WPWebViewActivity.openURL(requireContext(), WPUrlUtils.buildTermsOfServiceUrl(context))
+        },
+        onJetpackFaq = { WPWebViewActivity.openURL(requireContext(), StatsConnectJetpackActivity.FAQ_URL) },
+    )
+
+    private fun onNoteClick(noteId: String, tab: NotificationsTab) {
+        if (!isAdded || noteId.isEmpty()) {
+            return
+        }
+        incrementInteractions(APP_REVIEWS_EVENT_INCREMENTED_BY_CHECKING_NOTIFICATION)
+        viewModel.openNote(
+            noteId,
+            { siteId, postId, commentId ->
+                activity?.let {
+                    ReaderActivityLauncher.showReaderComments(
+                        it,
+                        siteId,
+                        postId,
+                        commentId,
+                        ThreadedCommentsActionSource.COMMENT_NOTIFICATION.sourceDescription
                     )
                 }
+            },
+            {
+                openNoteForReply(
+                    activity,
+                    noteId,
+                    shouldShowKeyboard = false,
+                    replyText = null,
+                    filter = tab.filter,
+                    isTappedFromPushNotification = false,
+                    searchQuery = viewModel.uiState.value.query
+                )
             }
-            permissionDismissButton.setOnClickListener {
-                notificationPermissionWarning.isVisible = false
-                viewModel.onNotificationsPermissionWarningDismissed()
+        )
+    }
+
+    private fun onEmptyAction(tab: NotificationsTab) {
+        if (!accountStore.hasAccessToken()) {
+            ActivityLauncher.showSignInForResult(activity)
+            return
+        }
+        if (tab == NotificationsTab.Unread) {
+            selectedSite?.let {
+                ActivityLauncher.addNewPostForResult(activity, it, false, POST_FROM_NOTIFS_EMPTY_VIEW, -1, null)
+            }
+        } else {
+            (activity as? WPMainActivity)?.setReaderPageActive()
+        }
+    }
+
+    /** The new notes have been seen: clears the pill, the tab badge and the notes in the system tray */
+    private fun clearPendingNotifications() {
+        viewModel.onNewNotificationsSeen()
+        EventBus.getDefault().post(NotificationsUnseenStatus(false))
+        val context = activity ?: return
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                NotificationsActions.updateNotesSeenTimestamp()
+                gcmMessageHandler.removeAllNotifications(context)
             }
         }
     }
 
-    @Suppress("OVERRIDE_DEPRECATION")
+    private fun requestNotificationsPermission() {
+        val isAlwaysDenied = WPPermissionUtils.isPermissionAlwaysDenied(
+            requireActivity(),
+            Manifest.permission.POST_NOTIFICATIONS
+        )
+        if (isAlwaysDenied) {
+            NotificationsPermissionBottomSheetFragment().show(
+                parentFragmentManager,
+                NotificationsPermissionBottomSheetFragment.TAG
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATIONS_PERMISSION_REQUEST_CODE)
+        }
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         WPPermissionUtils.setPermissionListAsked(
             requireActivity(),
@@ -238,95 +278,36 @@ class NotificationsListFragment : Fragment(R.layout.notifications_list_fragment)
         viewModel.resetNotificationsPermissionWarningDismissState()
     }
 
-    private fun NotificationsListFragmentBinding.showConnectJetpackView() {
-        clearToolbarScrollFlags()
-        jetpackSetup.setOnClickListener {
-            (requireActivity() as? WPMainActivity)?.selectedSite?.let { selectedSite ->
-                if (!startJetpackRestConnectionFlow(selectedSite)) {
-                    JetpackConnectionWebViewActivity.startJetpackConnectionFlow(
-                        activity,
-                        NOTIFICATIONS,
-                        selectedSite,
-                        false
-                    )
-                }
+    /** WPMainActivity forwards the detail's result here, since the detail is started for the activity's result */
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == RequestCodes.NOTE_DETAIL && resultCode == Activity.RESULT_OK) {
+            val noteId = data?.getStringExtra(NOTE_MODERATE_ID_EXTRA)
+            val newStatus = data?.getStringExtra(NOTE_MODERATE_STATUS_EXTRA)
+            if (!noteId.isNullOrBlank() && !newStatus.isNullOrBlank()) {
+                viewModel.onModerationResult(noteId, CommentStatus.fromString(newStatus))
             }
         }
     }
 
-    /**
-     * If the Jetpack REST Connection flow is available and this site is able to use it, launch it and return true
-     * so we skip the old WebView-based flow
-     */
-    private fun startJetpackRestConnectionFlow(site: SiteModel): Boolean {
+    private fun startJetpackConnection() {
+        val site = selectedSite ?: return
         if (JetpackRestConnectionViewModel.canInitiateJetpackRestConnection(site)) {
             JetpackRestConnectionActivity.startJetpackRestConnectionFlow(
                 requireActivity(),
                 JetpackRestConnectionViewModel.ConnectionSource.NOTIFS
             )
-            return true
-        }
-        return false
-    }
-
-    private class NotificationsFragmentAdapter(fragment: Fragment) : FragmentStateAdapter(fragment) {
-        override fun getItemCount(): Int {
-            return TabPosition.values().size
-        }
-
-        override fun createFragment(position: Int): Fragment {
-            return NotificationsListFragmentPage.newInstance(position)
+        } else {
+            JetpackConnectionWebViewActivity.startJetpackConnectionFlow(activity, NOTIFICATIONS, site, false)
         }
     }
 
-    @Suppress("OVERRIDE_DEPRECATION")
-    override fun onPrepareOptionsMenu(menu: Menu) {
-        val notificationActions = menu.findItem(R.id.notifications_actions)
-        notificationActions.isVisible = accountStore.hasAccessToken()
-        notificationActions.actionView?.setOnClickListener {
-            analyticsTrackerWrapper.track(NOTIFICATION_MENU_TAPPED)
-            showNotificationActionsPopup(it)
+    override fun onScrollToTop() {
+        if (isAdded) {
+            clearPendingNotifications()
+            scrollToTopRequests.tryEmit(Unit)
         }
-        super.onPrepareOptionsMenu(menu)
-    }
-
-    @Suppress("OVERRIDE_DEPRECATION")
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        inflater.inflate(R.menu.notifications_list_menu, menu)
-        super.onCreateOptionsMenu(menu, inflater)
-    }
-
-    /**
-     * For displaying the popup of notifications settings
-     */
-    @SuppressLint("InflateParams")
-    private fun showNotificationActionsPopup(anchorView: View) {
-        val popupWindow = PopupWindow(requireContext(), null, R.style.WordPress)
-        popupWindow.isOutsideTouchable = true
-        popupWindow.elevation = resources.getDimension(R.dimen.popup_over_toolbar_elevation)
-        popupWindow.contentView = LayoutInflater.from(requireContext())
-            .inflate(R.layout.notification_actions, null).apply {
-                findViewById<View>(R.id.text_mark_all_as_read).setOnClickListener {
-                    markAllAsRead()
-                    popupWindow.dismiss()
-                }
-                findViewById<View>(R.id.text_settings).setOnClickListener {
-                    ActivityLauncher.viewNotificationsSettings(activity)
-                    popupWindow.dismiss()
-                }
-            }
-        popupWindow.showAsDropDown(anchorView)
-    }
-
-    /**
-     * For marking the status of every notification as read
-     */
-    private fun markAllAsRead() {
-        analyticsTrackerWrapper.track(NOTIFICATIONS_MARK_ALL_READ_TAPPED)
-        (childFragmentManager.fragments.firstOrNull {
-            // use -1 to make sure that the (null == null) will not happen
-            (it.arguments?.getInt(KEY_TAB_POSITION) ?: -1) == binding?.viewPager?.currentItem
-        } as? NotificationsListFragmentPage)?.markAllNotesAsRead()
     }
 
     companion object {
@@ -336,27 +317,20 @@ class NotificationsListFragment : Fragment(R.layout.notifications_list_fragment)
         const val NOTE_MODERATE_ID_EXTRA = "moderateNoteId"
         const val NOTE_MODERATE_STATUS_EXTRA = "moderateNoteStatus"
         const val NOTE_CURRENT_LIST_FILTER_EXTRA = "currentFilter"
+        const val NOTE_SEARCH_QUERY_EXTRA = "searchQuery"
+        private const val KEY_INLINE_ACTION = "inline_action"
 
-        enum class TabPosition(@StringRes val titleRes: Int, val filter: Filter) {
-            All(R.string.notifications_tab_title_all, Filter.ALL),
-            Unread(R.string.notifications_tab_title_unread_notifications, Filter.UNREAD),
-            Comment(R.string.notifications_tab_title_comments, Filter.COMMENT),
-            Subscribers(R.string.notifications_tab_title_subscribers, Filter.FOLLOW),
-            Like(R.string.notifications_tab_title_likes, Filter.LIKE);
-        }
+        fun newInstance(): NotificationsListFragment = NotificationsListFragment()
 
-        private const val KEY_LAST_TAB_POSITION = "lastTabPosition"
-        fun newInstance(): NotificationsListFragment {
-            return NotificationsListFragment()
-        }
-
-        private fun getOpenNoteIntent(activity: Activity, noteId: String): Intent {
-            val detailIntent = Intent(activity, NotificationsDetailActivity::class.java)
-            detailIntent.putExtra(NOTE_ID_EXTRA, noteId)
-            return detailIntent
+        /** The values the inline-action event has always reported, from the classes that once modelled the taps */
+        private fun NoteRowAction.analyticsName() = when (this) {
+            is NoteRowAction.LikeComment -> "LikeCommentButtonTapped"
+            is NoteRowAction.LikePost -> "LikePostButtonTapped"
+            is NoteRowAction.Share -> "SharePostButtonTapped"
         }
 
         @JvmStatic
+        @JvmOverloads
         @Suppress("LongParameterList")
         fun openNoteForReply(
             activity: Activity?,
@@ -364,43 +338,25 @@ class NotificationsListFragment : Fragment(R.layout.notifications_list_fragment)
             shouldShowKeyboard: Boolean,
             replyText: String?,
             filter: Filter?,
-            isTappedFromPushNotification: Boolean
+            isTappedFromPushNotification: Boolean,
+            searchQuery: String? = null
         ) {
-            if (noteId == null || activity == null) {
+            if (noteId == null || activity == null || activity.isFinishing) {
                 return
             }
-            if (activity.isFinishing) {
-                return
-            }
-            val detailIntent = getOpenNoteIntent(activity, noteId)
+            val detailIntent = Intent(activity, NotificationsDetailActivity::class.java)
+            detailIntent.putExtra(NOTE_ID_EXTRA, noteId)
             detailIntent.putExtra(NOTE_INSTANT_REPLY_EXTRA, shouldShowKeyboard)
-            if (!TextUtils.isEmpty(replyText)) {
+            if (!replyText.isNullOrEmpty()) {
                 detailIntent.putExtra(NOTE_PREFILLED_REPLY_EXTRA, replyText)
             }
             detailIntent.putExtra(NOTE_CURRENT_LIST_FILTER_EXTRA, filter)
+            if (!searchQuery.isNullOrBlank()) {
+                detailIntent.putExtra(NOTE_SEARCH_QUERY_EXTRA, searchQuery)
+            }
             detailIntent.putExtra(IS_TAPPED_ON_NOTIFICATION, isTappedFromPushNotification)
-            openNoteForReplyWithParams(detailIntent, activity)
-        }
-
-        private fun openNoteForReplyWithParams(detailIntent: Intent, activity: Activity) {
+            @Suppress("DEPRECATION")
             activity.startActivityForResult(detailIntent, RequestCodes.NOTE_DETAIL)
-        }
-    }
-
-    override fun onScrollableViewInitialized(containerId: Int) {
-        this.containerId = containerId
-        binding?.appBar?.setLiftOnScrollTargetViewIdAndRequestLayout(containerId)
-    }
-
-    private fun getRecyclerViewById() =
-        containerId?.let {
-            binding?.root?.findViewById<View>(it) as? RecyclerView
-        }
-
-    override fun onScrollToTop() {
-        if (isAdded) {
-            getRecyclerViewById()?.smoothScrollToPosition(0)
-            binding?.appBar?.setExpanded(true, true)
         }
     }
 }

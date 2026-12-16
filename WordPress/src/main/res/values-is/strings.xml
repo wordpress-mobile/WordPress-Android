@@ -430,7 +430,6 @@ Language: is
     <string name="error_edit_comment">Villa kom upp við að breyta ummælunum</string>
     <string name="sdcard_message">Tengds SD minniskorts er krafist til þess að hlaða inn skrám</string>
     <string name="error_load_comment">Gat ekki hlaðið athugasemd</string>
-    <string name="notifications_empty_list">Engar tilkynningar</string>
     <string name="cat_name_required">Nafn flokks er krafist</string>
     <string name="error_downloading_image">Villa kom upp við niðurhal á mynd</string>
     <string name="error_refresh_comments">Ekki var hægt að endurfríska athugasemdir í þetta sinn</string>

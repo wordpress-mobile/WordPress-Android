@@ -2427,7 +2427,6 @@ Language: vi_VN
     <string name="error_downloading_image">Lỗi tải ảnh về</string>
     <string name="invalid_email_message">Địa chỉ email của bạn không hợp lệ</string>
     <string name="username_or_password_incorrect">Tên người dùng và mật khẩu bạn đã nhập không đúng</string>
-    <string name="notifications_empty_list">Không có thông báo</string>
     <string name="error_generic">Đã xảy ra lỗi</string>
     <string name="no_network_message">Không có kết nối mạng</string>
     <string name="blog_not_found">Có lỗi xảy ra khi truy cập blog này</string>

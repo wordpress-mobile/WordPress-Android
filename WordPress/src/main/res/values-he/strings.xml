@@ -3720,7 +3720,6 @@ Language: he_IL
     <string name="error_refresh_pages">לא ניתן לרענן דפים כעת</string>
     <string name="error_refresh_posts">לא ניתן לרענן רשומות כעת</string>
     <string name="error_deleting_post">אירעה שגיאה בזמן מחיקת הפוסט</string>
-    <string name="notifications_empty_list">אין הודעות</string>
     <string name="sdcard_message">יש לטעון כרטיס SD כדי להעלות קבצים</string>
     <string name="cat_name_required">שם הקטגוריה הוא שדה חובה</string>
     <string name="adding_cat_success">הקטגוריה הוספה בהצלחה</string>

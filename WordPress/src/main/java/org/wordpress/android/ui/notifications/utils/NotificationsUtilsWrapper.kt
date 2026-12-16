@@ -7,7 +7,6 @@ import org.wordpress.android.fluxc.tools.FormattableContent
 import org.wordpress.android.fluxc.tools.FormattableContentMapper
 import org.wordpress.android.fluxc.tools.FormattableRange
 import org.wordpress.android.models.Note
-import org.wordpress.android.ui.notifications.blocks.NoteBlock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,45 +19,17 @@ import javax.inject.Singleton
  */
 @Singleton
 class NotificationsUtilsWrapper @Inject constructor(private val formattableContentMapper: FormattableContentMapper) {
-    fun getSpannableContentForRanges(subject: FormattableContent?): SpannableStringBuilder {
-        val listener: NoteBlock.OnNoteBlockTextClickListener? = null
-        return NotificationsUtils
-            .getSpannableContentForRanges(subject, null, listener, false)
-    }
+    fun getSpannableContentForRanges(subject: FormattableContent?): SpannableStringBuilder =
+        getSpannableContentForRanges(subject, isFooter = false)
 
-    fun getSpannableContentForRanges(subject: JSONObject): SpannableStringBuilder =
-        NotificationsUtils.getSpannableContentForRanges(
-            formattableContentMapper, subject, null, null, false
-        )
-
-    fun getSpannableContentForRanges(
-        blockObject: JSONObject,
-        textView: TextView?,
-        onNoteBlockTextClickListener: NoteBlock.OnNoteBlockTextClickListener?,
-        isFooter: Boolean
-    ): SpannableStringBuilder = NotificationsUtils.getSpannableContentForRanges(
-        formattableContentMapper, blockObject, textView,
-        onNoteBlockTextClickListener, isFooter
-    )
-
-    /**
-     * Returns a spannable with formatted content based on WP.com note content 'range' data
-     *
-     * @param formattableContent the data
-     * @param textView the TextView that will display the spannnable
-     * @param onNoteBlockTextClickListener - click listener for ClickableSpans in the spannable
-     * @param isFooter - Set if spannable should apply special formatting
-     * @return Spannable string with formatted content
-     */
+    /** Without a click listener: the caller turns the spans into links, or leaves them as styling */
     fun getSpannableContentForRanges(
         formattableContent: FormattableContent?,
-        textView: TextView?,
-        onNoteBlockTextClickListener: NoteBlock.OnNoteBlockTextClickListener?,
         isFooter: Boolean
-    ): SpannableStringBuilder = NotificationsUtils.getSpannableContentForRanges(
-        formattableContent,
-        textView, onNoteBlockTextClickListener, isFooter
-    )
+    ): SpannableStringBuilder = NotificationsUtils.getSpannableContentForRanges(formattableContent, null, isFooter, null)
+
+    fun getSpannableContentForRanges(subject: JSONObject): SpannableStringBuilder =
+        NotificationsUtils.getSpannableContentForRanges(formattableContentMapper, subject, false)
 
     fun getSpannableContentForRanges(
         formattableContent: FormattableContent?,

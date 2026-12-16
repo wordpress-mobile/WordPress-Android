@@ -3731,7 +3731,6 @@ Language: id
     <string name="error_refresh_pages">Laman tidak bisa disegarkan saat ini</string>
     <string name="error_refresh_posts">Pos tidak bisa disegarkan saat ini</string>
     <string name="error_deleting_post">Terjadi error saat menghapus pos</string>
-    <string name="notifications_empty_list">Tak ada pemberitahuan</string>
     <string name="sdcard_message">Kartu SD tambahan diperlukan untuk mengunggah media</string>
     <string name="cat_name_required">Nama kategori wajib diisi</string>
     <string name="adding_cat_success">Berhasil menambahkan kategori</string>

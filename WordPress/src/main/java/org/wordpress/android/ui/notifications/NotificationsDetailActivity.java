@@ -44,8 +44,6 @@ import org.wordpress.android.ui.comments.unified.UnifiedCommentDetailsFragment;
 import org.wordpress.android.ui.engagement.EngagedPeopleListFragment;
 import org.wordpress.android.ui.engagement.ListScenarioUtils;
 import org.wordpress.android.ui.main.BaseAppCompatActivity;
-import org.wordpress.android.ui.notifications.adapters.Filter;
-import org.wordpress.android.ui.notifications.adapters.NotesAdapter;
 import org.wordpress.android.ui.notifications.services.NotificationsUpdateServiceStarter;
 import org.wordpress.android.ui.notifications.utils.NotificationsActions;
 import org.wordpress.android.ui.notifications.utils.NotificationsUtils;
@@ -405,7 +403,9 @@ public class NotificationsDetailActivity extends BaseAppCompatActivity implement
         ArrayList<Note> notes = NotificationsTable.getLatestNotes();
 
         // apply filter to the list so we show the same items that the list show vertically, but horizontally
-        ArrayList<Note> filteredNotes = NotesAdapter.buildFilteredNotesList(notes, filter);
+        // and with the list's search, so swiping moves through the results the list showed
+        String query = getIntent().getStringExtra(NotificationsListFragment.NOTE_SEARCH_QUERY_EXTRA);
+        ArrayList<Note> filteredNotes = NotesFilterKt.buildFilteredNotesList(notes, filter, query == null ? "" : query);
 
         adapter = new NotificationDetailFragmentAdapter(getSupportFragmentManager(), getLifecycle(), filteredNotes);
 

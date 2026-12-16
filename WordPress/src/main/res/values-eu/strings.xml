@@ -416,7 +416,6 @@ Language: eu_ES
     <string name="error_refresh_pages">Orrialdeak ezin dira momentu honetan eguneratu.</string>
     <string name="mnu_comment_unspam">Ez da spama</string>
     <string name="adding_cat_failed">Ezin izan da kategoria gehitu</string>
-    <string name="notifications_empty_list">Jakinarazpenik gabe</string>
     <string name="error_generic">Errore bat gertatu da</string>
     <string name="error_edit_comment">Iruzkina editatzean errore bat gertatu da</string>
     <string name="error_moderate_comment">Iruzkina moderatzean errore bat gertatu da</string>

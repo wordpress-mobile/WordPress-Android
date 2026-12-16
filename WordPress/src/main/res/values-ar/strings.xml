@@ -3710,7 +3710,6 @@ Language: ar
     <string name="username_or_password_incorrect">اسم المستخدم أو كلمة المرور غير صحيحة</string>
     <string name="error_downloading_image">خطأ في تحميل الصورة</string>
     <string name="error_load_comment">لايمكن تحميل التعليق</string>
-    <string name="notifications_empty_list">لا تنبيهات</string>
     <string name="cat_name_required">حقل اسم التصنيف مطلوب</string>
     <string name="blog_not_found">حدث خطأ أثناء دخول هذه المدونة </string>
     <string name="error_moderate_comment">حدث خطأ أثناء الإدارة</string>

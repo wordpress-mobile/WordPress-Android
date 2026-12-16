@@ -3727,7 +3727,6 @@ Language: zh_CN
     <string name="error_refresh_pages">现在不能刷新页面</string>
     <string name="error_refresh_posts">现在不能刷新文章</string>
     <string name="error_deleting_post">删除文章时出现错误</string>
-    <string name="notifications_empty_list">没有通知</string>
     <string name="sdcard_message">上传媒体需要已装载的 SD 卡</string>
     <string name="cat_name_required">「分类名称」必填</string>
     <string name="adding_cat_success">分类添加成功</string>

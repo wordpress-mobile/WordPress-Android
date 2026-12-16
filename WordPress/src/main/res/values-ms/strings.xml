@@ -630,7 +630,6 @@ Language: ms
     <string name="ssl_certificate_ask_trust">Jika anda biasanya berhubung ke laman ini tanpa masalah, ralat ini mungkin bermakna bahawa seseorang sedang cuba menyamar sebagai laman ini, dan anda tidak sepatutnya teruskan. Adakah anda masih ingin mempercayai sijil ini?</string>
     <string name="adding_cat_success">Kategori berjaya ditambah</string>
     <string name="cat_name_required">Medan nama kategori dikehendaki</string>
-    <string name="notifications_empty_list">Tiada notifikasi</string>
     <string name="error_refresh_posts">Kiriman tidak dapat disegar semula pada masa ini</string>
     <string name="error_refresh_pages">Laman tidak dapat disegar semula pada masa ini</string>
     <string name="error_generic">Ralat berlaku</string>

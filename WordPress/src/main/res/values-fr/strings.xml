@@ -3607,7 +3607,6 @@ Language: fr
     <string name="error_refresh_pages">Les pages ne peuvent pas être actualisées pour l\'instant </string>
     <string name="error_refresh_posts">Les articles ne peuvent pas être actualisés pour l\'instant</string>
     <string name="error_deleting_post">Une erreur s\'est produite lors de la suppression de l\'article</string>
-    <string name="notifications_empty_list">Aucune notifications</string>
     <string name="sdcard_message">Une carte SD est nécessaire pour téléverser les médias</string>
     <string name="cat_name_required">Le champ du nom de catégorie est requis</string>
     <string name="adding_cat_success">Catégorie ajoutée avec succès</string>

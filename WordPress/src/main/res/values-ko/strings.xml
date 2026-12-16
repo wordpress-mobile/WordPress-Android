@@ -3730,7 +3730,6 @@ Language: ko_KR
     <string name="error_refresh_pages">고정 페이지를 다시로드 할 수 없습니다.</string>
     <string name="error_refresh_posts">게시물을 다시로드 할 수 없습니다.</string>
     <string name="error_deleting_post">를 삭제하는 동안 에러가 발생했습니다.</string>
-    <string name="notifications_empty_list">알림이 없습니다.</string>
     <string name="sdcard_message">미디어를 업로드하려면 SD카드가 필요합니다.</string>
     <string name="cat_name_required">카테고리 이름은 필수 항목입니다.</string>
     <string name="adding_cat_success">카테고리를 추가했습니다.</string>

@@ -3556,7 +3556,6 @@ Language: pt_BR
     <string name="error_refresh_pages">Não foi possível atualizar as páginas no momento</string>
     <string name="error_refresh_posts">Não foi possível atualizar os posts no momento</string>
     <string name="error_deleting_post">Ocorreu um erro durante a exclusão do post</string>
-    <string name="notifications_empty_list">Sem notificações</string>
     <string name="sdcard_message">Um cartão SD montado é necessário para fazer upload de mídia</string>
     <string name="cat_name_required">O campo de nome da categoria é obrigatório</string>
     <string name="adding_cat_success">Categoria adicionada com êxito</string>

@@ -3745,7 +3745,6 @@ Language: sv_SE
     <string name="error_refresh_pages">Sidorna kunde inte uppdateras just nu</string>
     <string name="error_refresh_posts">Inläggen kunde inte uppdateras just nu</string>
     <string name="error_deleting_post">Ett fel uppstod när inlägget skulle raderas</string>
-    <string name="notifications_empty_list">Inga aviseringar</string>
     <string name="sdcard_message">Ett SD-kort är nödvändigt för att ladda upp media</string>
     <string name="cat_name_required">Kategorinamn måste anges</string>
     <string name="adding_cat_success">Kategorin tillagd</string>

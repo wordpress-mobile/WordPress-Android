@@ -1769,7 +1769,6 @@ Language: ku_TR
     <string name="error_generic">Çewtiyek derket</string>
     <string name="error_refresh_comments">Vê gavê şîrove nehatin nûkirin</string>
     <string name="error_deleting_post">Di jêbirina şandiyê de çewtiyek derket</string>
-    <string name="notifications_empty_list">Danezan tune</string>
     <string name="sdcard_message">Ji bo medya were hilxistin SD karta girêdayî pêwîst e</string>
     <string name="cat_name_required">Navê kategoriyê pêwîst e</string>
     <string name="adding_cat_success">Kategorî bi serkevtî hat tevlîkirin</string>

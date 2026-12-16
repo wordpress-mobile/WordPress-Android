@@ -3717,7 +3717,6 @@ Language: zh_TW
     <string name="error_refresh_pages">目前無法重新整理頁面</string>
     <string name="error_refresh_posts">目前無法重新整理文章</string>
     <string name="error_deleting_post">刪除文章時發生錯誤</string>
-    <string name="notifications_empty_list">沒有通知</string>
     <string name="sdcard_message">需要掛接 SD 卡以上傳媒體</string>
     <string name="cat_name_required">類別名稱欄位為必填</string>
     <string name="adding_cat_success">類別已成功新增</string>

@@ -923,7 +923,6 @@ Language: el_GR
     <string name="adding_cat_success">Η κατηγορία προστέθηκε επιτυχώς</string>
     <string name="cat_name_required">Απαιτείται το πεδίο ονόματος κατηγορίας</string>
     <string name="sdcard_message">Απαιτείται προσαρτημένη κάρτα SD για τη μεταφόρτωση πολυμέσων</string>
-    <string name="notifications_empty_list">Δεν υπάρχουν ειδοποιήσεις</string>
     <string name="error_refresh_posts">Αδυναμία ανανέωσης άρθρων αυτή τη στιγμή</string>
     <string name="error_refresh_pages">Αδυναμία ανανέωσης σελίδων αυτή τη στιγμή</string>
     <string name="error_refresh_comments">Αδυναμία ανανέωσης σχολίων αυτή τη στιγμή</string>

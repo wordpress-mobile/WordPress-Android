@@ -150,7 +150,6 @@ Language: da_DK
     <string name="ssl_certificate_error">Dette er ikke et gyldigt SLL certifikat</string>
     <string name="ssl_certificate_ask_trust">Hvis du plejer at tilgå dit websted på denne måde uden problemer, kan denne fejl betyde at nogen forsøger udgive sig for at være dit websted, og du burde ikke fortsætte. Vælger du at stole på certifikatet alligevel?</string>
     <string name="mnu_comment_unspam">Ikke spam</string>
-    <string name="notifications_empty_list">Ingen notifikationer</string>
     <string name="adding_cat_failed">Kategorien kunne ikke tilføjes</string>
     <string name="adding_cat_success">Kategori tilføjet</string>
     <string name="error_generic">Der opstod en fejl</string>

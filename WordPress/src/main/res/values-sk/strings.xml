@@ -1141,7 +1141,6 @@ Language: sk
     <string name="error_edit_comment">Počas úpravy komentára sa vyskytla chyba</string>
     <string name="error_load_comment">Nepodarilo sa načítať komentár</string>
     <string name="invalid_email_message">Zadaná emailová adresa nie je platná</string>
-    <string name="notifications_empty_list">Žiadne notifikácie</string>
     <string name="error_refresh_posts">Príspevky nebolo možné znova načítať</string>
     <string name="error_refresh_pages">Stránky nebolo možné znova načítať</string>
     <string name="error_refresh_comments">Komentáre nebolo možné znova načítať</string>

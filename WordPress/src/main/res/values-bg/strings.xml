@@ -761,7 +761,6 @@ Language: bg
     <string name="error_generic">Възникна грешка</string>
     <string name="adding_cat_failed">Добавянето на категория е неуспешно</string>
     <string name="sdcard_message">Трябва да имате поставена SD карта, за да качите файлове</string>
-    <string name="notifications_empty_list">Нямате нови известявания</string>
     <string name="error_refresh_posts">Публикациите не могат да бъдат обновени в момента</string>
     <string name="error_moderate_comment">Възникна грешка по време на модерирането</string>
     <string name="invalid_email_message">Адресът на електронната поща не е валиден</string>

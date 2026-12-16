@@ -53,9 +53,6 @@ import org.wordpress.android.ui.mysite.MySiteFragment;
 import org.wordpress.android.ui.notifications.DismissNotificationReceiver;
 import org.wordpress.android.ui.notifications.NotificationsDetailActivity;
 import org.wordpress.android.ui.notifications.NotificationsDetailListFragment;
-import org.wordpress.android.ui.notifications.NotificationsListFragmentPage;
-import org.wordpress.android.ui.notifications.adapters.NotesAdapter;
-import org.wordpress.android.ui.notifications.adapters.NoteViewHolder;
 import org.wordpress.android.ui.notifications.receivers.NotificationsPendingDraftsReceiver;
 import org.wordpress.android.ui.pages.PageListFragment;
 import org.wordpress.android.ui.pages.PageParentFragment;
@@ -242,7 +239,6 @@ public interface AppComponent {
 
     void inject(HistoryDetailContainerFragment object);
 
-    void inject(NotificationsListFragmentPage object);
 
     void inject(NotificationsSettingsFragment object);
 
@@ -267,9 +263,7 @@ public interface AppComponent {
 
     void inject(WPWebViewClient object);
 
-    void inject(NotesAdapter object);
 
-    void inject(NoteViewHolder object);
 
     void inject(ThemeBrowserFragment object);
 

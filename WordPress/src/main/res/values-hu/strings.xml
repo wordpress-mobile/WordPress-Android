@@ -225,7 +225,6 @@ Language: hu
     <string name="error_refresh_comments">A hozzászólásokat most nem lehet frissíténi</string>
     <string name="gallery_error">Nem sikerült a média elemet letölteni</string>
     <string name="theme_fetch_failed">A sablonok lekérdezése nem sikerült</string>
-    <string name="notifications_empty_list">Nincsenek értesítések</string>
     <string name="mnu_comment_spam">Spam</string>
     <string name="wordpress_blog">WordPress blog</string>
     <string name="comment_status_spam">Spam</string>

@@ -3592,7 +3592,6 @@ Language: sq_AL
     <string name="error_refresh_pages">Postimet s’u rifreskuan dot tani</string>
     <string name="error_refresh_posts">Postimet s’u rifreskuan dot tani</string>
     <string name="error_deleting_post">Ndodhi një gabim teksa fshihej postimi</string>
-    <string name="notifications_empty_list">S’ka njoftime</string>
     <string name="sdcard_message">Për të ngarkuar media, lypset një kartë SD e montuar</string>
     <string name="cat_name_required">Emri i kategorisë është i domosdoshëm</string>
     <string name="adding_cat_success">Kategoria u shtua me sukses</string>

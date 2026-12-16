@@ -5,24 +5,38 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import org.greenrobot.eventbus.Subscribe
+import org.greenrobot.eventbus.ThreadMode
 import org.wordpress.android.R
 import org.wordpress.android.datasets.wrappers.NotificationsTableWrapper
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
+import org.wordpress.android.fluxc.model.CommentStatus
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.store.AccountStore
 import org.wordpress.android.fluxc.store.CommentsStore
 import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.utils.AppLogWrapper
 import org.wordpress.android.models.Note
+import org.wordpress.android.models.Notification
 import org.wordpress.android.models.Notification.PostLike
 import org.wordpress.android.modules.BG_THREAD
 import org.wordpress.android.modules.UI_THREAD
 import org.wordpress.android.push.GCMMessageHandler
+import org.wordpress.android.ui.notifications.NotificationEvents.NoteLikeOrModerationStatusChanged
 import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsChanged
+import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsRefreshCompleted
+import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsRefreshError
+import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsUnseenStatus
 import org.wordpress.android.ui.notifications.NotificationEvents.OnNoteCommentLikeChanged
+import org.wordpress.android.ui.notifications.NotificationEvents.OnNotePostLikeChanged
 import org.wordpress.android.ui.notifications.utils.NotificationsActionsWrapper
 import org.wordpress.android.ui.notifications.utils.NotificationsUtilsWrapper
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
@@ -38,9 +52,10 @@ import org.wordpress.android.widgets.AppReviewsManagerWrapper
 import javax.inject.Inject
 import javax.inject.Named
 
+@Suppress("TooManyFunctions")
 @HiltViewModel
 class NotificationsListViewModel @Inject constructor(
-    @Named(BG_THREAD) bgDispatcher: CoroutineDispatcher,
+    @Named(BG_THREAD) private val bgDispatcher: CoroutineDispatcher,
     @Named(UI_THREAD) private val mainDispatcher: CoroutineDispatcher,
     private val appPrefsWrapper: AppPrefsWrapper,
     private val gcmMessageHandler: GCMMessageHandler,
@@ -61,10 +76,14 @@ class NotificationsListViewModel @Inject constructor(
     private val _showJetpackPoweredBottomSheet = MutableLiveData<Event<Boolean>>()
     val showJetpackPoweredBottomSheet: LiveData<Event<Boolean>> = _showJetpackPoweredBottomSheet
 
-    private val _updatedNote = MutableLiveData<Note>()
-    val updatedNote: LiveData<Note> = _updatedNote
+    private val _uiState = MutableStateFlow(NotificationsListUiState())
+    val uiState: StateFlow<NotificationsListUiState> = _uiState.asStateFlow()
 
-    val inlineActionEvents = MutableSharedFlow<InlineActionEvent>()
+    /** Share taps, which need an Activity to start the share sheet */
+    val shareEvents = MutableSharedFlow<PostLike>(extraBufferCapacity = 1)
+
+    private var reloadJob: Job? = null
+    private var isStarted = false
 
     val isNotificationsPermissionsWarningDismissed
         get() = appPrefsWrapper.notificationPermissionsWarningDismissed
@@ -75,6 +94,99 @@ class NotificationsListViewModel @Inject constructor(
 
     fun resetNotificationsPermissionWarningDismissState() {
         appPrefsWrapper.notificationPermissionsWarningDismissed = false
+    }
+
+    /** Loads the stored notes and starts listening for changes; later calls do nothing */
+    fun start() {
+        if (isStarted) return
+        isStarted = true
+        eventBusWrapper.register(this)
+        reloadLocalNotes()
+    }
+
+    override fun onCleared() {
+        if (isStarted) eventBusWrapper.unregister(this)
+        super.onCleared()
+    }
+
+    /** Called as a remote fetch starts, or is skipped because there's no network */
+    fun onRefreshStarted(isFetching: Boolean) {
+        _uiState.update { it.copy(isRefreshing = isFetching) }
+    }
+
+    fun onSearchOpened() {
+        _uiState.update { it.copy(isSearchActive = true) }
+    }
+
+    fun onSearchClosed() {
+        _uiState.update { it.copy(isSearchActive = false, query = "") }
+    }
+
+    fun onQueryChanged(query: String) {
+        _uiState.update { it.copy(query = query) }
+    }
+
+    fun onNewNotificationsSeen() {
+        _uiState.update { it.copy(hasNewNotifications = false) }
+    }
+
+    /** The notes the given filter shows, after the search query, for marking them read */
+    fun notesFor(filter: Filter): List<Note> = uiState.value.rowsFor(filter).map { it.note }
+
+    private fun reloadLocalNotes() {
+        reloadJob?.cancel()
+        reloadJob = launch {
+            setNotes(notificationsTableWrapper.getLatestNotes())
+        }
+    }
+
+    private fun setNotes(notes: List<Note>) {
+        val rows = notes.sortedByDescending { it.timestamp }.map { it.toRow() }
+        _uiState.update { it.copy(rows = rows, isLoaded = true) }
+    }
+
+    private fun replaceRow(note: Note) {
+        _uiState.update { state ->
+            state.copy(rows = state.rows.map { if (it.noteId == note.id) note.toRow() else it })
+        }
+    }
+
+    private fun Note.toRow() = NoteRowUiModel(
+        note = this,
+        noteId = id,
+        subject = subject?.optString("text").orEmpty().trim(),
+        noticon = commentSubjectNoticon.takeIf { it.isNotEmpty() },
+        snippet = commentSubject?.takeIf { it.isNotEmpty() },
+        avatarUrls = avatarUrls(),
+        isUnread = isUnread,
+        timeGroup = Note.getTimeGroupForTimestamp(timestamp),
+        action = inlineAction()
+    )
+
+    /** One avatar, or up to three for the notes that gather several people, in the order they're drawn */
+    private fun Note.avatarUrls(): List<String> {
+        val urls = iconURLs
+        val showsMultiple = (isFollowType || isLikeType || isCommentLikeType) && urls != null && urls.size > 1
+        return if (showsMultiple) {
+            requireNotNull(urls).take(MAX_AVATARS).reversed()
+        } else {
+            listOf(iconURL)
+        }
+    }
+
+    private fun Note.inlineAction(): NoteRowAction? = when (val notification = Notification.from(this)) {
+        Notification.Comment -> if (canLikeComment()) NoteRowAction.LikeComment(hasLikedComment()) else null
+        Notification.NewPost -> if (canLikePost()) NoteRowAction.LikePost(hasLikedPost()) else null
+        is PostLike -> NoteRowAction.Share(notification)
+        Notification.Unknown -> null
+    }
+
+    fun onModerationResult(noteId: String, status: CommentStatus) = launch {
+        notificationsTableWrapper.getNoteById(noteId)?.let { note ->
+            note.localStatus = status.toString()
+            notificationsTableWrapper.saveNote(note)
+            eventBusWrapper.post(NotificationsChanged())
+        }
     }
 
     fun markNoteAsRead(context: Context, notes: List<Note>) = launch {
@@ -108,14 +220,23 @@ class NotificationsListViewModel @Inject constructor(
             }
     }
 
+    fun onInlineActionTapped(row: NoteRowUiModel) {
+        when (val action = row.action) {
+            is NoteRowAction.LikeComment -> likeComment(row.note, !action.liked)
+            is NoteRowAction.LikePost -> likePost(row.note, !action.liked)
+            is NoteRowAction.Share -> shareEvents.tryEmit(action.notification)
+            null -> Unit
+        }
+    }
+
     fun likeComment(note: Note, liked: Boolean) = launch {
         val site = siteStore.getSiteBySiteId(note.siteId.toLong()) ?: SiteModel().apply {
             siteId = note.siteId.toLong()
             setIsWPCom(true)
         }
         note.setLikedComment(liked)
-        _updatedNote.postValue(note)
-        // for updating the UI in other tabs
+        replaceRow(note)
+        // for updating the UI in other screens showing this note
         eventBusWrapper.postSticky(OnNoteCommentLikeChanged(note, liked))
         val result = commentStore.likeComment(site, note.commentId, null, liked)
         if (result.isError.not()) {
@@ -153,9 +274,9 @@ class NotificationsListViewModel @Inject constructor(
 
     fun likePost(note: Note, liked: Boolean) = launch {
         note.setLikedPost(liked)
-        _updatedNote.postValue(note)
-        // for updating the UI in other tabs
-        eventBusWrapper.postSticky(NotificationEvents.OnNotePostLikeChanged(note, liked))
+        replaceRow(note)
+        // for updating the UI in other screens showing this note
+        eventBusWrapper.postSticky(OnNotePostLikeChanged(note, liked))
         val post = readerPostTableWrapper.getBlogPost(note.siteId.toLong(), note.postId.toLong(), true)
         // saving the note is part of the like, so it isn't skipped if the screen goes away mid-request
         withContext(NonCancellable) {
@@ -176,13 +297,86 @@ class NotificationsListViewModel @Inject constructor(
         }
     }
 
-    sealed class InlineActionEvent {
-        data class SharePostButtonTapped(val notification: PostLike) : InlineActionEvent()
-        class LikeCommentButtonTapped(val note: Note, val liked: Boolean) : InlineActionEvent()
-        class LikePostButtonTapped(val note: Note, val liked: Boolean) : InlineActionEvent()
-
-        companion object {
-            const val KEY_INLINE_ACTION = "inline_action"
+    @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
+    fun onEventMainThread(event: NotificationsChanged) {
+        reloadLocalNotes()
+        if (event.hasUnseenNotes) {
+            _uiState.update { it.copy(hasNewNotifications = true) }
         }
     }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun onEventMainThread(event: NotificationsRefreshCompleted) {
+        _uiState.update { it.copy(isRefreshing = false) }
+        launch { setNotes(event.notes) }
+    }
+
+    @Suppress("UNUSED_PARAMETER")
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun onEventMainThread(event: NotificationsRefreshError) {
+        _uiState.update { it.copy(isRefreshing = false) }
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun onEventMainThread(event: NotificationsUnseenStatus) {
+        // false is also posted when the tab is shown, which is what hides the badge and the pill
+        if (!event.hasUnseenNotes) {
+            _uiState.update { it.copy(hasNewNotifications = false) }
+        }
+    }
+
+    @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
+    fun onEventMainThread(event: NoteLikeOrModerationStatusChanged) {
+        launch {
+            notificationsActionsWrapper.downloadNoteAndUpdateDB(event.noteId)
+            eventBusWrapper.removeStickyEvent(event)
+        }
+    }
+
+    @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
+    fun onEventMainThread(event: OnNoteCommentLikeChanged) {
+        replaceRow(event.note)
+    }
+
+    @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
+    fun onEventMainThread(event: OnNotePostLikeChanged) {
+        replaceRow(event.note.apply { setLikedPost(event.liked) })
+    }
+
+    companion object {
+        private const val MAX_AVATARS = 3
+    }
+}
+
+data class NotificationsListUiState(
+    /** Every stored note, newest first; each filter page picks its own */
+    val rows: List<NoteRowUiModel> = emptyList(),
+    /** Whether the stored notes have been read at least once, so an empty list means there are none */
+    val isLoaded: Boolean = false,
+    val isRefreshing: Boolean = false,
+    val isSearchActive: Boolean = false,
+    val query: String = "",
+    /** New notes arrived while the list was open, which shows the pill when the top is scrolled away */
+    val hasNewNotifications: Boolean = false,
+) {
+    fun rowsFor(filter: Filter): List<NoteRowUiModel> =
+        rows.filter { it.note.matches(filter) && it.note.matchesQuery(query) }
+}
+
+data class NoteRowUiModel(
+    val note: Note,
+    val noteId: String,
+    val subject: String,
+    val noticon: String?,
+    val snippet: String?,
+    val avatarUrls: List<String>,
+    val isUnread: Boolean,
+    val timeGroup: Note.NoteTimeGroup,
+    val action: NoteRowAction?,
+)
+
+sealed interface NoteRowAction {
+    data class LikeComment(val liked: Boolean) : NoteRowAction
+    data class LikePost(val liked: Boolean) : NoteRowAction
+    data class Share(val notification: PostLike) : NoteRowAction
 }

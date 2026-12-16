@@ -102,7 +102,6 @@ Language: gd_GB
     <string name="adding_cat_success">Chaidh an roinn-seòrsa a chur ris</string>
     <string name="cat_name_required">Tha feum air raon ainm na roinn-seòrsa</string>
     <string name="sdcard_message">Feumaidh tu cairt SD a chaidh a mhunntachadh mus urrainn dhut meadhanan a luchdadh suas</string>
-    <string name="notifications_empty_list">Gun bhrathan</string>
     <string name="error_refresh_posts">Cha b’ urrainn dhuinn na puist ath-nuadhachadh aig an àm seo</string>
     <string name="error_refresh_pages">Cha b’ urrainn dhuinn na duilleagan ath-nuadhachadh aig an àm seo</string>
     <string name="error_refresh_comments">Cha b’ urrainn dhuinn na beachdan ath-nuadhachadh aig an àm seo</string>

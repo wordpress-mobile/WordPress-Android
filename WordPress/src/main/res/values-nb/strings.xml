@@ -1913,7 +1913,6 @@ Language: nb_NO
     <string name="adding_cat_success">Kategorien ble vellykket lagt til</string>
     <string name="adding_cat_failed">Tillegging av kategorien mislyktes</string>
     <string name="no_network_message">Ingen nettverkstilgang er tilgjengelig</string>
-    <string name="notifications_empty_list">Ingen notifikasjoner</string>
     <string name="cat_name_required">Kategorinavn-feltet er påkrevd</string>
     <string name="error_downloading_image">Feil ved nedlastning av bilde</string>
     <string name="invalid_email_message">E-postadressen din er ikke gyldig</string>

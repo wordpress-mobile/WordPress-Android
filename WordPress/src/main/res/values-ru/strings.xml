@@ -3734,7 +3734,6 @@ Language: ru
     <string name="error_refresh_pages">Страница не может быть обновлена в данный момент</string>
     <string name="error_refresh_posts">Пост не может быть обновлен в данный момент</string>
     <string name="error_deleting_post">Произошла ошибка при удалении записи</string>
-    <string name="notifications_empty_list">Нет уведомлений</string>
     <string name="sdcard_message">Для загрузки медиа нужно подключить SD карту</string>
     <string name="cat_name_required">Поле \"название категории\" является обязательным</string>
     <string name="adding_cat_success">Категория успешно добавлена</string>

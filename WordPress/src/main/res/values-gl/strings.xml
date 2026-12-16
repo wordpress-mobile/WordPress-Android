@@ -3734,7 +3734,6 @@ Language: gl_ES
     <string name="error_refresh_pages">Non foi posible actualizar as páxinas neste momento</string>
     <string name="error_refresh_posts">Non foi posible actualizar os artigos neste momento</string>
     <string name="error_deleting_post">Houbo un erro mentres se eliminaba a entrada</string>
-    <string name="notifications_empty_list">Sen notificacións</string>
     <string name="sdcard_message">Para cargar ficheiros fai é necesario ter unha tarxeta SD montada</string>
     <string name="cat_name_required">O campo de nome de categoría é obrigatorio</string>
     <string name="adding_cat_success">Categoría engadida con éxito</string>

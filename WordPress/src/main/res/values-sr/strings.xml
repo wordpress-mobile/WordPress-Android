@@ -3749,7 +3749,6 @@ Language: sr_RS
     <string name="help">Помоћ</string>
     <string name="ssl_certificate_error">Неисправан SSL сертификат</string>
     <string name="ssl_certificate_ask_trust">Ако се обично без проблема повезујете са овим сајтом, ова грешка може значити да неко покушава да се лажно представи као тај сајт и не би требало да наставите. Да ли ипак желите да верујете сертификату?</string>
-    <string name="notifications_empty_list">Нема обавештења</string>
     <string name="no_network_message">Нема доступне мреже</string>
     <string name="error_generic">Дошло је до грешке</string>
     <string name="error_load_comment">Није могуће учитати коментар</string>

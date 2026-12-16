@@ -3728,7 +3728,6 @@ Language: cs_CZ
     <string name="theme_fetch_failed">Chyba při získávání motivů</string>
     <string name="mnu_comment_unspam">Není spam</string>
     <string name="sdcard_message">Pro nahrání media musí být připojená SD karta</string>
-    <string name="notifications_empty_list">Žádná oznámení</string>
     <string name="error_refresh_posts">Články momentálně nemohly být obnoveny</string>
     <string name="error_refresh_pages">Stránky momentálně nemohly být obnoveny</string>
     <string name="error_refresh_comments">Komentáře momentálně nemohly být obnoveny</string>

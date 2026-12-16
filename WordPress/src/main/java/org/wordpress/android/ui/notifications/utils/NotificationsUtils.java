@@ -41,7 +41,6 @@ import org.wordpress.android.fluxc.tools.FormattableRange;
 import org.wordpress.android.fluxc.tools.FormattableRangeType;
 import org.wordpress.android.models.Note;
 import org.wordpress.android.push.GCMMessageService;
-import org.wordpress.android.ui.notifications.blocks.NoteBlock;
 import org.wordpress.android.ui.notifications.blocks.NoteBlockClickableSpan;
 import org.wordpress.android.ui.notifications.blocks.NoteBlockLinkMovementMethod;
 import org.wordpress.android.util.AppLog;
@@ -175,37 +174,10 @@ public class NotificationsUtils {
 
     static SpannableStringBuilder getSpannableContentForRanges(
             FormattableContentMapper formattableContentMapper,
-            JSONObject blockObject, TextView textView,
-            final NoteBlock.OnNoteBlockTextClickListener onNoteBlockTextClickListener,
+            JSONObject blockObject,
             boolean isFooter) {
         return getSpannableContentForRanges(mapJsonToFormattableContent(formattableContentMapper, blockObject),
-                textView, onNoteBlockTextClickListener, isFooter);
-    }
-
-    /**
-     * Returns a spannable with formatted content based on WP.com note content 'range' data
-     *
-     * @param formattableContent the data
-     * @param textView the TextView that will display the spannnable
-     * @param onNoteBlockTextClickListener - click listener for ClickableSpans in the spannable
-     * @param isFooter - Set if spannable should apply special formatting
-     * @return Spannable string with formatted content
-     */
-    static SpannableStringBuilder getSpannableContentForRanges(FormattableContent formattableContent, TextView textView,
-                                                  final NoteBlock.OnNoteBlockTextClickListener
-                                                          onNoteBlockTextClickListener,
-                                                  boolean isFooter) {
-        Function1<NoteBlockClickableSpan, Unit> clickListener =
-                onNoteBlockTextClickListener != null ? new Function1<NoteBlockClickableSpan, Unit>() {
-                    @Override public Unit invoke(NoteBlockClickableSpan noteBlockClickableSpan) {
-                        onNoteBlockTextClickListener.onNoteBlockTextClicked(noteBlockClickableSpan);
-                        return null;
-                    }
-                } : null;
-        return getSpannableContentForRanges(formattableContent,
-                textView,
-                isFooter,
-                clickListener);
+                null, isFooter, null);
     }
 
     /**

@@ -3732,7 +3732,6 @@ Language: it
     <string name="error_refresh_pages">Impossibile aggiornare le pagine al momento</string>
     <string name="error_refresh_posts">Impossibile aggiornare gli articoli al momento</string>
     <string name="error_deleting_post">Si è verificato un errore durante l\'eliminazione dell\'articolo</string>
-    <string name="notifications_empty_list">Nessuna notifica</string>
     <string name="sdcard_message">Occorre una scheda SD per caricare i file</string>
     <string name="cat_name_required">Il campo Nome categoria è obbligatorio</string>
     <string name="adding_cat_success">Categoria aggiunta correttamente</string>

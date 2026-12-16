@@ -3153,7 +3153,6 @@ Language: lv
     <string name="adding_cat_success">Kategorija ir veiksmīgi pievienota</string>
     <string name="cat_name_required">Kategorijas nosaukuma lauks ir obligāts</string>
     <string name="sdcard_message">Multivides augšupielādei ir nepieciešama piestiprināta SD karte</string>
-    <string name="notifications_empty_list">Nav paziņojumu</string>
     <string name="error_deleting_post">Dzēšot ziņu, radās kļūda</string>
     <string name="remove_account">Noņemt vietni</string>
     <string name="view_in_browser">Skatīt pārlūkprogrammā</string>

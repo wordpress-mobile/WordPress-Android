@@ -3755,7 +3755,6 @@ Language: ro
     <string name="adding_cat_success">Categoria a fost adăugată cu succes</string>
     <string name="cat_name_required">Câmpul cu numele categoriei este obligatoriu</string>
     <string name="sdcard_message">Este necesar un card SD montat pentru a încărca media</string>
-    <string name="notifications_empty_list">Nicio notificare</string>
     <string name="error_refresh_posts">Articolele n-au putut fi reîmprospătate în acest moment</string>
     <string name="error_refresh_pages">Paginile n-au putut fi reîmprospătate în acest moment</string>
     <string name="error_refresh_comments">Comentariile n-au putut fi reîmprospătate în acest moment</string>

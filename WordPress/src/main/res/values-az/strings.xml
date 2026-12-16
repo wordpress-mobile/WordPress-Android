@@ -104,7 +104,6 @@ Language: az
     <string name="adding_cat_success">Kateqoriya müvəffəqiyyətlə əlavə edildi</string>
     <string name="cat_name_required">Kateqoriya adı vacibdir</string>
     <string name="sdcard_message">Media yükləmək üçün taxılmış SD kart gərəklidir</string>
-    <string name="notifications_empty_list">Bildirş yoxdur</string>
     <string name="error_refresh_posts">Yazılar hazırda təzələnə bilmir</string>
     <string name="error_refresh_pages">Səhifələr hazırda təzələnə bilmir</string>
     <string name="error_refresh_comments">Şərhlər hazırda təzələnə bilmir</string>

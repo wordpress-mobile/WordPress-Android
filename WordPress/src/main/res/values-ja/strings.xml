@@ -3718,7 +3718,6 @@ Language: ja_JP
     <string name="error_refresh_pages">ページを再読み込みできませんでした</string>
     <string name="error_refresh_posts">投稿を再読み込みできませんでした</string>
     <string name="error_deleting_post">投稿を削除する際にエラーが発生しました</string>
-    <string name="notifications_empty_list">通知がありません</string>
     <string name="sdcard_message">メディアをアップロードするには SD カードが必要です</string>
     <string name="cat_name_required">カテゴリー名は必須項目です</string>
     <string name="adding_cat_success">カテゴリーを追加しました</string>

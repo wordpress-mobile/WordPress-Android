@@ -21,13 +21,9 @@ import org.wordpress.android.models.Note
 import org.wordpress.android.ui.engagement.ListScenarioType.LOAD_POST_LIKES
 import org.wordpress.android.ui.notifications.blocks.NoteBlockClickableSpan
 import org.wordpress.android.ui.notifications.utils.NotificationsUtilsWrapper
-import org.wordpress.android.util.image.ImageManager
 
 @RunWith(MockitoJUnitRunner::class)
 class ListScenarioUtilsTest {
-    @Mock
-    lateinit var imageManager: ImageManager
-
     @Mock
     lateinit var notificationsUtilsWrapper: NotificationsUtilsWrapper
 
@@ -60,7 +56,7 @@ class ListScenarioUtilsTest {
             notificationsUtilsWrapper.getSpannableContentForRanges(anyOrNull<FormattableContent>())
         ).thenReturn(spannableBuilder)
 
-        listScenarioUtils = ListScenarioUtils(imageManager, notificationsUtilsWrapper)
+        listScenarioUtils = ListScenarioUtils(notificationsUtilsWrapper)
     }
 
     @Test

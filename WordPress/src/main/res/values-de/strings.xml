@@ -3760,7 +3760,6 @@ Language: de
     <string name="error_refresh_pages">Seiten konnten nicht aktualisiert werden</string>
     <string name="error_refresh_posts">Beiträge konnten nicht aktualisiert werden</string>
     <string name="error_deleting_post">Beim Löschen des Beitrags ist ein Fehler aufgetreten</string>
-    <string name="notifications_empty_list">Keine Benachrichtigungen</string>
     <string name="sdcard_message">Eine angeschlossene SD-Karte ist für den Medienupload erforderlich</string>
     <string name="cat_name_required">Das Feld Kategorie-Name ist erforderlich</string>
     <string name="adding_cat_success">Kategorie erfolgreich hinzugefügt</string>

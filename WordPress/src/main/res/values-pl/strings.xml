@@ -3609,7 +3609,6 @@ Language: pl
     <string name="ssl_certificate_ask_trust">Jeśli zazwyczaj łączysz się z tą stroną bez problemów, ten błąd może oznaczać, że ktoś próbuje się pod nią podszyć i nie powinieneś kontynuować. Czy mimo to chcesz zaufać temu certyfikatowi?</string>
     <string name="adding_cat_failed">Nie udało się dodać kategorii</string>
     <string name="cat_name_required">Nazwa kategorii jest wymagana</string>
-    <string name="notifications_empty_list">Brak powiadomień</string>
     <string name="error_refresh_posts">W tej chwili nie można odświeżyć wpisów</string>
     <string name="invalid_email_message">Twój adres email nie jest poprawny</string>
     <string name="error_generic">Wystąpił błąd</string>

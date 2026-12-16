@@ -404,7 +404,6 @@ Language: cy_GB
     <string name="adding_cat_success">Ychwanegwyd categori yn llwyddiannus</string>
     <string name="cat_name_required">Mae angen maes enw categori</string>
     <string name="sdcard_message">Mae angen cerdyn SD gosodedig i lwytho cyfryngau</string>
-    <string name="notifications_empty_list">Dim hysbysiadau</string>
     <string name="error_refresh_posts">Nid oedd modd adnewyddu\'r cofnodion ar hyn o bryd</string>
     <string name="error_refresh_pages">Nid oedd modd adnewyddu\'r tudalennau ar hyn o bryd</string>
     <string name="error_refresh_comments">Nid oedd modd adnewyddu\'r cofnodion ar hyn o bryd</string>

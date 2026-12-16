@@ -218,7 +218,6 @@ Language: hi_IN
     <string name="error_generic">एक त्रुटि हुई</string>
     <string name="adding_cat_success">श्रेणी सफलतापूर्वक जोड़ा गया</string>
     <string name="error_downloading_image">छवि डाउनलोड करते समय त्रुटि </string>
-    <string name="notifications_empty_list">कोई सूचनाएं नहीं</string>
     <string name="mnu_comment_unspam">स्पैम नहीं</string>
     <string name="no_network_message">नेटवर्क उपलब्ध नहीं है </string>
     <string name="invalid_email_message">आपका ईमेल पता मान्य नहीं है</string>

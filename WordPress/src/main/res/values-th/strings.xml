@@ -209,7 +209,6 @@ Language: th
     <string name="adding_cat_success">เพิ่มหมวดหมู่สำเร็จแล้ว</string>
     <string name="cat_name_required">ต้องใส่ชื่อหมวดหมู่</string>
     <string name="username_or_password_incorrect">คุณกรอกชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</string>
-    <string name="notifications_empty_list">ไม่มีการเตือน</string>
     <string name="gallery_error">ไม่สามารถรับไฟล์สื่อ</string>
     <string name="blog_not_found">มีความผิดพลาดเกิดขึ้นเมื่อทำการเข้าบล็อกนี้</string>
     <string name="error_generic">มีความผิดพลาดเกิดขึ้น</string>

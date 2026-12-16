@@ -469,7 +469,6 @@ Language: hr
     <string name="help">Pomoć</string>
     <string name="ssl_certificate_error">Nevažeći SSL certifikat</string>
     <string name="ssl_certificate_ask_trust">Ako se inače uspijete spojiti sa ovom web-stranicom bez problema, ova greška mogla bi značiti da netko pokušava oponašati tu web-stranicu, i ne bi trebali nastaviti. Vjerujete certifikat unatoč tome? </string>
-    <string name="notifications_empty_list">Nema obavijesti</string>
     <string name="no_network_message">Mreža nedostupna</string>
     <string name="gallery_error">Nije moguće dohvatiti medijski zapis.</string>
     <string name="blog_not_found">Dogodila se greška prilikom pristupa ovom blogu</string>
