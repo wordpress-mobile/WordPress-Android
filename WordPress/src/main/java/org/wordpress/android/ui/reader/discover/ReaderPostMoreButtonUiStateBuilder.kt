@@ -85,6 +85,7 @@ class ReaderPostMoreButtonUiStateBuilder @Inject constructor(
         )
         return SubmenuAction(
             label = UiStringRes(R.string.reader_menu_block_or_report),
+            submenuDescription = UiStringRes(R.string.reader_menu_block_or_report_submenu),
             color = R.attr.wpColorError,
             iconRes = R.drawable.ic_block_white_24dp,
             items = items,

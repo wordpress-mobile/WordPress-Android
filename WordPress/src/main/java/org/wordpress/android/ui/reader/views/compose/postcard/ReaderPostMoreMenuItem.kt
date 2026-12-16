@@ -20,6 +20,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.unit.Margin
 import org.wordpress.android.ui.compose.utils.uiStringText
@@ -40,8 +43,9 @@ internal fun ReaderPostMoreMenuItems(
     onClick: (SecondaryAction) -> Unit,
     trailingItems: @Composable () -> Unit = {},
 ) {
-    // the menu's content leaves the composition when it closes, so it always reopens at the top level
-    var openSubmenu by remember { mutableStateOf<SubmenuAction?>(null) }
+    // keyed on the items, which empty out as soon as the menu closes, so the submenu's rows aren't tappable while
+    // the menu animates away, and a menu reopened before the animation ends starts at the top level
+    var openSubmenu by remember(items) { mutableStateOf<SubmenuAction?>(null) }
     val submenu = openSubmenu
     if (submenu == null) {
         items.forEach { item -> ReaderPostMoreMenuItem(item, onSubmenuClick = { openSubmenu = it }, onClick = onClick) }
@@ -53,6 +57,8 @@ internal fun ReaderPostMoreMenuItems(
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
             },
             onClick = { openSubmenu = null },
+            // announces the submenu when it replaces the menu's items, since nothing else tells TalkBack it opened
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         HorizontalDivider(modifier = Modifier.padding(vertical = Margin.Small.value))
         submenu.items.forEach { item -> ReaderPostMoreMenuItem(item, onClick = onClick) }
@@ -70,7 +76,13 @@ internal fun ReaderPostMoreMenuItem(
 ) {
     when (item) {
         is SecondaryAction -> MoreMenuRow(item.label, item.labelColor, item.iconRes, item.iconColor) { onClick(item) }
-        is SubmenuAction -> MoreMenuRow(item.label, item.color, item.iconRes, item.color, hasSubmenu = true) {
+        is SubmenuAction -> MoreMenuRow(
+            item.label,
+            item.color,
+            item.iconRes,
+            item.color,
+            submenuDescription = item.submenuDescription,
+        ) {
             onSubmenuClick(item)
         }
         is ReaderPostCardAction.SpacerNoAction -> {
@@ -86,7 +98,7 @@ private fun MoreMenuRow(
     @AttrRes labelColor: Int,
     @DrawableRes iconRes: Int,
     @AttrRes iconColor: Int,
-    hasSubmenu: Boolean = false,
+    submenuDescription: UiString? = null,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -94,10 +106,15 @@ private fun MoreMenuRow(
     DropdownMenuItem(
         text = { Text(text = uiStringText(label), color = Color(context.getColorFromAttribute(labelColor))) },
         leadingIcon = { Icon(painter = painterResource(iconRes), contentDescription = null, tint = iconTint) },
-        trailingIcon = if (hasSubmenu) {
-            { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = iconTint) }
-        } else {
-            null
+        // the chevron's description tells TalkBack the row opens a submenu rather than acting right away
+        trailingIcon = submenuDescription?.let { description ->
+            {
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = uiStringText(description),
+                    tint = iconTint,
+                )
+            }
         },
         onClick = onClick,
     )

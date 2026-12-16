@@ -107,6 +107,7 @@ sealed class ReaderPostCardAction {
      */
     data class SubmenuAction(
         val label: UiString,
+        val submenuDescription: UiString,
         @AttrRes val color: Int,
         @DrawableRes val iconRes: Int,
         val items: List<SecondaryAction>,
