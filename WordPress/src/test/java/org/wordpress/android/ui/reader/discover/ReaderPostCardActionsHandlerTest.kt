@@ -81,7 +81,7 @@ import org.wordpress.android.ui.reader.usecases.ReaderSiteNotificationsUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderSiteNotificationsUseCase.SiteNotificationState
 import org.wordpress.android.ui.utils.UiString.UiStringRes
 import org.wordpress.android.ui.utils.UiString.UiStringResWithParams
-import org.wordpress.android.viewmodel.ResourceProvider
+import org.wordpress.android.ui.utils.UiString.UiStringText
 
 private const val SOURCE = "source"
 
@@ -136,9 +136,6 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
     @Mock
     private lateinit var savedPostsRepository: ReaderSavedPostsRepository
 
-    @Mock
-    private lateinit var resourceProvider: ResourceProvider
-
     @Before
     fun setUp() = test {
         actionHandler = ReaderPostCardActionsHandler(
@@ -153,7 +150,6 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
             fetchSiteUseCase,
             appPrefsWrapper,
             dispatcher,
-            resourceProvider,
             mock(),
             seenStatusToggleUseCase,
             readerBlogTableWrapper,
@@ -385,8 +381,8 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
 
         // Assert
         assertThat(observedValues.snackbarMsgs.size).isEqualTo(1)
-        assertThat((observedValues.snackbarMsgs[0].message as UiStringResWithParams).stringRes)
-            .isEqualTo(R.string.reader_subscribed_to_blog)
+        assertThat(observedValues.snackbarMsgs[0].message)
+            .isEqualTo(UiStringResWithParams(R.string.reader_subscribed_to_blog, UiStringText("DummyName")))
         assertThat(observedValues.snackbarMsgs[0].buttonTitle)
             .isEqualTo(UiStringRes(R.string.reader_subscribed_notifications_action))
     }
@@ -409,8 +405,9 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
         )
 
         // Assert
-        assertThat((observedValues.snackbarMsgs[0].message as UiStringResWithParams).stringRes)
-            .isEqualTo(R.string.reader_subscribed_to_blog)
+        assertThat(observedValues.snackbarMsgs.size).isEqualTo(1)
+        assertThat(observedValues.snackbarMsgs[0].message)
+            .isEqualTo(UiStringResWithParams(R.string.reader_subscribed_to_blog, UiStringText("DummyName")))
         assertThat(observedValues.snackbarMsgs[0].buttonTitle).isNull()
     }
 
@@ -431,8 +428,8 @@ class ReaderPostCardActionsHandlerTest : BaseUnitTest() {
 
         // Assert
         assertThat(observedValues.snackbarMsgs.size).isEqualTo(1)
-        assertThat((observedValues.snackbarMsgs[0].message as UiStringResWithParams).stringRes)
-            .isEqualTo(R.string.reader_unsubscribed_from_blog)
+        assertThat(observedValues.snackbarMsgs[0].message)
+            .isEqualTo(UiStringResWithParams(R.string.reader_unsubscribed_from_blog, UiStringText("DummyName")))
         assertThat(observedValues.snackbarMsgs[0].buttonTitle).isNull()
     }
 

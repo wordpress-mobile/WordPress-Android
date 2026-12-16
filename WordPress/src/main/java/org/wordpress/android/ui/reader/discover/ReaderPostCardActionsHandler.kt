@@ -80,7 +80,6 @@ import org.wordpress.android.ui.utils.UiString.UiStringText
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
 import org.wordpress.android.viewmodel.Event
-import org.wordpress.android.viewmodel.ResourceProvider
 import org.wordpress.android.widgets.AppReviewsManagerWrapper
 import javax.inject.Inject
 import javax.inject.Named
@@ -97,7 +96,6 @@ class ReaderPostCardActionsHandler @Inject constructor(
     private val fetchSiteUseCase: ReaderFetchSiteUseCase,
     private val appPrefsWrapper: AppPrefsWrapper,
     private val dispatcher: Dispatcher,
-    private val resourceProvider: ResourceProvider,
     private val appReviewsManagerWrapper: AppReviewsManagerWrapper,
     private val seenStatusToggleUseCase: ReaderSeenStatusToggleUseCase,
     private val readerBlogTableWrapper: ReaderBlogTableWrapper,
@@ -593,28 +591,34 @@ class ReaderPostCardActionsHandler @Inject constructor(
 
     /**
      * Tells the user the subscription changed, since the button alone is easy to miss. A blog just subscribed to also
-     * offers its post notifications, which used to be the only snackbar shown here.
+     * offers its post notifications.
      */
     private fun showFollowResultSnackbar(
         param: ReaderSiteFollowUseCase.Param,
         result: FollowSiteState.Success
     ) {
-        val blogName = param.blogName.ifEmpty {
-            resourceProvider.getString(R.string.reader_followed_blog_notifications_this)
-        }
-        val message = if (result.following) {
+        val (blogId, feedId, blogName) = param
+        val messageRes = if (result.following) {
             R.string.reader_subscribed_to_blog
         } else {
             R.string.reader_unsubscribed_from_blog
         }
+        val message = UiStringResWithParams(
+            messageRes,
+            blogName.takeIf { it.isNotEmpty() }?.let { UiStringText(it) }
+                ?: UiStringRes(R.string.reader_followed_blog_notifications_this)
+        )
         _snackbarEvents.postValue(
             Event(
-                SnackbarMessageHolder(
-                    message = UiStringResWithParams(message, UiStringText(blogName)),
-                    buttonTitle = UiStringRes(R.string.reader_subscribed_notifications_action)
-                        .takeIf { result.canEnableNotification },
-                    buttonAction = { enableBlogNotifications(param.blogId, param.feedId) }
-                )
+                if (result.canEnableNotification) {
+                    SnackbarMessageHolder(
+                        message = message,
+                        buttonTitle = UiStringRes(R.string.reader_subscribed_notifications_action),
+                        buttonAction = { enableBlogNotifications(blogId, feedId) }
+                    )
+                } else {
+                    SnackbarMessageHolder(message = message)
+                }
             )
         )
     }
