@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.wordpress.android.analytics.AnalyticsTracker
+import org.wordpress.android.datasets.ReaderBlogTableWrapper
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
 import org.wordpress.android.models.ReaderPost
 import org.wordpress.android.modules.IO_THREAD
@@ -24,6 +25,7 @@ import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiState
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction
+import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SubmenuAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionsHandler
 import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuilder
@@ -60,6 +62,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
     private val actionsHandler: ReaderPostCardActionsHandler,
     private val moreMenuBuilder: ReaderPostMoreButtonUiStateBuilder,
     private val readerPostRepository: ReaderPostRepository,
+    private val readerBlogTableWrapper: ReaderBlogTableWrapper,
     @Named(IO_THREAD) private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     /** A saved item and the card that shows it. */
@@ -115,6 +118,9 @@ class ReaderSavedPostsViewModel @Inject constructor(
     // copy doesn't have them until its next refresh
     private val likedKeys = mutableSetOf<ReaderSavedKey>()
 
+    // the next reload rebuilds liked posts' cards, rather than a reload already under way putting them back
+    private var areLikedCardsStale = false
+
     // the post whose more menu is open, and the menu's items
     private var moreMenu: Pair<ReaderSavedKey, List<ReaderPostCardAction>>? = null
 
@@ -134,7 +140,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
     // a like or other action changed the local copy of a post
     private val refreshPostsObserver = Observer<LiveEvent<Unit>> { event ->
         event.getContentIfNotHandled()?.let {
-            cards = cards.filterKeys { it.key !in likedKeys }
+            areLikedCardsStale = true
             requestReload()
         }
     }
@@ -232,6 +238,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
     }
 
     private fun onItemClicked(item: ReaderSavedListItem) {
+        closeMoreMenu()
         track(AnalyticsTracker.Stat.READER_SAVED_POST_OPENED_FROM_SAVED_POST_LIST, item)
         _events.trySend(Event.OpenItem(item))
     }
@@ -250,7 +257,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
     }
 
     private suspend fun onAction(item: ReaderSavedListItem, post: ReaderPost, type: ReaderPostCardActionType) {
-        if (type == ReaderPostCardActionType.LIKE) likedKeys += item.key
+        if (type == ReaderPostCardActionType.LIKE && likedKeys.add(item.key)) matchCardLikes(item, post)
         actionsHandler.onAction(post, type, isBookmarkList = true, source = ReaderTracker.SOURCE_SAVED)
     }
 
@@ -264,8 +271,17 @@ class ReaderSavedPostsViewModel @Inject constructor(
                 closeMoreMenu()
                 viewModelScope.launch { onAction(item, post, type) }
             }
-            moreMenu = item.key to items
+            moreMenu = item.key to items.withoutBlockUser()
             showMoreMenu()
+        }
+    }
+
+    // the saved list doesn't say who wrote a post, so it couldn't hide a blocked author's other saved posts
+    private fun List<ReaderPostCardAction>.withoutBlockUser() = map { action ->
+        if (action is SubmenuAction) {
+            action.copy(items = action.items.filterNot { it.type == ReaderPostCardActionType.BLOCK_USER })
+        } else {
+            action
         }
     }
 
@@ -286,6 +302,14 @@ class ReaderSavedPostsViewModel @Inject constructor(
         if (post.card.moreMenuItems == items) post else post.copy(card = post.card.copy(moreMenuItems = items))
     }
 
+    // gives the local copy the card's likes, which differ for a post liked elsewhere since it was stored
+    private suspend fun matchCardLikes(item: ReaderSavedListItem, post: ReaderPost) {
+        post.setLikesFrom(item.post ?: return)
+        withContext(ioDispatcher) {
+            readerPostTableWrapper.setLikesForPost(post, post.numLikes, post.isLikedByCurrentUser)
+        }
+    }
+
     /**
      * The post as the Reader's shared actions need it: stored locally, as many saved posts aren't, such as those
      * saved on another device, so it's fetched when it isn't
@@ -293,7 +317,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
     private suspend fun storedPost(item: ReaderSavedListItem): ReaderPost? {
         val ids = item.postIds() ?: return null
         val stored = withContext(ioDispatcher) { readStoredPost(ids) }
-        return when {
+        val post = when {
             stored != null -> stored
             !networkUtilsWrapper.isNetworkAvailable() -> {
                 _events.send(Event.NoNetwork)
@@ -307,6 +331,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
                 }
             }
         }
+        return post
     }
 
     private fun readStoredPost(ids: ReaderSavedPostIds): ReaderPost? = if (ids.isFeed) {
@@ -391,9 +416,14 @@ class ReaderSavedPostsViewModel @Inject constructor(
     private suspend fun reload() {
         val collection = collection ?: return
         try {
-            val cards = cards
+            val cards = if (areLikedCardsStale) cards.filterKeys { it.key !in likedKeys } else cards
+            areLikedCardsStale = false
             val (posts, info) = withContext(ioDispatcher) {
-                val posts = collection.loadItems().map { item ->
+                // as the Reader's other lists, which drop a blocked site's posts
+                val blockedBlogIds = readerBlogTableWrapper.getBlockedBlogIds()
+                val posts = collection.loadItems().filterNot { item ->
+                    item.post?.identity?.localBlogId in blockedBlogIds
+                }.map { item ->
                     SavedPost(item, cards[item] ?: buildCard(item))
                 }
                 posts to collection.listInfo()

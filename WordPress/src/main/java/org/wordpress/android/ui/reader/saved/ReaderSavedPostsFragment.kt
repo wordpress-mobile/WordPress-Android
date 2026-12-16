@@ -194,9 +194,14 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
         }
     }
 
-    // queued with the shared actions' messages, so neither replaces the other
+    // not important, so the next message replaces it and several unsaves in a row don't hold back each other's Undo
     private fun showMessage(stringRes: Int, actionRes: Int? = null, onAction: () -> Unit = {}) = showSnackbar(
-        SnackbarMessageHolder(UiStringRes(stringRes), actionRes?.let { UiStringRes(it) }, onAction)
+        SnackbarMessageHolder(
+            UiStringRes(stringRes),
+            actionRes?.let { UiStringRes(it) },
+            onAction,
+            isImportant = false
+        )
     )
 
     private fun showSnackbar(holder: SnackbarMessageHolder) {

@@ -16,6 +16,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.wordpress.android.BaseUnitTest
 import org.wordpress.android.analytics.AnalyticsTracker
+import org.wordpress.android.datasets.ReaderBlogTableWrapper
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
 import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiState
 import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiState.CompactBlogSectionData
@@ -66,6 +67,9 @@ class ReaderSavedPostsViewModelTest : BaseUnitTest() {
     @Mock
     lateinit var readerPostRepository: ReaderPostRepository
 
+    @Mock
+    lateinit var readerBlogTableWrapper: ReaderBlogTableWrapper
+
     private lateinit var viewModel: ReaderSavedPostsViewModel
 
     @Before
@@ -80,6 +84,7 @@ class ReaderSavedPostsViewModelTest : BaseUnitTest() {
             actionsHandler,
             moreMenuBuilder,
             readerPostRepository,
+            readerBlogTableWrapper,
             testDispatcher()
         )
     }

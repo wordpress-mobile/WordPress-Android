@@ -112,10 +112,15 @@ private fun ReaderPost.fillFrom(record: ReaderPostRecord) {
     blogImageUrl = record.siteIconUrl
     authorName = record.authorName?.plainText()
     postAvatar = record.authorAvatarUrl
-    numLikes = record.likeCount?.toInt() ?: 0
+    setLikesFrom(record)
     numReplies = record.commentCount?.toInt() ?: 0
-    isLikedByCurrentUser = record.iLike == true
     isFollowedByCurrentUser = record.isFollowing == true
+}
+
+/** The likes the saved list shows for [record], which the card and the local copy must agree on. */
+fun ReaderPost.setLikesFrom(record: ReaderPostRecord) {
+    numLikes = record.likeCount?.toInt() ?: 0
+    isLikedByCurrentUser = record.iLike == true
 }
 
 private fun String?.nonEmpty(): String? = this?.takeIf { it.isNotEmpty() }
