@@ -2801,7 +2801,6 @@ Language: ru
     <string name="my_site_icon_dialog_title">Значок сайта</string>
     <string name="reader_followed_blog_notifications_this">этот сайт</string>
     <string name="reader_followed_blog_notifications_action">Включить</string>
-    <string name="reader_followed_blog_notifications">Включить уведомления для %1$s%2$s%3$s?</string>
     <string name="reader_btn_blog_notifications_on">Включить уведомления блога</string>
     <string name="reader_btn_blog_notifications_off">Отключить уведомления блога</string>
     <string name="activity_log_jetpack_icon">Значок Jetpack</string>

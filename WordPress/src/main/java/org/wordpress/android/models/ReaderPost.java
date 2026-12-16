@@ -171,7 +171,7 @@ public class ReaderPost {
         JSONObject jsonSite = JSONUtils.getJSONChild(json, "meta/data/site");
         if (jsonSite != null) {
             post.blogId = jsonSite.optInt("ID");
-            post.mBlogName = JSONUtils.getString(jsonSite, "name");
+            post.mBlogName = JSONUtils.getStringDecoded(jsonSite, "name");
             post.setBlogUrl(JSONUtils.getString(jsonSite, "URL"));
             post.isPrivate = JSONUtils.getBool(jsonSite, "is_private");
             JSONObject jsonSiteIcon = jsonSite.optJSONObject("icon");

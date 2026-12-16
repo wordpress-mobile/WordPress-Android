@@ -2780,7 +2780,6 @@ Language: ar
     <string name="my_site_icon_dialog_title">أيقونة الموقع</string>
     <string name="reader_followed_blog_notifications_this">هذا الموقع</string>
     <string name="reader_followed_blog_notifications_action">تفعيل</string>
-    <string name="reader_followed_blog_notifications">هل ترغب في تمكين التنبيهات لـ %1$s%2$s%3$s؟</string>
     <string name="activity_log_jetpack_icon">أيقونة Jetpack</string>
     <string name="activity_log_event">الحدث</string>
     <string name="activity_log_icon">أيقونة النشاط</string>
