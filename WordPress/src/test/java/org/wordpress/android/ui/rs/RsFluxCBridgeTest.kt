@@ -19,6 +19,7 @@ import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
 import org.wordpress.android.fluxc.persistence.PostSqlUtils
 import org.wordpress.android.fluxc.store.PostStore
 import org.wordpress.android.ui.rs.data.WpServiceProvider
+import org.wordpress.android.util.DateTimeUtils
 import org.wordpress.android.util.NetworkUtilsWrapper
 import rs.wordpress.api.kotlin.WpApiClient
 import rs.wordpress.api.kotlin.WpRequestResult
@@ -238,7 +239,7 @@ class RsFluxCBridgeTest {
     @Test
     fun `offline prefers the list's copy over a stale cached row`() = runTest {
         offline()
-        val listCopy = mockRsPost()
+        val listCopy = mockRsPost(modifiedGmt = NEWER_STAMP)
         val stale = cachedItem(isPage = true)
         val refreshed = cachedItem(isPage = true)
         whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(stale, refreshed)
@@ -253,7 +254,7 @@ class RsFluxCBridgeTest {
     @Test
     fun `offline keeps a stale cached row when the list's copy has a tag name missing`() = runTest {
         offline()
-        val listCopy = mockRsPost()
+        val listCopy = mockRsPost(modifiedGmt = NEWER_STAMP)
         val stale = cachedItem(isPage = false)
         whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(stale)
         whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
@@ -263,6 +264,67 @@ class RsFluxCBridgeTest {
         val result = bridge.fetchAndBridgePost(REMOTE_ID, site, lastModified = NEWER_STAMP)
 
         assertThat(result).isSameAs(stale)
+        verify(postSqlUtils, never()).insertOrUpdatePost(any(), any())
+    }
+
+    /**
+     * The list skips its refresh offline, so it can still hold the version from before a save or an
+     * online open that moved the stored row on. Opening that copy would lose the newer version.
+     */
+    @Test
+    fun `offline keeps a cached row newer than the list's copy`() = runTest {
+        offline()
+        val listCopy = mockRsPost(modifiedGmt = OLDER_STAMP)
+        val cached = cachedItem(isPage = false)
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(cached)
+        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+
+        val result = bridge.fetchAndBridgePost(REMOTE_ID, site, lastModified = OLDER_STAMP)
+
+        assertThat(result).isSameAs(cached)
+        verify(mapper, never()).map(any(), any(), any(), any())
+        verify(postSqlUtils, never()).insertOrUpdatePost(any(), any())
+    }
+
+    @Test
+    fun `offline keeps a cached row of the same age as the list's copy`() = runTest {
+        offline()
+        val listCopy = mockRsPost(modifiedGmt = STAMP)
+        val cached = cachedItem(isPage = false).apply { setRemoteLastModified("2026-06-01T00:00:00+00:00") }
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(cached)
+        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+
+        // A different spelling of the same instant misses the exact-match check above it.
+        val result = bridge.fetchAndBridgePost(REMOTE_ID, site, lastModified = STAMP)
+
+        assertThat(result).isSameAs(cached)
+        verify(postSqlUtils, never()).insertOrUpdatePost(any(), any())
+    }
+
+    /** Some FluxC rows store a "-05:00" offset, which the date parser only reads once normalized. */
+    @Test
+    fun `offline compares a cached date stored with a colon offset`() = runTest {
+        offline()
+        // 2026-06-01T00:00:00-05:00 is 05:00 UTC, so a list copy from 06:00 UTC is newer.
+        val listCopy = mockRsPost(modifiedGmt = "2026-06-01T06:00:00Z")
+        val cached = cachedItem(isPage = false).apply { setRemoteLastModified("2026-06-01T00:00:00-05:00") }
+        val refreshed = cachedItem(isPage = false)
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(cached, refreshed)
+        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        whenever(mapper.map(listCopy, site, false, true)).thenReturn(PostModel())
+
+        assertThat(bridge.fetchAndBridgePost(REMOTE_ID, site, lastModified = NEWER_STAMP)).isSameAs(refreshed)
+    }
+
+    @Test
+    fun `offline keeps a cached row whose date can't be read`() = runTest {
+        offline()
+        val listCopy = mockRsPost(modifiedGmt = NEWER_STAMP)
+        val cached = cachedItem(isPage = false).apply { setRemoteLastModified("not a date") }
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(cached)
+        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+
+        assertThat(bridge.fetchAndBridgePost(REMOTE_ID, site, lastModified = NEWER_STAMP)).isSameAs(cached)
         verify(postSqlUtils, never()).insertOrUpdatePost(any(), any())
     }
 
@@ -350,7 +412,13 @@ class RsFluxCBridgeTest {
     // The fetched item is a pass-through to the mocked mapper, so its contents are never
     // read; mocking it avoids building the ~29-field data class by hand.
     @Suppress("DoNotMockDataClass")
-    private fun mockRsPost(): AnyPostWithEditContext = mock()
+    private fun mockRsPost(modifiedGmt: String? = null): AnyPostWithEditContext {
+        val post: AnyPostWithEditContext = mock()
+        if (modifiedGmt != null) {
+            whenever(post.modifiedGmt).thenReturn(DateTimeUtils.dateUTCFromIso8601(modifiedGmt))
+        }
+        return post
+    }
 
     private fun fetchSuccess(post: AnyPostWithEditContext) =
         WpRequestResult.Success(
@@ -380,5 +448,6 @@ class RsFluxCBridgeTest {
         private const val REMOTE_ID = 100L
         private const val STAMP = "2026-06-01T00:00:00Z"
         private const val NEWER_STAMP = "2026-06-05T00:00:00Z"
+        private const val OLDER_STAMP = "2026-05-28T00:00:00Z"
     }
 }

@@ -8,6 +8,7 @@ import org.wordpress.android.fluxc.persistence.PostSqlUtils
 import org.wordpress.android.fluxc.store.PostStore
 import org.wordpress.android.ui.rs.data.WpServiceProvider
 import org.wordpress.android.util.AppLog
+import org.wordpress.android.util.DateTimeUtils
 import org.wordpress.android.util.NetworkUtilsWrapper
 import rs.wordpress.api.kotlin.WpRequestResult
 import uniffi.wp_api.AnyPostWithEditContext
@@ -64,9 +65,8 @@ class RsFluxCBridge @Inject constructor(
         } else {
             null
         }
-        // Offline, the list's copy is usually newer than a stale FluxC row, so it's tried first.
         return fetched
-            ?: insertFromListCache(remoteId, site, isPage)
+            ?: insertFromListCache(remoteId, site, isPage, cached)
             ?: cached
             ?: throw RsBridgeException(
                 "No cached copy of the ${if (isPage) "page" else "post"} to open offline",
@@ -108,13 +108,19 @@ class RsFluxCBridge @Inject constructor(
     }
 
     /**
-     * Builds the row from the copy the list cached, keeping its modified date so a stale copy fails the
-     * save as a conflict rather than overwriting a newer version. Null when the list holds no copy, or
-     * one of its tag names isn't stored on the device.
+     * Builds the row from the copy the list cached, keeping its modified date for the save's conflict
+     * check. Null when the list holds no copy newer than [cached], since the list can lag behind a row
+     * saved or fetched since it last loaded, or when one of its tag names isn't stored on the device.
      */
-    private suspend fun insertFromListCache(remoteId: Long, site: SiteModel, isPage: Boolean): PostModel? {
+    private suspend fun insertFromListCache(
+        remoteId: Long,
+        site: SiteModel,
+        isPage: Boolean,
+        cached: PostModel?
+    ): PostModel? {
         val kind = if (isPage) "page" else "post"
-        val model = readListCopy(remoteId, site, kind)?.let { listCopy ->
+        val listCopy = readListCopy(remoteId, site, kind)?.takeIf { cached == null || it.isNewerThan(cached) }
+        val model = listCopy?.let { listCopy ->
             try {
                 mapper.map(listCopy, site, isPage, isOffline = true)
             } catch (e: RsBridgeException) {
@@ -135,6 +141,16 @@ class RsFluxCBridge @Inject constructor(
             AppLog.e(AppLog.T.POSTS, "Failed to read the list's cached $kind", e)
             null
         }
+
+    /** An unreadable date keeps the stored row: replacing it could lose a newer version. */
+    private fun AnyPostWithEditContext.isNewerThan(cached: PostModel): Boolean {
+        val cachedDate = cached.remoteLastModified
+            .takeIf { it.isNotBlank() }
+            // The parser takes "+0000" offsets but not "-05:00", which some FluxC rows store.
+            ?.replace(Regex("([+-]\\d{2}):(\\d{2})$"), "$1$2")
+            ?.let(DateTimeUtils::dateUTCFromIso8601)
+        return cachedDate != null && modifiedGmt.after(cachedDate)
+    }
 
     private fun insertAndReread(model: PostModel, remoteId: Long, site: SiteModel, kind: String): PostModel {
         postSqlUtils.insertOrUpdatePost(model, false)
