@@ -19,7 +19,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.wordpress.android.R
@@ -41,10 +40,10 @@ import org.wordpress.android.ui.reader.views.compose.MeasureOnLayoutComposeView
 import org.wordpress.android.ui.reader.views.compose.ReaderScrollingFeed
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderGalleryPostListScreen
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderPostListActions
+import org.wordpress.android.ui.utils.UiString.UiStringRes
 import org.wordpress.android.util.DisplayUtils
 import org.wordpress.android.util.SnackbarItem
 import org.wordpress.android.util.SnackbarSequencer
-import org.wordpress.android.widgets.WPSnackbar
 import uniffi.wp_api.ReaderSavedKey
 import uniffi.wp_mobile.ReaderSavedListItem
 import javax.inject.Inject
@@ -195,11 +194,10 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
         }
     }
 
-    private fun showMessage(stringRes: Int, actionRes: Int? = null, onAction: () -> Unit = {}) {
-        val snackbar = WPSnackbar.make(snackbarParent(), getString(stringRes), Snackbar.LENGTH_LONG)
-        actionRes?.let { snackbar.setAction(it) { onAction() } }
-        snackbar.show()
-    }
+    // queued with the shared actions' messages, so neither replaces the other
+    private fun showMessage(stringRes: Int, actionRes: Int? = null, onAction: () -> Unit = {}) = showSnackbar(
+        SnackbarMessageHolder(UiStringRes(stringRes), actionRes?.let { UiStringRes(it) }, onAction)
+    )
 
     private fun showSnackbar(holder: SnackbarMessageHolder) {
         snackbarSequencer.enqueue(
