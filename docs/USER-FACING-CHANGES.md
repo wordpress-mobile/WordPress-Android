@@ -16,6 +16,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Reader → Saved → a post's ⋯ menu, or a long press on a gallery tile
   - **Notes:** Reblog stays off in the Saved list. A page saved by its address still only offers removing it. The first action on a post saved on another device loads the post first, so it needs a connection.
 
+- **Subscribing to a blog in the Reader confirms it**
+  Subscribing to or unsubscribing from a blog on a post card, in a post's menu, on a post's detail or on a blog's preview now shows a message saying so, naming the blog: "Subscribed to <blog>" or "Unsubscribed from <blog>". Unsubscribing, and subscribing to a feed, previously showed nothing at all. The offer to turn on the blog's post notifications, which used to be the only message shown and only when subscribing to a WordPress.com blog, is now the Enable notifications button on the "Subscribed to <blog>" message.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → a post's blog → Subscribe / Subscribed, the Subscribe action in a post's menu, and a post's detail header
+  - **Notes:** The message now appears once the change has gone through rather than as soon as the button is tapped, so a subscription that fails no longer offers notifications for a blog you aren't subscribed to. Feeds still can't have post notifications, so their message has no button. The Subscribe buttons on a liker's profile, under Reader → Subscriptions and on the suggested-blog cards are unchanged and still give no confirmation.
+
 - **Reader's block and report actions moved to a "Block or report" submenu**
   A Reader post's more menu no longer lists Block this site, Block user, Report this post and Report this user at the bottom. They're now under a single "Block or report" item, which opens them in place of the menu's other items, with a back row to return to the menu.
   - **Apps:** Both

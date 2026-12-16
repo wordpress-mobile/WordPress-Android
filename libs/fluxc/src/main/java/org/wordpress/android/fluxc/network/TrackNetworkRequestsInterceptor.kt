@@ -150,7 +150,8 @@ class TrackNetworkRequestsInterceptor(
     }
 
     companion object {
-        private val SENSITIVE_HEADERS = setOf(
+        // Public so the debug-only Lustro inspector (WordPress/src/lustro) applies the same redaction policy
+        val SENSITIVE_HEADERS = setOf(
             "Authorization",
             "Cookie",
             "Set-Cookie",
@@ -162,7 +163,7 @@ class TrackNetworkRequestsInterceptor(
         private const val REDACTED_BODY_PLACEHOLDER =
             "[Body redacted — contains sensitive information]"
 
-        private val REDACTED_BODY_PATHS = listOf(
+        val REDACTED_BODY_PATHS = listOf(
             "xmlrpc.php",
             "wp-login.php"
         )

@@ -2824,7 +2824,6 @@ Language: de
     <string name="my_site_icon_dialog_title">Website-Icon</string>
     <string name="reader_followed_blog_notifications_this">diese Website</string>
     <string name="reader_followed_blog_notifications_action">Aktivieren</string>
-    <string name="reader_followed_blog_notifications">Benachrichtigungen für %1$s%2$s%3$s aktivieren?</string>
     <string name="reader_btn_blog_notifications_on">Blog-Benachrichtigungen aktivieren</string>
     <string name="reader_btn_blog_notifications_off">Blog-Benachrichtigungen deaktivieren</string>
     <string name="activity_log_jetpack_icon">Jetpack-Icon</string>

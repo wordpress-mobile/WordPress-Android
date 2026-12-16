@@ -2225,7 +2225,6 @@ Language: lv
     <string name="my_site_icon_content_description">Mainīt vietnes ikonu</string>
     <string name="activity_log_event">Notikums</string>
     <string name="activity_log_jetpack_icon">Jetpack ikona</string>
-    <string name="reader_followed_blog_notifications">Vai iespējot paziņojumus par %1$s%2$s%3$s?</string>
     <string name="preference_collect_information">Vākt informāciju</string>
     <string name="preference_privacy_settings">Privātuma iestatījumi</string>
     <string name="cookie_policy_learn_more_caption">Kopīgojiet informāciju ar mūsu analīzes rīku par pakalpojumu izmantošanu, piesakoties savā WordPress.com kontā.</string>
