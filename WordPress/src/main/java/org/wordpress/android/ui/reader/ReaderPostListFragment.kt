@@ -831,7 +831,8 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
                 ThreadedCommentsActionSource.READER_POST_CARD.sourceDescription
             )
 
-            ReaderPostCardActionType.SPACER_NO_ACTION -> {}
+            ReaderPostCardActionType.SPACER_NO_ACTION,
+            ReaderPostCardActionType.BLOCK_OR_REPORT,
             ReaderPostCardActionType.READING_PREFERENCES -> {}
         }
     }

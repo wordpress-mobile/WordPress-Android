@@ -31,6 +31,7 @@ import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowReade
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowReadingPreferences
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowReportPost
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowReportUser
+import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_OR_REPORT
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_SITE
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BLOCK_USER
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType.BOOKMARK
@@ -197,7 +198,7 @@ class ReaderPostCardActionsHandler @Inject constructor(
             REPORT_POST -> handleReportPostClicked(post)
             REPORT_USER -> handleReportUserClicked(post)
             READING_PREFERENCES -> handleReadingPreferencesClicked()
-            SPACER_NO_ACTION -> Unit // Do nothing
+            SPACER_NO_ACTION, BLOCK_OR_REPORT -> Unit // Do nothing
         }
     }
 

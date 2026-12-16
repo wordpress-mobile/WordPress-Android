@@ -39,8 +39,8 @@ class ReaderMarkPostAsSeenUseCase @Inject constructor(
     private val postsInFlight = ConcurrentHashMap.newKeySet<Pair<Long, Long>>()
 
     /**
-     * Runs on the app scope so leaving the post right away doesn't cancel the request. Returns whether a request
-     * is underway, which it isn't when the post is already seen or can't be marked right now (e.g. offline).
+     * Runs on the app scope so leaving the post right away doesn't cancel the request. Returns false when the post
+     * is already seen in memory or can't be marked right now (e.g. offline), so the caller can try again later.
      */
     fun markPostAsSeenInBackground(post: ReaderPost): Boolean {
         if (!canMarkSeen(post)) return false
@@ -66,6 +66,12 @@ class ReaderMarkPostAsSeenUseCase @Inject constructor(
         accountStore.hasAccessToken() && post.isSeenSupported && !post.isSeen
 
     private suspend fun markPostAsSeen(post: ReaderPost) {
+        // the caller's copy can be stale, e.g. a post the pager loaded before it was opened and marked elsewhere,
+        // so skip the request but still emit, which lets a list holding a stale copy dim it
+        if (readerPostTableWrapper.isPostSeen(post)) {
+            _postMarkedSeen.tryEmit(post.blogId to post.postId)
+            return
+        }
         if (apiCallsProvider.markPostAsSeen(post)) {
             readerPostTableWrapper.setPostSeenStatusInDb(post, true)
             readerBlogTableWrapper.decrementUnseenCount(post.blogId)

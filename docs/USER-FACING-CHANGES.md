@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Reader's block and report actions moved to a "Block or report" submenu**
+  A Reader post's more menu no longer lists Block this site, Block user, Report this post and Report this user at the bottom. They're now under a single "Block or report" item, which opens them in place of the menu's other items, with a back row to return to the menu.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → a post's ⋮ menu, in the feeds and on the post detail
+  - **Notes:** Block user and Report this user still only appear for WordPress.com authors. The order inside the submenu is the blocks, then the reports.
+
 - **Reader's "Mark as seen" and "Mark as unseen" removed**
   The Reader's more menu no longer offers "Mark as seen" or "Mark as unseen", on post cards or in post detail. Opening a post still marks it as seen, as on iOS and the web, and a seen post's title shows dimmed in the post list.
   - **Apps:** Both

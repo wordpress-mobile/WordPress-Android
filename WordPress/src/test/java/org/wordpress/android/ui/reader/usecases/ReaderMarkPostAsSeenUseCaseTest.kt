@@ -2,6 +2,8 @@ package org.wordpress.android.ui.reader.usecases
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -97,6 +99,32 @@ class ReaderMarkPostAsSeenUseCaseTest : BaseUnitTest() {
         useCase.markPostAsSeenIfNecessary(post)
 
         verify(apiCallsProvider, never()).markPostAsSeen(any())
+    }
+
+    @Test
+    fun `does not call the API when the post's copy is stale but the database has it seen`() = test {
+        givenState()
+        whenever(readerPostTableWrapper.isPostSeen(post)).thenReturn(true)
+
+        useCase.markPostAsSeenIfNecessary(post)
+
+        verify(apiCallsProvider, never()).markPostAsSeen(any())
+        verify(readerBlogTableWrapper, never()).decrementUnseenCount(any())
+    }
+
+    @Test
+    fun `emits the post as seen when the database already has it seen`() = test {
+        givenState()
+        whenever(readerPostTableWrapper.isPostSeen(post)).thenReturn(true)
+        val emitted = mutableListOf<Pair<Long, Long>>()
+        val job = launch { useCase.postMarkedSeen.collect { emitted.add(it) } }
+        advanceUntilIdle()
+
+        useCase.markPostAsSeenIfNecessary(post)
+        advanceUntilIdle()
+
+        assertThat(emitted).containsExactly(post.blogId to post.postId)
+        job.cancel()
     }
 
     @Test

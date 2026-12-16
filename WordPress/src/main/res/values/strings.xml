@@ -2491,6 +2491,8 @@
     <string name="reader_menu_report_post">Report this post</string>
     <string name="reader_menu_report_user">Report this user</string>
     <string name="reader_menu_block_user">Block user</string>
+    <string name="reader_menu_block_or_report">Block or report</string>
+    <string name="reader_menu_block_or_report_submenu">Open block and report options</string>
     <string name="reader_menu_reading_preferences">Reading Preferences</string>
 
     <!-- button text -->
