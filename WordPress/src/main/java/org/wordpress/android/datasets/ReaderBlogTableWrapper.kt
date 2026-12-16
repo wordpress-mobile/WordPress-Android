@@ -30,4 +30,6 @@ class ReaderBlogTableWrapper
     }
 
     fun decrementUnseenCount(blogId: Long) = ReaderBlogTable.decrementUnseenCount(blogId)
+
+    fun getBlockedBlogIds(): Set<Long> = ReaderBlockedBlogTable.getBlockedBlogIds()
 }

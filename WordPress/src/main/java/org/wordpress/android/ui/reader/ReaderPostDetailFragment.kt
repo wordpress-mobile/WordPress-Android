@@ -106,7 +106,6 @@ import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTracker.Companion.SOURCE_POST_DETAIL_TOOLBAR
 import org.wordpress.android.ui.reader.usecases.ReaderGetReadingPreferencesSyncUseCase
 import org.wordpress.android.ui.reader.utils.ReaderUtils
-import org.wordpress.android.ui.reader.utils.ReaderUtilsWrapper
 import org.wordpress.android.ui.reader.utils.ReaderVideoUtils
 import org.wordpress.android.ui.reader.viewmodels.ConversationNotificationsViewModel
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostDetailViewModel
@@ -264,9 +263,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     @Inject
     internal lateinit var readerCssProvider: ReaderCssProvider
-
-    @Inject
-    lateinit var readerUtilsWrapper: ReaderUtilsWrapper
 
     @Inject
     lateinit var viewModelFactory: Factory
@@ -951,11 +947,11 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         }
     }
 
-    @Suppress("ComplexMethod", "LongMethod")
     private fun ReaderNavigationEvents.handleNavigationEvent() {
         if (!isAdded) {
             return
         }
+        if (handleCommonReaderNavigationEvent(this, ReaderTracker.SOURCE_POST_DETAIL, readerTracker)) return
         when (this) {
             is ReaderNavigationEvents.ShowMediaPreview -> MediaPreviewActivity
                 .showPreview(requireContext(), site, featuredImage)
@@ -967,32 +963,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 readerTracker
             )
 
-            is ReaderNavigationEvents.ShowBlogPreview -> ReaderActivityLauncher.showReaderBlogOrFeedPreview(
-                requireContext(),
-                this.siteId,
-                this.feedId,
-                this.isFollowed,
-                ReaderTracker.SOURCE_POST_DETAIL,
-                readerTracker
-            )
-
-            is ReaderNavigationEvents.SharePost -> ReaderActivityLauncher.sharePost(requireContext(), post)
-
             is ReaderNavigationEvents.OpenPost -> ReaderActivityLauncher.openPost(requireContext(), post)
-
-            is ReaderNavigationEvents.ShowReportPost -> {
-                ReaderActivityLauncher.openUrl(
-                    requireActivity(),
-                    readerUtilsWrapper.getReportPostUrl(url),
-                    OpenUrlType.INTERNAL
-                )
-            }
-
-            is ReaderNavigationEvents.ShowReportUser -> ReaderActivityLauncher.openUrl(
-                requireContext(),
-                readerUtilsWrapper.getReportUserUrl(url, authorId),
-                OpenUrlType.INTERNAL
-            )
 
             is ReaderNavigationEvents.ShowReaderComments -> ReaderActivityLauncher.showReaderCommentsForResult(
                 this@ReaderPostDetailFragment,
@@ -1001,19 +972,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 this.source.sourceDescription,
                 this.commentId
             )
-
-            is ReaderNavigationEvents.ShowNoSitesToReblog ->
-                ReaderActivityLauncher.showNoSiteToReblog(requireActivity())
-
-            is ReaderNavigationEvents.ShowSitePickerForResult ->
-                ActivityLauncher
-                    .showSitePickerForResult(this@ReaderPostDetailFragment, this.preselectedSite, this.mode)
-
-            is ReaderNavigationEvents.OpenEditorForReblog ->
-                ActivityLauncher.openEditorForReblog(requireActivity(), this.site, this.post, this.source)
-
-            is ReaderNavigationEvents.ShowBookmarkedTab ->
-                ActivityLauncher.viewSavedPostsListInReader(requireActivity())
 
             is ReaderNavigationEvents.ShowBookmarkedSavedOnlyLocallyDialog ->
                 showBookmarkSavedLocallyDialog(this)
@@ -1046,9 +1004,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
             is ReaderNavigationEvents.ShowAuthorProfile -> showAuthorProfile(this)
 
-            is ReaderNavigationEvents.ShowPostDetail,
-            is ReaderNavigationEvents.ShowReaderSubs -> Unit // Do Nothing
-            is ReaderNavigationEvents.ShowLoginRequiredBottomSheet -> showLoginRequiredBottomSheet()
+            // the rest are handled above, or not sent to this screen
+            else -> Unit
         }
     }
 
@@ -1059,11 +1016,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             blogName = event.blogName,
             blogUrl = event.blogUrl,
         ).show(childFragmentManager, ReaderAuthorProfileBottomSheetFragment.TAG)
-    }
-
-    private fun showLoginRequiredBottomSheet() {
-        ReaderLoginRequiredBottomSheetFragment.newInstance()
-            .show(childFragmentManager, ReaderLoginRequiredBottomSheetFragment.TAG)
     }
 
     private fun showBookmarkSavedLocallyDialog(
