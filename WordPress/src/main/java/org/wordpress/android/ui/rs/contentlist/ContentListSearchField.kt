@@ -2,6 +2,7 @@ package org.wordpress.android.ui.rs.contentlist
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -68,7 +69,11 @@ fun ContentListSearchField(
                 focusManager.clearFocus()
             }),
             interactionSource = interactionSource,
-            modifier = modifier.fillMaxWidth()
+            // `BasicTextField` has no minimum of its own, so without this the field is only as tall as its
+            // text: below the default font scale it would shrink under the minimum touch target
+            modifier = modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = MIN_FIELD_HEIGHT)
         ) { innerTextField ->
             TextFieldDefaults.DecorationBox(
                 value = query,
@@ -99,3 +104,6 @@ fun ContentListSearchClearButton(query: String, onClear: () -> Unit) {
 }
 
 private val FIELD_VERTICAL_PADDING = 10.dp
+
+/** The minimum touch target, which the field would otherwise drop below at small font scales. */
+private val MIN_FIELD_HEIGHT = 48.dp
