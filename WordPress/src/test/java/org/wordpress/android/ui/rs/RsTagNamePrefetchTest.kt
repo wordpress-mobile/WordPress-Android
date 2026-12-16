@@ -65,6 +65,20 @@ class RsTagNamePrefetchTest {
         verify(restClient, times(2)).fetchTermNames(site, listOf(5L), TermEndpointType.Tags)
     }
 
+    /** A refresh clears the name caches, so names renamed on the web are looked up again. */
+    @Test
+    fun `after clear, ids are looked up again`() = runTest(dispatcher) {
+        whenever(restClient.fetchTermNames(any(), any(), any())).thenReturn(mapOf(5L to "news"))
+
+        prefetch.prefetch(site, listOf(5L))
+        scope.advanceUntilIdle()
+        prefetch.clear()
+        prefetch.prefetch(site, listOf(5L))
+        scope.advanceUntilIdle()
+
+        verify(restClient, times(2)).fetchTermNames(site, listOf(5L), TermEndpointType.Tags)
+    }
+
     @Test
     fun `nothing is looked up offline`() = runTest(dispatcher) {
         whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(false)

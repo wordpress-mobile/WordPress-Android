@@ -350,6 +350,7 @@ class PostRsListViewModel @Inject constructor(
     @MainThread
     fun refreshAllTabs() {
         restClient.clearCaches()
+        tagNamePrefetch.clear()
         val tabs = collections.keys.toList()
         if (!networkUtilsWrapper.isNetworkAvailable()) {
             // Every tab would report the same connection failure, so record the failure on each
@@ -937,6 +938,7 @@ class PostRsListViewModel @Inject constructor(
         refreshJobs.clear()
         fetchedTabs.clear()
         authorNames.clear()
+        tagNamePrefetch.clear()
         visiblePostIds.clear()
         viewCounts.clear()
         commentCountCache.clear()
@@ -1049,6 +1051,7 @@ class PostRsListViewModel @Inject constructor(
 
         if (isUserRefresh) {
             restClient.clearCaches()
+            tagNamePrefetch.clear()
             userRefreshingTabs.add(tab)
             updateTabUiState(tab) { copy(isRefreshing = true, error = null) }
         } else {
