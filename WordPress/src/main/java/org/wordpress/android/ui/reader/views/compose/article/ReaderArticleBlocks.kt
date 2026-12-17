@@ -69,8 +69,11 @@ sealed interface ReaderArticleBlock {
         val height: Int?,
         val baseUrl: String?,
     ) : ReaderArticleBlock {
-        /** The height to use as is, when it's the only size known (as with Spotify's 100%-wide player) */
-        val fixedHeight: Int? get() = height.takeIf { width == null }
+        /**
+         * The height to use as is: when it's the only size known (as with Spotify's 100%-wide player), or for a
+         * wide strip like Bandcamp's, whose controls don't shrink with it and would be cut off if it were scaled
+         */
+        val fixedHeight: Int? get() = height?.takeIf { width == null || width > it * PLAYER_STRIP_RATIO }
         val aspectRatio: Float
             get() = if (width != null && height != null) width.toFloat() / height else DEFAULT_VIDEO_RATIO
     }
@@ -94,6 +97,7 @@ sealed interface ReaderArticleBlock {
 }
 
 private const val DEFAULT_VIDEO_RATIO = 16f / 9f
+private const val PLAYER_STRIP_RATIO = 2.5f
 
 /** [label] is the host's name, or null for a video file, which is labelled with a translated "Video" */
 enum class VideoHost(val label: String?) {
@@ -244,12 +248,25 @@ object ReaderArticleBlocks {
         // first, since the posts replace their quotes and none of the checks below apply to what's in them
         replaceSocialQuotes(body)
         // checked before parsing, which rewrites the tree
-        val players = body.select("$MEDIA, $SOCIAL_TAG").count { it.tagName() == SOCIAL_TAG || media(it) != null }
-            .takeUnless { hasUnsupportedContent(body) }
+        val players = body.select("$MEDIA, $SOCIAL_TAG, figure.wp-block-embed").filter(::isShown).count {
+            when (it.tagName()) {
+                SOCIAL_TAG -> true
+                "figure" -> it.selectFirst("img") == null && unrenderedEmbedUrl(it) != null
+                else -> media(it) != null
+            }
+        }.takeUnless { hasUnsupportedContent(body) }
         // a player somewhere its block keeps only text or one thing (a list item, a quote, a figure with an image)
         // is lost, so the post needs the web view to show it
         return players?.let { count -> parse(body).takeIf { blocks -> countPlayers(blocks) >= count } }
     }
+
+    /** Whether the blocks show [el], which they don't when it's inside something they drop (a <noscript>) */
+    private fun isShown(el: Element) = el.parents().none { it.tagName() in SKIP }
+
+    /** The URL an embed WordPress couldn't render leaves in its wrapper */
+    private fun unrenderedEmbedUrl(figure: Element): String? =
+        figure.takeIf { it.hasClass("wp-block-embed") && it.selectFirst(MEDIA) == null }
+            ?.selectFirst(".wp-block-embed__wrapper")?.text()?.trim()?.takeIf { it.startsWith("http") }
 
     private fun countPlayers(blocks: List<ReaderArticleBlock>): Int = blocks.sumOf {
         when (it) {
@@ -368,9 +385,7 @@ object ReaderArticleBlocks {
                     return
                 }
                 val img = el.selectFirst("img")?.let { image(it, caption) }
-                // an embed WordPress couldn't render leaves just its URL in the wrapper
-                val embedUrl = el.takeIf { it.hasClass("wp-block-embed") && it.selectFirst(MEDIA) == null }
-                    ?.selectFirst(".wp-block-embed__wrapper")?.text()?.trim()?.takeIf { it.startsWith("http") }
+                val embedUrl = unrenderedEmbedUrl(el)
                 when {
                     img != null -> out += img
                     embedUrl != null -> out += ReaderVideoLinks.parse(embedUrl)
