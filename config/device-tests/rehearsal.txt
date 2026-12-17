@@ -1,0 +1,2 @@
+# One virtual device, to prove that the editor test and its screenshots work in Test Lab before the full run.
+MediumPhone.arm 33

@@ -43,9 +43,10 @@ fladle {
         }
         // Device tests for the 16 KB rebuilds of the legacy editor's native libraries.
         [
-                access: "NativeLibraryLoadTest",
-                load  : "NativeLibraryLoadTest",
-                editor: "LegacyEditorTest",
+                access   : "NativeLibraryLoadTest",
+                load     : "NativeLibraryLoadTest",
+                rehearsal: "LegacyEditorTest",
+                editor   : "LegacyEditorTest",
         ].each { list, test ->
             create("device${list.capitalize()}") {
                 debugApk.set(outputPath("apk/jetpack/deviceTest"))
@@ -55,11 +56,13 @@ fladle {
                 // Every device runs the whole test once. A retry would hide a failure that we want to see.
                 disableSharding.set(true)
                 flakyTestAttempts.set(0)
-                recordVideo.set(list == "editor")
+                recordVideo.set(test == "LegacyEditorTest")
                 performanceMetrics.set(false)
                 // Caps the cost if devices hang. On a phone, the editor test takes about 30 seconds.
-                testTimeout.set(list == "editor" ? "5m" : "2m")
+                testTimeout.set(test == "LegacyEditorTest" ? "5m" : "2m")
                 directoriesToPull.set(["/sdcard/Android/data/com.jetpack.android.prealpha/files/device-test"])
+                // Copied next to the JUnit reports, so Buildkite keeps them. Few of us can open the Google project.
+                filesToDownload.set([/.*\/logcat$/, /.*\.png$/])
                 // Fladle doesn't quote this in the YAML it writes, so a colon here would break the file.
                 resultsHistoryName.set("16 KB device tests (${list})".toString())
             }

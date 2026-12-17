@@ -2,7 +2,7 @@
 
 # Runs the 16 KB device tests in Firebase Test Lab. This costs money: see config/device-tests for the devices.
 #
-# Usage: run-device-tests.sh <access|load|editor> [library group]
+# Usage: run-device-tests.sh <access|load|rehearsal|editor> [library group]
 #
 # The library group picks the legacy editor's native libraries. Leave it out for this branch's, or use `none` for the
 # ones that trunk ships.

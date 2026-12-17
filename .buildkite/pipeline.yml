@@ -71,9 +71,23 @@ steps:
     concurrency_group: wordpress-android/device-tests
     retry: *retry
 
+  - block: ":firebase: Editor test rehearsal (1 virtual device)"
+    key: allow-rehearsal
+    depends_on: access
+    blocked_state: passed
+  - label: ":firebase: Editor test rehearsal"
+    key: rehearsal
+    depends_on: allow-rehearsal
+    command: ".buildkite/commands/run-device-tests.sh rehearsal"
+    plugins: *plugins
+    artifact_paths: *artifacts
+    concurrency: 1
+    concurrency_group: wordpress-android/device-tests
+    retry: *retry
+
   - block: ":moneybag: Editor test (30 devices, at most $12)"
     key: allow-editor
-    depends_on: access
+    depends_on: rehearsal
     blocked_state: passed
   - label: ":firebase: Editor test"
     depends_on: allow-editor
@@ -86,7 +100,7 @@ steps:
 
   - block: ":moneybag: Editor test on trunk's libraries (30 devices, at most $12)"
     key: allow-trunk
-    depends_on: access
+    depends_on: rehearsal
     blocked_state: passed
   - label: ":firebase: Editor test, trunk's libraries"
     depends_on: allow-trunk
