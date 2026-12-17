@@ -187,7 +187,7 @@ internal fun ReaderArticleFrame(frame: ReaderArticleBlock.Frame, isActive: Boole
         baseUrl = frame.baseUrl ?: PLAYER_ORIGIN,
         isActive = isActive,
         // matches the rounding most players (Spotify's, for one) draw themselves
-        size = size
+        modifier = size
             .clip(RoundedCornerShape(12.dp))
             .background(articleColors.divider),
     )
@@ -200,7 +200,7 @@ internal fun ReaderArticleAudio(audio: ReaderArticleBlock.Audio, isActive: Boole
     html = remember { audioHtml(audio) },
     baseUrl = PLAYER_ORIGIN,
     isActive = isActive,
-    size = Modifier.height(AUDIO_HEIGHT),
+    modifier = Modifier.height(AUDIO_HEIGHT),
 )
 
 /**
@@ -214,7 +214,7 @@ private fun InlinePlayer(
     html: String,
     baseUrl: String,
     isActive: Boolean,
-    size: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     var isRendererGone by remember { mutableStateOf(false) }
     var isOnScreen by remember { mutableStateOf(false) }
@@ -226,7 +226,7 @@ private fun InlinePlayer(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 10.dp)
-            .then(size)
+            .then(modifier)
             .onScreenChanged { isOnScreen = it }
     ) {
         if (isActive && isOnScreen) {
