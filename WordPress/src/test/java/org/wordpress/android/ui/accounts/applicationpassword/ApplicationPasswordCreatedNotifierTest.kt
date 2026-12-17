@@ -55,5 +55,4 @@ class ApplicationPasswordCreatedNotifierTest {
     fun `a site nobody reported has nothing to consume`() {
         assertThat(notifier.consume(SITE_ID)).isFalse()
     }
-
 }

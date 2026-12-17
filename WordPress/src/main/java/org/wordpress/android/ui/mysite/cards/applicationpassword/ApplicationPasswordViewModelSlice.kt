@@ -26,7 +26,7 @@ import org.wordpress.android.ui.utils.UiString.UiStringResWithParams
 import org.wordpress.android.ui.utils.UiString.UiStringText
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.BuildConfigWrapper
-import org.wordpress.android.util.UrlUtilsWrapper
+import org.wordpress.android.util.SiteUtilsWrapper
 import org.wordpress.android.viewmodel.Event
 import javax.inject.Inject
 
@@ -54,7 +54,7 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
     private val siteProvisioningSource: SiteProvisioningSource,
     private val applicationPasswordCreatedNotifier: ApplicationPasswordCreatedNotifier,
     private val buildConfigWrapper: BuildConfigWrapper,
-    private val urlUtilsWrapper: UrlUtilsWrapper,
+    private val siteUtilsWrapper: SiteUtilsWrapper,
 ) {
     lateinit var scope: CoroutineScope
 
@@ -74,9 +74,7 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
     private var collectJob: Job? = null
     private var currentSite: SiteModel? = null
 
-    // Whether My Site is on screen. The password-created notice is only taken from the notifier
-    // while it is, so a notice earned with the screen away is held rather than spent on a snackbar
-    // nobody can see - see [collectPasswordCreatedNotice].
+    // Whether My Site is on screen. See [collectPasswordCreatedNotice].
     private var screenResumed = false
 
     fun onResume() {
@@ -91,15 +89,13 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
         collectJob?.cancel()
         currentSite = siteModel
         collectJob = scope.launch {
-            launch {
-                siteProvisioningSource.stateFor(siteModel).collect { readiness ->
-                    // Bail if the user switched sites while suspended — postValue is not a
-                    // suspension point, so cancellation alone won't catch this.
-                    if (currentSite?.id != siteModel.id) return@collect
-                    renderCard(siteModel, readiness)
-                }
-            }
             launch { collectPasswordCreatedNotice(siteModel) }
+            siteProvisioningSource.stateFor(siteModel).collect { readiness ->
+                // Bail if the user switched sites while suspended — postValue is not a
+                // suspension point, so cancellation alone won't catch this.
+                if (currentSite?.id != siteModel.id) return@collect
+                renderCard(siteModel, readiness)
+            }
         }
     }
 
@@ -116,13 +112,10 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
             // The user switched sites while this job was being cancelled — leave the notice pending
             // so it reaches this site's own screen rather than appearing over another site's.
             if (currentSite?.id != site.id) return@collect
-            // Nothing is taken until the screen can actually show it. The mint runs wherever the
-            // user happens to be, so a notice earned with My Site away would otherwise be consumed
-            // into a snackbar that is never displayed — and consuming is irreversible, so it would
-            // be lost for good. Left pending, it is still there for the buildCard that onResume
-            // runs, which restarts this collector and re-reads the set.
+            // Consuming is irreversible, so nothing is taken until the screen can actually show it.
+            // A notice left pending is still there for the buildCard that onResume runs, which
+            // restarts this collector and re-reads the set.
             if (!screenResumed) return@collect
-            // Taking it is what makes this the only collector that shows it.
             if (!applicationPasswordCreatedNotifier.consume(site.id)) return@collect
             appLogWrapper.d(AppLog.T.MAIN, "A_P: Showing password-created notice for ${site.url}")
             _onSnackbarMessage.postValue(Event(buildPasswordCreatedSnackbar(site)))
@@ -136,7 +129,7 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
             } else {
                 R.string.application_password_created_notice_wordpress
             },
-            listOf(UiStringText(urlUtilsWrapper.removeScheme(site.url.orEmpty()).removeSuffix("/")))
+            listOf(UiStringText(siteUtilsWrapper.getHomeURLOrHostName(site)))
         ),
         buttonTitle = UiStringRes(R.string.button_view),
         buttonAction = {

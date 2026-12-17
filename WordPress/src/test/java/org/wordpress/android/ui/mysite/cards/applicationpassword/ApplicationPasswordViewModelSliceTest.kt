@@ -33,7 +33,7 @@ import org.wordpress.android.ui.utils.UiString.UiStringRes
 import org.wordpress.android.ui.utils.UiString.UiStringResWithParams
 import org.wordpress.android.ui.utils.UiString.UiStringText
 import org.wordpress.android.util.BuildConfigWrapper
-import org.wordpress.android.util.UrlUtilsWrapper
+import org.wordpress.android.util.SiteUtilsWrapper
 
 private const val TEST_URL = "https://www.test.com"
 private const val TEST_SITE_ID = 1
@@ -47,7 +47,7 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
     @Mock lateinit var appLogWrapper: AppLogWrapper
     @Mock lateinit var siteProvisioningSource: SiteProvisioningSource
     @Mock lateinit var buildConfigWrapper: BuildConfigWrapper
-    @Mock lateinit var urlUtilsWrapper: UrlUtilsWrapper
+    @Mock lateinit var siteUtilsWrapper: SiteUtilsWrapper
 
     private lateinit var siteTest: SiteModel
     private var card: MySiteCardAndItem? = null
@@ -65,7 +65,7 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
             siteProvisioningSource,
             createdNotifier,
             buildConfigWrapper,
-            urlUtilsWrapper,
+            siteUtilsWrapper,
         ).apply { initialize(testScope()) }
         siteTest = SiteModel().apply {
             id = TEST_SITE_ID
@@ -226,7 +226,7 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
         stubReadiness(SiteReadiness.Ready)
         whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
         whenever(buildConfigWrapper.isJetpackApp).thenReturn(true)
-        whenever(urlUtilsWrapper.removeScheme(TEST_URL)).thenReturn("www.test.com/")
+        whenever(siteUtilsWrapper.getHomeURLOrHostName(siteTest)).thenReturn("www.test.com")
         var snackbar: SnackbarMessageHolder? = null
         slice.onSnackbarMessage.observeForever { snackbar = it.peekContent() }
         var navigation: SiteNavigationAction? = null
@@ -239,7 +239,6 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
         val notice = requireNotNull(snackbar)
         val message = notice.message as UiStringResWithParams
         assertThat(message.stringRes).isEqualTo(R.string.application_password_created_notice_jetpack)
-        // The trailing slash the stored URL may carry is not part of what the site is called.
         assertThat(message.params).isEqualTo(listOf(UiStringText("www.test.com")))
         assertThat(notice.buttonTitle).isEqualTo(UiStringRes(R.string.button_view))
         notice.buttonAction()
@@ -251,7 +250,7 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
         stubReadiness(SiteReadiness.Ready)
         whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
         whenever(buildConfigWrapper.isJetpackApp).thenReturn(false)
-        whenever(urlUtilsWrapper.removeScheme(TEST_URL)).thenReturn("www.test.com")
+        whenever(siteUtilsWrapper.getHomeURLOrHostName(siteTest)).thenReturn("www.test.com")
         var snackbar: SnackbarMessageHolder? = null
         slice.onSnackbarMessage.observeForever { snackbar = it.peekContent() }
 
@@ -283,7 +282,7 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
     fun `given the notice was shown, then rebuilding the card does not show it again`() = test {
         stubReadiness(SiteReadiness.Ready)
         whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
-        whenever(urlUtilsWrapper.removeScheme(TEST_URL)).thenReturn("www.test.com")
+        whenever(siteUtilsWrapper.getHomeURLOrHostName(siteTest)).thenReturn("www.test.com")
         var snackbars = 0
         slice.onSnackbarMessage.observeForever { snackbars++ }
 
@@ -297,7 +296,7 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
 
     @Test
     fun `given My Site is away, then the notice is held rather than spent`() = test {
-        // No removeScheme stub on purpose: nothing may build a snackbar on this path.
+        // No getHomeURLOrHostName stub on purpose: nothing may build a snackbar on this path.
         stubReadiness(SiteReadiness.Ready)
         whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
         var snackbar: SnackbarMessageHolder? = null
@@ -318,7 +317,7 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
         stubReadiness(SiteReadiness.Ready)
         whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
         whenever(buildConfigWrapper.isJetpackApp).thenReturn(true)
-        whenever(urlUtilsWrapper.removeScheme(TEST_URL)).thenReturn("www.test.com")
+        whenever(siteUtilsWrapper.getHomeURLOrHostName(siteTest)).thenReturn("www.test.com")
         var snackbar: SnackbarMessageHolder? = null
         slice.onSnackbarMessage.observeForever { snackbar = it.peekContent() }
         slice.onResume()
@@ -341,7 +340,7 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
         stubReadiness(SiteReadiness.Ready)
         whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
         whenever(buildConfigWrapper.isJetpackApp).thenReturn(true)
-        whenever(urlUtilsWrapper.removeScheme(TEST_URL)).thenReturn("www.test.com")
+        whenever(siteUtilsWrapper.getHomeURLOrHostName(siteTest)).thenReturn("www.test.com")
         var snackbar: SnackbarMessageHolder? = null
         slice.onSnackbarMessage.observeForever { snackbar = it.peekContent() }
         slice.onResume()

@@ -3,6 +3,7 @@ package org.wordpress.android.ui.accounts.applicationpassword
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -40,12 +41,5 @@ class ApplicationPasswordCreatedNotifier @Inject constructor() {
      * Atomic, so two collectors racing — My Site rebuilds its cards on every refresh — can't both
      * show the same notice.
      */
-    fun consume(siteLocalId: Int): Boolean {
-        while (true) {
-            val pending = _pendingSiteIds.value
-            if (siteLocalId !in pending) return false
-            if (_pendingSiteIds.compareAndSet(pending, pending - siteLocalId)) return true
-        }
-    }
-
+    fun consume(siteLocalId: Int): Boolean = siteLocalId in _pendingSiteIds.getAndUpdate { it - siteLocalId }
 }

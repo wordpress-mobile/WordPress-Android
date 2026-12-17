@@ -179,15 +179,17 @@ class ApplicationPasswordsViewModel @Inject constructor(
             .format(date)
 
     /**
-     * The site whose passwords this screen lists. Callers that open it for a specific site pass that
-     * site's local id, which is what keeps the list on the site the caller meant even if the selected
-     * site has moved on since. Entry points that carry no id (the site menu) fall back to the
-     * selected site, as this screen always did.
+     * The site whose passwords this screen lists. Callers pass the site's local id, which is what
+     * keeps the list on the site the caller meant even if the selected site has moved on since.
+     * Resolved once: the extra cannot change for this ViewModel's lifetime, and re-reading the site
+     * decrypts its stored credentials again. A caller that passes no id falls back to the selected
+     * site, as this screen always did.
      */
-    private fun targetSite(): SiteModel? {
-        val localSiteId = savedStateHandle.get<Int>(WordPress.LOCAL_SITE_ID)
-        return localSiteId?.let { siteStore.getSiteByLocalId(it) } ?: selectedSiteRepository.getSelectedSite()
+    private val siteFromExtra: SiteModel? by lazy {
+        savedStateHandle.get<Int>(WordPress.LOCAL_SITE_ID)?.let { siteStore.getSiteByLocalId(it) }
     }
+
+    private fun targetSite(): SiteModel? = siteFromExtra ?: selectedSiteRepository.getSelectedSite()
 
     private suspend fun getApplicationPasswordsList(site: SiteModel): List<ApplicationPasswordWithViewContext> {
         // Always use the direct-host Basic-auth client. `getWpApiClient` routes WPCom-flagged
