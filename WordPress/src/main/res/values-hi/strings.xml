@@ -1,26 +1,975 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2024-06-26 20:17:01+0000
+Translation-Revision-Date: 2026-12-13 10:40:18+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: hi_IN
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="new_stats_intro_footer">आप आँकड़े स्क्रीन में मौजूद अधिक मेनू से नए आँकड़े विकल्प को बंद कर सकते हैं।</string>
+    <string name="new_stats_intro_trends_title">एक नज़र में रुझान</string>
+    <string name="new_stats_intro_on_par_title">वेब के बराबर</string>
+    <string name="new_stats_intro_any_period_title">कोई भी अवधि, कोई भी सीमा</string>
+    <string name="new_stats_intro_subtitle">आपकी साइट के प्रदर्शन को बेहतर ढंग से समझने का एक तरीका।</string>
+    <string name="new_stats_intro_title">नये आँकड़े</string>
+    <string name="stats_switch_to_old_stats">नए आँकड़े अक्षम करें</string>
+    <string name="stats_try_new_stats">नए आँकड़े आजमाएँ</string>
+    <string name="stats_devices_device_header">उपकरण</string>
+    <string name="stats_devices_platform">प्लेटफ़ॉर्म</string>
+    <string name="invite_users">उपयोगकर्ताओं को आमंत्रित करें</string>
+    <string name="qrcode_auth_flow_timeout_title">स्कैन का समय समाप्त हो गया</string>
+    <string name="cant_share_no_blog">आप ब्लॉग के बिना वर्डप्रेस पर साझा नहीं कर सकते</string>
+    <string name="me_email_verification_generic_error">सत्यापन लिंक भेजने में असमर्थ</string>
+    <string name="me_email_verification_resend">सत्यापन लिंक पुनः भेजें</string>
+    <string name="me_email_verification_sent_description">पुष्टिकरण ईमेल के लिए %s पर अपना इनबॉक्स देखें</string>
+    <string name="me_email_verification_sent">ईमेल भेजा गया</string>
+    <string name="me_email_verification_sending_description">सत्यापन लिंक भेजा जा रहा है</string>
+    <string name="me_email_verification_sending">भेजा जा रहा है…</string>
+    <string name="me_email_verification_verify_email_send_link">सत्यापन लिंक भेजें</string>
+    <string name="me_email_verification_verify_email_description">अपने खाते को सुरक्षित करने और सभी सुविधाओं को अनलॉक करने के लिए कृपया अपने ईमेल पते को सत्यापित करें</string>
+    <string name="me_email_verification_verify_email">अपना ईमेल सत्यापित करें</string>
+    <string name="experimental_features_feedback_dialog_decline">अभी नहीं</string>
+    <string name="experimental_features_feedback_dialog_title">प्रतिक्रिया साझा करें</string>
+    <string name="experimental_features_feedback_dialog_message">क्या आप प्रयोगात्मक संपादक पर प्रतिक्रिया साझा करने के इच्छुक हैं?</string>
+    <string name="avatar_update_email_unverified">अपने अवतार को अपडेट करने के लिए, आपको पहले अपने ईमेल पते की पुष्टि करनी होगी।</string>
+    <string name="contact_info">संपर्क सूचना</string>
+    <string name="name">नाम</string>
+    <string name="no_users">कोई उपयोगकर्ता नहीं</string>
+    <string name="personalization_screen_shortcuts_accessibility_label">%s शॉर्टकट टॉगल करें</string>
+    <string name="personalization_screen_card_accessibility_label">%s कार्ड टॉगल करें</string>
+    <string name="user_avatar_content_description">उपयोगकर्ता %s के लिए अवतार</string>
+    <string name="user_row_content_description">उपयोगकर्ता %s के लिए विवरण दिखाएं</string>
+    <string name="biographical_info_empty">कोई नहीं दिया गया</string>
+    <string name="biographical_info">जीवन-संबंधी जानकारी</string>
+    <string name="website">वेबसाइट</string>
+    <string name="nickname">उपनाम</string>
+    <string name="me_btn_help_and_support">मदद और सहायता</string>
+    <string name="me_btn_experimental_features">प्रायोगिक विशेषताएँ</string>
+    <string name="back">पीछे</string>
+    <string name="dialog_confirm_autosave_dont_restore_button">इस ऐप से</string>
+    <string name="reader_toast_success_undo">ब्लॉग अनब्लॉक किया गया</string>
+    <string name="feedback_form_note_link_jetpack">संपर्क सहायता स्क्रीन।</string>
+    <string name="experimental_block_editor">प्रयोगात्मक ब्लॉक संपादक</string>
+    <string name="experimental_features_screen_title">प्रयोगात्मक विशेषताएँ</string>
+    <string name="dialog_confirm_autosave_restore_button">एक और उपकरण से</string>
+    <string name="item_selected">चुना गया</string>
+    <string name="feedback_form_discard">अपनी प्रतिक्रिया को छोड़ दें?</string>
+    <string name="feedback_form_message_hint">आपकी प्रतिक्रिया की सराहना की जाती है!</string>
+    <string name="close">बंद करें</string>
+    <string name="voice_to_content_generic_error">ऑडियो से पोस्ट फिलहाल उपलब्ध नहीं है, कृपया बाद में पुनः प्रयास करें।</string>
+    <string name="voice_to_content_done_label">हो गया</string>
+    <string name="voice_to_content_upgrade">अधिक अनुरोधों के लिए अपग्रेड करें</string>
+    <string name="voice_to_content_recording_label">रिकॉर्डिंग</string>
+    <string name="voice_to_content_begin_recording_label">रिकॉर्डिंग शुरू करें</string>
+    <string name="voice_to_content_secondary_header_label">अनुरोध उपलब्ध हैं:</string>
+    <string name="voice_to_content_base_header_label">ऑडियो से पोस्ट</string>
+    <string name="voice_to_content_error_label">त्रुटि</string>
     <string name="gutenberg_native_tap_to_edit" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">संपादित करने के लिए टैप करें</string>
+    <string name="permission_access_media_location">मीडिया स्थान</string>
+    <string name="voice_to_content_permissions_required_msg">ऑडियो रिकॉर्ड करने के लिए, इस ऐप को आपके माइक्रोफोन तक पहुंचने की अनुमति की आवश्यकता है। आपने पहले इस अनुमति को इनकार किया था। कृपया इस विशेषता का उपयोग करने के लिए ऐप सेटिंग्स में माइक्रोफोन अनुमति सक्षम करें।</string>
+    <string name="in_app_update_restart">पुनः आरंभ करें</string>
+    <string name="in_app_update_available">अपडेट डाउनलोड हो गया। लागू करने के लिए पुनः प्रारंभ करें।</string>
+    <string name="my_site_bottom_sheet_add_post_from_audio">ऑडियो से पोस्ट करें</string>
+    <string name="reader_tags_display_name">टैग</string>
     <string name="reader_dropdown_menu_tags">आपके टैग</string>
+    <string name="no_connection_error_description">अपना नेटवर्क कनेक्शन चेक करें और फिर से कोशिश करें।</string>
     <string name="stats_subscribers_marker_view_plural">अभिदाता</string>
     <string name="stats_subscribers_marker_view_singular">अभिदाता</string>
+    <string name="stats_view_subscriber_growth">सब्सक्राइबर वृद्धि</string>
+    <string name="role_subscriber">सब्सक्राइबर</string>
+    <string name="invite_already_subscribed">%s: पहले से ही सब्सक्राइब्ड</string>
+    <string name="error_remove_subscriber">सब्सक्राइबर को हटाया नहीं जा सका</string>
+    <string name="error_fetch_email_subscribers_list">साइट के ईमेल सब्सक्राइबर प्राप्त नहीं किए जा सके</string>
+    <string name="error_fetch_subscribers_list">साइट के सब्सक्राइबर प्राप्त नहीं किए जा सके</string>
+    <string name="title_email_subscriber">ईमेल सब्सक्राइबर</string>
+    <string name="post_settings_add_to_calendar_error">कैलेंडर में जोड़ने में असमर्थ</string>
+    <string name="post_settings_no_calendar_app_exists">कैलेंडर में जोड़ने के अनुरोध को संभालने के लिए कोई ऐप नहीं मिला</string>
+    <string name="site_subscriptions">साइट सदस्यता</string>
+    <string name="stats_view_emails">ईमेल</string>
+    <string name="stats_list_item_with_two_values_description">%1$s: %2$s, %3$s: %4$s, %5$s: %6$s</string>
+    <string name="stats_emails_clicks_label">क्लिक</string>
+    <string name="stats_emails_latest_emails_label">नवीनतम ईमेल</string>
+    <string name="stats_name_label">नाम</string>
+    <string name="stats_subscriber_label">सब्सक्राइबर</string>
+    <string name="editor_updating_content">सामग्री को अपडेट कर रहा है</string>
+    <string name="site_picker_recent_sites">हाल की साइटें</string>
+    <string name="site_picker_all_sites">सभी साइटें</string>
+    <string name="site_picker_pinned_sites">पिन की गई साइटें</string>
+    <string name="site_picker_edit_pins">पिन संपादित करें</string>
+    <string name="dialog_post_autosave_title">ऑटोसेव उपलब्ध</string>
+    <string name="dialog_post_conflict_another_device">अन्य डिवाइस</string>
+    <string name="dialog_post_conflict_current_device">वर्तमान डिवाइस</string>
+    <string name="dialog_post_conflict_body">पोस्ट को किसी अन्य डिवाइस पर संशोधित किया गया था। कृपया पोस्ट का वह संस्करण चुनें जिसे आप रखना चाहते हैं।</string>
+    <string name="reader_preferences_font_size_extra_large">अतिरिक्त बड़ा</string>
+    <string name="reader_preferences_font_size_large">बड़ा</string>
+    <string name="reader_preferences_font_size_normal">साधारण</string>
+    <string name="reader_preferences_screen_font_size_label">फ़ॉन्ट आकार</string>
+    <string name="reader_preferences_screen_font_family_label">फ़ॉन्ट</string>
+    <string name="reader_preferences_screen_theme_label">रंग योजना</string>
+    <string name="gutenberg_native_clear_selected_color" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">चयनित रंग साफ करें</string>
+    <string name="reader_preferences_theme_candy">कैंडी</string>
+    <string name="reader_preferences_theme_h4x0r">h4x0r</string>
+    <string name="reader_preferences_theme_oled">ओएलईडी</string>
+    <string name="reader_preferences_theme_evening">शाम</string>
+    <string name="reader_preferences_theme_soft">कोमल</string>
+    <string name="reader_menu_reading_preferences">पढ़ने की पसंद</string>
+    <string name="reader_preferences_screen_preview_title">पठन प्राथमिकताएं</string>
+    <string name="reader_filter_empty_tags_action_follow">टैग का अनुसरण करें</string>
+    <string name="gutenberg_native_you_can_copy_your_post_text_in_case_your_content_is_impacted_copy" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">यदि आपकी सामग्री प्रभावित होती है तो आप अपने पोस्ट टेक्स्ट को कॉपी कर सकते हैं। त्रुटि विवरण को डीबग करने के लिए कॉपी करें और समर्थन के साथ साझा करें।</string>
+    <string name="gutenberg_native_the_editor_has_encountered_an_unexpected_error" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">संपादक को एक अप्रत्याशित त्रुटि का सामना करना पड़ा है</string>
+    <string name="gutenberg_native_tap_here_to_copy_post_text" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">पोस्ट टेक्स्ट कॉपी करने के लिए यहाँ टैप करें</string>
+    <string name="gutenberg_native_tap_here_to_copy_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">त्रुटि विवरण कॉपी करने के लिए यहां टैप करें</string>
+    <string name="gutenberg_native_copy_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">त्रुटि विवरण की प्रतिलिपि बनाएं</string>
+    <string name="gutenberg_native_button_to_copy_post_text" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">पोस्ट टेक्स्ट कॉपी करने के लिए बटन</string>
+    <string name="gutenberg_native_button_to_copy_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">त्रुटि विवरण कॉपी करने के लिए बटन</string>
+    <string name="editor_updating_content_failed">सामग्री अपडेट करने में विफल रहा</string>
+    <string name="gutenberg_native_video_caption_s_0141bd20" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">वीडियो कैप्शन। %s</string>
+    <string name="gutenberg_native_video_caption_empty_663aab49" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">वीडियो कैप्शन। खाली</string>
+    <string name="gutenberg_native_edit_video_024aee6d" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">वीडियो संपादित करें</string>
+    <string name="notifications_unread_content_description">नहीं पढ़े गए</string>
+    <string name="qrcode_media_deeplink_error">साइट नहीं मिली। यह सुनिश्चित करें कि आप सही खाते में लॉग इन हैं।</string>
+    <string name="error_media_could_not_share_media_from_device">साझा करने के लिए मीडिया लोड करने में असमर्थ। कृपया ऐप की अनुमतियाँ जाँचें\nया ऐप की मीडिया लाइब्रेरी का उपयोग करें।</string>
+    <string name="site_monitoring_cannot_be_started">हम इस समय साइट मॉनिटरिंग नहीं खोल सकते। कृपया बाद में पुनः प्रयास करें</string>
+    <string name="site_monitoring_tab_title_web_server_logs">वेब सर्वर लॉग</string>
+    <string name="site_monitoring_tab_title_metrics">मेट्रिक्स</string>
+    <string name="site_monitoring">साइट मॉनिटरिंग</string>
+    <string name="reader_empty_followed_blogs_button_subscriptions">सदस्यता पर जाएँ</string>
+    <string name="reader_empty_followed_blogs_subscribed_no_recent_posts_description">जिन ब्लॉगों की आपने सदस्यता ली है, उन पर हाल ही में कुछ भी पोस्ट नहीं किया गया है</string>
+    <string name="reader_no_followed_blogs_description_subs">डिस्कवर में ब्लॉग की सदस्यता लें या पहले से पसंद किए गए ब्लॉग को खोजें।</string>
+    <string name="reader_no_posts_with_this_tag">इस टैग के साथ कोई पोस्ट नहीं</string>
+    <string name="reader_toast_err_unable_to_unfollow_blog">ब्लॉग से सदस्यता रद्द करने में असमर्थ</string>
+    <string name="reader_toast_err_already_follow_this_blog">आप पहले से ही इस ब्लॉग की सदस्यता ले चुके हैं।</string>
+    <string name="reader_label_subscribers_count_single">1 सब्सक्राइबर</string>
+    <string name="reader_btn_subscribe">सदस्यता लें</string>
+    <string name="reader_menu_block_this_blog">इस ब्लॉग को ब्लॉक करें</string>
+    <string name="reader_page_followed_blogs_title">सब्सक्राइब्ड ब्लॉग</string>
+    <string name="reader_title_tags">टैग का अनुसरण करें</string>
+    <string name="reader_activity_title_manage_tags_blogs">टैग और ब्लॉग प्रबंधित करें</string>
+    <string name="reader_activity_title_tag_preview">टैग</string>
+    <string name="reader_activity_title_blog_preview">पाठक ब्लॉग</string>
+    <string name="reader_hint_search_subscribed_blogs">सब्सक्राइब किए गए ब्लॉग खोजें</string>
+    <string name="reader_btn_subscribed">सब्सक्राइब किया गया</string>
+    <string name="reader_filter_chip_tag_other">%d टैग</string>
+    <string name="reader_filter_chip_tag_one">1 टैग</string>
+    <string name="reader_filter_chip_blog_other">%d ब्लॉग</string>
+    <string name="reader_filter_chip_blog_one">1 ब्लॉग</string>
+    <string name="reader_filter_chip_blog_zero">0 ब्लॉग</string>
+    <string name="reader_dropdown_menu_automattic">Automattic</string>
+    <string name="reader_dropdown_menu_subscriptions">सदस्यता</string>
+    <string name="reader_search_content_description">खोजें</string>
+    <string name="reader_filter_empty_tags_action_suggested">सुझाए गए टैग</string>
+    <string name="reader_filter_empty_blogs_action_search">ब्लॉग की खोज करें</string>
+    <string name="reader_filter_by_tag_title">टैग द्वारा फ़िल्टर करें</string>
+    <string name="reader_filter_by_blog_title">ब्लॉग के अनुसार फ़िल्टर करें</string>
+    <string name="reader_filter_empty_blogs_list_title">कोई ब्लॉग सब्सक्रिप्शन नहीं</string>
+    <string name="stats_traffic">ट्रैफ़िक</string>
+    <string name="gutenberg_native_file_type_not_supported_as_a_media_file" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">फ़ाइल प्रकार मीडिया फ़ाइल के रूप में समर्थित नहीं है।</string>
+    <string name="domains_just_search_for_a_domain_button">बस एक डोमेन की खोज करें</string>
+    <string name="domains_upgrade_to_plan_caption">किसी भी वार्षिक भुगतान योजना के साथ एक मुफ्त एक साल का डोमेन पंजीकरण या स्थानांतरण प्राप्त करें।</string>
+    <string name="domains_site_domain_never_expires">कभी समाप्त नहीं होगा</string>
+    <string name="domains_free_domain">आपका मुफ़्त WordPress.com डोमेन</string>
+    <string name="domains_site_other_domains">%s के लिए अन्य डोमेन</string>
+    <string name="domains_primary_site_domain_chip">मुख्य डोमेन</string>
+    <string name="domains_site_domain">%s</string>
+    <string name="bloganuary_dashboard_nudge_title_january">ब्लॉगन्यूअरी यहाँ है!</string>
+    <string name="bloganuary_dashboard_nudge_overlay_action_dismiss">चलो चलें!</string>
+    <string name="bloganuary_dashboard_nudge_overlay_text_two">अपनी प्रतिक्रिया को प्रकाशित करें।</string>
+    <string name="bloganuary_dashboard_nudge_overlay_title">हमारी महीने भर चलने वाली लेखन चुनौती में शामिल हों</string>
+    <string name="bloganuary_dashboard_nudge_overlay_icon_content_description">ब्लॉगन्यूअरी</string>
+    <string name="bloganuary_dashboard_nudge_title_december">ब्लॉगन्यूअरी आ रही है!</string>
+    <string name="gutenberg_native_for_this_reason_we_recommend_editing_the_block_using_your_web_bro" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">इस कारण से, हम आपके वेब ब्राउज़र का उपयोग करके ब्लॉक को संपादित करने की सलाह देते हैं।</string>
+    <string name="gutenberg_native_for_this_reason_we_recommend_editing_the_block_using_the_web_edit" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">इस कारण से, हम वेब संपादक का उपयोग करके ब्लॉक संपादित करने की सलाह देते हैं।</string>
+    <string name="barcode_scanning_alert_dialog_permanently_denied_cta_label">सेटिंग्स में जाएं</string>
+    <string name="barcode_scanning_alert_dialog_dismiss_label">रद्द करें</string>
+    <string name="barcode_scanning_alert_dialog_permanently_denied_message">आपने कैमरे की अनुमति को स्थायी रूप से अस्वीकार कर दिया है। बारकोड को स्कैन करने के लिए यह आवश्यक है। कृपया इसे ऐप सेटिंग से सक्षम करें</string>
+    <string name="gutenberg_native_alternatively_you_can_flatten_the_content_by_ungrouping_the_block" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">वैकल्पिक रूप से, आप ब्लॉक को असमूहीकृत करके सामग्री को समतल कर सकते हैं।</string>
+    <string name="barcode_scanning_alert_dialog_rationale_message">बारकोड को स्कैन करने के लिए कैमरे की अनुमति आवश्यक है</string>
+    <string name="barcode_scanning_alert_dialog_title">कैमरा को अनुमति प्रदान करें</string>
+    <string name="gutenberg_native_blocks_nested_deeper_than_d_levels_may_not_render_properly_in_the" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">%d स्तर से अधिक गहराई में स्थित ब्लॉक मोबाइल संपादक में ठीक से प्रस्तुत नहीं हो सकते हैं।</string>
+    <string name="media_encoder_quality_very_high">बहुत उच्च</string>
+    <string name="domain_management_site_domains_button">सभी</string>
+    <string name="domain_management_error_title">आपके डोमेन पुनः प्राप्त नहीं किए जा सके</string>
+    <string name="site_domain_title">साइट डोमेन</string>
+    <string name="my_site_blogging_prompt_card_attribution_bloganuary">&lt;b&gt;ब्लॉगन्यूअरी&lt;/b&gt; से</string>
+    <string name="new_domain_search_screen_list_item_sale_price">पहले साल के लिए %s</string>
+    <string name="new_domain_search_screen_list_item_regular_price">%s / वर्ष</string>
+    <string name="new_domain_search_screen_transfer_domain_button">डोमेन स्थानांतरण</string>
+    <string name="new_domain_search_screen_input_placeholder">और सुझाव प्राप्त करने के लिए टाइप करें</string>
+    <string name="new_domain_search_screen_title">डोमेन की खोज करें</string>
+    <string name="purchase_domain_screen_error_button_title">ठीक है</string>
+    <string name="purchase_domain_screen_error_subtitle">डोमेन को कार्ट में जोड़ते समय कुछ गलत हो गया। सुनिश्चित करें कि आप ऑनलाइन हैं और पुन: प्रयास करें।</string>
+    <string name="post_list_toggle_author_filter">लेखक द्वारा फ़िल्टर करें</string>
+    <string name="gutenberg_native_alternatively_you_can_convert_the_content_to_blocks" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">वैकल्पिक रूप से, आप सामग्री को ब्लॉक में परिवर्तित कर सकते हैं।</string>
+    <string name="personalization_screen_tab_shortcuts_inactive_shortcuts">निष्क्रिय शॉर्टकट</string>
+    <string name="personalization_screen_tab_shortcuts_active_shortcuts">सक्रिय शॉर्टकट</string>
+    <string name="personalization_screen_shortcuts_tab_title">शॉर्टकट</string>
+    <string name="purchase_domain_screen_discount_notice">*सभी सशुल्क वार्षिक योजनाओं के साथ एक वर्ष के लिए निःशुल्क डोमेन शामिल है।</string>
+    <string name="purchase_domain_screen_existing_domain_card_button">साइट चुनें</string>
+    <string name="purchase_domain_screen_existing_domain_card_description">उस साइट के साथ प्रयोग करें जिसे आपने पहले ही शुरू कर दिया है।</string>
+    <string name="purchase_domain_screen_existing_domain_card_title">मौजूदा WordPress.com साइट</string>
+    <string name="purchase_domain_screen_new_domain_card_button">डोमेन प्राप्त करें</string>
+    <string name="purchase_domain_screen_new_domain_card_title">बस एक डोमेन खरीदें</string>
+    <string name="purchase_domain_screen_description">चिंता न करें, आप बाद में आसानी से साइट जोड़ सकते हैं।</string>
+    <string name="domain_management_empty_find_domain">एक डोमेन खोजें</string>
+    <string name="domain_management_empty_subtitle">अपने परफेक्ट डोमेन खोजने के लिए नीचे टैप करें।</string>
+    <string name="domain_management_empty_title">आपके पास कोई डोमेन नहीं है</string>
+    <string name="domain_management_error_subtitle">जांच करें कि आप ऑनलाइन हैं और रिफ्रेश करने के लिए खींचें।</string>
+    <string name="domain_management_my_domains_title">सभी डोमेन</string>
+    <string name="domain_management_expires">समाप्त होता है %1$s</string>
+    <string name="account_and_settings">खाता और सेटिंग्स</string>
+    <string name="site_creation_plans_selection_title">एक योजना चुनें</string>
+    <string name="site_creation_domain_free_with_annual_plan">वार्षिक भुगतान योजनाओं के साथ पहले साल के लिए मुफ्त</string>
+    <string name="gutenberg_native_ungroup_block" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक को अनग्रुप करें</string>
+    <string name="gutenberg_native_block_cannot_be_rendered_because_it_is_deeply_nested_tap_here_for" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक को रेंडर नहीं किया जा सकता क्योंकि यह बहुत गहराई से नेस्टेड है। अधिक जानकारी के लिए यहां टैप करें।</string>
+    <string name="pages_no_site_something_went_wrong">ओह ओह, कुछ ग़लत हो गया। कृपया बाद में पुनः प्रयास करें।</string>
+    <string name="sharing_connect_via_web_warning_positive_button">वेब पर जाएँ</string>
+    <string name="personalization_screen_stats_card_description">दृश्य, आगंतुक और पसंद</string>
+    <string name="personalization_screen_tab_cards_description">कार्ड जोड़ें या छुपाएं</string>
+    <string name="personalize_card_content_description">अपने होम टैब को व्यक्तिगत बनाने के लिए टैप करें</string>
+    <string name="personalize_card_text">अपने होम टैब को व्यक्तिगत बनाएं</string>
+    <string name="partial_media_access_prompt_select_more">अधिक चुनें</string>
+    <string name="blaze_campaigns_card_more_menu_view_all_campaigns">सभी अभियान देखें</string>
+    <string name="my_site_todays_stats_menu_view_stats">आँकड़े देखें</string>
+    <string name="my_site_dashboard_card_more_menu_hide_card">इसे छिपाएं</string>
+    <string name="contact_support_first_message_hint">यदि मैं आपके प्रश्न का उत्तर नहीं दे पाऊंगा, तो मैं हमारी टीम के साथ एक समर्थन टिकट खोलने में आपकी सहायता करूंगा!</string>
+    <string name="contact_support_bot_ticket_comment_answer">उत्तर:</string>
+    <string name="contact_support_bot_ticket_comment_question">सवाल:</string>
+    <string name="contact_support_bot_ticket_comment_start">जेटपैक मोबाइल बॉट प्रतिलेख:</string>
+    <string name="contact_support_bot_ticket_error">समर्थन टिकट सबमिट करने में त्रुटि</string>
+    <string name="contact_support_bot_ticket_message">टिकट बनाया गया</string>
+    <string name="contact_support_bot_ticket_loading">समर्थन टिकट बनाया जा रहा है…</string>
+    <string name="contact_support_get_support">समर्थन से संपर्क करें</string>
+    <string name="contact_support_first_message">हम आपकी कैसे मदद कर सकते हैं?</string>
+    <string name="jetpack_social_social_shares_remaining">%1$d सामाजिक शेयर शेष</string>
+    <string name="missing_splits_dialog_title">स्थापना विफल</string>
+    <string name="campaign_detail_error_title">कुछ गलत हो गया</string>
+    <string name="campaign_listing_page_error_title">कुछ गलत हो गया</string>
+    <string name="prepublishing_nudges_social_new_connection_cta">खाते कनेक्ट करें</string>
+    <string name="prepublishing_nudges_toolbar_title_social">सामाजिक साझाकरण</string>
+    <string name="prepublishing_nudges_social_action">सामाजिक साझाकरण</string>
+    <string name="sharing">सामाजिक</string>
+    <string name="jetpack_social_social_shares_title_not_sharing">सोशल पर शेयर नहीं कर रहे</string>
+    <string name="post_settings_jetpack_social_connect_not_now_button">अभी नहीं</string>
+    <string name="post_settings_jetpack_social_connect_social_profiles_button">खाते कनेक्ट करें</string>
+    <string name="jetpack_social_social_shares_title_single_account">%1$s पर साझा किया जा रहा है</string>
+    <string name="gutenberg_native_insert_video_block" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">वीडियो ब्लॉक डालें</string>
+    <string name="gutenberg_native_insert_gallery_block" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">गैलरी ब्लॉक डालें</string>
+    <string name="gutenberg_native_insert_audio_block" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो ब्लॉक डालें</string>
+    <string name="campaign_listing_page_no_campaigns_button_text">बनाएं</string>
+    <string name="campaign_listing_page_no_campaigns_message_title">आपके पास कोई अभियान नहीं है</string>
+    <string name="blaze_campaign_details_page_title">अभियान विवरण</string>
+    <string name="budget_campaign_stats">बजट</string>
+    <string name="campaign_status_canceled">रद्द</string>
+    <string name="campaign_status_active">सक्रिय</string>
+    <string name="blaze_campaigns_card_footer_label">अभियान बनाएँ</string>
+    <string name="menu_close_editor">संपादक बंद करें</string>
+    <string name="menu_undo_context">अंतिम परिवर्तन पूर्ववत करें</string>
+    <string name="jetpack_social_social_shares_remaining_one">1 सामाजिक शेयर शेष</string>
+    <string name="post_settings_jetpack_social_subscribe_share_more">अधिक साझा करने के लिए सदस्यता लें</string>
+    <string name="menu_redo_context">अंतिम परिवर्तन पुनः करें</string>
+    <string name="prepublishing_nudges_social_new_connection_text">सोशल मीडिया पर अपने दोस्तों के साथ अपने पोस्ट को ऑटो-शेयर करके अपना ट्रैफ़िक बढ़ाएँ।</string>
+    <string name="post_settings_jetpack_social_header">सामाजिक साझाकरण</string>
+    <string name="post_settings_jetpack_social_connect_social_profiles_message">सोशल मीडिया पर अपने दोस्तों के साथ अपने पोस्ट को ऑटो-शेयर करके अपना ट्रैफ़िक बढ़ाएँ।</string>
+    <string name="gutenberg_native_editing_synced_patterns_is_not_yet_supported_on_s_for_android" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">एंड्रॉइड के लिए %s पर सिंक किए गए पैटर्न का संपादन अभी तक समर्थित नहीं है</string>
     <string name="privacy_banner_save">सहेजें</string>
+    <string name="privacy_banner_settings">सेटिंग्स</string>
+    <string name="privacy_banner_analytics">विश्लेषण</string>
+    <string name="privacy_banner_title">गोपनीयता का प्रबंधन करें</string>
+    <string name="privacy_banner_description">आपकी गोपनीयता हमारे लिए बहुत महत्वपूर्ण है और हमेशा रही है। हम आपके व्यक्तिगत डेटा का उपयोग, संग्रहण और प्रसंस्करण करते हैं ताकि हमारे ऐप (और आपके अनुभव) को विभिन्न तरीकों से अनुकूलित किया जा सके। डेटा का कुछ उपयोग हमें बिलकुल आवश्यक है ताकि सब कुछ काम करे, और आप अन्य को अपनी सेटिंग्स से अनुकूलित कर सकते हैं।</string>
+    <string name="social_item_message_title">संदेश</string>
+    <string name="gutenberg_native_block_ungrouped" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक असमूहीकृत</string>
+    <string name="gutenberg_native_block_grouped" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक समूहीकृत</string>
+    <string name="dashboard_card_plans_checkout_success_info">आपके डोमेन को ठीक से काम करना शुरू करने में 30 मिनट तक का समय लग सकता है।</string>
+    <string name="dashboard_card_plans_sub_title">पहले वर्ष के लिए मुफ़्त डोमेन प्राप्त करें, अपनी साइट से विज्ञापन हटाएँ और अपना संग्रहण बढ़ाएँ।</string>
+    <string name="dashboard_card_plans_title">वार्षिक योजना के साथ मुफ़्त डोमेन</string>
+    <string name="virtual_homepage_subtitle">आपका मुखपृष्ठ एक थीम टेम्पलेट का उपयोग कर रहा है और वेब संपादक में खुलेगा।</string>
+    <string name="virtual_homepage_title">मुखपृष्ठ</string>
+    <string name="account_closure_dialog_success_message">खाता बंद।</string>
+    <string name="account_closure_dialog_error_active_memberships">सक्रिय खरीदारी होने पर इस उपयोगकर्ता खाते को बंद नहीं किया जा सकता।</string>
+    <string name="account_closure_dialog_title">खाता बंद करने की पुष्टि करें…</string>
+    <string name="account_closure_dialog_error_chargebacked_site">यदि चार्जबैक का समाधान नहीं हुआ है तो यह उपयोगकर्ता खाता बंद नहीं किया जा सकता।</string>
+    <string name="account_closure_dialog_error_atomic_site">इस उपयोगकर्ता खाते को तुरंत बंद नहीं किया जा सकता क्योंकि इसमें सक्रिय खरीदारी है। कृपया खाता हटाने के लिए हमारी सहायता टीम से संपर्क करें।</string>
+    <string name="account_closure_dialog_error_title">खाता स्वचालित रूप से बंद नहीं किया जा सका!</string>
+    <string name="close_account">खाता बंद करें</string>
+    <string name="account_closure_dialog_message">पुष्टि करने के लिए, कृपया बंद करने से पहले अपना उपयोगकर्ता नाम पुनः दर्ज करें।</string>
+    <string name="sharing_twitter_deprecation_notice_title">ट्विटर ऑटो-शेयरिंग अब उपलब्ध नहीं है</string>
+    <string name="sharing_twitter_deprecation_notice_description">ट्विटर की शर्तों और मूल्य निर्धारण में परिवर्तन के कारण ट्विटर ऑटो-शेयरिंग अब उपलब्ध नहीं है।</string>
+    <string name="dashboard_activity_card_title">हाल की गतिविधि</string>
+    <string name="site_creation_search_domain_example_title">YourSiteName.com</string>
+    <string name="site_creation_search_domain_example_body">उपरोक्त उदाहरण की तरह, डोमेन लोगों को अपने वेब ब्राउज़र से आपकी साइट ढूंढने और उस पर जाने की सुविधा देता है।</string>
+    <string name="site_creation_error_cart_subtitle">आपकी वेबसाइट सफलतापूर्वक बन गई है, लेकिन चेकआउट के लिए आपका कस्टम डोमेन तैयार करते समय हमें एक समस्या का सामना करना पड़ा। कृपया पुनः प्रयास करें या सहायता के लिए समर्थन से संपर्क करें।</string>
+    <string name="new_site_creation_preview_caption_paid">आपके कस्टम डोमेन को काम करना शुरू करने में 30 मिनट तक का समय लग सकता है।</string>
+    <string name="site_creation_domain_search_input_hint">कीवर्ड से खोजें</string>
+    <string name="site_creation_domain_header_subtitle">लोगों को आपकी साइट ढूंढने और उस पर आने में मदद करने के लिए एक छोटा और यादगार डोमेन खोजें।</string>
+    <string name="gutenberg_native_remove_blocks" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक हटाएँ</string>
+    <string name="gutenberg_native_privacy_and_rating" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">गोपनीयता और रेटिंग</string>
+    <string name="gutenberg_native_playback_settings" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">प्लेबैक सेटिंग्स</string>
+    <string name="gutenberg_native_playback_bar_color" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">प्लेबैक बार का रंग</string>
+    <string name="gutenberg_native_dynamic" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">गतिशील</string>
+    <string name="dashboard_pages_card_create_another_page_description">कस्टम, मोबाइल फ्रेंडली लेआउट से शुरुआत करें</string>
+    <string name="blogging_reminders_notifications_permission_caption">ब्लॉगिंग अनुस्मारक का उपयोग करने के लिए, आपको पुश सूचनाएँ चालू करनी होंगी।</string>
+    <string name="site_creation_domain_button_purchase_domain">डोमेन खरीदें</string>
+    <string name="permission_images_video_audio">फ़ोटो और वीडियो और संगीत और ऑडियो</string>
+    <string name="permission_audio">संगीत और ऑडियो</string>
+    <string name="permission_images">तस्वीरें और वीडियो</string>
+    <string name="site_creation_domain_button_continue_with_subdomain">उपडोमेन के साथ जारी रखें</string>
+    <string name="blogging_reminders_notifications_permission_title">पुश सूचनाएँ चालू करें</string>
+    <string name="photo_picker_soft_ask_audios_label">%s को आपके ऑडियो तक पहुँचने के लिए अनुमति की आवश्यकता है</string>
+    <string name="photo_picker_soft_ask_photos_label">%s को आपकी फ़ोटो तक पहुंचने के लिए अनुमति की आवश्यकता है</string>
+    <string name="photo_picker_soft_ask_photos_videos_label">%s को आपके फ़ोटो और वीडियो तक पहुंचने के लिए अनुमति की आवश्यकता है</string>
+    <string name="photo_picker_soft_ask_photos_videos_audio_label">%s को आपके संगीत, ऑडियो, फ़ोटो और वीडियो तक पहुंचने के लिए अनुमति की आवश्यकता है</string>
+    <string name="notifications_permission_bottom_sheet_description_2">सेटिंग्स → नोटिफिकेशन → ऐप सेटिंग्स पर जाएं और तुरंत सूचना पाने के लिए %1$s चालू करें।</string>
+    <string name="notifications_permission_bottom_sheet_title">पुश सूचनाएँ बंद हैं</string>
+    <string name="notifications_permission_bottom_sheet_description_1">नोटिफिकेशन देखने के लिए आपको ऐप खोलना होगा।</string>
+    <string name="notifications_permission_off_desc">पुश सूचनाएं बंद कर दी गई हैं।</string>
+    <string name="wp_jetpack_individual_plugin_overlay_multiple_sites_content_item_single_plugin">&lt;b&gt;%1$s&lt;/b&gt; &lt;b&gt;%2$s&lt;/b&gt; प्लगइन का उपयोग कर रहा है</string>
+    <string name="wp_jetpack_individual_plugin_overlay_multiple_sites_content_1">व्यक्तिगत जेटपैक प्लगइन वाली साइटें वर्डप्रेस ऐप द्वारा समर्थित नहीं हैं।</string>
+    <string name="wp_jetpack_individual_plugin_overlay_single_site_single_plugin_content_1">&lt;b&gt;%1$s&lt;/b&gt; &lt;b&gt;%2$s&lt;/b&gt; प्लगइन का उपयोग कर रहा है, जो वर्डप्रेस ऐप द्वारा समर्थित नहीं है।</string>
+    <string name="wp_jetpack_individual_plugin_overlay_multiple_sites_title">आपकी कुछ साइटों तक पहुंचने में असमर्थ</string>
+    <string name="wp_jetpack_individual_plugin_overlay_single_site_title">आपकी किसी साइट तक पहुंचने में असमर्थ</string>
+    <string name="wp_jetpack_individual_plugin_overlay_content_2">कृपया Jetpack ऐप में स्विच करें जहाँ हम आपको पूरे Jetpack प्लगइन को कनेक्ट करने के लिए गाइड करेंगे ताकि आप इस साइट को ऐप के साथ उपयोग कर सकें।</string>
+    <string name="wp_jetpack_individual_plugin_overlay_primary_button">जेटपैक ऐप पर स्विच करें</string>
+    <string name="jetpack_full_plugin_install_onboarding_description_single">%1$s %2$s का उपयोग कर रहा है, जो अभी तक ऐप की सभी विशेषताओं का समर्थन नहीं करता।\n\nकृपया %3$s स्थापित करें ताकि इस साइट के साथ ऐप का उपयोग कर सकें।</string>
+    <string name="jetpack_full_plugin_install_onboarding_description_this_site">यह साइट</string>
+    <string name="jetpack_full_plugin_install_concise_description_multiple">%1$s %2$s का उपयोग कर रहा है, जो अभी तक ऐप की सभी विशेषताओं का समर्थन नहीं करता। कृपया %3$s स्थापित करें।</string>
+    <string name="jetpack_full_plugin_install_concise_description_single">%1$s %2$s का उपयोग कर रहा है, जो अभी तक ऐप की सभी विशेषताओं का समर्थन नहीं करता। कृपया %3$s स्थापित करें।</string>
+    <string name="my_site_header_traffic">ट्रैफ़िक</string>
+    <string name="my_site_header_content">सामग्री</string>
+    <string name="jetpack_plugin_install_full_plugin_done_button">हो गया</string>
+    <string name="my_site_btn_wp_admin">WP व्यवस्थापक</string>
+    <string name="my_site_header_manage">मैनेज करें</string>
+    <string name="blaze_overlay_site_promotional_button">अभी एक पोस्ट ब्लेज़ करें</string>
+    <string name="blaze_overlay_post_promotional_button">इस पोस्ट को ब्लेज़ करें</string>
+    <string name="blaze_promotional_subtitle_3">प्रदर्शन को ट्रैक करें, किसी भी समय अपना ब्लेज़ शुरू करें और बंद करें।</string>
     <string name="help_buttons_screen_title">सहायता</string>
+    <string name="tickets">टिकट</string>
+    <string name="blaze_promotional_text">ब्लेज़ के साथ अपनी साइट पर अधिक ट्रैफ़िक लाएँ</string>
+    <string name="site_creation_domain_tag_unavailable">यह डोमेन पहले से ही पंजीकृत है</string>
+    <string name="site_creation_domain_tag_recommended">अनुशंसित</string>
+    <string name="site_creation_domain_tag_best_alternative">सर्वोत्तम विकल्प</string>
+    <string name="gutenberg_native_blocks_menu" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक मेनू</string>
+    <string name="jetpack_full_plugin_install_onboarding_install_button">पूर्ण प्लगइन स्थापित करें</string>
+    <string name="jetpack_full_plugin_install_onboarding_terms_and_conditions_button">नियम और शर्तें</string>
+    <string name="promote_blaze_card_sub_title">लाखों साइटों पर अपने काम को प्रदर्शित करें।</string>
+    <string name="promote_blaze_card_title">अपनी सामग्री को ब्लेज़ के साथ प्रमोट करें</string>
+    <string name="jetpack_full_plugin_install_onboarding_dismiss_button_content_description">बंद करें</string>
+    <string name="jetpack_full_plugin_install_onboarding_contact_support_button">सहायता से संपर्क करें</string>
+    <string name="jetpack_full_plugin_install_onboarding_description_full_jetpack_plugin">पूर्ण जेटपैक प्लगइन</string>
+    <string name="jetpack_plugin_install_installing_title">जेटपैक स्थापित कर रहा है</string>
+    <string name="jetpack_plugin_install_initial_description">आपकी वेबसाइट क्रेडेंशियल्स स्टोर नहीं की जाएंगी और केवल Jetpack स्थापित करने के उद्देश्य से ही उपयोग की जाएंगी।</string>
+    <string name="jetpack_plugin_install_initial_title">Jetpack स्थापित करें</string>
+    <string name="jetpack_plugin_install_jp_logo_content_description">जेटपैक आइकन</string>
+    <string name="button_promote_with_blaze">ब्लेज के साथ प्रचार करें</string>
+    <string name="jetpack_feature_card_content_phase_self_hosted_and_new_users">अपनी साइट की पूरी क्षमता को खोलें। Jetpack के साथ स्टैट्स, सूचनाएँ और अधिक प्राप्त करें।</string>
+    <string name="wp_jetpack_feature_removal_phase_self_hosted_users_description">जेटपैक मोबाइल ऐप को जेटपैक प्लगइन के साथ संगत बनाया गया है। अब स्विच करें और स्टैट्स, सूचनाएं, रीडर, और अधिक तक पहुंचें।</string>
+    <string name="blogging_prompts_onboarding_content_note_content">आप किसी भी समय मेरी साइट &gt; सेटिंग &gt; ब्लॉगिंग में जाकर ब्लॉगिंग प्रॉम्प्ट और रिमाइंडर को नियंत्रित कर सकते हैं</string>
+    <string name="blogging_reminders_prompt_subtitle">अधिसूचना में प्रेरणा के लिए एक शब्द या संक्षिप्त वाक्यांश शामिल होगा</string>
+    <string name="my_site_blogging_prompt_card_removed_snackbar_subtitle">इसे वापस चालू करने के लिए &lt;b&gt;साइट सेटिंग&lt;/b&gt; पर जाएं</string>
+    <string name="my_site_blogging_prompt_card_removed_snackbar_title">ब्लॉगिंग प्रॉम्प्ट छिपाए गए</string>
+    <string name="support_forum_caption">हमारे स्वयंसेवकों के समूह से सहायता प्राप्त करें।</string>
+    <string name="site_settings_blogging_reminders_notification_title">ब्लॉगिंग अनुस्मारक</string>
+    <string name="site_settings_blogging">ब्लॉगिंग</string>
+    <string name="stats_timeframe_last_seven_days">पिछले 7 दिन</string>
+    <string name="stats_insights_total_stats_seven_days_negative">पिछले 7 दिनों से %1$s कम</string>
+    <string name="stats_insights_total_stats_seven_days_positive">पिछले 7 दिनों से %1$s अधिक</string>
+    <string name="stats_timeframe_previous_seven_days">पिछले 7 दिन</string>
+    <string name="wp_jetpack_feature_removal_overlay_switch_to_the_jetpack_app">जेटपैक ऐप पर स्विच करें</string>
+    <string name="wp_jetpack_feature_removal_overlay_migration_helper_text">स्विचिंग निःशुल्क है और इसमें केवल एक मिनट लगता है।</string>
+    <string name="blogging_prompts_list_error_fetch_subtitle">प्रॉम्प्ट लोड करते समय त्रुटि हुई।</string>
+    <string name="blogging_prompts_list_error_fetch_title">उफ़</string>
+    <string name="blogging_prompts_list_number_of_answers_other">%d उत्तर</string>
+    <string name="blogging_prompts_list_number_of_answers_one">1 उत्तर</string>
+    <string name="blogging_prompts_list_number_of_answers_zero">0 उत्तर</string>
+    <string name="blogging_prompts_list_answered_prompt">✓ उत्तर दिया गया</string>
+    <string name="dlg_confirm_delete_category">\'%s\' श्रेणी को स्थायी रूप से हटाएँ?</string>
+    <string name="deleting_cat_success">श्रेणी सफलतापूर्वक हटा दी गई</string>
+    <string name="deleting_cat_failed">श्रेणी हटाना विफल</string>
+    <string name="updating_cat">श्रेणी अपडेट की जा रही है</string>
+    <string name="update_category">श्रेणी अपडेट करें</string>
+    <string name="deleting_cat">श्रेणी हटाई जा रही है</string>
+    <string name="reader_toast_user_blocked">इस उपयोगकर्ता की पोस्ट अब नहीं दिखाई जाएंगी</string>
+    <string name="wp_jetpack_deep_link_open_in_wordpress">वर्डप्रेस में लिंक खोलें</string>
+    <string name="wp_jetpack_deep_link_overlay_title">जेटपैक में लिंक खोलें?</string>
+    <string name="wp_jetpack_continue_without_jetpack">जेटपैक के बिना जारी रखें</string>
+    <string name="deep_linking_weblinks_alias_label">वेब लिंक</string>
+    <string name="preference_open_links_in_jetpack">जेटपैक में लिंक खोलें</string>
+    <string name="jp_migration_generic_error_title">ओह ओह, कुछ ग़लत हो गया..</string>
+    <string name="support_title">सहायता</string>
+    <string name="post_settings_page_attributes">पृष्ठ विशेषताएँ</string>
     <string name="about_news">समाचार</string>
+    <string name="about_automattic_contribute_item_title" a8c-src-lib="about">योगदान</string>
+    <string name="login_prologue_revamped_content_description_wordpress_icon">वर्डप्रेस आइकन</string>
+    <string name="login_prologue_revamped_tagline">कहीं से भी लिखें, संपादित करें और प्रकाशित करें।</string>
+    <string name="post_settings_author">लेखक</string>
+    <string name="error_fetch_authors_list">लेखकों को पुनः प्राप्त नहीं किया जा सका</string>
+    <string name="connection_service_label">पोस्ट को %s पर साझा करें</string>
+    <string name="connections_label">जेटपैक सोशल कनेक्शन</string>
+    <string name="stats_widget_log_in_to_add_message">विजेट जोड़ने के लिए कृपया जेटपैक ऐप में लॉग इन करें।</string>
+    <string name="stats_view_publicize">जेटपैक सोशल कनेक्शन</string>
+    <string name="wp_jetpack_powered_notifications_powered_by_jetpack_caption">नई टिप्पणियों, साइट ट्रैफ़िक, सुरक्षा रिपोर्ट और अन्य के लिए रीयलटाइम अपडेट से अवगत रहें।</string>
+    <string name="wp_jetpack_powered_notifications_powered_by_jetpack">सूचनाएं जेटपैक द्वारा संचालित हैं</string>
+    <string name="wp_jetpack_powered_stats_powered_by_jetpack_caption">अपने ट्रैफ़िक को बढ़ते हुए देखें और नए डिज़ाइन किए गए आँकड़ों और जानकारियों के साथ अपने दर्शकों के बारे में जानें, जो अब नए जेटपैक ऐप में उपलब्ध हैं।</string>
+    <string name="wp_jetpack_powered_stats_powered_by_jetpack">आँकड़े जेटपैक द्वारा संचालित हैं</string>
+    <string name="wp_jetpack_powered_reader_powered_by_jetpack_caption">रीडर के साथ अपनी सभी पसंदीदा साइटों और पोस्ट को खोजें, फॉलो करें और लाइक करें, जो अब नए जेटपैक ऐप में उपलब्ध है।</string>
+    <string name="wp_jetpack_powered_reader_powered_by_jetpack">रीडर जेटपैक द्वारा संचालित है</string>
+    <string name="wp_jetpack_powered_features">नए जेटपैक ऐप में आँकड़े, रीडर, नोटिफिकेशन और बहुत कुछ है जो आपके वर्डप्रेस को बेहतर बनाता है।</string>
+    <string name="wp_jetpack_powered_better_with_jetpack">वर्डप्रेस जेटपैक के साथ बेहतर है</string>
+    <string name="gutenberg_native_upgrade_your_plan_to_use_video_covers" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">वीडियो कवर का उपयोग करने के लिए अपनी योजना को अपग्रेड करें</string>
+    <string name="gutenberg_native_upgrade_your_plan_to_upload_audio" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो अपलोड करने के लिए अपनी योजना को अपग्रेड करें</string>
+    <string name="gutenberg_native_jetpack_powered" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">जेटपैक संचालित</string>
+    <string name="wp_jetpack_get_new_jetpack_app">नया जेटपैक ऐप आज़माएं</string>
+    <string name="gutenberg_native_problem_displaying_block_tap_to_attempt_block_recovery" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक प्रदर्शित करने में समस्या। \nब्लॉक रिकवरी का प्रयास करने के लिए टैप करें।</string>
+    <string name="weekly_roundup_notification_text_views_and_comments">पिछले हफ्ते आपके पास %1$s दृश्य और %2$s टिप्पणियाँ थीं</string>
+    <string name="weekly_roundup_notification_text_views_and_likes">पिछले हफ्ते आपके पास %1$s दृश्य और %2$s पसंद थे</string>
+    <string name="weekly_roundup_notification_text_views_only">पिछले हफ्ते आपके पास %1$s दृश्य थे।</string>
+    <string name="stats_insights_like_guide_card">⭐️ आपकी नवीनतम पोस्ट %1$s को %2$s लाइक मिले हैं।</string>
+    <string name="qrcode_auth_flow_error_expired_title">लॉग इन कोड की समय-सीमा समाप्त हो गई</string>
+    <string name="qrcode_auth_flow_error_invalid_data_subtitle">लॉग इन कोड को सत्यापित नहीं किया जा सका</string>
+    <string name="qrcode_auth_flow_error_no_connection_subtitle">लॉग इन कोड को स्कैन करने के लिए सक्रिय इंटरनेट कनेक्शन की आवश्यकता है</string>
+    <string name="qrcode_auth_flow_error_no_connection_title">कोई कनेक्शन नहीं</string>
+    <string name="qrcode_auth_flow_scan_again">फिर से स्कैन करें</string>
+    <string name="qrcode_auth_flow_done_subtitle">जारी रखने के लिए खारिज करें पर टैप करें और अपने वेब ब्राउज़र पर वापस जाएं।</string>
+    <string name="qrcode_auth_flow_done_title">आप लॉग इन हैं!</string>
+    <string name="qrcode_auth_flow_validated_primary_action">हाँ, मुझे लॉग इन करें</string>
+    <string name="qrcode_auth_flow_validated_subtitle">केवल अपने वेब ब्राउज़र से सीधे लिए गए QR कोड को ही स्कैन करें। किसी और द्वारा आपको भेजे गए कोड को कभी भी स्कैन न करें।</string>
+    <string name="qrcode_auth_flow_validated_default_title">क्या आप %1$s के पास अपने वेब ब्राउज़र में लॉग इन करने का प्रयास कर रहे हैं?</string>
+    <string name="qrcode_auth_flow_validated_title">क्या आप %2$s के निकट %1$s में लॉग इन करने का प्रयास कर रहे हैं?</string>
+    <string name="stats_insights_comments_guide_card">💡अपने शीर्ष टिप्पणीकारों को देखने के लिए \'अधिक देखें\' पर टैप करें।</string>
+    <string name="stats_insights_latest_post_empty">जब आप अपनी पहली पोस्ट प्रकाशित कर लें तो पुनः जाँच करें!</string>
+    <string name="stats_action_card_grow_audience_message">💡हमारे विशेषज्ञ-निर्देशित &lt;i&gt;ब्लॉगिंग का परिचय&lt;/i&gt; कोर्स के साथ अपने ब्लॉगिंग को तेजी से बढ़ाएं।</string>
+    <string name="hpp_bottom_helper_text">तय नहीं कर पा रहे हैं? आप किसी भी समय थीम बदल सकते हैं।</string>
+    <string name="my_site_blogging_prompt_card_skipped_snackbar">आज का ब्लॉगिंग प्रॉम्प्ट छोड़ दिया गया</string>
+    <string name="my_site_blogging_prompt_card_menu_learn_more">और अधिक जानें</string>
+    <string name="stats_follower_types_pie_chart_total_label">योग</string>
+    <string name="stats_referrers_pie_chart_others">अन्य</string>
+    <string name="stats_referrers_pie_chart_search">खोज</string>
+    <string name="stats_referrers_pie_chart_total_label">दृश्य</string>
+    <string name="hpp_recommended_default_vertical">ब्लॉगिंग</string>
+    <string name="hpp_recommended_subtitle">आपके लिए चुना गया</string>
+    <string name="hpp_recommended_title">%s के लिए सर्वश्रेष्ठ</string>
+    <string name="hpp_title">एक थीम चुनें</string>
+    <string name="stats_action_card_schedule_post_title">अपनी पोस्ट शेड्यूल करें</string>
+    <string name="stats_action_card_blogging_reminders_button_label">अनुस्मारक सेट करें</string>
+    <string name="stats_action_card_blogging_reminders_title">अपने ब्लॉगिंग रिमाइंडर सेट करें</string>
+    <string name="stats_action_card_grow_audience_button_label">पाठ्यक्रम की जाँच करें</string>
+    <string name="stats_action_card_grow_audience_title">अपने दर्शकों की संख्या बढ़ाएँ</string>
+    <string name="gutenberg_native_you_can_also_rearrange_blocks_by_tapping_a_block_and_then_tapping" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">आप किसी ब्लॉक पर टैप करके और फिर उसे ऊपर या नीचे ले जाने के लिए ब्लॉक के नीचे बाईं ओर दिखाई देने वाले ऊपर और नीचे तीरों पर टैप करके ब्लॉकों को पुनर्व्यवस्थित भी कर सकते हैं।</string>
+    <string name="gutenberg_native_drag_drop" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">खींचें और छोड़ें</string>
+    <string name="gutenberg_native_arrow_buttons" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">तीर बटन</string>
+    <string name="me_btn_scan_login_code">लॉगिन कोड स्कैन करें</string>
+    <string name="stats_most_popular_percent_views_empty">पर्याप्त गतिविधि नहीं है। जब आपकी साइट पर ज़्यादा विज़िटर आ जाएँ, तो बाद में फिर से जाँचें!</string>
+    <string name="stats_value_percent">%1$s (%2$s%%)</string>
+    <string name="photo_picker_video_thumbnail_content_description">वीडियो थंबनेल</string>
+    <string name="stats_details_top_commentators">शीर्ष टिप्पणीकार</string>
+    <string name="stats_published_years_ago">%1$d वर्ष पहले प्रकाशित</string>
+    <string name="stats_published_a_year_ago">एक साल पहले प्रकाशित</string>
+    <string name="stats_published_months_ago">%1$d महीने पहले प्रकाशित</string>
+    <string name="stats_published_a_month_ago">एक महीने पहले प्रकाशित</string>
+    <string name="stats_published_days_ago">%1$d दिन पहले प्रकाशित</string>
+    <string name="stats_published_a_day_ago">एक दिन पहले प्रकाशित हुआ</string>
+    <string name="stats_published_an_hour_ago">एक घंटे पहले प्रकाशित हुआ</string>
+    <string name="stats_published_a_minute_ago">एक मिनट पहले प्रकाशित हुआ</string>
+    <string name="stats_published_minutes_ago">%1$d मिनट पहले प्रकाशित हुआ</string>
+    <string name="stats_published_hours_ago">%1$d घंटे पहले प्रकाशित हुआ</string>
+    <string name="stats_published_seconds_ago">कुछ सेकंड पहले प्रकाशित हुआ</string>
+    <string name="stats_view_total_comments">कुल टिप्पणियाँ</string>
+    <string name="stats_view_total_likes">कुल पसंद</string>
+    <string name="blogging_prompts_notification_dismiss">खारिज</string>
+    <string name="blogging_prompts_answer_prompt_notification_answer_action">उत्तर</string>
+    <string name="blogging_prompts_onboarding_got_it">समझ गया</string>
+    <string name="photo_picker_video_thumbnail_unselected">वीडियो अचयनित</string>
+    <string name="photo_picker_video_thumbnail_selected">वीडियो चयनित</string>
+    <string name="photo_picker_media_thumbnail_content_description">मीडिया थंबनेल</string>
+    <string name="stats_insights_popular_title">🔥 सर्वाधिक लोकप्रिय समय</string>
+    <string name="stats_insights_views_and_visitors_tooltip_count">%1$s %2$s</string>
+    <string name="scan_vault_press_active_on_site_button_text">डैशबोर्ड पर जाएँ</string>
+    <string name="scan_vault_press_active_on_site_subtitle">आपकी साइट पहले से ही VaultPress द्वारा संरक्षित है। आप नीचे अपने VaultPress डैशबोर्ड का लिंक पा सकते हैं।</string>
+    <string name="scan_vault_press_active_on_site_title">आपकी साइट में VaultPress है</string>
+    <string name="locale_picker_current_language">वर्तमान भाषा:</string>
+    <string name="hpp_choose_and_create_site">साइट बनाएं</string>
+    <string name="blogging_prompts_onboarding_notification_text">लिखने की आदत डालकर बेहतर लेखक बनें। अधिक जानने के लिए टैप करें।</string>
+    <string name="new_site_creation_site_name_header_subtitle">एक अच्छा नाम छोटा और याद रखने लायक होता है।\nआप इसे बाद में बदल सकते हैं।</string>
+    <string name="new_site_creation_site_name_header_title">अपनी %s वेबसाइट को एक नाम दें</string>
+    <string name="new_site_creation_site_name_title">साइट का नाम</string>
+    <string name="my_site_todays_stats_get_more_views_message">क्या आप अपने दर्शकों का निर्माण करने में रुचि रखते हैं? हमारी &lt;a href=\"%1$s\"&gt;शीर्ष युक्तियाँ&lt;/a&gt; देखें।</string>
+    <string name="stats_insights_views_and_visitors">दृश्य और आगंतुक</string>
+    <string name="dialog_dismiss_try_block_editor" translatable="true" tools:ignore="UnusedResources" a8c-src-lib="module:editor">खारिज</string>
     <string name="dialog_button_ok" tools:ignore="UnusedResources" a8c-src-lib="module:editor">ठीक है</string>
     <string name="stop_upload_dialog_button_no" tools:ignore="UnusedResources" a8c-src-lib="module:editor">नहीं</string>
+    <string name="dialog_title_try_block_editor" translatable="true" tools:ignore="UnusedResources" a8c-src-lib="module:editor">नया ब्लॉक संपादक आज़माएँ</string>
+    <string name="menu_toolbar_title" tools:ignore="UnusedResources" a8c-src-lib="module:editor">%s ब्लॉक संपादित करें</string>
+    <string name="retry_failed_upload_remove" tools:ignore="UnusedResources" a8c-src-lib="module:editor">अपलोड हटाएँ</string>
+    <string name="retry_failed_upload_yes" tools:ignore="UnusedResources" a8c-src-lib="module:editor">पुन: प्रयास करें</string>
+    <string name="retry_failed_upload_title" tools:ignore="UnusedResources" a8c-src-lib="module:editor">फ़ाइल अपलोड नहीं की जा सकी</string>
+    <string name="stop_upload_dialog_button_yes" tools:ignore="UnusedResources" a8c-src-lib="module:editor">हाँ</string>
+    <string name="toast_content_info_editor_not_ready" tools:ignore="UnusedResources" a8c-src-lib="module:editor">संपादक अभी भी लोड हो रहा है</string>
+    <string name="toast_content_info_failed" tools:ignore="UnusedResources" a8c-src-lib="module:editor">सामग्री संरचना प्राप्त करने में विफल</string>
+    <string name="dialog_content_info_body" tools:ignore="UnusedResources" a8c-src-lib="module:editor">ब्लॉक: %1$d\nशब्द: %2$d\nअक्षर: %3$d</string>
+    <string name="dialog_content_info_title" tools:ignore="UnusedResources" a8c-src-lib="module:editor">सामग्री संरचना</string>
+    <string name="blogging_reminders_prompt_title">एक ब्लॉगिंग प्रॉम्प्ट शामिल करें</string>
+    <string name="post_publishing_set_up_blogging_prompts_message">नियमित रूप से पोस्ट करने से नए पाठक आकर्षित होते हैं। हमें बताएं कि आप कब लिखना चाहते हैं और हम आपको एक अनुस्मारक भेज देंगे!</string>
+    <string name="set_your_blogging_prompts_title">एक अच्छे लेखक बनने के लिए एक आदत बनाएं</string>
+    <string name="site_creation_intent_writing_poetry">लेखन और कविता</string>
+    <string name="site_creation_intent_travel">यात्रा</string>
+    <string name="site_creation_intent_technology">टेक्नोलॉजी</string>
+    <string name="site_creation_intent_real_estate">रियल एस्टेट</string>
+    <string name="site_creation_intent_politics">राजनीति</string>
+    <string name="site_creation_intent_photography">फोटोग्राफी</string>
+    <string name="site_creation_intent_personal">निजी</string>
+    <string name="site_creation_intent_people">लोग</string>
+    <string name="site_creation_intent_parenting">पेरेंटिंग</string>
+    <string name="site_creation_intent_news">समाचार</string>
+    <string name="site_creation_intent_music">संगीत</string>
+    <string name="site_creation_intent_local_services">स्थानीय सेवाएँ</string>
+    <string name="site_creation_intent_lifestyle">लाइफ़स्टाइल</string>
+    <string name="site_creation_intent_interior_design">इंटीरियर डिज़ाइन</string>
+    <string name="site_creation_intent_health">स्वास्थ्य</string>
+    <string name="site_creation_intent_food">खाना</string>
+    <string name="site_creation_intent_fitness_exercise">फिटनेस और व्यायाम</string>
+    <string name="site_creation_intent_film_television">फिल्म और टेलीविजन</string>
+    <string name="site_creation_intent_finance">वित्त</string>
+    <string name="site_creation_intent_fashion">फ़ैशन</string>
+    <string name="site_creation_intent_education">शिक्षा</string>
+    <string name="site_creation_intent_community_nonprofit">समुदाय और गैर-लाभकारी</string>
+    <string name="site_creation_intent_books">पुस्तकें</string>
+    <string name="site_creation_intent_beauty">खूबसूरती</string>
+    <string name="site_creation_intent_automotive">ऑटोमोटिव</string>
+    <string name="site_creation_intent_art">आर्ट</string>
+    <string name="new_site_creation_intents_input_hint">उदा. फैशन, कविता, राजनीति</string>
+    <string name="new_site_creation_intents_title">साइट विषय</string>
+    <string name="my_site_blogging_prompt_card_answered_prompt">✓ जवाब दिया गया</string>
+    <string name="my_site_all_tab_title">सभी</string>
+    <string name="gutenberg_native_this_color_combination_may_be_hard_for_people_to_read_try_using_a" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">यह रंग संयोजन लोगों को पढ़ने के लिए कठिन हो सकता है। एक गहरे रंग के बैकग्राउंड और/या एक ब्राइट टेक्स्ट कलर का उपयोग करने का प्रयास करें।</string>
+    <string name="gutenberg_native_failed_to_insert_media_tap_for_more_info" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">मीडिया डालने में विफल रहा।\nअधिक जानकारी के लिए टैप करें।</string>
+    <string name="new_site_creation_intents_header_title">आपकी वेबसाइट किस बारे में है?</string>
+    <string name="new_site_creation_intents_header_subtitle">नीचे दी गई सूची से एक विषय चुनें या अपना खुद का टाइप करें।</string>
     <string name="my_site_menu_tab_title">मेनू</string>
+    <string name="my_site_todays_stat_card_title">आज के आँकड़े</string>
+    <string name="error_edit_notification">सूचना सामग्री को अपडेट करते समय एक त्रुटि हुई</string>
+    <string name="reader_comment_menu_edit">संपादित करें</string>
+    <string name="gutenberg_native_tiled_gallery_settings" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">टाइल गैलरी सेटिंग्स</string>
+    <string name="gutenberg_native_gallery_style" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">गैलरी स्टाइल</string>
+    <string name="about_automattic_app_icon_description" tools:ignore="UnusedResources" a8c-src-lib="about">ऐप आइकन</string>
+    <string name="about_automattic_logo_description" tools:ignore="UnusedResources" a8c-src-lib="about">ऑटोमैटिक लोगो</string>
+    <string name="about_automattic_wordpress" tools:ignore="UnusedResources" a8c-src-lib="about">वर्डप्रेस</string>
+    <string name="about_automattic_woocommerce" tools:ignore="UnusedResources" a8c-src-lib="about">वूकॉमर्स</string>
+    <string name="about_automattic_tumblr" tools:ignore="UnusedResources" a8c-src-lib="about">टंबलर</string>
+    <string name="about_automattic_simplenote" tools:ignore="UnusedResources" a8c-src-lib="about">सिम्पलनोट</string>
+    <string name="about_automattic_pocketcasts" tools:ignore="UnusedResources" a8c-src-lib="about">पॉकेट कास्ट्स</string>
+    <string name="about_automattic_jetpack" tools:ignore="UnusedResources" a8c-src-lib="about">जेटपैक</string>
+    <string name="about_automattic_source_code_item_title" tools:ignore="UnusedResources" a8c-src-lib="about">सोर्स कोड</string>
+    <string name="about_automattic_privacy_policy_item_title" tools:ignore="UnusedResources" a8c-src-lib="about">गोपनीयता नीति</string>
+    <string name="about_automattic_terms_of_service_item_title" tools:ignore="UnusedResources" a8c-src-lib="about">सेवा की शर्तें</string>
+    <string name="about_automattic_work_with_us_item_subtitle" tools:ignore="UnusedResources" a8c-src-lib="about">कहीं से भी काम करें</string>
+    <string name="about_automattic_work_with_us_item_title" tools:ignore="UnusedResources" a8c-src-lib="about">हमारे साथ काम करें</string>
+    <string name="about_automattic_family_item_title" tools:ignore="UnusedResources" a8c-src-lib="about">ऑटोमैटिक परिवार</string>
+    <string name="about_automattic_legal_and_more_item_title" tools:ignore="UnusedResources" a8c-src-lib="about">कानूनी और अधिक</string>
+    <string name="about_automattic_twitter_item_title" tools:ignore="UnusedResources" a8c-src-lib="about">Twitter</string>
+    <string name="about_automattic_instagram_item_title" tools:ignore="UnusedResources" a8c-src-lib="about">Instagram</string>
+    <string name="about_automattic_share_with_friends_item_title" tools:ignore="UnusedResources" a8c-src-lib="about">मित्रों के साथ साझा करें</string>
+    <string name="gutenberg_native_open_jetpack_security_settings" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">जेटपैक सुरक्षा सेटिंग्स खोलें</string>
+    <string name="gutenberg_native_note_you_must_allow_wordpress_com_login_to_edit_this_block_in_the" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ध्यान दें: आपको मोबाइल संपादक में इस ब्लॉक को संपादित करने के लिए WordPress.com लॉगिन की अनुमति देनी होगी।</string>
+    <string name="my_site_dashboard_stale_message">डैशबोर्ड अपडेट नहीं हुआ है। कृपया अपना कनेक्शन चेक करें और फिर रिफ्रेश करने के लिए खींचें।</string>
+    <string name="my_site_dashboard_update_error">डैशबोर्ड अपडेट नहीं किया जा सका।</string>
+    <string name="error_media_video_duration_exceeds_limit">वीडियो अपलोड नहीं हुआ! 5 मिनट से लंबा वीडियो अपलोड करने के लिए एक पेड प्लान की आवश्यकता है।</string>
+    <string name="about_automattic_california_privacy_notice_item_title" tools:ignore="UnusedResources" a8c-src-lib="about">कैलिफोर्निया गोपनीयता सूचना</string>
+    <string name="about_automattic_version_label" tools:ignore="UnusedResources" a8c-src-lib="about">संस्करण %1$s</string>
+    <string name="about_automattic_legal_page_title" tools:ignore="UnusedResources" a8c-src-lib="about">कानूनी और अधिक</string>
+    <string name="about_automattic_main_page_title" tools:ignore="UnusedResources" a8c-src-lib="about">%1$s के बारे में</string>
+    <string name="about_blog">ब्लॉग</string>
+    <string name="gutenberg_native_the_basics" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">मूल तत्व</string>
+    <string name="gutenberg_native_selected_default" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">चयनित: डिफ़ॉल्ट</string>
+    <string name="gutenberg_native_more_support_options" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">अधिक समर्थन विकल्प</string>
+    <string name="gutenberg_native_font_size" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">फ़ॉन्ट आकार</string>
+    <string name="gutenberg_native_double_tap_to_select_font_size" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">फ़ॉन्ट साइज़ का चयन करने के लिए डबल टैप करें</string>
+    <string name="gutenberg_native_double_tap_to_select_default_font_size" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">डिफ़ॉल्ट फ़ॉन्ट साइज़ को चुनने के लिए डबल टैप करें</string>
+    <string name="gutenberg_native_contact_support" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">सहायता से संपर्क करें</string>
+    <string name="reader_comments_view_all">सभी टिप्पणियाँ देखें</string>
+    <string name="gutenberg_native_from_clipboard" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">क्लिपबोर्ड से</string>
+    <string name="gutenberg_native_copy_url_from_the_clipboard_s" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">क्लिपबोर्ड से यूआरएल कॉपी करें, %s</string>
+    <string name="me_btn_about">वर्डप्रेस के बारे में</string>
+    <string name="comment_author_badge">लेखक</string>
+    <string name="my_site_untitled_post">शीर्षकहीन</string>
+    <string name="gutenberg_native_create_link" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">लिंक बनाएं</string>
+    <string name="domains_suggestions_select_domain">डोमेन चुनें</string>
+    <string name="post_status_sticky">स्टिकी</string>
+    <string name="post_settings_mark_as_sticky_options_header">स्टिकी के रूप में चिह्नित करें</string>
+    <string name="reader_follow_comments_unfollow_conversation">बातचीत को अनफॉलो करें</string>
+    <string name="reader_follow_comments_enable_push_notifications">ऐप में सूचनाएँ सक्षम करें</string>
+    <string name="reader_follow_comments_could_not_subscribe_to_push_error">इन-ऐप अधिसूचनाएँ सक्रिय नहीं की जा सकीं</string>
+    <string name="domains_search_for_a_domain_button">डोमेन की खोज करें</string>
+    <string name="domains_free_plan_get_your_domain_caption">इस साइट पर खरीदे गए डोमेन दर्शकों को &lt;b&gt;%s&lt;/b&gt; पर पुनर्निर्देशित करेंगे।</string>
+    <string name="domains_add_a_domain">डोमेन जोड़ें</string>
+    <string name="domains_site_domain_expires">%s पर समाप्त हो जाता है</string>
+    <string name="comment_edit_cancel_dialog_message">क्या आप उन्हें छोड़ना चाहते हैं?</string>
+    <string name="comment_edit_comment_error">टिप्पणी खाली नहीं हो सकती</string>
+    <string name="comment_edit_user_email_error">उपयोगकर्ता ईमेल मान्य नहीं है</string>
+    <string name="comment_edit_user_name_error">उपयोगकर्ता नाम खाली नहीं हो सकता</string>
+    <string name="comment_edit_email_address">ईमेल पता</string>
+    <string name="comment_edit_web_address">वेब पता</string>
+    <string name="recommend_app_generic_get_template_error">सुझाव ऐप टेम्पलेट प्राप्त करते समय अज्ञात त्रुटि</string>
+    <string name="recommend_app_bad_format_response">अमान्य प्रतिक्रिया प्राप्त हुई</string>
+    <string name="recommend_app_null_response">कोई प्रतिक्रिया प्राप्त नहीं हुई</string>
+    <string name="me_btn_share">एक दोस्त के साथ वर्डप्रेस साझा करें</string>
+    <string name="weekly_roundup_notification_title">साप्ताहिक संक्षेप: %s</string>
+    <string name="blogging_reminders_notification_time">सूचना समय</string>
+    <string name="blogging_reminders_site_settings_label">%1$s हफ्ते में %2$s पर</string>
+    <string name="gutenberg_native_selected_s" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">चयनित: %s</string>
+    <string name="gutenberg_native_select_a_color_above" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऊपर से एक रंग चुनें</string>
+    <string name="gutenberg_native_navigates_to_select_s" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">%s का चयन करने के लिए नेविगेट करें</string>
+    <string name="gutenberg_native_how_to_edit_your_post" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">अपनी पोस्ट को संपादित कैसे करें</string>
+    <string name="gutenberg_native_customize_blocks" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक कस्टमाइज़ करें</string>
+    <string name="gutenberg_native_to_remove_a_block_select_the_block_and_click_the_three_dots_in_th" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">एक ब्लॉक को हटाने के लिए, ब्लॉक को चुनें और ब्लॉक के नीचे दाएं तरफ तीन बिंदुओं पर क्लिक करें ताकि सेटिंग्स देख सकें। वहां से, ब्लॉक को हटाने का विकल्प चुनें।</string>
+    <string name="gutenberg_native_embed_media" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">मीडिया एम्बेड करें</string>
+    <string name="gutenberg_native_build_layouts" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">लेआउट बनाएं</string>
+    <string name="gutenberg_native_arrange_your_content_into_columns_add_call_to_action_buttons_and" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">अपनी सामग्री को स्तंभों में व्यवस्थित करें, कॉल टू एक्शन बटन जोड़ें, और चित्रों पर टेक्स्ट को ओवरले करें।</string>
+    <string name="gutenberg_native_add_a_new_block_at_any_time_by_tapping_on_the_icon_in_the_toolbar" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">नए ब्लॉक को किसी भी समय में नीचे बाएं तरफ टूलबार में + आइकन पर टैप करके जोड़ें।</string>
+    <string name="create_site_notification_create_site_action">साइट बनाएं</string>
+    <string name="create_site_notification_title">अपनी वर्डप्रेस साइट बनाएं</string>
+    <string name="stats_disabled_enable_stats_error_message">साइट सांख्यिकियों को सक्रिय करने में असमर्थ</string>
+    <string name="stats_disabled_enable_stats_button">साइट सांख्यिकी सक्षम करें</string>
+    <string name="stats_disabled_title">सांख्यिकी ढूंढ रहे हैं?</string>
+    <string name="gutenberg_native_what_is_a_block" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक क्या है?</string>
+    <string name="gutenberg_native_unable_to_embed_media" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">मीडिया एम्बेड नहीं किया जा सका</string>
+    <string name="gutenberg_native_no_blocks_found" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">कोई ब्लॉक नहीं मिला</string>
+    <string name="scan_multisite_not_supported_subtitle">हमें खेद है, जेटपैक स्कैन इस समय मल्टीसाइट वर्डप्रेस स्थापनाओं के साथ संगत नहीं है।</string>
+    <string name="gutenberg_native_invalid_url_please_enter_a_valid_url" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">अमान्य यूआरएल। कृपया एक मान्य यूआरएल दर्ज करें।</string>
+    <string name="gutenberg_native_embed_caption_empty" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">एम्बेड कैप्शन। खाली</string>
+    <string name="blogging_reminders_tip_message">नियमित रूप से पोस्ट करने से आपके पाठकों को जुड़े रहने में मदद मिल सकती है, और आपकी साइट पर नए आगंतुकों को आकर्षित कर सकती है।</string>
+    <string name="blogging_reminders_tip">सुझाव</string>
+    <string name="blogging_reminders_select_days">वे दिन चुनें जिन पर आप ब्लॉग करना चाहते हैं</string>
+    <string name="blogging_reminders_epilogue_body_no_reminders">आपके पास कोई निर्धारित अनुस्मारक नहीं है।</string>
+    <string name="blogging_reminders_update">अपडेट</string>
+    <string name="blogging_reminders_n_a_week">हर सप्ताह %s</string>
+    <string name="set_up_blogging_reminders_message">पोस्ट करने के दिनों पर ब्लॉगिंग अनुस्मारक सेट करें।</string>
+    <string name="set_your_blogging_reminders_title">अपने ब्लॉगिंग अनुस्मारकों को निर्धारित करें</string>
+    <string name="blogging_reminders_notification_title">%s पर ब्लॉग करने का समय है</string>
+    <string name="blogging_reminders_done">पूरा हुआ</string>
+    <string name="restore_details_enter_server_creds_msg">&lt;a href=\"%1$s\"&gt;अपने सर्वर क्रेडेंशियल्स दर्ज करें&lt;/a&gt; ताकि बैकअप से एक क्लिक साइट रीस्टोर सक्षम हो।</string>
+    <string name="fab_add_category_desc">श्रेणी बनाएं</string>
+    <string name="site_settings_categories_title">श्रेणियाँ</string>
+    <string name="site_settings_blogging_reminders_title">अनुस्मारक</string>
+    <string name="storage_utils_dialog_dont_show_button">फिर से मत दिखाएँ</string>
+    <string name="storage_utils_dialog_ok_button">संग्रहण देखें</string>
+    <string name="storage_utils_dialog_title">अपर्याप्त डिवाइस स्टोरेज</string>
+    <string name="gutenberg_native_y_axis_position" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Y-अक्ष स्थिति</string>
+    <string name="gutenberg_native_type_a_url" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">एक यूआरएल टाइप करें</string>
+    <string name="gutenberg_native_slash_inserter_results" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">स्लैश इन्सर्टर परिणाम</string>
+    <string name="gutenberg_native_s_has_url_set" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">%s का यूआरएल निर्धारित है</string>
+    <string name="gutenberg_native_s_has_no_url_set" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">%s का कोई यूआरएल निर्धारित नहीं है</string>
+    <string name="gutenberg_native_s_block" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">%s ब्लॉक</string>
+    <string name="gutenberg_native_media_options" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">मीडिया विकल्प</string>
+    <string name="gutenberg_native_invalid_url_audio_file_not_found" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">अमान्य यूआरएल। ऑडियो फ़ाइल नहीं मिली।</string>
+    <string name="gutenberg_native_insert_crosspost" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">क्रॉसपोस्ट डालें</string>
+    <string name="gutenberg_native_drag_to_adjust_focal_point" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">मुख्य बिंदु समायोजित करने के लिए खींचें</string>
+    <string name="gutenberg_native_double_tap_to_open_bottom_sheet_to_add_image_or_video" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">चित्र या वीडियो जोड़ने के लिए बॉटम शीट खोलने के लिए दो बार टैप करें।</string>
+    <string name="gutenberg_native_double_tap_to_open_action_sheet_to_add_image_or_video" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">चित्र या वीडियो जोड़ने के लिए एक्शन शीट खोलने के लिए दो बार टैप करें।</string>
+    <string name="gutenberg_native_current_unit_is_s" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">वर्तमान इकाई %s है</string>
+    <string name="gutenberg_native_crosspost" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">क्रॉसपोस्ट</string>
+    <string name="gutenberg_native_columns_settings" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">स्तंभ सेटिंग्स</string>
+    <string name="gutenberg_native_add_link_to_s" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">%s को लिंक जोड़ें</string>
+    <string name="error_media_could_not_find_media_in_path">पथ में मीडिया फ़ाइल नहीं मिल सकी</string>
+    <string name="error_media_unexpected_empty_media_file_path">मीडिया के लिए अप्रत्याशित खाली फ़ाइल पथ</string>
+    <string name="gutenberg_native_double_tap_to_add_a_link" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">लिंक जोड़ने के लिए डबल टैप करें।</string>
+    <string name="gutenberg_native_column_settings" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">कॉलम सेटिंग्स</string>
+    <string name="gutenberg_native_no_description" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">कोई विवरण नहीं</string>
     <string name="user_profile_site_section_header">साइट</string>
+    <string name="user_profile_untitled_site">(बेनाम)</string>
+    <string name="gutenberg_native_two" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">दो</string>
+    <string name="gutenberg_native_three" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">तीन</string>
+    <string name="gutenberg_native_no_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">कोई शीर्षक नहीं</string>
+    <string name="gutenberg_native_mention" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">उल्लेख</string>
     <string name="gutenberg_native_new" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">नया</string>
+    <string name="gutenberg_native_loading" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">लोड हो रहा है</string>
+    <string name="gutenberg_native_link_label" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">लिंक लेबल</string>
+    <string name="gutenberg_native_padding" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">पैडिंग</string>
+    <string name="gutenberg_native_four" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">चार</string>
+    <string name="gutenberg_native_create_embed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">एम्बेड बनाएं</string>
+    <string name="gutenberg_native_column_d" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">स्तंभ %d</string>
+    <string name="gutenberg_native_more" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">और</string>
+    <string name="gutenberg_native_briefly_describe_the_link_to_help_screen_reader_user" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">संक्षेप में वर्णन करें कि स्क्रीन रीडर उपयोगकर्ता के लिए लिंक क्या है।</string>
+    <string name="gutenberg_native_add_blocks" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक जोड़ें</string>
+    <string name="gutenberg_native_1_s_transformed_to_2_s" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">%1$s को %2$s में बदल दिया गया</string>
+    <string name="like_faces_error_loading_message">लाइक डेटा लोड करते समय त्रुटि। %s।</string>
+    <string name="like_title_plural">%d पसंद</string>
+    <string name="like_title_singular">1 पसंद</string>
+    <string name="suggestion">सुझाव:</string>
+    <string name="gutenberg_native_search_input_field" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">खोज इनपुट फ़ील्ड।</string>
+    <string name="gutenberg_native_search_button_current_button_text_is" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">खोज बटन। वर्तमान बटन टेक्स्ट है</string>
+    <string name="gutenberg_native_search_block_label_current_text_is" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">खोज ब्लॉक लेबल। वर्तमान टेक्स्ट है</string>
+    <string name="gutenberg_native_outside" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">बाहर</string>
+    <string name="gutenberg_native_inside" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">भीतर</string>
+    <string name="gutenberg_native_hide_search_heading" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">खोज शीर्षक छुपाएं</string>
+    <string name="gutenberg_native_double_tap_to_edit_placeholder_text" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">प्लेसहोल्डर टेक्स्ट संपादन करने के लिए दो बार टैप करें</string>
+    <string name="gutenberg_native_double_tap_to_edit_label_text" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">लेबल टेक्स्ट सम्पादित करने के लिए दो बार टैप करें</string>
+    <string name="gutenberg_native_double_tap_to_change_unit" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">इकाई बदलने के लिए डबल-टैप करें</string>
+    <string name="gutenberg_native_current_placeholder_text_is" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">वर्तमान प्लेसहोल्डर टेक्स्ट है</string>
+    <string name="gutenberg_native_cancel_search" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">खोज रद्द करें</string>
+    <string name="gutenberg_native_button_position" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">बटन स्थिति</string>
+    <string name="get_likes_no_network_error">कोई नेटवर्क उपलब्ध नहीं है।</string>
+    <string name="comment_status_unreplied">अनुत्तरित</string>
+    <string name="site_settings_denylist_title">अनुमति नहीं दी गई टिप्पणियाँ</string>
+    <string name="gutenberg_native_add_button_text" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">बटन टेक्स्ट जोड़ें</string>
+    <string name="activity_log_backup_download_notice_dismiss_action">खारिज करें</string>
+    <string name="activity_log_backup_download_notice_download_action">डाउनलोड</string>
+    <string name="threat_fix_all_confirmation_message_plural">कृपया पुष्टि करें कि आप सभी %s सक्रिय खतरों को ठीक करना चाहते हैं।</string>
+    <string name="gutenberg_native_double_tap_to_open_action_sheet_to_edit_replace_or_clear_the_imag" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">चित्र सम्पादित, परिवर्तित या साफ करने के लिए कार्रवाई शीट खोलने के लिए दो बार टैप करें</string>
+    <string name="new_site_creation_search_domain_input_hint">अपनी साइट के लिए एक नाम टाइप करें</string>
+    <string name="invite_links_bad_format_response">अमान्य प्रतिक्रिया प्राप्त हुई</string>
+    <string name="invite_links_null_response">कोई प्रतिक्रिया प्राप्त नहीं हुई</string>
+    <string name="invite_links_helper_text">अपनी टीम के सदस्यों को एक-एक करके निमंत्रित किए बिना इस लिंक का उपयोग करें। इस यूआरएल पर जो भी व्यक्ति आएगा, वह आपके संगठन में साइन अप कर सकेगा, चाहे उसे किसी और व्यक्ति ने लिंक भेजी हो। इसलिए सुनिश्चित करें कि आप इसे विश्वसनीय लोगों के साथ साझा करें।</string>
+    <string name="invite_links_expire_date">समाप्त होता है %1$s</string>
+    <string name="invite_links_get_status_retry">लिंक की स्थिति ताज़ा करें</string>
+    <string name="invite_links_section_title">आमंत्रण लिंक</string>
+    <string name="threats_found_singular">खतरा मिला</string>
+    <string name="threats_found_plural">खतरे मिले</string>
+    <string name="scan_finished_potential_threats_found_message_plural">&lt;b&gt;स्कैन समाप्त&lt;/b&gt; &lt;br&gt; %s संभावित खतरे मिले</string>
+    <string name="scan_finished_potential_threats_found_message_singular">&lt;b&gt;स्कैन समाप्त&lt;/b&gt; &lt;br&gt; एक संभावित खतरा मिला</string>
+    <string name="scan_finished_no_threats_found_message">&lt;b&gt;स्कैन समाप्त&lt;/b&gt; &lt;br&gt; कोई खतरा नहीं मिला</string>
+    <string name="disable">निष्क्रिय करें</string>
+    <string name="backup_download_status_failure_bullet2">हम अभी भी आपकी डाउनलोड करने योग्य बैकअप फ़ाइल बनाने का प्रयास करेंगे।</string>
+    <string name="backup_download_status_failure_bullet1">हमें स्थिति नहीं मिली कि आपके डाउनलोड करने योग्य बैकअप को पूरा करने में कितना समय लगेगा।</string>
+    <string name="restore_status_bullet_checkmark_icon_content_desc">चेकमार्क आइकन</string>
+    <string name="restore_status_bullet_clock_icon_content_desc">घड़ी आइकन</string>
+    <string name="restore_status_failure_bullet3">हम आपको सूचित करेंगे जब यह हो जाएगा।</string>
+    <string name="restore_status_failure_bullet2">हम अभी भी आपकी साइट को पुनः स्थापित करने का प्रयास करेंगे।</string>
+    <string name="restore_warning_action_button">पुष्टि करें</string>
+    <string name="restore_warning_description_with_two_parameters">क्या आप सुनिश्चित हैं कि आप अपनी साइट को %1$s पर %2$s पर वापस लौटाना चाहते हैं?\n        उस समय से आपने जो कुछ भी बदला है, वह सब खो जाएगा।</string>
+    <string name="backup_item_content_hint">(थीम, प्लगइन, और अपलोड को छोड़कर)</string>
+    <string name="backup_item_roots">वर्डप्रेस रूट</string>
+    <string name="gutenberg_native_replace_file" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">फ़ाइल को बदलें</string>
+    <string name="gutenberg_native_replace_audio" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो बदलें</string>
+    <string name="gutenberg_native_problem_opening_the_audio" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो खोलने में समस्या</string>
+    <string name="gutenberg_native_no_application_can_handle_this_request" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">कोई भी एप्लिकेशन इस अनुरोध को संभाल नहीं सकता।</string>
+    <string name="gutenberg_native_lock_icon" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">लॉक आइकन</string>
+    <string name="gutenberg_native_failed_to_insert_audio_file_please_tap_for_options" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो फ़ाइल डालने में विफल रहा। कृपया विकल्प के लिए टैप करें।</string>
+    <string name="gutenberg_native_double_tap_to_select_an_audio_file" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो फ़ाइल का चयन करने के लिए डबल टैप करें</string>
+    <string name="gutenberg_native_double_tap_to_listen_the_audio_file" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो फ़ाइल सुनने के लिए डबल टैप करें</string>
+    <string name="gutenberg_native_choose_audio" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो चुनें</string>
+    <string name="gutenberg_native_audio_player" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो प्लेयर</string>
+    <string name="gutenberg_native_audio_file" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो फ़ाइल</string>
+    <string name="gutenberg_native_audio_caption_s" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो कैप्शन। %s</string>
+    <string name="gutenberg_native_audio_caption_empty" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो कैप्शन। खाली</string>
+    <string name="gutenberg_native_add_audio" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ऑडियो जोड़ें</string>
+    <string name="photo_picker_choose_audio">डिवाइस से ऑडियो चुनें</string>
+    <string name="people_optional_custom_message_helper_text">वैकल्पिक: अपने निमंत्रण के साथ भेजने के लिए एक कस्टम संदेश दर्ज करें।</string>
+    <string name="people_learn_more_about_roles">भूमिकाओं के बारे में और अधिक जानें</string>
+    <string name="threat_found_header">पाया गया</string>
+    <string name="scan_here_to_help">यहाँ सहायता के लिए</string>
+    <string name="scan_fixing_threats_title_plural">खतरों को ठीक करना</string>
+    <string name="scan_request_failed_title">कुछ गलत हो गया</string>
+    <string name="activity_log_currently_backing_up_message">%1$s %2$s से साइट का बैकअप लेना</string>
+    <string name="activity_log_currently_backing_up_title">डाउनलोड करने योग्य बैकअप बनाना</string>
+    <string name="activity_log_backup_finished_snackbar_message">आपकी साइट का सफलतापूर्वक बैकअप लिया गया है\n%1$s %2$s से बैकअप लिया गया है</string>
+    <string name="activity_log_backup_started_snackbar_message">आपकी साइट का बैकअप लिया जा रहा है\n%1$s %2$s से बैकअप किया जा रहा है</string>
+    <string name="pick_audio">ऑडियो चुनें</string>
+    <string name="restore_another_process_running">एक और रेस्टोर चल रहा है।</string>
+    <string name="restore_complete_failed_icon_content_description">त्रुटि आइकन</string>
+    <string name="restore_complete_failed_title">पुनर्स्थापन विफल हुआ</string>
+    <string name="restore_complete_visit_site_button_content_description">साइट देखें बटन</string>
+    <string name="restore_complete_icon_content_description">रीस्टोर आइकन</string>
+    <string name="restore_complete_description_with_two_parameters">आपके चयनित आइटम अब %1$s %2$s में पुनः स्थापित किए गए हैं।</string>
+    <string name="restore_progress_footnote">इधर-उधर इंतजार करने की जरूरत नहीं है। हम आपको सूचित कर देंगे जब आपकी साइट को पुनः स्थापित किया गया होगा।</string>
+    <string name="restore_progress_description_with_two_parameters">हम आपकी साइट को %1$s %2$s पर वापस रेस्टोर कर रहे हैं।</string>
+    <string name="backup_download_complete_failed_icon_content_description">X चिह्न के साथ बादल</string>
+    <string name="backup_download_complete_failed_action_button">समाप्त</string>
+    <string name="backup_download_complete_failed_title">डाउनलोड विफल हुआ</string>
+    <string name="web_preview_mobile">मोबाइल</string>
+    <string name="error_media_upload_failed_for_reason">मीडिया अपलोड विफल हुआ।\n%1$s</string>
+    <string name="error_media_not_enough_storage">पर्याप्त उपलब्ध साइट स्टोरेज नहीं है</string>
+    <string name="threat_fix_all_status_success_message_singular">खतरा सफलतापूर्वक ठीक किया गया।</string>
+    <string name="threat_ignore_success_message">खतरा नजरअंदाज किया गया।</string>
+    <string name="threat_item_sub_header_status_fixed_on">%s पर खतरा ठीक किया गया</string>
+    <string name="scan_history_ignored_threats_tab">अनदेखा</string>
+    <string name="scan_history_no_threats_found">कोई आइटम नहीं मिला</string>
+    <string name="scan_history_all_threats_tab">सभी</string>
+    <string name="scan_history_menu_title">इतिहास</string>
+    <string name="scan_history">स्कैन इतिहास</string>
+    <string name="backup_empty_subtitle">आपका पहला बैकअप 24 घंटे के भीतर यहाँ दिखाई देगा और जब बैकअप पूरा हो जाएगा तो आपको एक सूचना प्राप्त होगी।</string>
+    <string name="request_failed_message">अनुरोध को संभालने में समस्या थी। कृपया बाद में पुन: प्रयास करें।</string>
+    <string name="gutenberg_native_change_block_position" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक की स्थिति बदलें</string>
+    <string name="backup_download_complete_download_share_action_button_content_description">शेयर लिंक बटन</string>
+    <string name="backup_download_complete_download_action_button_content_description">डाउनलोड बटन</string>
+    <string name="backup_download_complete_icon_content_description">डाउनलोड करने योग्य बैकअप तैयार आइकन</string>
+    <string name="backup_download_complete_download_action_button">डाउनलोड</string>
+    <string name="backup_download_complete_description_with_two_parameters">हमने आपकी साइट का बैकअप सफलतापूर्वक %1$s %2$s से बना लिया है।</string>
+    <string name="backup_download_complete_page_title">आपका बैकअप</string>
+    <string name="backup_download_progress_footnote">इंतजार करने की जरूरत नहीं है। हम आपको सूचित कर देंगे जब आपका बैकअप तैयार हो जाए।</string>
+    <string name="backup_download_progress_description_with_two_parameters">हम %1$s %2$s से आपकी साइट का डाउनलोड बैकअप बना रहे हैं।</string>
+    <string name="backup_download_progress_header">वर्तमान में आपकी साइट का डाउनलोड योग्य बैकअप बना रहे हैं</string>
+    <string name="backup_download_progress_page_title">बैकअप डाउनलोड करें</string>
+    <string name="backup_download_another_download_running">एक और डाउनलोड चल रहा है।</string>
+    <string name="backup_download_generic_failure">अनुरोध को संभालने में समस्या थी। कृपया बाद में पुन: प्रयास करें।</string>
+    <string name="suggestion_user">उपयोगकर्ता</string>
+    <string name="suggestion_problem">सुझाव लोड करने में समस्या थी।</string>
+    <string name="suggestion_none">कोई %s सुझाव उपलब्ध नहीं है।</string>
+    <string name="suggestion_selection_needed">कृपया सुझावों की सूची को फ़िल्टर करने के लिए टाइप करें।</string>
+    <string name="threat_get_free_estimate">मुफ्त अनुमान प्राप्त करें</string>
+    <string name="threat_ignore">खतरे को नजरअंदाज करें</string>
+    <string name="threat_fix">खतरा ठीक करें</string>
+    <string name="threat_fix_fixable_default">जेटपैक स्कैन खतरे को दूर कर देगा।</string>
+    <string name="threat_fix_fixable_edit">जेटपैक स्कैन इस प्रभावित फ़ाइल या निर्देशिका को संपादित करेगा।</string>
+    <string name="threat_fix_fixable_update">जेटपैक स्कैन एक नए संस्करण (%s) में अपडेट हो जाएगा।</string>
+    <string name="threat_fix_fixable_delete">जेटपैक स्कैन प्रभावित फ़ाइल या निर्देशिका को हटा देगा।</string>
+    <string name="threat_fix_fixable_replace">जेटपैक स्कैन प्रभावित फ़ाइल या निर्देशिका को बदल देगा।</string>
+    <string name="threat_fix_current_not_fixable_header">खतरे का समाधान</string>
+    <string name="threat_fix_fixed_header">जेटपैक ने इसे कैसे ठीक किया?</string>
+    <string name="threat_fix_default_header">हम इसे कैसे ठीक करेंगे?</string>
+    <string name="threat_file_description">फ़ाइल में खतरा मिला है:</string>
+    <string name="threat_technical_details_header">तकनीकी विवरण</string>
+    <string name="threat_problem_header">समस्या क्या थी?</string>
+    <string name="threat_details">खतरा विवरण</string>
+    <string name="threat_item_sub_header_vulnerable_theme">थीम में पाई गई कमजोरी</string>
+    <string name="threat_item_sub_header_file_signature">खतरा मिला %s</string>
+    <string name="threat_item_sub_header_core_file">वर्डप्रेस में खोजी गई कमजोरी</string>
+    <string name="threat_item_header_database_threat">डेटाबेस %s खतरे</string>
+    <string name="threat_item_header_infected_core_file">%s: संक्रमित कोर फ़ाइल</string>
+    <string name="threat_item_header_threat_found">खतरा मिला</string>
+    <string name="threats_fix_all">सभी सुधारें</string>
+    <string name="scan_in_few_seconds">कुछ ही सेकंड पहले</string>
+    <string name="scan_in_minutes_ago">%s मिनट पहले</string>
+    <string name="scan_this_site">यह साइट</string>
+    <string name="scan_again">फिर से स्कैन करें</string>
+    <string name="scan_now">अब स्कैन करें</string>
+    <string name="scan_state_icon">स्कैन स्टेट आइकन</string>
+    <string name="backup">बैकअप</string>
+    <string name="activity_log_activity_type_filter_multiple_items_selected_content_description">गतिविधि प्रकार फ़िल्टर (%s प्रकार चयनित)</string>
+    <string name="activity_log_activity_type_filter_single_item_selected_content_description">%1$s (%2$s आइटम दिखा रहा है)</string>
+    <string name="activity_log_activity_type_empty_title">कोई गतिविधियाँ उपलब्ध नहीं हैं</string>
+    <string name="activity_log_activity_type_error_subtitle">कृपया अपना इंटरनेट कनेक्शन जांचें और पुनः प्रयास करें।</string>
+    <string name="activity_log_activity_type_error_title">कोई कनेक्शन नहीं</string>
+    <string name="activity_log_activity_type_filter_active_label">गतिविधि प्रकार (%s)</string>
+    <string name="activity_log_date_range_filter_label_content_description">दिनांक सीमा फ़िल्टर</string>
+    <string name="activity_log_active_filter_empty_title">कोई मैचिंग इवेंट नहीं मिला</string>
+    <string name="backup_item_sqls">साइट डेटाबेस</string>
+    <string name="backup_item_roots_hint">(इसमें wp-config.php और कोई भी गैर वर्डप्रेस फ़ाइलें शामिल हैं)</string>
+    <string name="backup_item_media_uploads">मीडिया अपलोड</string>
+    <string name="backup_download_details_action_button">डाउनलोड करने योग्य फ़ाइल बनाएं</string>
+    <string name="backup_download_details_header">डाउनलोड करने योग्य बैकअप बनाएं</string>
+    <string name="backup_download_details_page_title">बैकअप डाउनलोड करें</string>
+    <string name="backup_download">बैकअप डाउनलोड</string>
+    <string name="gutenberg_native_error" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">त्रुटि</string>
+    <string name="activity_log_item_menu_download_backup_label">बैकअप डाउनलोड करें</string>
+    <string name="activity_log_item_menu_restore_label">इस बिंदु पर पुनः स्थापित करें</string>
+    <string name="activity_log_activity_type_filter_label">गतिविधि प्रकार</string>
+    <string name="activity_log_date_range_filter_label">दिनांक सीमा</string>
+    <string name="activity_log_activity_type_filter_header">गतिविधि प्रकार के अनुसार फ़िल्टर करें</string>
+    <string name="dialog_confirm_copy_local_copy_button">इस ऐप से संस्करण कॉपी करें</string>
+    <string name="dialog_confirm_copy_local_edit_button">पहले पोस्ट संपादित करें</string>
+    <string name="button_copy">डुप्लिकेट</string>
+    <string name="gutenberg_native_file_name" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">फ़ाइल का नाम</string>
+    <string name="gutenberg_native_file_block_settings" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">फ़ाइल ब्लॉक सेटिंग्स</string>
+    <string name="gutenberg_native_failed_to_upload_files_please_tap_for_options" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">फ़ाइलों को अपलोड करने में विफल।\nकृपया विकल्पों के लिए टैप करें।</string>
+    <string name="gutenberg_native_edit_file" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">फ़ाइल संपादित करें</string>
+    <string name="gutenberg_native_copy_file_url" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">फ़ाइल यूआरएल कॉपी करें</string>
+    <string name="new_site_creation_domain_header_title">एक डोमेन चुनें</string>
+    <string name="activity_log_activity_type_filter_clear">साफ़</string>
+    <string name="reader_follow_comments_null_response">कोई प्रतिक्रिया नहीं मिली</string>
+    <string name="reader_follow_comments_bad_format_response">अमान्य प्रतिक्रिया प्राप्त हुई</string>
+    <string name="activity_log_activity_type_filter_apply">लागू करें</string>
+    <string name="label_done_button">हो गया</string>
+    <string name="hpp_error_subtitle">जब आप वापस ऑनलाइन आ जाएं तो पुनः प्रयास करें पर टैप करें।</string>
+    <string name="hpp_error_title">ऑफ़लाइन होने पर लेआउट उपलब्ध नहीं होते</string>
+    <string name="hpp_retry_error">कृपया अपना इंटरनेट कनेक्शन जांचें और पुनः प्रयास करें।</string>
+    <string name="reader_discover_empty_title">स्वागत!</string>
+    <string name="scan">स्कैन</string>
+    <string name="hpp_choose_button">चुनें</string>
+    <string name="mlp_error_title">त्रुटि के कारण लेआउट उपलब्ध नहीं है</string>
+    <string name="prepublishing_nudges_add_category_button">श्रेणी जोड़ें</string>
+    <string name="prepublishing_nudges_toolbar_title_add_categories">नई श्रेणी जोड़ें</string>
+    <string name="prepublishing_nudges_toolbar_title_categories">श्रेणियाँ</string>
+    <string name="prepublishing_nudges_home_categories_not_set">सेट नहीं है</string>
+    <string name="prepublishing_nudges_categories_action">श्रेणियाँ</string>
+    <string name="media_loading_failed">मीडिया लोडिंग विफल रही</string>
+    <string name="gutenberg_native_s_is_not_fully_supported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">\'%s\' पूरी तरह से समर्थित नहीं है</string>
+    <string name="gutenberg_native_help_button" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">सहायता बटन</string>
+    <string name="gutenberg_native_choose_images" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">चित्र चुनें</string>
+    <string name="mlp_notice_blank_page_created">रिक्त पृष्ठ बनाया गया</string>
+    <string name="media_insert_failed">मीडिया सम्मिलित करना विफल रहा।</string>
+    <string name="media_insert_failed_with_reason">मीडिया सम्मिलन विफल: %s</string>
+    <string name="photo_picker_wordpress_media_library">वर्डप्रेस मीडिया लाइब्रेरी से चुनें</string>
+    <string name="reader_label_toolbar_back">पीछे</string>
+    <string name="reader_discover_empty_subtitle_follow">नए ब्लॉग खोजने के लिए टैग का अनुसरण करें</string>
+    <string name="stats_referrer_popup_unmark_as_spam">स्पैम के रूप में चिह्नित न करें</string>
+    <string name="stats_referrer_popup_menu_mark_as_spam">स्पैम के रूप में चिह्नित करें</string>
+    <string name="stats_referrer_popup_menu_open_website">वेबसाइट खोलें</string>
+    <string name="media_uploading_stock_library_photo">स्टॉक मीडिया अपलोड करना</string>
+    <string name="media_uploading_default">मीडिया अपलोड हो रही है</string>
+    <string name="stats_referrer_snackbar_cant_mark_as_spam">इस रेफ़रर को स्पैम के रूप में चिह्नित नहीं किया जा सकता</string>
+    <string name="gutenberg_native_add_this_telephone_link" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">इस टेलीफ़ोन लिंक को जोड़ें</string>
+    <string name="gutenberg_native_add_this_link" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">इस लिंक को जोड़ें</string>
+    <string name="gutenberg_native_add_this_email_link" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">यह ईमेल लिंक जोड़ें</string>
+    <string name="suggestion_no_connection">इंटरनेट कनेक्शन नहीं है।\nसुझाव उपलब्ध नहीं हैं।</string>
     <string name="mlp_notselected_description">%s</string>
+    <string name="mlp_selected_description">%s चुना गया</string>
+    <string name="permission_microphone">माइक्रोफ़ोन</string>
+    <string name="comment_unable_to_show_error">यह टिप्पणी दिखाने में असमर्थ</string>
+    <string name="media_browse_for_items">आइटम के लिए ब्राउज़ करें</string>
+    <string name="error_media_xmlrcp_server_error">आंतरिक सर्वर त्रुटि हुई</string>
+    <string name="error_media_xmlrpc_not_allowed">आपकी कार्रवाई की अनुमति नहीं है</string>
+    <string name="show_n_hidden_items_desc">%1$s अधिक आइटम</string>
+    <string name="gutenberg_native_select_a_layout" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">एक लेआउट का चयन करें</string>
+    <string name="gutenberg_native_note_column_layout_may_vary_between_themes_and_screen_sizes" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">नोट: कॉलम लेआउट थीम और स्क्रीन आकार के बीच भिन्न हो सकता है</string>
+    <string name="create_page_fab_tooltip">पृष्ठ बनाएँ</string>
+    <string name="create_post_fab_tooltip">एक पोस्ट बनाएँ</string>
     <string name="reader_expandable_tags_view_overflow_indicator_collapse_title">छिपायें</string>
+    <string name="gutenberg_native_video_caption_empty" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">वीडियो कैप्शन। खाली</string>
+    <string name="gutenberg_native_updates_the_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">शीर्षक अपडेट करता है।</string>
+    <string name="gutenberg_native_page_title_s" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">पृष्ठ का शीर्षक। %s</string>
+    <string name="gutenberg_native_page_title_empty" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">पृष्ठ का शीर्षक। खाली</string>
+    <string name="mlp_choose_layout_title">एक लेआउट चुनें</string>
+    <string name="label_close_button">बंद करें</string>
+    <string name="photo_picker_choose_file">डिवाइस से चुनें</string>
+    <string name="error_media_quota_exceeded">भंडारण कोटा पार हो गया</string>
+    <string name="pick_file">फ़ाइल जोड़ें</string>
+    <string name="gutenberg_native_replace_video" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">वीडियो बदलें</string>
+    <string name="gutenberg_native_replace_image_or_video" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">चित्र या वीडियो बदलें</string>
+    <string name="gutenberg_native_convert_to_link" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">लिंक में परिवर्तित करें</string>
+    <string name="gutenberg_native_choose_video" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">वीडियो चुनें</string>
+    <string name="gutenberg_native_choose_image_or_video" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">चित्र या वीडियो चुनें</string>
+    <string name="gutenberg_native_choose_image" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">चित्र चुनें</string>
+    <string name="dialog_confirm_trash_losing_local_changes_message">इस पोस्ट को ट्रैश में डालने से स्थानीय परिवर्तन भी निरस्त हो जाएंगे, क्या आप वाकई जारी रखना चाहते हैं?</string>
+    <string name="gutenberg_native_s_block_options" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">%s ब्लॉक विकल्प</string>
+    <string name="gutenberg_native_remove_block" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक हटाएँ</string>
+    <string name="gutenberg_native_duplicate_block" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">डुप्लिकेट ब्लॉक</string>
+    <string name="gutenberg_native_copied_block" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">कॉपी किया हुआ ब्लॉक</string>
+    <string name="gutenberg_native_block_copied" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक कॉपी किया गया</string>
+    <string name="gutenberg_native_open_link_in_a_browser" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्राउज़र में लिंक खोलें</string>
+    <string name="gutenberg_native_double_tap_to_select_the_option" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">विकल्प चुनने के लिए डबल टैप करें</string>
     <string name="me">मैं</string>
+    <string name="menu_content_info">सामग्री संरचना</string>
+    <string name="everyone">हर कोई</string>
+    <string name="gutenberg_native_dismiss" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">खारिज</string>
+    <string name="prepublishing_nudges_home_tags_not_set">सेट नहीं</string>
+    <string name="prepublishing_nudges_back_button">पीछे</string>
+    <string name="prepublishing_nudges_home_submit_button">अभी सबमिट करें</string>
+    <string name="post_list_move_trashed_post_to_draft_dialog_negative">रद्द करें</string>
+    <string name="reader_choose_interests_tags_content_description">अपने टैग चुनें</string>
+    <string name="reader_btn_done">पूरा हुआ</string>
+    <string name="reader_btn_select_few_interests">जारी रखने के लिए कुछ का चयन करें</string>
+    <string name="post_status_post_published">प्रकाशित</string>
+    <string name="ccpa_privacy_notice_read">CCPA गोपनीयता नोटिस पढ़ें</string>
+    <string name="site_settings_posts_page">पोस्ट पृष्ठ</string>
+    <string name="site_settings_static_homepage">स्थैतिक मुखपृष्ठ</string>
+    <string name="site_settings_classic_blog">क्लासिक ब्लॉग</string>
+    <string name="site_settings_failed_to_load_pages">पृष्ठों की लोडिंग विफल रही</string>
+    <string name="site_settings_homepage">मुखपृष्ठ</string>
+    <string name="feature_announcement_dialog_label">%s में नया क्या है</string>
+    <string name="insert_label_with_count">%d डालें</string>
+    <string name="photo_picker_use_video">इस वीडियो का उपयोग करें</string>
+    <string name="photo_picker_use_media">इस मीडिया का प्रयोग करें</string>
+    <string name="photo_picker_photo_or_video_title">मीडिया चुनें</string>
+    <string name="photo_picker_video_title">वीडियो चुनें</string>
+    <string name="reader_reblog_error">रीब्लॉग विफल रहा</string>
+    <string name="reader_no_blog_to_reblog_action">ब्लॉग प्रबंधित करें</string>
+    <string name="gutenberg_native_move_block_right" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक को दाएँ ले जाएँ</string>
+    <string name="gutenberg_native_move_block_left_from_position_1_s_to_position_2_s" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक को %1$s स्थिति से बाईं ओर %2$s स्थिति पर ले जाएं</string>
+    <string name="gutenberg_native_block_settings" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">ब्लॉक सेटिंग्स</string>
+    <string name="new_site_creation_creating_site_loading_4">डैशबोर्ड बनाना</string>
+    <string name="new_site_creation_creating_site_loading_3">थीम सेट करना</string>
+    <string name="new_site_creation_creating_site_loading_title">हुर्रे!\nलगभग हो गया</string>
+    <string name="new_site_creation_creating_site_loading_subtitle">आपकी साइट शीघ्र ही तैयार हो जाएगी</string>
+    <string name="pages_and_posts_cancel_auto_upload">अपलोड रद्द करें</string>
     <string name="suffix_1_000">%sK</string>
     <string name="suffix_1_000_000">%sM</string>
     <string name="suffix_1_000_000_000">%sB</string>
@@ -30,14 +979,26 @@ Language: hi_IN
     <string name="site_settings_site_accelerator_off">ऑफ</string>
     <string name="site_settings_site_accelerator_on">ऑन</string>
     <string name="domain_contact_information_city_hint">शहर</string>
+    <string name="posts_published_empty">आपने अभी तक किसी भी पोस्ट को प्रकाशित नहीं किया है।</string>
     <string name="stats_months_and_years_views_label">व्यू</string>
     <string name="stats_insights_today_stats">आज</string>
     <string name="stats_videos_title_label">शीर्षक</string>
+    <string name="pages_empty_published">आपने अभी तक किसी भी पृष्ठ को प्रकाशित नहीं किया है।</string>
+    <string name="pages_empty_list_button">एक पृष्ठ बनाएँ</string>
     <string name="support_identity_input_dialog_email_label">ईमेल</string>
+    <string name="activity_log">गतिविधि लॉग</string>
+    <string name="notification_settings_followed_dialog_title">सूचनाएं</string>
     <string name="notification_settings_followed_dialog_email_posts_weekly">साप्ताहिक</string>
+    <string name="notification_settings_followed_dialog_email_posts_instantly">तुरंत</string>
     <string name="notification_settings_followed_dialog_email_posts_daily">प्रतिदिन</string>
+    <string name="notification_settings_followed_dialog_notification_posts_description">इस साइट पर नये पोस्ट के लिए सूचनाएं प्राप्त करें</string>
+    <string name="notification_channel_general_title">सामान्य</string>
+    <string name="photo_picker_use_photo">इस फोटो का प्रयोग करें</string>
+    <string name="notification_settings_switch_desc">सूचनाएं</string>
     <string name="reader_photo_view_desc">फोटो</string>
+    <string name="photo_picker_thumbnail_desc">वीडियो चलायें</string>
     <string name="reader_list_item_suggestion_remove_desc">हटाएं</string>
+    <string name="my_site_section_screen_title">मेरी साइट</string>
     <string name="me_section_screen_title">मैं</string>
     <string name="my_site_btn_site_pages">पृष्ठ</string>
     <string name="jetpack_allow_wpcom_sign_in_title">WordPress.com लॉगिन की अनुमति दें</string>
@@ -54,6 +1015,7 @@ Language: hi_IN
     <string name="media_edit_duration_caption">अवधि</string>
     <string name="media_edit_url_caption">यूआरएल</string>
     <string name="notification_settings_item_sights_and_sounds_blink_light">लाइट टिमटिमाये </string>
+    <string name="connect_site">साइट से कनेक्ट करें</string>
     <string name="notification_settings_item_sights_and_sounds_choose_sound">ध्वनि चुनें</string>
     <string name="notification_settings_category_sights_and_sounds">दृश्य और ध्वनि </string>
     <string name="notification_settings_item_other_account_emails">WordPress.com से ईमेल </string>
@@ -62,6 +1024,7 @@ Language: hi_IN
     <string name="notification_settings_category_other">अन्य </string>
     <string name="notification_settings_item_your_sites_all_your_sites">मेरे सभी साईट </string>
     <string name="notification_settings_category_your_sites">आपके साइट </string>
+    <string name="notification_settings_main_hint_off">सूचनाएं सक्रिय करें</string>
     <string name="notification_settings_main_status_off">ऑफ</string>
     <string name="max_video_resolution">अधिकतम वीडियो साइज</string>
     <string name="notification_settings_main_status_on">ऑन</string>
@@ -276,6 +1239,7 @@ Language: hi_IN
     <string name="reader_likes_multi">%,d लोगों ने पसंद किया</string>
     <string name="reader_likes_you_and_multi">आपने और %,d लोगो ने इसे पसंद किया है</string>
     <string name="comment_spammed">टिप्पणी स्पैम के रूप में चिह्नित </string>
+    <string name="comment_unapproved">टिप्पणी अस्वीकृत</string>
     <string name="reader_toast_err_get_post">इस संदेश को पुनः प्राप्त में असमर्थ</string>
     <string name="reader_likes_you_and_one">आपने और एक और ने इसे पसंद किया है</string>
     <string name="pick_photo">तस्वीर को चुने</string>
@@ -293,6 +1257,7 @@ Language: hi_IN
     <string name="empty_list_default">इस सूची खाली है</string>
     <string name="reader_hint_comment_on_comment">टिप्पणी का जवाब दे…</string>
     <string name="reader_view_reblog">फिर से ब्लॉग करे</string>
+    <string name="comments_empty_list">अब तक कोई टिप्पणी नहीं</string>
     <string name="media_edit_title_text">शीर्षक</string>
     <string name="stats_timeframe_today">आज</string>
     <string name="stats_timeframe_days">दिन</string>
@@ -324,6 +1289,7 @@ Language: hi_IN
     <string name="incorrect_credentials">गलत उपयोगकर्ता नाम या कूटशब्द.</string>
     <string name="username">उपयोगकर्ता नाम</string>
     <string name="password">कूटशब्द</string>
+    <string name="log_in" a8c-src-lib="module:login">लॉग इन करें</string>
     <string name="reader">पाठक</string>
     <string name="anonymous">अनाम</string>
     <string name="no_network_title">नेटवर्क उपलब्ध नहीं </string>
@@ -334,6 +1300,7 @@ Language: hi_IN
     <string name="featured" tools:ignore="UnusedResources" a8c-src-lib="module:editor">विशेष छवि के रुप में उपयोग करें</string>
     <string name="featured_in_post" tools:ignore="UnusedResources" a8c-src-lib="module:editor">पोस्ट सामग्री में छवि को शामिल करे</string>
     <string name="ok">ओके</string>
+    <string name="done">हो गया</string>
     <string name="link_enter_url">यूआरएल</string>
     <string name="uploading" tools:ignore="UnusedResources" a8c-src-lib="module:editor">अपलोड किया जा रहा</string>
     <string name="image_alignment">संरेखण</string>
@@ -350,6 +1317,7 @@ Language: hi_IN
     <string name="tags_separate_with_commas">टैग को अल्पविराम से अलग करे \n</string>
     <string name="sdcard_title">एसडी कार्ड आवश्यक है</string>
     <string name="media">मीडिया</string>
+    <string name="updating_cat_success">श्रेणी सफलतापूर्वक अपडेट की गई</string>
     <string name="delete">हटाये</string>
     <string name="none">कुछ भी नहीं</string>
     <string name="add"> जोड़े</string>
@@ -363,4 +1331,14 @@ Language: hi_IN
     <string name="yes">हां</string>
     <string name="category_refresh_error">श्रेणी रिफ्रेश त्रुटि</string>
     <string name="notification_settings">अधिसूचना सेटिंग</string>
+    <string name="publish_now">अब प्रकाशित करें</string>
+    <string-array name="blogging_reminders_count">
+        <item>एक बार</item>
+        <item>दो बार</item>
+        <item>तीन बार</item>
+        <item>चार बार</item>
+        <item>पांच बार</item>
+        <item>छह बार</item>
+        <item>सात बार</item>
+    </string-array>
 </resources>

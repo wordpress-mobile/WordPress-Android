@@ -72,7 +72,6 @@ import org.wordpress.android.ui.reader.repository.UpdateAction
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTrackerType
 import org.wordpress.android.ui.reader.usecases.ReaderGetReadingPreferencesSyncUseCase
-import org.wordpress.android.ui.reader.utils.ReaderPostSeenStatusWrapper
 import org.wordpress.android.ui.uploads.UploadActionUseCase
 import org.wordpress.android.ui.uploads.UploadUtils
 import org.wordpress.android.ui.uploads.UploadUtilsWrapper
@@ -84,7 +83,6 @@ import org.wordpress.android.util.ToastUtils
 import org.wordpress.android.util.UriWrapper
 import org.wordpress.android.util.WPActivityUtils
 import org.wordpress.android.util.analytics.AnalyticsUtilsWrapper
-import org.wordpress.android.util.config.SeenUnseenWithCounterFeatureConfig
 import org.wordpress.android.widgets.WPSwipeSnackbar
 import org.wordpress.android.widgets.WPViewPager2Transformer
 import java.io.UnsupportedEncodingException
@@ -182,12 +180,6 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
 
     @Inject
     lateinit var uploadUtilsWrapper: UploadUtilsWrapper
-
-    @Inject
-    lateinit var postSeenStatusWrapper: ReaderPostSeenStatusWrapper
-
-    @Inject
-    lateinit var seenUnseenWithCounterFeatureConfig: SeenUnseenWithCounterFeatureConfig
 
     @Inject
     lateinit var deepLinkTrackingUtils: DeepLinkTrackingUtils
@@ -854,9 +846,6 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
             val currentPost = ReaderPostTable.getBlogPost(blogId, postId, true)
             if (currentPost != null) {
                 readerPostRepository.bumpPageView(currentPost)
-                if (seenUnseenWithCounterFeatureConfig.isEnabled()) {
-                    postSeenStatusWrapper.markPostAsSeenSilently(currentPost)
-                }
             }
 
             readerTracker.trackPost(

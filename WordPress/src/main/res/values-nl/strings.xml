@@ -1846,13 +1846,8 @@ Language: nl
     <string name="backup_download_complete_failed_title">Download mislukt</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="web_preview_mobile">Mobiel</string>
-    <string name="reader_menu_mark_as_unseen">Als ongezien markeren</string>
-    <string name="reader_menu_mark_as_seen">Als gezien markeren</string>
     <string name="error_media_upload_failed_for_reason">Media upload mislukt.\n%1$s</string>
     <string name="error_media_not_enough_storage">Niet genoeg beschikbare site opslag</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Kan status gezien voor dit bericht niet togglen</string>
-    <string name="reader_marked_post_as_unseen">Bericht gemarkeerd als ongezien</string>
-    <string name="reader_marked_post_as_seen">Bericht gemarkeerd als gezien</string>
     <string name="threat_fix_all_status_error_message">Fout bij het verkrijgen van de oplossing status. Neem contact op met ondersteuning.</string>
     <string name="threat_fix_all_status_success_message_singular">Bedreiging is met succes opgelost.</string>
     <string name="threat_fix_all_error_message">Fout bij het oplossen van bedreigingen. Neem contact op met ondersteuning.</string>
@@ -2829,7 +2824,6 @@ Language: nl
     <string name="my_site_icon_dialog_title">Site icoon</string>
     <string name="reader_followed_blog_notifications_this">deze site</string>
     <string name="reader_followed_blog_notifications_action">Inschakelen</string>
-    <string name="reader_followed_blog_notifications">Meldingen voor %1$s%2$s%3$s inschakelen?</string>
     <string name="reader_btn_blog_notifications_on">Blogmeldingen inschakelen</string>
     <string name="reader_btn_blog_notifications_off">Blogmeldingen uitschakelen</string>
     <string name="activity_log_jetpack_icon">Jetpack icoon</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-22 14:13:44+0000
+Translation-Revision-Date: 2026-12-16 22:50:57+0000
 Plural-Forms: nplurals=2; plural=n > 1;
 Generator: GlotPress/4.1.0
 Language: tr
@@ -1846,13 +1846,8 @@ Language: tr
     <string name="backup_download_complete_failed_title">Dosya indirilemedi</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="web_preview_mobile">Mobil</string>
-    <string name="reader_menu_mark_as_unseen">Görülmedi olarak işaretle</string>
-    <string name="reader_menu_mark_as_seen">Görüldü olarak işaretle</string>
     <string name="error_media_upload_failed_for_reason">Ortam yüklenemedi.\n%1$s</string>
     <string name="error_media_not_enough_storage">Sitede yeterli depolama alanı yok</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Bu yazının görüldü durumu değiştirilemedi</string>
-    <string name="reader_marked_post_as_unseen">Yazı görülmedi olarak işaretlendi</string>
-    <string name="reader_marked_post_as_seen">Yazı görüldü olarak işaretlendi</string>
     <string name="threat_fix_all_status_error_message">Düzeltme durumu alınırken sorun çıktı. Lütfen destek ekibimizle görüşün.</string>
     <string name="threat_fix_all_status_success_message_singular">Tehditler düzeltildi.</string>
     <string name="threat_fix_all_error_message">Tehditler düzeltilirken sorun çıktı. Lütfen destek ekibimizle görüşün.</string>
@@ -2829,7 +2824,6 @@ Language: tr
     <string name="my_site_icon_dialog_title">Site simgesi</string>
     <string name="reader_followed_blog_notifications_this">bu site</string>
     <string name="reader_followed_blog_notifications_action">Etkinleştir</string>
-    <string name="reader_followed_blog_notifications">%1$s%2$s%3$s için bildirimler açılsın mı?</string>
     <string name="reader_btn_blog_notifications_on">Blog bildirimlerini aç</string>
     <string name="reader_btn_blog_notifications_off">Blog bildirimlerini kapat</string>
     <string name="activity_log_jetpack_icon">Jetpack simgesi</string>
@@ -3367,7 +3361,7 @@ Language: tr
     <string name="like">Beğen</string>
     <string name="role_viewer">Görüntüleyici</string>
     <string name="alignment_right">Sağda</string>
-    <string name="alignment_left">Solda</string>
+    <string name="alignment_left">Sol</string>
     <string name="alignment_none">Yok</string>
     <string name="site_settings_list_editor_action_mode_title">%1$d seçilmiş</string>
     <string name="error_fetch_users_list">Site kullanıcıları alınamadı</string>

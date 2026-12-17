@@ -29,6 +29,7 @@ class ReaderBlogTableWrapper
         }
     }
 
-    fun incrementUnseenCount(blogId: Long) = ReaderBlogTable.incrementUnseenCount(blogId)
     fun decrementUnseenCount(blogId: Long) = ReaderBlogTable.decrementUnseenCount(blogId)
+
+    fun getBlockedBlogIds(): Set<Long> = ReaderBlockedBlogTable.getBlockedBlogIds()
 }

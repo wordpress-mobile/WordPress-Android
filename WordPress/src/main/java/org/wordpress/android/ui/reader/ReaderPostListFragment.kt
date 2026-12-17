@@ -38,7 +38,6 @@ import org.wordpress.android.fluxc.store.AccountStore.OnSubscriptionUpdated
 import org.wordpress.android.models.ReaderPost
 import org.wordpress.android.models.ReaderPostDiscoverData
 import org.wordpress.android.models.ReaderTag
-import org.wordpress.android.ui.ActivityLauncher
 import org.wordpress.android.ui.RequestCodes
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.main.ChooseSiteActivity
@@ -46,19 +45,11 @@ import org.wordpress.android.ui.main.WPMainActivity.OnActivityBackPressedListene
 import org.wordpress.android.ui.main.WPMainActivity.OnScrollToTopListener
 import org.wordpress.android.ui.mysite.SelectedSiteRepository
 import org.wordpress.android.ui.pages.SnackbarMessageHolder
-import org.wordpress.android.ui.reader.ReaderActivityLauncher.OpenUrlType
 import org.wordpress.android.ui.reader.ReaderInterfaces.OnBlogInfoFailedListener
 import org.wordpress.android.ui.reader.ReaderTypes.ReaderPostListType
 import org.wordpress.android.ui.reader.comments.ThreadedCommentsActionSource
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.OpenEditorForReblog
 import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowBookmarkedSavedOnlyLocallyDialog
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowBookmarkedTab
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowNoSitesToReblog
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowLoginRequiredBottomSheet
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowReportPost
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowReportUser
-import org.wordpress.android.ui.reader.discover.ReaderNavigationEvents.ShowSitePickerForResult
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.subfilter.SubFilterViewModel
 import org.wordpress.android.ui.reader.subfilter.SubFilterViewModelProvider.Companion.getSubFilterViewModelForTag
@@ -67,7 +58,6 @@ import org.wordpress.android.ui.reader.subscription.ReaderSubscriptionSettingsBo
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.usecases.BookmarkPostState.PreLoadPostContent
 import org.wordpress.android.ui.reader.utils.ReaderLayoutPreference
-import org.wordpress.android.ui.reader.utils.ReaderUtils
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListArgs
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListUiEvent
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListViewModel
@@ -83,7 +73,6 @@ import org.wordpress.android.util.NetworkUtils
 import org.wordpress.android.util.SnackbarItem
 import org.wordpress.android.util.SnackbarSequencer
 import org.wordpress.android.util.ToastUtils
-import org.wordpress.android.util.config.SeenUnseenWithCounterFeatureConfig
 import org.wordpress.android.viewmodel.Event
 import org.wordpress.android.widgets.AppReviewManager.incrementInteractions
 import javax.inject.Inject
@@ -96,9 +85,6 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
 
     @Inject
     lateinit var dispatcher: Dispatcher
-
-    @Inject
-    lateinit var seenUnseenWithCounterFeatureConfig: SeenUnseenWithCounterFeatureConfig
 
     @Inject
     lateinit var readerTracker: ReaderTracker
@@ -225,58 +211,10 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
     }
 
     private fun handleNavigationEventObserved(navTarget: ReaderNavigationEvents) {
+        if (handleCommonReaderNavigationEvent(navTarget, postListViewModel.source, readerTracker)) return
         when (navTarget) {
-            is ShowSitePickerForResult -> {
-                ActivityLauncher.showSitePickerForResult(
-                    this@ReaderPostListFragment,
-                    navTarget.preselectedSite,
-                    navTarget.mode
-                )
-            }
-
-            is OpenEditorForReblog -> {
-                ActivityLauncher.openEditorForReblog(
-                    activity,
-                    navTarget.site,
-                    navTarget.post,
-                    navTarget.source
-                )
-            }
-
-            is ShowNoSitesToReblog -> {
-                ReaderActivityLauncher.showNoSiteToReblog(requireActivity())
-            }
-
-            is ShowBookmarkedTab -> {
-                ActivityLauncher.viewSavedPostsListInReader(requireActivity())
-            }
-
             is ShowBookmarkedSavedOnlyLocallyDialog -> {
                 showBookmarksSavedLocallyDialog(navTarget)
-            }
-
-            is ShowReportPost -> {
-                ReaderActivityLauncher.openUrl(
-                    requireActivity(),
-                    ReaderUtils.getReportPostUrl(navTarget.url),
-                    OpenUrlType.INTERNAL
-                )
-            }
-
-            is ShowReportUser -> {
-                ReaderActivityLauncher.openUrl(
-                    requireActivity(),
-                    ReaderUtils.getReportUserUrl(
-                        navTarget.url,
-                        navTarget.authorId
-                    ),
-                    OpenUrlType.INTERNAL
-                )
-            }
-
-            is ShowLoginRequiredBottomSheet -> {
-                ReaderLoginRequiredBottomSheetFragment.newInstance()
-                    .show(childFragmentManager, ReaderLoginRequiredBottomSheetFragment.TAG)
             }
 
             else -> {
@@ -714,7 +652,6 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         }
     }
 
-    @Suppress("NestedBlockDepth")
     private fun handleDiscoverPostSelected(post: ReaderPost) {
         post.discoverData?.let { discoverData ->
             if (discoverData.discoverType == ReaderPostDiscoverData.DiscoverType.EDITOR_PICK) {
@@ -725,9 +662,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
                         discoverData.postId
                     )
                 } else if (discoverData.hasPermalink()) {
-                    if (seenUnseenWithCounterFeatureConfig.isEnabled()) {
-                        postListViewModel.onExternalPostOpened(post)
-                    }
+                    postListViewModel.onExternalPostOpened(post)
                     // if we don't have a blogId/postId, we sadly resort to showing the post
                     // in a WebView activity - this will happen for non-JP self-hosted
                     ReaderActivityLauncher.openUrl(requireActivity(), discoverData.permaLink)
@@ -838,15 +773,8 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
                 ThreadedCommentsActionSource.READER_POST_CARD.sourceDescription
             )
 
-            ReaderPostCardActionType.TOGGLE_SEEN_STATUS -> if (seenUnseenWithCounterFeatureConfig.isEnabled()) {
-                postListViewModel.onToggleSeenStatusClicked(
-                    post,
-                    isBookmarksList,
-                    source
-                )
-            }
-
-            ReaderPostCardActionType.SPACER_NO_ACTION -> {}
+            ReaderPostCardActionType.SPACER_NO_ACTION,
+            ReaderPostCardActionType.BLOCK_OR_REPORT,
             ReaderPostCardActionType.READING_PREFERENCES -> {}
         }
     }

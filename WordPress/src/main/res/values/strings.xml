@@ -2038,9 +2038,6 @@
     <string name="reader_subscription_settings_email_posts">Email me new posts</string>
     <string name="reader_subscription_settings_email_comments">Email me new comments</string>
     <string name="reader_subscription_settings_update_error">Failed to update subscription settings</string>
-    <string name="reader_marked_post_as_seen">Marked post as seen</string>
-    <string name="reader_marked_post_as_unseen">Marked post as unseen</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Can\'t toggle seen status of this post</string>
     <string name="reader_search_content_description">Search</string>
     <string name="reader_dropdown_menu_discover">Discover</string>
     <string name="reader_dropdown_menu_subscriptions">Subscriptions</string>
@@ -2495,9 +2492,9 @@
     <string name="reader_menu_block_this_blog">Block this blog</string>
     <string name="reader_menu_report_post">Report this post</string>
     <string name="reader_menu_report_user">Report this user</string>
-    <string name="reader_menu_mark_as_seen">Mark as seen</string>
-    <string name="reader_menu_mark_as_unseen">Mark as unseen</string>
     <string name="reader_menu_block_user">Block user</string>
+    <string name="reader_menu_block_or_report">Block or report</string>
+    <string name="reader_menu_block_or_report_submenu">Open block and report options</string>
     <string name="reader_menu_reading_preferences">Reading Preferences</string>
 
     <!-- button text -->
@@ -2523,9 +2520,11 @@
     <string name="reader_bottom_sheet_select_content_description">Select a Tag or Blog, Pop Up Window</string>
     <string name="reader_choose_interests_tags_content_description">Choose your tags</string>
 
-    <string name="reader_followed_blog_notifications">Enable notifications for %1$s%2$s%3$s?</string>
     <string name="reader_followed_blog_notifications_action">Enable</string>
     <string name="reader_followed_blog_notifications_this">this site</string>
+    <string name="reader_subscribed_to_blog">Subscribed to %1$s</string>
+    <string name="reader_unsubscribed_from_blog">Unsubscribed from %1$s</string>
+    <string name="reader_subscribed_notifications_action">Enable notifications</string>
 
     <!-- EditText hints -->
     <string name="reader_hint_comment_on_post">Reply to post…</string>
@@ -5113,4 +5112,12 @@ translators: %s: Select control option value e.g: "Auto, 25%". -->
     <string name="gbk_editor_crashed_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">The editor stopped working</string>
     <string name="gbk_editor_crashed_description" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Reload the editor to continue editing.</string>
     <string name="gbk_editor_crashed_reload" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Reload Editor</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Update Android System WebView to use the editor.</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Working Offline</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Network connection lost, working offline</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Editor load error</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Sorry, loading the editor failed. Please try again.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Tap to view error details</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Loading plugins failed, using default editor configuration.</string>
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Editing VideoPress settings is not yet supported in the app. To make changes, edit the post on the web.</string>
 </resources>

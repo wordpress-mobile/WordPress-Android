@@ -19,6 +19,9 @@ class ReaderPostTableWrapper @Inject constructor() {
 
     fun isPostFollowed(post: ReaderPost): Boolean = ReaderPostTable.isPostFollowed(post)
 
+    fun setLikesForPost(post: ReaderPost, numLikes: Int, isLikedByCurrentUser: Boolean) =
+        ReaderPostTable.setLikesForPost(post, numLikes, isLikedByCurrentUser)
+
     fun isPostSeen(post: ReaderPost): Boolean = ReaderPostTable.isPostSeen(post)
 
     fun setPostSeenStatusInDb(post: ReaderPost, isSeen: Boolean) = ReaderPostTable.setPostSeenStatus(post, isSeen)
