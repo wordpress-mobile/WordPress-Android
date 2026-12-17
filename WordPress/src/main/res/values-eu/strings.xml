@@ -320,7 +320,6 @@ Language: eu_ES
     <string name="post_updated">Bidalketa eguneratuta</string>
     <string name="page_updated">Orrialdea eguneratu da</string>
     <string name="theme_no_search_result_found">Barkatu, ez da itxurarik aurkitu.</string>
-    <string name="reader_label_gap_marker">Kargatu bidalketa gehiago</string>
     <string name="search_sites">Bilatu guneak</string>
     <string name="notifications_empty_comments">Oraindik ez dago iruzkinik</string>
     <string name="notifications_empty_unread">Egunean zaude!</string>

@@ -1792,7 +1792,6 @@ Language: nb_NO
     <string name="page_updated">Siden ble oppdatert</string>
     <string name="post_updated">Innlegget ble oppdatert</string>
     <string name="theme_no_search_result_found">Beklager, ingen temaer ble funnet.</string>
-    <string name="reader_label_gap_marker">Last inn flere innlegg</string>
     <string name="notifications_no_search_results">Ingen sider samsvarte med \'%s\'</string>
     <string name="search_sites">Søk i nettsteder</string>
     <string name="notifications_empty_view_reader">Gå til lesevisning</string>

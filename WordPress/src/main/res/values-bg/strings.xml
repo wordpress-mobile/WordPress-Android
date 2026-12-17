@@ -637,7 +637,6 @@ Language: bg
     <string name="post_published">Публикацията е публикувана</string>
     <string name="post_updated">Публикацията е обновена</string>
     <string name="theme_no_search_result_found">Няма открити теми.</string>
-    <string name="reader_label_gap_marker">Зареждане на още публикации</string>
     <string name="notifications_no_search_results">Нито един сайт няма \'%s\'</string>
     <string name="search_sites">Търсене в сайтовете</string>
     <string name="reader_short_comment_count_multi">%s коментара</string>

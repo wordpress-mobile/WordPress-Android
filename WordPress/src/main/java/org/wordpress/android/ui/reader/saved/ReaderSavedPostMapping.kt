@@ -121,3 +121,15 @@ private fun ReaderPost.fillFrom(record: ReaderPostRecord) {
 private fun String?.nonEmpty(): String? = this?.takeIf { it.isNotEmpty() }
 
 private fun String.plainText(): String = HtmlUtils.fastStripHtml(this).trim()
+
+/** The IDs a saved post is stored under in the local database, with [isFeed] for a feed's post. */
+data class ReaderSavedPostIds(val blogId: Long, val postId: Long, val isFeed: Boolean)
+
+/** Where the post is stored locally, or null for a page saved by URL, which has no post. */
+fun ReaderSavedListItem.postIds(): ReaderSavedPostIds? = when (val key = key) {
+    is ReaderSavedKey.Post -> ReaderSavedPostIds(key.blogId.toLong(), key.postId, isFeed = false)
+    is ReaderSavedKey.FeedItem -> post?.identity?.feedId?.let {
+        ReaderSavedPostIds(it.toLong(), key.feedItemId.toLong(), isFeed = true)
+    }
+    is ReaderSavedKey.Url -> null
+}

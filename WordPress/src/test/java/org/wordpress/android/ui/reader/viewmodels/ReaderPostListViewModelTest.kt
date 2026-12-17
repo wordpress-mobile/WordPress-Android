@@ -44,12 +44,12 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionsHandler
 import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuilder
 import org.wordpress.android.ui.reader.discover.ReaderPostUiStateBuilder
-import org.wordpress.android.ui.reader.models.ReaderBlogIdPostId
 import org.wordpress.android.ui.reader.reblog.ReblogUseCase
 import org.wordpress.android.ui.reader.repository.ReaderPostListEvent
 import org.wordpress.android.ui.reader.repository.ReaderPostListRepository
 import org.wordpress.android.ui.reader.repository.ReaderPostListTarget
 import org.wordpress.android.ui.reader.repository.UpdateAction
+import org.wordpress.android.ui.reader.sources.ReaderPostReplaceGate
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase.FetchSiteState
@@ -112,6 +112,7 @@ class ReaderPostListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
             readerTracker,
             markPostAsSeenUseCase,
             repository,
+            ReaderPostReplaceGate(),
             postUiStateBuilder,
             moreMenuBuilder,
             ReaderPostListEmptyStateBuilder(),
@@ -135,29 +136,6 @@ class ReaderPostListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
         startAndLoad()
 
         assertThat(postIds()).containsExactly(1L, 2L)
-    }
-
-    @Test
-    fun `gap marker appears below the post it belongs to`() = test {
-        whenever(repository.getPosts(tagTarget)).thenReturn(posts(1, 2, 3))
-        whenever(repository.getGapMarkerIds(tag)).thenReturn(ReaderBlogIdPostId(BLOG_ID, 1))
-
-        startAndLoad()
-
-        val items = viewModel.uiState.value.items
-        assertThat(items[1]).isEqualTo(ReaderPostListItem.GapMarker(isFilling = false))
-        assertThat(items).hasSize(4)
-    }
-
-    @Test
-    fun `gap marker on the last post is removed`() = test {
-        whenever(repository.getPosts(tagTarget)).thenReturn(posts(1, 2))
-        whenever(repository.getGapMarkerIds(tag)).thenReturn(ReaderBlogIdPostId(BLOG_ID, 2))
-
-        startAndLoad()
-
-        assertThat(viewModel.uiState.value.items).noneMatch { it is ReaderPostListItem.GapMarker }
-        verify(repository).removeGapMarker(tag)
     }
 
     @Test
@@ -354,17 +332,16 @@ class ReaderPostListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
     }
 
     @Test
-    fun `scrolling to a site accounts for the header and gap marker`() = test {
+    fun `scrolling to a site accounts for the header`() = test {
         whenever(repository.getPosts(tagTarget))
             .thenReturn(posts(1, 2, 3).apply { last().blogId = OTHER_BLOG_ID })
-        whenever(repository.getGapMarkerIds(tag)).thenReturn(ReaderBlogIdPostId(BLOG_ID, 1))
         startAndLoad(args(listType = ReaderPostListType.TAG_PREVIEW))
 
         scrollToSiteId.emit(OTHER_BLOG_ID)
         endUpdate(UpdateResult.CHANGED)
 
-        // tag header, post 1, gap marker, post 2, post 3
-        assertThat(viewModel.uiState.value.scrollToPosition).isEqualTo(4)
+        // tag header, post 1, post 2, post 3
+        assertThat(viewModel.uiState.value.scrollToPosition).isEqualTo(3)
     }
 
     @Test
@@ -466,14 +443,12 @@ class ReaderPostListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
     @Test
     fun `new posts show the bar instead of reloading when scrolled away from the top`() = test {
         whenever(repository.getPosts(tagTarget)).thenReturn(posts(1, 2))
-        whenever(repository.getGapMarkerIds(tag)).thenReturn(ReaderBlogIdPostId(BLOG_ID, 1))
         startAndLoad()
         viewModel.onFirstItemVisibilityChanged(false)
 
         endUpdate(UpdateResult.HAS_NEW)
 
         assertThat(viewModel.uiState.value.newPostsBarVisible).isTrue
-        assertThat(viewModel.uiState.value.items).noneMatch { it is ReaderPostListItem.GapMarker }
         verify(repository, times(1)).getPosts(tagTarget)
 
         viewModel.onNewPostsBarScrolledAway()
@@ -521,22 +496,6 @@ class ReaderPostListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
 
         assertThat(viewModel.uiState.value.emptyState).isEqualTo(ReaderPostListEmptyState.NoConnection)
         assertThat(viewModel.uiState.value.isRefreshing).isFalse
-    }
-
-    @Test
-    fun `filling the gap shows progress until the reload after a failure`() = test {
-        whenever(repository.getPosts(tagTarget)).thenReturn(posts(1, 2))
-        whenever(repository.getGapMarkerIds(tag)).thenReturn(ReaderBlogIdPostId(BLOG_ID, 1))
-        startAndLoad()
-
-        viewModel.onGapMarkerClicked()
-
-        verify(repository).requestPosts(tagTarget, UpdateAction.REQUEST_OLDER_THAN_GAP)
-        assertThat(viewModel.uiState.value.items[1]).isEqualTo(ReaderPostListItem.GapMarker(isFilling = true))
-
-        endUpdate(UpdateResult.UNCHANGED, UpdateAction.REQUEST_OLDER_THAN_GAP)
-
-        assertThat(viewModel.uiState.value.items[1]).isEqualTo(ReaderPostListItem.GapMarker(isFilling = false))
     }
 
     @Test

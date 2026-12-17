@@ -3623,7 +3623,6 @@ Language: nl
     <string name="page_published">Pagina gepubliceerd</string>
     <string name="post_published">Bericht gepubliceerd</string>
     <string name="theme_no_search_result_found">Geen thema\'s gevonden.</string>
-    <string name="reader_label_gap_marker">Meer berichten laden</string>
     <string name="notifications_no_search_results">Geen sites overeengekomen met \'%s\'</string>
     <string name="search_sites">Sites zoeken</string>
     <string name="notifications_empty_view_reader">Ga naar Reader</string>

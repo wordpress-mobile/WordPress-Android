@@ -1010,7 +1010,6 @@ Language: sk
     <string name="post_updated">Článok bol aktualizovaný</string>
     <string name="page_updated">Stránka bola aktualizovaná</string>
     <string name="theme_no_search_result_found">Neboli nájdené žiadne témy.</string>
-    <string name="reader_label_gap_marker">Načítať ďalšie články</string>
     <string name="notifications_no_search_results">Žiadne stránky sa nezhodujú s \'%s\'</string>
     <string name="search_sites">Nájsť webové stránky</string>
     <string name="notifications_empty_view_reader">Prejsť na čítačku</string>

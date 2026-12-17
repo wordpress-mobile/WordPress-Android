@@ -19,14 +19,15 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.wordpress.android.R
 import org.wordpress.android.models.ReaderTag
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.main.WPMainActivity
+import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.reader.ReaderActivityLauncher
+import org.wordpress.android.ui.reader.handleCommonReaderNavigationEvent
 import org.wordpress.android.ui.reader.comments.ThreadedCommentsActionSource
 import org.wordpress.android.ui.reader.repository.ReaderPostListRepository
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
@@ -39,8 +40,10 @@ import org.wordpress.android.ui.reader.views.compose.MeasureOnLayoutComposeView
 import org.wordpress.android.ui.reader.views.compose.ReaderScrollingFeed
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderGalleryPostListScreen
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderPostListActions
+import org.wordpress.android.ui.utils.UiString.UiStringRes
 import org.wordpress.android.util.DisplayUtils
-import org.wordpress.android.widgets.WPSnackbar
+import org.wordpress.android.util.SnackbarItem
+import org.wordpress.android.util.SnackbarSequencer
 import uniffi.wp_api.ReaderSavedKey
 import uniffi.wp_mobile.ReaderSavedListItem
 import javax.inject.Inject
@@ -55,6 +58,9 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
 
     @Inject
     lateinit var readerTracker: ReaderTracker
+
+    @Inject
+    lateinit var snackbarSequencer: SnackbarSequencer
 
     private val viewModel: ReaderSavedPostsViewModel by viewModels()
     @Inject
@@ -105,10 +111,24 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
                 viewModel.events.collect(::handleEvent)
             }
         }
+        // the post's actions, shared with the Reader's other post lists
+        viewModel.navigationEvents.observe(viewLifecycleOwner) { event ->
+            event.applyIfNotHandled {
+                handleCommonReaderNavigationEvent(this, ReaderTracker.SOURCE_SAVED, readerTracker)
+            }
+        }
+        viewModel.snackbarEvents.observe(viewLifecycleOwner) { event ->
+            event.applyIfNotHandled { showSnackbar(this) }
+        }
         // the images are sized as in the Reader's other post lists
         val photonWidth = DisplayUtils.getWindowPixelWidth(requireContext()) -
             resources.getDimensionPixelSize(R.dimen.reader_card_margin) * 2
         viewModel.start(photonWidth, (photonWidth / FEATURED_IMAGE_ASPECT_RATIO).toInt())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.onResume()
     }
 
     override fun onScrollToTop() {
@@ -132,14 +152,6 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
                 event.postId,
                 ThreadedCommentsActionSource.READER_POST_CARD.sourceDescription
             )
-            is ReaderSavedPostsViewModel.Event.OpenSite -> ReaderActivityLauncher.showReaderBlogOrFeedPreview(
-                requireContext(),
-                event.blogId,
-                event.feedId,
-                event.isFollowed,
-                ReaderTracker.SOURCE_SAVED,
-                readerTracker
-            )
             // only an item with a post can be saved again
             is ReaderSavedPostsViewModel.Event.Unsaved -> showMessage(
                 R.string.reader_saved_post_removed,
@@ -160,29 +172,19 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
 
     private fun openItem(item: ReaderSavedListItem) {
         val context = requireContext()
-        when (val key = item.key) {
-            is ReaderSavedKey.Post -> ReaderActivityLauncher.showReaderPostDetail(
-                context,
-                key.blogId.toLong(),
-                key.postId
+        val ids = item.postIds()
+        if (ids != null) {
+            ReaderActivityLauncher.showReaderPostDetail(
+                context = context,
+                isFeed = ids.isFeed,
+                blogId = ids.blogId,
+                postId = ids.postId,
+                directOperation = null,
+                isRelatedPost = false
             )
-            is ReaderSavedKey.FeedItem -> {
-                val identity = item.post?.identity
-                val feedId = identity?.feedId?.toLong()
-                if (feedId != null) {
-                    ReaderActivityLauncher.showReaderPostDetail(
-                        context = context,
-                        isFeed = true,
-                        blogId = feedId,
-                        postId = key.feedItemId.toLong(),
-                        directOperation = null,
-                        isRelatedPost = false
-                    )
-                } else {
-                    ReaderActivityLauncher.openUrl(context, identity?.url)
-                }
-            }
-            is ReaderSavedKey.Url -> ReaderActivityLauncher.openUrl(context, key.url)
+        } else {
+            // a page saved by URL, or a feed's post without its feed
+            ReaderActivityLauncher.openUrl(context, item.post?.identity?.url ?: (item.key as? ReaderSavedKey.Url)?.url)
         }
     }
 
@@ -197,10 +199,28 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
         }
     }
 
-    private fun showMessage(stringRes: Int, actionRes: Int? = null, onAction: () -> Unit = {}) {
-        val snackbar = WPSnackbar.make(snackbarParent(), getString(stringRes), Snackbar.LENGTH_LONG)
-        actionRes?.let { snackbar.setAction(it) { onAction() } }
-        snackbar.show()
+    // not important, so the next message replaces it and several unsaves in a row don't hold back each other's Undo
+    private fun showMessage(stringRes: Int, actionRes: Int? = null, onAction: () -> Unit = {}) = showSnackbar(
+        SnackbarMessageHolder(
+            UiStringRes(stringRes),
+            actionRes?.let { UiStringRes(it) },
+            onAction,
+            isImportant = false
+        )
+    )
+
+    private fun showSnackbar(holder: SnackbarMessageHolder) {
+        snackbarSequencer.enqueue(
+            SnackbarItem(
+                SnackbarItem.Info(
+                    view = snackbarParent(),
+                    textRes = holder.message,
+                    duration = holder.duration,
+                    isImportant = holder.isImportant
+                ),
+                holder.buttonTitle?.let { SnackbarItem.Action(it) { holder.buttonAction() } }
+            )
+        )
     }
 
     // the main activity's coordinator, which sits above the bottom navigation

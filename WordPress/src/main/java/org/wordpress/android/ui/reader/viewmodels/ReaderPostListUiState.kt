@@ -65,13 +65,8 @@ sealed class ReaderPostListItem {
         override val key = postKey(post)
     }
 
-    data class GapMarker(val isFilling: Boolean) : ReaderPostListItem() {
-        override val key = KEY_GAP_MARKER
-    }
-
     companion object {
         internal const val KEY_HEADER = "header"
-        private const val KEY_GAP_MARKER = "gap"
 
         // pseudo_id is part of the posts table's primary key, and every list query fixes the rest of it, so it's
         // unique within a list - the ids are only a fallback for a post without one
