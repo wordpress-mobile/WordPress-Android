@@ -17,7 +17,6 @@ import org.wordpress.android.ui.rs.data.RsSiteRestClient
 import org.wordpress.android.ui.rs.data.RsTagNameStore
 import uniffi.wp_api.AnyPostWithEditContext
 import uniffi.wp_api.PostContentWithEditContext
-import uniffi.wp_api.RequestExecutionErrorReason
 import uniffi.wp_api.SparsePostExcerpt
 import uniffi.wp_api.TermEndpointType
 
@@ -91,8 +90,7 @@ class RsToFluxCMapperTest {
 
         val error = runCatching { mapper.map(post, site, isPage = false, isOffline = true) }.exceptionOrNull()
 
-        assertThat((error as RsBridgeException).reason)
-            .isInstanceOf(RequestExecutionErrorReason.DeviceIsOfflineError::class.java)
+        assertThat(error).isInstanceOf(RsBridgeException::class.java)
     }
 
     @Test

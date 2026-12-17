@@ -57,34 +57,34 @@ class RsFluxCBridge @Inject constructor(
     ): PostModel {
         // A row cached as the other type would open in the wrong editor.
         val cached = postStore.getPostByRemotePostId(remoteId, site)?.takeIf { it.isPage == isPage }
-        val isFresh = cached != null && (lastModified == null || lastModified == cached.remoteLastModified)
+        val isFresh = lastModified == null || lastModified == cached?.remoteLastModified
         if (cached != null && (isFresh || cached.isLocallyChanged)) return cached
 
-        val fetched = if (networkUtilsWrapper.isNetworkAvailable()) {
-            fetchUnlessDisconnected(remoteId, site, isPage)
-        } else {
-            null
-        }
-        return fetched
+        return fetchUnlessDisconnected(remoteId, site, isPage)
             ?: insertFromListCache(remoteId, site, isPage, cached)
             ?: cached
             ?: throw RsBridgeException(
-                "No cached copy of the ${if (isPage) "page" else "post"} to open offline",
+                "No cached copy of the ${kindOf(isPage)} to open offline",
                 reason = RequestExecutionErrorReason.DeviceIsOfflineError("Device is offline")
             )
     }
 
-    /** Null when the connection dropped, so the offline fallback runs; anything else the site said stands. */
-    private suspend fun fetchUnlessDisconnected(remoteId: Long, site: SiteModel, isPage: Boolean): PostModel? =
-        try {
+    /**
+     * Null when there's no connection or it dropped, so the offline fallback runs; anything else the
+     * site said stands.
+     */
+    private suspend fun fetchUnlessDisconnected(remoteId: Long, site: SiteModel, isPage: Boolean): PostModel? {
+        if (!networkUtilsWrapper.isNetworkAvailable()) return null
+        return try {
             fetchAndInsert(remoteId, site, isPage)
         } catch (e: RsBridgeException) {
             if (!RsErrorUtils.isConnectionFailure(e.reason)) throw e
             null
         }
+    }
 
     private suspend fun fetchAndInsert(remoteId: Long, site: SiteModel, isPage: Boolean): PostModel {
-        val kind = if (isPage) "page" else "post"
+        val kind = kindOf(isPage)
         val client = wpApiClientProvider.getWpApiClient(site)
         val response = client.request {
             it.posts().retrieveWithEditContext(
@@ -104,7 +104,7 @@ class RsFluxCBridge @Inject constructor(
         }
 
         val model = mapper.map(response.response.data, site, isPage)
-        return insertAndReread(model, remoteId, site, kind)
+        return insertAndReread(model, remoteId, site, isPage)
     }
 
     /**
@@ -118,27 +118,26 @@ class RsFluxCBridge @Inject constructor(
         isPage: Boolean,
         cached: PostModel?
     ): PostModel? {
-        val kind = if (isPage) "page" else "post"
-        val listCopy = readListCopy(remoteId, site, kind)?.takeIf { cached == null || it.isNewerThan(cached) }
+        val listCopy = readListCopy(remoteId, site, isPage)?.takeIf { cached == null || it.isNewerThan(cached) }
         val model = listCopy?.let { listCopy ->
             try {
                 mapper.map(listCopy, site, isPage, isOffline = true)
             } catch (e: RsBridgeException) {
-                AppLog.w(AppLog.T.POSTS, "Can't open the cached $kind offline: ${e.message}")
+                AppLog.w(AppLog.T.POSTS, "Can't open the cached ${kindOf(isPage)} offline: ${e.message}")
                 null
             }
         }
-        return model?.let { insertAndReread(it, remoteId, site, kind) }
+        return model?.let { insertAndReread(it, remoteId, site, isPage) }
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun readListCopy(remoteId: Long, site: SiteModel, kind: String): AnyPostWithEditContext? =
+    private suspend fun readListCopy(remoteId: Long, site: SiteModel, isPage: Boolean): AnyPostWithEditContext? =
         try {
             serviceProvider.getService(site).posts().readPostsByIdsFromDb(listOf(remoteId)).firstOrNull()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            AppLog.e(AppLog.T.POSTS, "Failed to read the list's cached $kind", e)
+            AppLog.e(AppLog.T.POSTS, "Failed to read the list's cached ${kindOf(isPage)}", e)
             null
         }
 
@@ -147,16 +146,22 @@ class RsFluxCBridge @Inject constructor(
         val cachedDate = cached.remoteLastModified
             .takeIf { it.isNotBlank() }
             // The parser takes "+0000" offsets but not "-05:00", which some FluxC rows store.
-            ?.replace(Regex("([+-]\\d{2}):(\\d{2})$"), "$1$2")
+            ?.replace(COLON_OFFSET, "$1$2")
             ?.let(DateTimeUtils::dateUTCFromIso8601)
         return cachedDate != null && modifiedGmt.after(cachedDate)
     }
 
-    private fun insertAndReread(model: PostModel, remoteId: Long, site: SiteModel, kind: String): PostModel {
+    private fun insertAndReread(model: PostModel, remoteId: Long, site: SiteModel, isPage: Boolean): PostModel {
         postSqlUtils.insertOrUpdatePost(model, false)
         // Re-read to get the auto-assigned local ID
         return postStore.getPostByRemotePostId(remoteId, site)
-            ?: error("${kind.replaceFirstChar { it.uppercase() }} inserted but not found in FluxC")
+            ?: error("${kindOf(isPage).replaceFirstChar { it.uppercase() }} inserted but not found in FluxC")
+    }
+
+    private fun kindOf(isPage: Boolean) = if (isPage) "page" else "post"
+
+    companion object {
+        private val COLON_OFFSET = Regex("([+-]\\d{2}):(\\d{2})$")
     }
 }
 

@@ -7,7 +7,6 @@ import org.wordpress.android.fluxc.network.rest.wpapi.post.RsPostMapper
 import org.wordpress.android.ui.rs.data.RsSiteRestClient
 import org.wordpress.android.ui.rs.data.RsTagNameStore
 import uniffi.wp_api.AnyPostWithEditContext
-import uniffi.wp_api.RequestExecutionErrorReason
 import uniffi.wp_api.TermEndpointType
 import javax.inject.Inject
 
@@ -68,10 +67,8 @@ class RsToFluxCMapper @Inject constructor(
     ): List<String> {
         if (ids.isNullOrEmpty()) return emptyList()
         val nameMap = if (isOffline) {
-            tagNameStore.getAll(site, ids) ?: throw RsBridgeException(
-                "The tag names of a post with ${ids.size} tags aren't stored",
-                reason = RequestExecutionErrorReason.DeviceIsOfflineError("Device is offline")
-            )
+            tagNameStore.getAll(site, ids)
+                ?: throw RsBridgeException("The tag names of a post with ${ids.size} tags aren't stored")
         } else {
             restClient.fetchTermNames(site, ids, TermEndpointType.Tags)
                 ?: throw RsBridgeException("Failed to fetch the tag names of a post with ${ids.size} tags")

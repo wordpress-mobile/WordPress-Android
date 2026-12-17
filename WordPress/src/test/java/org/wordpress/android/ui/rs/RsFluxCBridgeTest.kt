@@ -226,7 +226,7 @@ class RsFluxCBridgeTest {
         val listCopy = mockRsPost()
         val stored = cachedItem(isPage = false)
         whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(null, stored)
-        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        listHolds(listCopy)
         whenever(mapper.map(listCopy, site, false, true)).thenReturn(PostModel())
 
         val result = bridge.fetchAndBridgePost(REMOTE_ID, site)
@@ -243,7 +243,7 @@ class RsFluxCBridgeTest {
         val stale = cachedItem(isPage = true)
         val refreshed = cachedItem(isPage = true)
         whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(stale, refreshed)
-        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        listHolds(listCopy)
         whenever(mapper.map(listCopy, site, true, true)).thenReturn(PostModel())
 
         val result = bridge.fetchAndBridgePage(REMOTE_ID, site, lastModified = NEWER_STAMP)
@@ -257,7 +257,7 @@ class RsFluxCBridgeTest {
         val listCopy = mockRsPost(modifiedGmt = NEWER_STAMP)
         val stale = cachedItem(isPage = false)
         whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(stale)
-        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        listHolds(listCopy)
         whenever(mapper.map(listCopy, site, false, true))
             .doSuspendableAnswer { throw RsBridgeException("The tag names aren't stored") }
 
@@ -277,7 +277,7 @@ class RsFluxCBridgeTest {
         val listCopy = mockRsPost(modifiedGmt = OLDER_STAMP)
         val cached = cachedItem(isPage = false)
         whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(cached)
-        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        listHolds(listCopy)
 
         val result = bridge.fetchAndBridgePost(REMOTE_ID, site, lastModified = OLDER_STAMP)
 
@@ -290,9 +290,9 @@ class RsFluxCBridgeTest {
     fun `offline keeps a cached row of the same age as the list's copy`() = runTest {
         offline()
         val listCopy = mockRsPost(modifiedGmt = STAMP)
-        val cached = cachedItem(isPage = false).apply { setRemoteLastModified("2026-06-01T00:00:00+00:00") }
+        val cached = cachedItem(isPage = false, lastModified = "2026-06-01T00:00:00+00:00")
         whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(cached)
-        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        listHolds(listCopy)
 
         // A different spelling of the same instant misses the exact-match check above it.
         val result = bridge.fetchAndBridgePost(REMOTE_ID, site, lastModified = STAMP)
@@ -307,10 +307,10 @@ class RsFluxCBridgeTest {
         offline()
         // 2026-06-01T00:00:00-05:00 is 05:00 UTC, so a list copy from 06:00 UTC is newer.
         val listCopy = mockRsPost(modifiedGmt = "2026-06-01T06:00:00Z")
-        val cached = cachedItem(isPage = false).apply { setRemoteLastModified("2026-06-01T00:00:00-05:00") }
+        val cached = cachedItem(isPage = false, lastModified = "2026-06-01T00:00:00-05:00")
         val refreshed = cachedItem(isPage = false)
         whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(cached, refreshed)
-        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        listHolds(listCopy)
         whenever(mapper.map(listCopy, site, false, true)).thenReturn(PostModel())
 
         assertThat(bridge.fetchAndBridgePost(REMOTE_ID, site, lastModified = NEWER_STAMP)).isSameAs(refreshed)
@@ -320,9 +320,9 @@ class RsFluxCBridgeTest {
     fun `offline keeps a cached row whose date can't be read`() = runTest {
         offline()
         val listCopy = mockRsPost(modifiedGmt = NEWER_STAMP)
-        val cached = cachedItem(isPage = false).apply { setRemoteLastModified("not a date") }
+        val cached = cachedItem(isPage = false, lastModified = "not a date")
         whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(cached)
-        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        listHolds(listCopy)
 
         assertThat(bridge.fetchAndBridgePost(REMOTE_ID, site, lastModified = NEWER_STAMP)).isSameAs(cached)
         verify(postSqlUtils, never()).insertOrUpdatePost(any(), any())
@@ -332,7 +332,7 @@ class RsFluxCBridgeTest {
     fun `offline with no copy anywhere throws an offline error`() = runTest {
         offline()
         whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(null)
-        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(emptyList())
+        listHolds()
 
         val error = runCatching { bridge.fetchAndBridgePost(REMOTE_ID, site) }.exceptionOrNull()
 
@@ -344,7 +344,7 @@ class RsFluxCBridgeTest {
     fun `offline does not return a cached row of the other type`() = runTest {
         offline()
         whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(cachedItem(isPage = true))
-        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(emptyList())
+        listHolds()
 
         val error = runCatching { bridge.fetchAndBridgePost(REMOTE_ID, site) }.exceptionOrNull()
 
@@ -360,7 +360,7 @@ class RsFluxCBridgeTest {
         whenever(wpApiClientProvider.getWpApiClient(eq(site), anyOrNull())).thenReturn(client)
         whenever(client.request<PostsRequestRetrieveWithEditContextResponse>(any()))
             .thenReturn(fetchFailed(RequestExecutionErrorReason.ConnectionError("reset")))
-        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(listOf(listCopy))
+        listHolds(listCopy)
         whenever(mapper.map(listCopy, site, false, true)).thenReturn(PostModel())
 
         assertThat(bridge.fetchAndBridgePost(REMOTE_ID, site)).isSameAs(stored)
@@ -387,10 +387,14 @@ class RsFluxCBridgeTest {
         whenever(networkUtilsWrapper.isNetworkAvailable()).thenReturn(false)
     }
 
-    private fun cachedItem(isPage: Boolean) = PostModel().apply {
+    private fun cachedItem(isPage: Boolean, lastModified: String = STAMP) = PostModel().apply {
         setRemotePostId(REMOTE_ID)
-        setRemoteLastModified(STAMP)
+        setRemoteLastModified(lastModified)
         setIsPage(isPage)
+    }
+
+    private suspend fun listHolds(vararg posts: AnyPostWithEditContext) {
+        whenever(postService.readPostsByIdsFromDb(listOf(REMOTE_ID))).thenReturn(posts.toList())
     }
 
     private suspend fun stubFetch() {

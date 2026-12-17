@@ -775,11 +775,10 @@ internal class PagesRsListViewModel @Inject constructor(
             ?.page
         // Search lists every status inside whichever tab it was opened from, so the page's own
         // status decides; the tab only stands in when the page isn't loaded.
-        when {
-            page?.isTrashed ?: (tab == PageRsListTab.TRASHED) ->
-                _pendingConfirmation.value = PageRsListConfirmation.MoveToDraft(remotePageId)
-            // Opens offline from the list's cached copy.
-            else -> proceedOpenPage(site, remotePageId, page?.lastModified)
+        if (page?.isTrashed ?: (tab == PageRsListTab.TRASHED)) {
+            _pendingConfirmation.value = PageRsListConfirmation.MoveToDraft(remotePageId)
+        } else {
+            proceedOpenPage(site, remotePageId, page?.lastModified)
         }
     }
 
