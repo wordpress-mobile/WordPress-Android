@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Editor settings reordered and follow "Use the new editor"**
+  "Use the new editor" now sits right after "Use block editor", above the two settings it controls. When it's off, "Use theme styles" and "Use third-party blocks (beta)" stay visible but greyed out, with a note to turn on the new editor, instead of disappearing. Turning it on or off updates them straight away, where before they only changed after leaving and reopening Site Settings. "Use the new editor" also stays available when "Use block editor" is off, with a note that it then only applies to posts and pages that already contain blocks; before, it was greyed out even though those posts still opened in it. The four settings are now in sentence case.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** My Site → More → Site Settings → Editor
+  - **Notes:** The sentence-case "Use block editor" is the only part everyone sees. "Use the new editor" and the greyed-out state need the `gutenberg_kit` remote flag, and "Use third-party blocks (beta)" also needs `gutenberg_kit_plugins`. Simple WordPress.com sites don't show "Use block editor".
+
 - **Reader's Saved list gets the same post actions as the other feeds**
   Posts in the Reader's Saved list can now be liked, and they have the same ⋯ menu as the other feeds (Visit site, Share, Follow, Block or report). In the gallery layout, a saved post's menu shows Saved, Like with its count, and Share, as in the other feeds, instead of only Saved.
   - **Apps:** Both
