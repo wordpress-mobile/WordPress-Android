@@ -140,12 +140,7 @@ class MySitesPage {
     }
 
     fun goToStats(): StatsPage {
-        val statsButton = Espresso.onView(
-            Matchers.allOf(
-                ViewMatchers.withText(R.string.stats),
-                ViewMatchers.withId(R.id.quick_link_item)
-            )
-        )
+        val statsButton = Espresso.onView(ViewMatchers.withText(R.string.stats))
         WPSupportUtils.clickOn(statsButton)
         WPSupportUtils.idleFor(4000)
         WPSupportUtils.waitForElementToBeDisplayedWithoutFailure(R.id.tabLayout)
@@ -221,7 +216,7 @@ class MySitesPage {
                 override fun getConstraints(): BaseMatcher<View?> {
                     return object : BaseMatcher<View?>() {
                         override fun matches(item: Any): Boolean {
-                            return Matchers.isA<Any>(Checkable::class.java).matches(item)
+                            return item is Checkable
                         }
 
                         override fun describeMismatch(
