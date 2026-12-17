@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -179,25 +178,56 @@ private suspend fun fetchVideoPressPoster(guid: String): String? = videoPressPos
  */
 @Composable
 internal fun ReaderArticleFrame(frame: ReaderArticleBlock.Frame, isActive: Boolean) {
-    var isRendererGone by remember(frame) { mutableStateOf(false) }
+    val size = frame.fixedHeight?.let { Modifier.height(it.dp) } ?: Modifier.aspectRatio(frame.aspectRatio)
+    InlinePlayer(
+        fallback = ReaderArticleBlock.Embed(frame.url, frame.title),
+        html = remember { frameHtml(frame) },
+        baseUrl = frame.baseUrl ?: PLAYER_ORIGIN,
+        isActive = isActive,
+        // matches the rounding most players (Spotify's, for one) draw themselves
+        size = size
+            .clip(RoundedCornerShape(12.dp))
+            .background(articleColors.divider),
+    )
+}
+
+/** An audio file, with the browser's controls, loaded while [isActive] */
+@Composable
+internal fun ReaderArticleAudio(audio: ReaderArticleBlock.Audio, isActive: Boolean) = InlinePlayer(
+    fallback = ReaderArticleBlock.Embed(audio.url, null),
+    html = remember { audioHtml(audio) },
+    baseUrl = PLAYER_ORIGIN,
+    isActive = isActive,
+    size = Modifier.height(AUDIO_HEIGHT),
+)
+
+/**
+ * A player page that waits for a tap inside it, shown while [isActive], or [fallback] as a link if its renderer
+ * dies. Each block has a composition of its own, keyed by [ReaderArticleBlockView], so its state is its own.
+ */
+@Composable
+private fun InlinePlayer(
+    fallback: ReaderArticleBlock.Embed,
+    html: String,
+    baseUrl: String,
+    isActive: Boolean,
+    size: Modifier,
+) {
+    var isRendererGone by remember { mutableStateOf(false) }
     if (isRendererGone) {
-        ReaderArticleEmbedCard(ReaderArticleBlock.Embed(frame.url, frame.title))
+        ReaderArticleEmbedCard(fallback)
         return
     }
-    val size = frame.aspectRatio?.let { Modifier.aspectRatio(it) } ?: Modifier.height((frame.height ?: 0).dp)
     Box(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .then(size)
-            // matches the rounding most players (Spotify's, for one) draw themselves
-            .clip(RoundedCornerShape(12.dp))
-            .background(articleColors.divider),
     ) {
         if (isActive) {
             PlayerWebView(
-                html = frameHtml(frame),
-                baseUrl = origin(frame.pageUrl) ?: PLAYER_ORIGIN,
+                html = html,
+                baseUrl = baseUrl,
                 background = android.graphics.Color.TRANSPARENT,
                 autoplay = false,
                 modifier = Modifier.fillMaxSize(),
@@ -205,39 +235,6 @@ internal fun ReaderArticleFrame(frame: ReaderArticleBlock.Frame, isActive: Boole
             )
         }
     }
-}
-
-/** An audio file, with the browser's controls, loaded while [isActive] */
-@Composable
-internal fun ReaderArticleAudio(audio: ReaderArticleBlock.Audio, isActive: Boolean) {
-    var isRendererGone by remember(audio) { mutableStateOf(false) }
-    if (isRendererGone) {
-        ReaderArticleEmbedCard(ReaderArticleBlock.Embed(audio.url, null))
-        return
-    }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-            .height(AUDIO_HEIGHT),
-    ) {
-        if (isActive) {
-            PlayerWebView(
-                html = audioHtml(audio),
-                baseUrl = PLAYER_ORIGIN,
-                background = android.graphics.Color.TRANSPARENT,
-                autoplay = false,
-                modifier = Modifier.fillMaxSize(),
-                onRendererGone = { isRendererGone = true },
-            )
-        }
-    }
-}
-
-/** The scheme and host of [url], or null if it has none */
-private fun origin(url: String): String? {
-    val uri = url.toUri()
-    return if (uri.scheme != null && uri.host != null) "${uri.scheme}://${uri.host}" else null
 }
 
 /**
@@ -275,37 +272,34 @@ internal fun PlayerWebView(
         onDispose { lifecycle.removeObserver(observer) }
     }
 
-    // a different page in the same place, as when a refreshed post's blocks shift, needs a WebView of its own
-    key(html, baseUrl) {
-        AndroidView(
-            factory = { context ->
-                WebView(context).apply {
-                    // fill the box; a wrap-content WebView gives the page zero height, hiding the player
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                    setBackgroundColor(background)
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    settings.mediaPlaybackRequiresUserGesture = !autoplay
-                    settings.allowFileAccess = false
-                    settings.allowContentAccess = false
-                    webChromeClient = chrome
-                    webViewClient = PlayerClient(uriHandler, onRendererGone)
-                    configure(this)
-                    loadDataWithBaseURL(baseUrl, html, "text/html", "utf-8", null)
-                    webView = this
-                }
-            },
-            // runs when the block scrolls away or the post is swiped past, which stops playback
-            onRelease = {
-                chrome.exitFullscreen()
-                it.destroy()
-            },
-            modifier = modifier,
-        )
-    }
+    AndroidView(
+        factory = { context ->
+            WebView(context).apply {
+                // fill the box; a wrap-content WebView gives the page zero height, hiding the player
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                setBackgroundColor(background)
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = !autoplay
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                webChromeClient = chrome
+                webViewClient = PlayerClient(uriHandler, onRendererGone)
+                configure(this)
+                loadDataWithBaseURL(baseUrl, html, "text/html", "utf-8", null)
+                webView = this
+            }
+        },
+        // runs when the block scrolls away or the post is swiped past, which stops playback
+        onRelease = {
+            chrome.exitFullscreen()
+            it.destroy()
+        },
+        modifier = modifier,
+    )
 }
 
 /** A page holding just the player, filling the WebView */

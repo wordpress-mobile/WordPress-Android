@@ -3,6 +3,7 @@ package org.wordpress.android.ui.reader.views.compose.article
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.TextNode
+import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.Locale
@@ -58,23 +59,20 @@ sealed interface ReaderArticleBlock {
 
     /**
      * An embed's player (Spotify, SoundCloud, a map, a video host the app doesn't know), loaded live in place.
-     * [width] and [height] are the iframe's declared size in CSS pixels; [pageUrl] is the post's, so the player
-     * sees the site as the page embedding it.
+     * [width] and [height] are the iframe's declared size in CSS pixels; [baseUrl] is the post's site, so the
+     * player sees the site as the page embedding it.
      */
     data class Frame(
         val url: String,
         val title: String?,
         val width: Int?,
         val height: Int?,
-        val pageUrl: String,
+        val baseUrl: String?,
     ) : ReaderArticleBlock {
-        /** Null when only the height is known (as with Spotify's 100%-wide player), which is then used as is */
-        val aspectRatio: Float?
-            get() = when {
-                width != null && height != null -> width.toFloat() / height
-                height != null -> null
-                else -> DEFAULT_VIDEO_RATIO
-            }
+        /** The height to use as is, when it's the only size known (as with Spotify's 100%-wide player) */
+        val fixedHeight: Int? get() = height.takeIf { width == null }
+        val aspectRatio: Float
+            get() = if (width != null && height != null) width.toFloat() / height else DEFAULT_VIDEO_RATIO
     }
 
     /** An audio file, played with the browser's controls */
@@ -105,12 +103,12 @@ enum class VideoHost(val label: String?) {
     FILE(null),
 }
 
-/** [selector] finds the platform's quote in a post, and [script] turns it into the post */
-enum class SocialPlatform(val label: String, val selector: String, val script: String) {
-    X("X", "blockquote.twitter-tweet", "https://platform.x.com/widgets.js"),
-    INSTAGRAM("Instagram", "blockquote.instagram-media", "https://www.instagram.com/embed.js"),
-    BLUESKY("Bluesky", "blockquote.bluesky-embed", "https://embed.bsky.app/static/embed.js"),
-    TIKTOK("TikTok", "blockquote.tiktok-embed", "https://www.tiktok.com/embed.js"),
+/** [className] marks the platform's quote in a post, and [script] turns it into the post */
+enum class SocialPlatform(val label: String, val className: String, val script: String) {
+    X("X", "twitter-tweet", "https://platform.x.com/widgets.js"),
+    INSTAGRAM("Instagram", "instagram-media", "https://www.instagram.com/embed.js"),
+    BLUESKY("Bluesky", "bluesky-embed", "https://embed.bsky.app/static/embed.js"),
+    TIKTOK("TikTok", "tiktok-embed", "https://www.tiktok.com/embed.js"),
 }
 
 /** Recognises videos from embed, watch and file URLs */
@@ -183,10 +181,16 @@ object ReaderArticleBlocks {
     private const val FOOTNOTE_SCHEME = "footnote:"
 
     /** Social posts embedded as quotes, which only look like the post once the host's script styles them */
-    private val SOCIAL_EMBEDS = SocialPlatform.entries.joinToString { it.selector }
+    private val SOCIAL_EMBEDS = SocialPlatform.entries.joinToString { "blockquote.${it.className}" }
+
+    /** What a social post's quote is swapped for before parsing, carrying the post's block in its attributes */
+    private const val SOCIAL_TAG = "reader-social"
 
     /** Left out of a social post's quote before its script runs on it */
     private const val UNSAFE_IN_EMBED = "script, iframe, object, embed, style, link, meta, form"
+
+    /** A width or height in pixels in an inline style */
+    private val STYLE_SIZE = Regex("""(?:^|;)\s*(width|height)\s*:\s*(\d+)px""")
 
     /**
      * Images inside blocks that keep only their text. Emoji are left out, since they become text; gallery images
@@ -207,10 +211,9 @@ object ReaderArticleBlocks {
      */
     private fun hasUnsupportedContent(body: Element): Boolean =
         body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed } ||
-            // a social post's quote is replaced by the post, so its images and icons don't count
-        body.select(INLINE_BLOCK_IMAGES).any { it.closest("$GALLERY_SELECTOR, $SOCIAL_EMBEDS") == null } ||
+            body.select(INLINE_BLOCK_IMAGES).any { it.closest(GALLERY_SELECTOR) == null } ||
             body.selectFirst("$HEADING_LINKS, object, embed") != null ||
-            body.select("svg").any { it.closest("a, button, $SOCIAL_EMBEDS") == null } ||
+            body.select("svg").any { it.closest("a, button") == null } ||
             body.select(CELLS.joinToString()).any { cell ->
                 listOf("colspan", "rowspan").any { (cell.attr(it).trim().toIntOrNull() ?: 1) > 1 }
             }
@@ -230,6 +233,8 @@ object ReaderArticleBlocks {
     fun parseIfComplete(html: String, baseUrl: String): List<ReaderArticleBlock>? {
         if (html.isBlank()) return emptyList()
         val body = Jsoup.parseBodyFragment(html, baseUrl).body()
+        // first, since the posts replace their quotes and none of the checks below apply to what's in them
+        replaceSocialQuotes(body)
         // checked before parsing, which rewrites the tree
         return if (hasUnsupportedContent(body)) null else parse(body)
     }
@@ -308,7 +313,7 @@ object ReaderArticleBlocks {
     private fun block(el: Element, out: MutableList<ReaderArticleBlock>, depth: Int) {
         if (el.classNames().any { it in GALLERIES }) return gallery(el, out)
         if (el.hasClass("wp-block-buttons") || el.hasClass("wp-block-button")) return buttons(el, out)
-        SocialPlatform.entries.firstOrNull { el.`is`(it.selector) }?.let { return social(el, it, out) }
+        if (el.tagName() == SOCIAL_TAG) return social(el, out)
         when (el.tagName()) {
             "details" -> {
                 val summary = el.children().firstOrNull { it.tagName() == "summary" }
@@ -339,8 +344,7 @@ object ReaderArticleBlocks {
                     table(table, caption)?.let { out += it }
                     return
                 }
-                // not an image in a social post's quote, which the post replaces
-                val img = el.select("img").firstOrNull { it.closest(SOCIAL_EMBEDS) == null }?.let { image(it, caption) }
+                val img = el.selectFirst("img")?.let { image(it, caption) }
                 // an embed WordPress couldn't render leaves just its URL in the wrapper
                 val embedUrl = el.takeIf { it.hasClass("wp-block-embed") && it.selectFirst(MEDIA) == null }
                     ?.selectFirst(".wp-block-embed__wrapper")?.text()?.trim()?.takeIf { it.startsWith("http") }
@@ -394,21 +398,39 @@ object ReaderArticleBlocks {
         out += ReaderArticleBlock.Gallery(images, columns, caption)
     }
 
-    private fun social(el: Element, platform: SocialPlatform, out: MutableList<ReaderArticleBlock>) {
-        // TikTok cites the post, Instagram links it in an attribute, and the others end with a link to it
-        val url = el.absUrl("cite").ifEmpty { el.absUrl("data-instgrm-permalink") }.ifEmpty {
-            el.select("a[href]").lastOrNull { it.absUrl("href").startsWith("http") }?.absUrl("href").orEmpty()
-        }
-        val quote = el.clone().apply {
-            select(UNSAFE_IN_EMBED).remove()
-            for (child in allElements) {
+    /** Swaps each social post's quote for a [SOCIAL_TAG] holding what its block needs */
+    private fun replaceSocialQuotes(body: Element) {
+        for (quote in body.select(SOCIAL_EMBEDS)) {
+            val platform = SocialPlatform.entries.firstOrNull { quote.hasClass(it.className) } ?: continue
+            // TikTok cites the post, Instagram links it in an attribute, and the others end with a link to it
+            val url = quote.absUrl("cite").ifEmpty { quote.absUrl("data-instgrm-permalink") }.ifEmpty {
+                quote.select("a[href]").lastOrNull { it.absUrl("href").startsWith("http") }?.absUrl("href").orEmpty()
+            }
+            val text = quote.text()
+            quote.select(UNSAFE_IN_EMBED).remove()
+            for (child in quote.allElements) {
                 child.attributes().asList().map { it.key }.filter { it.startsWith("on", ignoreCase = true) }
                     .forEach(child::removeAttr)
                 listOf("href", "src").filter { child.attr(it).trim().startsWith("javascript:", ignoreCase = true) }
                     .forEach(child::removeAttr)
             }
+            quote.replaceWith(
+                Element(SOCIAL_TAG)
+                    .attr("platform", platform.name)
+                    .attr("html", quote.outerHtml())
+                    .attr("text", text)
+                    .attr("url", url)
+            )
         }
-        out += ReaderArticleBlock.Social(platform, quote.outerHtml(), el.text(), url.ifEmpty { null })
+    }
+
+    private fun social(el: Element, out: MutableList<ReaderArticleBlock>) {
+        out += ReaderArticleBlock.Social(
+            platform = SocialPlatform.valueOf(el.attr("platform")),
+            html = el.attr("html"),
+            text = el.attr("text"),
+            url = el.attr("url").ifEmpty { null },
+        )
     }
 
     private fun buttons(el: Element, out: MutableList<ReaderArticleBlock>) {
@@ -440,41 +462,49 @@ object ReaderArticleBlocks {
         val width = dimension(el, "width")
         val height = dimension(el, "height")
         val src = el.absUrl("src").ifEmpty { el.selectFirst("source[src]")?.absUrl("src").orEmpty() }
-        // players load in a page of their own, which can't load cleartext, so http media stays a link
         return when (el.tagName()) {
-            "audio" -> when {
-                src.startsWith("https://") -> ReaderArticleBlock.Audio(src)
-                src.startsWith("http") -> ReaderArticleBlock.Embed(src, null)
-                else -> null
-            }
+            "audio" -> playable(src, title = null) { ReaderArticleBlock.Audio(src) }
             "video" -> {
                 val poster = el.absUrl("poster").ifEmpty { null }
-                ReaderVideoLinks.parse(src, poster, width, height) ?: when {
-                    // the tag says it's a video, whatever the file's extension
-                    src.startsWith("https://") ->
-                        ReaderArticleBlock.Video(VideoHost.FILE, src, poster, width, height)
-                    src.startsWith("http") -> ReaderArticleBlock.Embed(src, null)
-                    else -> null
+                // the tag says it's a video, whatever the file's extension
+                ReaderVideoLinks.parse(src, poster, width, height) ?: playable(src, title = null) {
+                    ReaderArticleBlock.Video(VideoHost.FILE, src, poster, width, height)
                 }
             }
             else -> {
                 val frameSrc = el.absUrl("src").ifEmpty { el.absUrl("data-src") }
-                if (!frameSrc.startsWith("http") || WIDGET_HOSTS.any { it in frameSrc }) return null
+                if (WIDGET_HOSTS.any { it in frameSrc }) return null
                 val title = el.attr("title").takeIf { it.isNotBlank() }
-                ReaderVideoLinks.parse(frameSrc, width = width, height = height) ?: when {
-                    frameSrc.startsWith("https://") ->
-                        ReaderArticleBlock.Frame(frameSrc, title, width, height, pageUrl = el.baseUri())
-                    else -> ReaderArticleBlock.Embed(frameSrc, title)
-                }
+                ReaderVideoLinks.parse(frameSrc, width = width, height = height)
+                    ?: playable(frameSrc, title) {
+                        ReaderArticleBlock.Frame(frameSrc, title, width, height, origin(el.baseUri()))
+                    }
             }
         }
     }
 
+    /**
+     * [player] for https media. Players load in a page of their own, which can't load cleartext, so http media is
+     * a link, and anything else is dropped.
+     */
+    private fun playable(src: String, title: String?, player: () -> ReaderArticleBlock): ReaderArticleBlock? = when {
+        src.startsWith("https://") -> player()
+        src.startsWith("http") -> ReaderArticleBlock.Embed(src, title)
+        else -> null
+    }
+
+    /** The scheme and host of [url], or null if it has none */
+    private fun origin(url: String): String? = runCatching { URI(url) }.getOrNull()
+        ?.takeIf { it.scheme != null && it.host != null }
+        ?.let { "${it.scheme}://${it.host}" }
+
     /** A size in pixels from the attribute, or else from the inline style (Bandcamp's `width: 350px`) */
     private fun dimension(el: Element, name: String): Int? =
-        (el.attr(name).trim().toIntOrNull() ?: Regex("""(?:^|;)\s*$name\s*:\s*(\d+)px""").find(el.attr("style"))
-            ?.groupValues?.get(1)?.toIntOrNull())
-            ?.takeIf { it > 0 }
+        (
+            el.attr(name).trim().toIntOrNull()
+                ?: STYLE_SIZE.findAll(el.attr("style")).firstOrNull { it.groupValues[1] == name }
+                    ?.groupValues?.get(2)?.toIntOrNull()
+            )?.takeIf { it > 0 }
 
     @Suppress("ReturnCount")
     private fun image(img: Element, caption: String?): ReaderArticleBlock.Image? {

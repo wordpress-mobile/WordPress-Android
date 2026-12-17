@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,10 +37,15 @@ private const val MAX_CARD_LINES = 8
 private const val MAX_REMEMBERED_HEIGHTS = 64
 
 /**
- * The heights social posts rendered at, keyed by their quote, so one that scrolls back into view (which reloads
- * it) takes its space straight away rather than pushing the text around again
+ * The heights social posts rendered at, keyed by [heightKey], so one that scrolls back into view (which reloads it)
+ * takes its space straight away rather than pushing the text around again
  */
 private val renderedHeights = LruCache<String, Int>(MAX_REMEMBERED_HEIGHTS)
+
+/** The post's address, or for a quote without one, a hash of the quote rather than the whole of it */
+private val ReaderArticleBlock.Social.heightKey get() = url ?: html.hashCode().toString()
+
+private val canReportHeight by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) }
 
 /**
  * A social post, rendered by its platform's own script while [isActive] and sized to whatever that draws. Until
@@ -49,13 +54,13 @@ private val renderedHeights = LruCache<String, Int>(MAX_REMEMBERED_HEIGHTS)
 @Composable
 internal fun ReaderArticleSocial(social: ReaderArticleBlock.Social, isActive: Boolean) {
     val isDark = articleColors.isDark
-    var height by remember(social) { mutableStateOf<Int?>(renderedHeights[social.html]) }
-    var isRendered by remember(social) { mutableStateOf(false) }
-    var isRendererGone by remember(social) { mutableStateOf(false) }
-    val canRender = isActive && !isRendererGone &&
-        WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
-    // the post is drawn again from the start next time
-    LaunchedEffect(canRender) { if (!canRender) isRendered = false }
+    // state is the block's own, since ReaderArticleBlockView keys each block's composition
+    var height by remember { mutableStateOf<Int?>(renderedHeights[social.heightKey]) }
+    var isRendererGone by remember { mutableStateOf(false) }
+    val canRender = isActive && !isRendererGone && canReportHeight
+    // the page starts over each time it's shown, as does a page for the other theme
+    var isRendered by remember(canRender, isDark) { mutableStateOf(false) }
+    val html = remember(isDark) { socialHtml(social, isDark) }
     val knownHeight = height
     Box(
         Modifier
@@ -65,21 +70,23 @@ internal fun ReaderArticleSocial(social: ReaderArticleBlock.Social, isActive: Bo
     ) {
         // the page loads behind the card, which sizes the box until the page knows its height
         if (canRender) {
-            PlayerWebView(
-                html = socialHtml(social, isDark),
-                baseUrl = PLAYER_ORIGIN,
-                background = android.graphics.Color.TRANSPARENT,
-                autoplay = false,
-                modifier = Modifier.matchParentSize(),
-                onRendererGone = { isRendererGone = true },
-                configure = { webView ->
-                    listenForHeight(webView) {
-                        renderedHeights.put(social.html, it)
-                        height = it
-                        isRendered = true
-                    }
-                },
-            )
+            key(isDark) {
+                PlayerWebView(
+                    html = html,
+                    baseUrl = PLAYER_ORIGIN,
+                    background = android.graphics.Color.TRANSPARENT,
+                    autoplay = false,
+                    modifier = Modifier.matchParentSize(),
+                    onRendererGone = { isRendererGone = true },
+                    configure = { webView ->
+                        listenForHeight(webView) {
+                            if (it != height) renderedHeights.put(social.heightKey, it)
+                            height = it
+                            isRendered = true
+                        }
+                    },
+                )
+            }
         }
         if (!isRendered) {
             SocialCard(
@@ -118,10 +125,15 @@ private fun socialHtml(social: ReaderArticleBlock.Social, isDark: Boolean): Stri
         <body>$quote
         <script async src="${social.platform.script}"></script>
         <script>
+        var rendered = false, last = 0;
         new ResizeObserver(function () {
-          var frames = Array.prototype.slice.call(document.querySelectorAll('iframe'));
-          if (!frames.some(function (f) { return f.getBoundingClientRect().height >= $MIN_RENDERED_HEIGHT; })) return;
-          $HEIGHT_BRIDGE.postMessage(String(Math.ceil(document.body.getBoundingClientRect().height)));
+          rendered = rendered || Array.prototype.some.call(document.querySelectorAll('iframe'), function (f) {
+            return f.getBoundingClientRect().height >= $MIN_RENDERED_HEIGHT;
+          });
+          var height = Math.ceil(document.body.getBoundingClientRect().height);
+          if (!rendered || height === last) return;
+          last = height;
+          $HEIGHT_BRIDGE.postMessage(String(height));
         }).observe(document.body);
         </script></body></html>
     """.trimIndent()
