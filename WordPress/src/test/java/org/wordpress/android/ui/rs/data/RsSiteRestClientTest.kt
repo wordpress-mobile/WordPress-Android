@@ -16,7 +16,6 @@ import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
 import rs.wordpress.api.kotlin.WpApiClient
 import rs.wordpress.api.kotlin.WpRequestResult
 import uniffi.wp_api.AnyTermWithViewContext
-import uniffi.wp_api.RequestExecutionErrorReason
 import uniffi.wp_api.RequestMethod
 import uniffi.wp_api.TaxonomyType
 import uniffi.wp_api.TermEndpointType
@@ -87,27 +86,6 @@ class RsSiteRestClientTest {
         )
 
         assertThat(restClient.fetchTermNames(siteA, listOf(5L), TermEndpointType.Tags)).isNull()
-    }
-
-    /** The bridge needs the reason to tell a dropped connection from a refusal. */
-    @Test
-    fun `a lookup that lost the connection keeps the reason`() = runTest {
-        val client: WpApiClient = mock()
-        val dropped = RequestExecutionErrorReason.ConnectionError("Connection reset")
-        whenever(wpApiClientProvider.getWpApiClient(eq(siteA), anyOrNull())).thenReturn(client)
-        whenever(client.request<TermsRequestListWithViewContextResponse>(any())).thenReturn(
-            WpRequestResult.RequestExecutionFailed(
-                statusCode = null,
-                redirects = null,
-                reason = dropped,
-                requestUrl = "",
-                requestMethod = RequestMethod.GET
-            )
-        )
-
-        val lookup = restClient.lookupTermNames(siteA, listOf(5L), TermEndpointType.Tags)
-
-        assertThat(lookup).isEqualTo(TermNamesResult.Failed(dropped))
     }
 
     /** One `include` list with every id a long list carries can be too long a URL for the server. */

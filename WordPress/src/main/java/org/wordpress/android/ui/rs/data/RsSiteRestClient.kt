@@ -41,14 +41,6 @@ data class AuthorPage(
     val nextPageParams: UserListParams?,
 )
 
-/** A term-name lookup: every name asked for, or why the lookup failed. */
-sealed interface TermNamesResult {
-    data class Found(val names: Map<Long, String>) : TermNamesResult
-
-    /** [reason] is set when the request never got an answer, such as a dropped connection. */
-    data class Failed(val reason: RequestExecutionErrorReason?) : TermNamesResult
-}
-
 @Singleton
 class RsSiteRestClient @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -321,15 +313,7 @@ class RsSiteRestClient @Inject constructor(
         site: SiteModel,
         termIds: List<Long>,
         endpointType: TermEndpointType,
-    ): Map<Long, String>? =
-        (lookupTermNames(site, termIds, endpointType) as? TermNamesResult.Found)?.names
-
-    /** [fetchTermNames], but a failure keeps why, so a dropped connection can be told from a refusal. */
-    suspend fun lookupTermNames(
-        site: SiteModel,
-        termIds: List<Long>,
-        endpointType: TermEndpointType,
-    ): TermNamesResult {
+    ): Map<Long, String>? {
         val cache = termCache(endpointType)
         val result = mutableMapOf<Long, String>()
         val uncached = mutableListOf<Long>()
@@ -337,19 +321,19 @@ class RsSiteRestClient @Inject constructor(
             val cached = cache[termCacheKey(site, id)]
             if (cached != null) result[id] = cached else uncached.add(id)
         }
-        if (uncached.isEmpty()) return TermNamesResult.Found(result)
+        if (uncached.isEmpty()) return result
 
         val client = wpApiClientProvider.getWpApiClient(site)
         // Chunked for the same reason as fetchMediaImages: `include` doesn't lift the page size, and
         // a list loaded many pages deep can carry enough ids to make one URL too long for the server.
-        val failure = uncached.chunked(PER_PAGE.toInt()).firstNotNullOfOrNull { chunk ->
-            fetchTermChunk(client, site, endpointType, chunk, result)
+        val failed = uncached.chunked(PER_PAGE.toInt()).any { chunk ->
+            !fetchTermChunk(client, site, endpointType, chunk, result)
         }
-        return failure ?: TermNamesResult.Found(result)
+        return if (failed) null else result
     }
 
     /**
-     * Adds the chunk's names to [into], or returns why a request failed. A chunk fits one page, but a
+     * Adds the chunk's names to [into], returning false if a request failed. A chunk fits one page, but a
      * server can still answer with a smaller page than asked, so the remaining pages are followed:
      * stopping at the first would quietly drop names, and the post's save would then drop those tags.
      */
@@ -359,9 +343,9 @@ class RsSiteRestClient @Inject constructor(
         endpointType: TermEndpointType,
         chunk: List<Long>,
         into: MutableMap<Long, String>,
-    ): TermNamesResult.Failed? {
+    ): Boolean {
         var params: TermListParams? = TermListParams(include = chunk, perPage = PER_PAGE)
-        var failure: TermNamesResult.Failed? = null
+        var succeeded = true
         while (params != null) {
             val currentParams = params
             val response = client.request { it.terms().listWithViewContext(endpointType, currentParams) }
@@ -374,18 +358,14 @@ class RsSiteRestClient @Inject constructor(
                     into.putAll(names)
                     params = response.response.nextPageParams
                 }
-                is WpRequestResult.RequestExecutionFailed -> {
-                    AppLog.w(AppLog.T.POSTS, "fetchTermNames failed: ${response.reason}")
-                    failure = TermNamesResult.Failed(response.reason)
-                }
                 else -> {
                     val msg = (response as? WpRequestResult.WpError<*>)?.errorMessage
                     AppLog.w(AppLog.T.POSTS, "fetchTermNames failed: $msg")
-                    failure = TermNamesResult.Failed(reason = null)
+                    succeeded = false
                 }
             }
         }
-        return failure
+        return succeeded
     }
 
     /**
