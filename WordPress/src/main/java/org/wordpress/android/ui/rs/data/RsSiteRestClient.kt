@@ -348,7 +348,11 @@ class RsSiteRestClient @Inject constructor(
         return failure ?: TermNamesResult.Found(result)
     }
 
-    /** Adds the chunk's names to [into], or returns why the request failed. */
+    /**
+     * Adds the chunk's names to [into], or returns why a request failed. A chunk fits one page, but a
+     * server can still answer with a smaller page than asked, so the remaining pages are followed:
+     * stopping at the first would quietly drop names, and the post's save would then drop those tags.
+     */
     private suspend fun fetchTermChunk(
         client: WpApiClient,
         site: SiteModel,
@@ -356,27 +360,32 @@ class RsSiteRestClient @Inject constructor(
         chunk: List<Long>,
         into: MutableMap<Long, String>,
     ): TermNamesResult.Failed? {
-        val response = client.request {
-            it.terms().listWithViewContext(endpointType, TermListParams(include = chunk, perPage = PER_PAGE))
+        var params: TermListParams? = TermListParams(include = chunk, perPage = PER_PAGE)
+        var failure: TermNamesResult.Failed? = null
+        while (params != null) {
+            val currentParams = params
+            val response = client.request { it.terms().listWithViewContext(endpointType, currentParams) }
+            params = null
+            when (response) {
+                is WpRequestResult.Success -> {
+                    // Each page's names are correct on their own, so they're kept even if a later one fails.
+                    val names = response.response.data.associate { it.id to it.name }
+                    cacheTermNames(site, endpointType, names)
+                    into.putAll(names)
+                    params = response.response.nextPageParams
+                }
+                is WpRequestResult.RequestExecutionFailed -> {
+                    AppLog.w(AppLog.T.POSTS, "fetchTermNames failed: ${response.reason}")
+                    failure = TermNamesResult.Failed(response.reason)
+                }
+                else -> {
+                    val msg = (response as? WpRequestResult.WpError<*>)?.errorMessage
+                    AppLog.w(AppLog.T.POSTS, "fetchTermNames failed: $msg")
+                    failure = TermNamesResult.Failed(reason = null)
+                }
+            }
         }
-        return when (response) {
-            is WpRequestResult.Success -> {
-                // Each chunk's names are correct on their own, so they're kept even if a later chunk fails.
-                val names = response.response.data.associate { it.id to it.name }
-                cacheTermNames(site, endpointType, names)
-                into.putAll(names)
-                null
-            }
-            is WpRequestResult.RequestExecutionFailed -> {
-                AppLog.w(AppLog.T.POSTS, "fetchTermNames failed: ${response.reason}")
-                TermNamesResult.Failed(response.reason)
-            }
-            else -> {
-                val msg = (response as? WpRequestResult.WpError<*>)?.errorMessage
-                AppLog.w(AppLog.T.POSTS, "fetchTermNames failed: $msg")
-                TermNamesResult.Failed(reason = null)
-            }
-        }
+        return failure
     }
 
     /**

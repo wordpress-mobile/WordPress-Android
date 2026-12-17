@@ -121,6 +121,21 @@ class RsSiteRestClientTest {
         verify(client, times(3)).request<TermsRequestListWithViewContextResponse>(any())
     }
 
+    /** A server that shrinks the page size answers a batch over several pages. */
+    @Test
+    fun `a batch answered over several pages is followed to the end`() = runTest {
+        val client: WpApiClient = mock()
+        whenever(wpApiClientProvider.getWpApiClient(eq(siteA), anyOrNull())).thenReturn(client)
+        whenever(client.request<TermsRequestListWithViewContextResponse>(any())).thenReturn(
+            page(nextPageParams = TermListParams(page = 2u), term(5L, "news")),
+            page(nextPageParams = null, term(6L, "recipes"))
+        )
+
+        val names = restClient.fetchTermNames(siteA, listOf(5L, 6L), TermEndpointType.Tags)
+
+        assertThat(names).isEqualTo(mapOf(5L to "news", 6L to "recipes"))
+    }
+
     @Test
     fun `tag names read from the site are stored for offline use`() = runTest {
         val client = clientReturning(term(5L, "news"), term(6L, "AT&amp;T"))
@@ -162,18 +177,20 @@ class RsSiteRestClientTest {
 
     private suspend fun clientReturning(vararg terms: AnyTermWithViewContext): WpApiClient {
         val client: WpApiClient = mock()
-        whenever(client.request<TermsRequestListWithViewContextResponse>(any())).thenReturn(
-            WpRequestResult.Success(
-                TermsRequestListWithViewContextResponse(
-                    terms.toList(),
-                    mock<WpNetworkHeaderMap>(),
-                    null as TermListParams?,
-                    null
-                )
-            )
-        )
+        whenever(client.request<TermsRequestListWithViewContextResponse>(any()))
+            .thenReturn(page(nextPageParams = null, *terms))
         return client
     }
+
+    private fun page(nextPageParams: TermListParams?, vararg terms: AnyTermWithViewContext) =
+        WpRequestResult.Success(
+            TermsRequestListWithViewContextResponse(
+                terms.toList(),
+                mock<WpNetworkHeaderMap>(),
+                nextPageParams,
+                null
+            )
+        )
 
     private fun term(id: Long, name: String) = AnyTermWithViewContext(
         id = id,
