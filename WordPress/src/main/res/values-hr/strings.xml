@@ -24,7 +24,6 @@ Language: hr
     <string name="voice_to_content_recording_label">Snimanje</string>
     <string name="voice_to_content_begin_recording_label">Započni snimanje</string>
     <string name="in_app_update_restart">Ponovo pokreni</string>
-    <string name="reader_tags_feed_see_more_from_tag">Više od %s</string>
     <string name="reader_tags_display_name">Oznake</string>
     <string name="reader_dropdown_menu_tags">Vaše oznake:</string>
     <string name="stats_subscribers_marker_view_singular">Pretplatnik</string>

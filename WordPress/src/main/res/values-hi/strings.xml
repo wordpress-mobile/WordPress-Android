@@ -70,15 +70,6 @@ Language: hi_IN
     <string name="in_app_update_restart">पुनः आरंभ करें</string>
     <string name="in_app_update_available">अपडेट डाउनलोड हो गया। लागू करने के लिए पुनः प्रारंभ करें।</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">ऑडियो से पोस्ट करें</string>
-    <string name="reader_tags_feed_action_label_open_menu">मेनू खोलें</string>
-    <string name="reader_tags_feed_action_label_unlike_post">पोस्ट लाइक हटाएँ</string>
-    <string name="reader_tags_feed_action_label_like_post">पोस्ट पसंद करें</string>
-    <string name="reader_tags_feed_action_label_open_blog">ब्लॉग खोलें</string>
-    <string name="reader_tags_feed_error_retry">पुन: प्रयास करें</string>
-    <string name="reader_tags_feed_no_content_error_description">हमें अभी %s टैग वाली कोई पोस्ट नहीं मिली</string>
-    <string name="reader_tags_feed_loading_error_description">हम अभी इस टैग से पोस्ट लोड नहीं कर सके</string>
-    <string name="reader_tags_feed_error_title">%s के लिए कोई पोस्ट नहीं मिला</string>
-    <string name="reader_tags_feed_see_more_from_tag">%s से अधिक</string>
     <string name="reader_tags_display_name">टैग</string>
     <string name="reader_dropdown_menu_tags">आपके टैग</string>
     <string name="no_connection_error_description">अपना नेटवर्क कनेक्शन चेक करें और फिर से कोशिश करें।</string>
@@ -784,10 +775,8 @@ Language: hi_IN
     <string name="backup_download_complete_failed_action_button">समाप्त</string>
     <string name="backup_download_complete_failed_title">डाउनलोड विफल हुआ</string>
     <string name="web_preview_mobile">मोबाइल</string>
-    <string name="reader_menu_mark_as_seen">देखा गया चिह्नित करें</string>
     <string name="error_media_upload_failed_for_reason">मीडिया अपलोड विफल हुआ।\n%1$s</string>
     <string name="error_media_not_enough_storage">पर्याप्त उपलब्ध साइट स्टोरेज नहीं है</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">इस पोस्ट की देखी गई स्थिति को टॉगल नहीं किया जा सकता।</string>
     <string name="threat_fix_all_status_success_message_singular">खतरा सफलतापूर्वक ठीक किया गया।</string>
     <string name="threat_ignore_success_message">खतरा नजरअंदाज किया गया।</string>
     <string name="threat_item_sub_header_status_fixed_on">%s पर खतरा ठीक किया गया</string>
@@ -1008,7 +997,6 @@ Language: hi_IN
     <string name="notification_settings_switch_desc">सूचनाएं</string>
     <string name="reader_photo_view_desc">फोटो</string>
     <string name="photo_picker_thumbnail_desc">वीडियो चलायें</string>
-    <string name="plugin_detail_logo_desc">प्लगइन लोगो</string>
     <string name="reader_list_item_suggestion_remove_desc">हटाएं</string>
     <string name="my_site_section_screen_title">मेरी साइट</string>
     <string name="me_section_screen_title">मैं</string>

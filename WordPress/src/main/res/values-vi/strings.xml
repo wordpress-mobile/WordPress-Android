@@ -582,12 +582,7 @@ Language: vi_VN
     <string name="backup_download_complete_failed_title">Tải về thất bại</string>
     <string name="web_preview_tablet">Máy tính bảng</string>
     <string name="web_preview_mobile">Điện thoại</string>
-    <string name="reader_menu_mark_as_unseen">Đánh dấu chưa đọc</string>
-    <string name="reader_menu_mark_as_seen">Đánh dấu đã đọc</string>
     <string name="error_media_upload_failed_for_reason">Tải lên media thất bại.\n%1$s</string>
-    <string name="reader_error_changing_seen_status_of_unsupported_post">Không thể xem trạng thái của bài viết này</string>
-    <string name="reader_marked_post_as_unseen">Đánh dấu chưa đọc</string>
-    <string name="reader_marked_post_as_seen">Đánh dấu đã đọc</string>
     <string name="error_media_not_enough_storage">Không đủ dung lượng lưu trữ blog.</string>
     <string name="threat_fix_all_status_error_message">Lỗi sửa mối đe dọa. Xin liên hệ hỗ trợ.</string>
     <string name="threat_fix_all_status_success_message_singular">Đã sửa mối đe dọa xong.</string>
@@ -1533,7 +1528,6 @@ Language: vi_VN
     <string name="my_site_icon_dialog_title">Biểu tượng blog</string>
     <string name="reader_followed_blog_notifications_this">blog này</string>
     <string name="activity_log">Nhật ký hoạt động</string>
-    <string name="reader_followed_blog_notifications">Bật thông báo cho %1$s%2$s%3$s?</string>
     <string name="activity_log_jetpack_icon">Biểu tượng Jetpack</string>
     <string name="activity_log_event">Sự kiện</string>
     <string name="privacy_policy_read">Đọc chính sách bảo mật</string>
@@ -1592,8 +1586,6 @@ Language: vi_VN
     <string name="reader_photo_view_desc">ảnh</string>
     <string name="reader_list_item_suggestion_remove_desc">xóa</string>
     <string name="photo_picker_thumbnail_desc">Phát video</string>
-    <string name="plugin_detail_logo_desc">plugin logo</string>
-    <string name="plugin_detail_banner_desc">plugin banner</string>
     <string name="photo_picker_wpmedia_desc">chọn từ media của WordPress</string>
     <string name="photo_picker_camera_desc">dùng camera</string>
     <string name="photo_picker_device_desc">chọn từ thiết bị</string>

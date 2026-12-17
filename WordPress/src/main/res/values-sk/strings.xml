@@ -218,7 +218,6 @@ Language: sk
     <string name="my_site_icon_dialog_title">Ikona webovej stránky</string>
     <string name="reader_followed_blog_notifications_this">Táto webová stránka</string>
     <string name="reader_followed_blog_notifications_action">Oprávnenie</string>
-    <string name="reader_followed_blog_notifications">Umožniť upozornenia pre %1$s%2$s%3$s?</string>
     <string name="activity_log_jetpack_icon">Ikona Jetpack</string>
     <string name="activity_log_event">Udalosť</string>
     <string name="activity_log_icon">Ikonka aktivity</string>
@@ -277,11 +276,9 @@ Language: sk
     <string name="reader_photo_view_desc">fotka</string>
     <string name="reader_list_item_suggestion_remove_desc">zmazať</string>
     <string name="photo_picker_thumbnail_desc">Prehrať video</string>
-    <string name="plugin_detail_logo_desc">logo pluginu</string>
     <string name="photo_picker_camera_desc">otvoriť fotoaparát</string>
     <string name="photo_picker_device_desc">vybrať zo zariadenia</string>
     <string name="navigate_up_desc">navigovať hore</string>
-    <string name="plugin_detail_banner_desc">banner pluginu</string>
     <string name="photo_picker_wpmedia_desc">vybrať z WordPress súborov</string>
     <string name="people_invite_role_info_desc">informácie o role</string>
     <string name="media_settings_play">prehrať</string>
