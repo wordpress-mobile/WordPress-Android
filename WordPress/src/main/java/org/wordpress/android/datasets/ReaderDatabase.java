@@ -29,7 +29,7 @@ import java.util.Locale;
  */
 public class ReaderDatabase extends SQLiteOpenHelper {
     protected static final String DB_NAME = "wpreader.db";
-    private static final int DB_VERSION = 157;
+    private static final int DB_VERSION = 158;
     private static final int DB_LAST_VERSION_WITHOUT_MIGRATION_SCRIPT = 136; // do not change this value
 
     /*
@@ -120,6 +120,7 @@ public class ReaderDatabase extends SQLiteOpenHelper {
      * 155 - added tbl_blocked_blogs table
      * 156 - dropped tbl_discover_cards (Reader Discover legacy code removed)
      * 157 - dropped tbl_thumbnails (Reader video cards removed)
+     * 158 - removed the posts of feeds with a gap marker, which is no longer shown
      */
 
     /*
@@ -291,6 +292,13 @@ public class ReaderDatabase extends SQLiteOpenHelper {
                 currentVersion++;
             case 156:
                 db.execSQL("DROP TABLE IF EXISTS tbl_thumbnails;");
+                currentVersion++;
+            case 157:
+                // without the marker those feeds would skip silently from the newer posts to the older ones, so
+                // they're fetched again from the newest
+                db.execSQL("DELETE FROM tbl_posts WHERE EXISTS (SELECT 1 FROM tbl_posts AS gap"
+                           + " WHERE gap.has_gap_marker = 1 AND gap.tag_name = tbl_posts.tag_name"
+                           + " AND gap.tag_type = tbl_posts.tag_type);");
                 currentVersion++;
         }
         if (currentVersion != newVersion) {

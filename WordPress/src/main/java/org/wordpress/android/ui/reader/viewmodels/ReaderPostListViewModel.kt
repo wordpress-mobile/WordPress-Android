@@ -337,6 +337,7 @@ class ReaderPostListViewModel @Inject constructor(
      */
     fun onResumeAfterPause(siteSubfilter: SubfilterListItem.Site?) {
         isPaused = false
+        updateTagPostsHold()
         // a site may have been blocked or unsubscribed from elsewhere, such as the post detail screen
         reloadSubfilters()
         when {
@@ -554,10 +555,19 @@ class ReaderPostListViewModel @Inject constructor(
 
     fun onFirstItemVisibilityChanged(isVisible: Boolean) {
         isFirstItemVisible = isVisible
-        val tag = currentTag
-        if (isVisible || tag == null || !listType.isTagType) {
+        updateTagPostsHold()
+        requestDeferredUpdate()
+    }
+
+    /*
+     * Holds the tag's posts while they're shown away from the top, so newer posts that can't be joined to them don't
+     * replace them under the user. Not while paused, so a list of the same tag opened in front of this one can still
+     * refresh.
+     */
+    private fun updateTagPostsHold() {
+        val tag = currentTag?.takeIf { listType.isTagType }
+        if (tag == null || isFirstItemVisible || isPaused) {
             replaceGate.release(this)
-            requestDeferredUpdate()
         } else {
             replaceGate.hold(this, tag)
         }
@@ -579,7 +589,7 @@ class ReaderPostListViewModel @Inject constructor(
         }
     }
 
-    private fun canReplacePosts(tag: ReaderTag) = isFirstItemVisible && !replaceGate.isHeld(tag)
+    private fun canReplacePosts(tag: ReaderTag) = !isPaused && isFirstItemVisible && !replaceGate.isHeld(tag)
 
     fun onNewPostsBarScrolledAway() {
         if (isNewPostsBarVisible) {
@@ -751,7 +761,7 @@ class ReaderPostListViewModel @Inject constructor(
      * posts are being read away from the top, since the refresh would replace them.
      */
     private fun refreshStaleLatest() {
-        val tag = currentTag?.takeIf { isLatestStale && !isPaused && canReplacePosts(it) } ?: return
+        val tag = currentTag?.takeIf { isLatestStale && canReplacePosts(it) } ?: return
         if (updateActions.isNotEmpty() || !networkUtilsWrapper.isNetworkAvailable()) return
         isLatestStale = false
         // the refresh replaces the posts, so it covers any deferred update
@@ -768,7 +778,8 @@ class ReaderPostListViewModel @Inject constructor(
             // tried again when the list next resumes or is back at the top, rather than straight away
             if (event.result == UpdateResult.FAILED || event.result == UpdateResult.DEFERRED) isLatestStale = true
         } else {
-            refreshStaleLatest()
+            // it may have been waiting on this update, having been back at the top while it ran
+            requestDeferredUpdate()
         }
 
         // the new posts bar doesn't apply to search results
@@ -1522,6 +1533,7 @@ class ReaderPostListViewModel @Inject constructor(
 
     fun onFragmentPause(isTopLevelFragment: Boolean, isSearch: Boolean, isFilterable: Boolean) {
         isPaused = true
+        updateTagPostsHold()
         AppLog.d(
             T.READER,
             "TRACK READER ReaderPostListFragment > STOP Count [mIsTopLevel = $isTopLevelFragment]"

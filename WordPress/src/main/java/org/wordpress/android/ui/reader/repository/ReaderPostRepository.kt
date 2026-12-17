@@ -529,11 +529,12 @@ class ReaderPostRepository @Inject constructor(
                 }
 
                 params["_locale"] = perAppLocaleManager.getCurrentLocaleLanguageCode()
+                val replaceCount = getReplaceCountIfOlder(tag, updateAction)
 
                 val listener = RestRequest.Listener { jsonObject: JSONObject? ->
                     applicationScope.launch(ioDispatcher) {
                         handleDiscoverStreamResponse(
-                            tag, jsonObject, updateAction, pageHandle, resultListener
+                            tag, jsonObject, updateAction, replaceCount, resultListener
                         )
                     }
                 }
@@ -616,25 +617,25 @@ class ReaderPostRepository @Inject constructor(
      * by the requesting stream tag via ReaderPostLocalSource (so that the existing
      * REQUEST_REFRESH/REQUEST_NEWER semantics keep working).
      *
-     * @param pageHandle The page handle older posts were requested with.
+     * @param replaceCount The tag's replace count when older posts were requested.
      *
      * Must be called from a coroutine on [ioDispatcher] (it does blocking DB work). Responses are handled one at a
-     * time, so a refresh can't save between an older page's page handle check and its save.
+     * time, so a refresh can't replace the posts between an older page's replace count check and its save.
      */
     private suspend fun handleDiscoverStreamResponse(
         tag: ReaderTag,
         jsonObject: JSONObject?,
         updateAction: UpdateAction,
-        pageHandle: String?,
+        replaceCount: Int?,
         resultListener: UpdateResultListener
     ) = discoverResponseMutex.withLock {
         if (jsonObject == null) {
             resultListener.onUpdateResult(UpdateResult.FAILED)
             return@withLock
         }
-        // a refresh saved a different set of posts while these older ones were on their way, so they'd land below
-        // it and their page handle would replace the one for the new set
-        if (pageHandle != null && pageHandle != appPrefsWrapper.getReaderDiscoverStreamPageHandle(tag.tagSlug)) {
+        // a refresh replaced the posts while these older ones were on their way, so they'd land below the new set
+        // and their page handle would replace the one for it
+        if (replaceCount != null && replaceCount != ReaderPostTable.getReplaceCount(tag)) {
             resultListener.onUpdateResult(UpdateResult.UNCHANGED)
             return@withLock
         }
@@ -743,7 +744,6 @@ class ReaderPostRepository @Inject constructor(
     /**
      * returns the endpoint to use when requesting posts with the passed tag
      */
-
     private fun getRelativeEndpointForTag(tag: ReaderTag): String? {
         val endpoint = tag.endpoint?.takeIf { it.isNotBlank() } // if passed tag has an assigned endpoint, use it
             ?: ReaderTagTable.getEndpointForTag(tag)?.takeIf { it.isNotBlank() } // check the db for the endpoint
