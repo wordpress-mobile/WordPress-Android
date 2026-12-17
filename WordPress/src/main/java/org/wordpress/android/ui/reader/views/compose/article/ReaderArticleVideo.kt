@@ -43,6 +43,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
@@ -202,8 +204,9 @@ internal fun ReaderArticleAudio(audio: ReaderArticleBlock.Audio, isActive: Boole
 )
 
 /**
- * A player page that waits for a tap inside it, shown while [isActive], or [fallback] as a link if its renderer
- * dies. Each block has a composition of its own, keyed by [ReaderArticleBlockView], so its state is its own.
+ * A player page that waits for a tap inside it, shown while [isActive] and on screen, or [fallback] as a link if
+ * its renderer dies. Each block has a composition of its own, keyed by [ReaderArticleBlockView], so its state is its
+ * own.
  */
 @Composable
 private fun InlinePlayer(
@@ -214,6 +217,7 @@ private fun InlinePlayer(
     size: Modifier,
 ) {
     var isRendererGone by remember { mutableStateOf(false) }
+    var isOnScreen by remember { mutableStateOf(false) }
     if (isRendererGone) {
         ReaderArticleEmbedCard(fallback)
         return
@@ -223,8 +227,9 @@ private fun InlinePlayer(
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .then(size)
+            .onScreenChanged { isOnScreen = it }
     ) {
-        if (isActive) {
+        if (isActive && isOnScreen) {
             PlayerWebView(
                 html = html,
                 baseUrl = baseUrl,
@@ -236,6 +241,13 @@ private fun InlinePlayer(
         }
     }
 }
+
+/**
+ * Tells [onChange] whether any of the element is on screen, within the bounds of every parent that scrolls it. Lazy
+ * lists only compose what's near the screen, but a block's own children (a `<details>` section's) all compose.
+ */
+internal fun Modifier.onScreenChanged(onChange: (Boolean) -> Unit) =
+    onGloballyPositioned { onChange(!it.boundsInWindow().isEmpty) }
 
 /**
  * A WebView holding a single player page. [autoplay] lets the page start playing without a tap of its own, for

@@ -48,8 +48,8 @@ private val ReaderArticleBlock.Social.heightKey get() = url ?: html.hashCode().t
 private val canReportHeight by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) }
 
 /**
- * A social post, rendered by its platform's own script while [isActive] and sized to whatever that draws. Until
- * it has rendered, or if it can't, the post shows as a card of its text that opens it.
+ * A social post, rendered by its platform's own script while [isActive] and on screen, and sized to whatever that
+ * draws. Until it has rendered, or if it can't, the post shows as a card of its text that opens it.
  */
 @Composable
 internal fun ReaderArticleSocial(social: ReaderArticleBlock.Social, isActive: Boolean) {
@@ -57,7 +57,8 @@ internal fun ReaderArticleSocial(social: ReaderArticleBlock.Social, isActive: Bo
     // state is the block's own, since ReaderArticleBlockView keys each block's composition
     var height by remember { mutableStateOf<Int?>(renderedHeights[social.heightKey]) }
     var isRendererGone by remember { mutableStateOf(false) }
-    val canRender = isActive && !isRendererGone && canReportHeight
+    var isOnScreen by remember { mutableStateOf(false) }
+    val canRender = isActive && isOnScreen && !isRendererGone && canReportHeight
     // the page starts over each time it's shown, as does a page for the other theme
     var isRendered by remember(canRender, isDark) { mutableStateOf(false) }
     val html = remember(isDark) { socialHtml(social, isDark) }
@@ -67,6 +68,7 @@ internal fun ReaderArticleSocial(social: ReaderArticleBlock.Social, isActive: Bo
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .then(if (knownHeight != null) Modifier.height(knownHeight.dp) else Modifier)
+            .onScreenChanged { isOnScreen = it }
     ) {
         // the page loads behind the card, which sizes the box until the page knows its height
         if (canRender) {

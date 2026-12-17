@@ -187,10 +187,24 @@ object ReaderArticleBlocks {
     private const val SOCIAL_TAG = "reader-social"
 
     /** Left out of a social post's quote before its script runs on it */
-    private const val UNSAFE_IN_EMBED = "script, iframe, object, embed, style, link, meta, form"
+    private const val UNSAFE_IN_EMBED = "script, iframe, object, embed, style, link, meta, base, form"
 
-    /** A width or height in pixels in an inline style */
-    private val STYLE_SIZE = Regex("""(?:^|;)\s*(width|height)\s*:\s*(\d+)px""")
+    /** URL schemes that run code rather than load something, left out of a social post's quote */
+    private val SCRIPT_SCHEMES = listOf("javascript:", "vbscript:", "data:")
+
+    /** A width or height in pixels in an inline style, where a bare number (`width:0`) is pixels too */
+    private val STYLE_SIZE = Regex("""(?:^|;)\s*(width|height)\s*:\s*(\d+)(?:px)?\s*(?=;|$)""")
+
+    /** An inline style that hides the element, as embeds waiting on a script to show them do */
+    private val HIDDEN_STYLE =
+        Regex("""(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Players and social posts inside blocks that keep only their text (quotes, list items, table cells and
+     * headings), which would be lost
+     */
+    private const val NESTED_PLAYERS =
+        ":is(blockquote, li, td, th, h1, h2, h3, h4, h5, h6) :is($MEDIA, $SOCIAL_TAG)"
 
     /**
      * Images inside blocks that keep only their text. Emoji are left out, since they become text; gallery images
@@ -206,11 +220,12 @@ object ReaderArticleBlocks {
      * Whether [body] has content these blocks can't show yet, so the post should open in the web view instead:
      * cleartext media (which would only be links), links in headings, tables with merged cells, plugin objects (a
      * File block's PDF preview), drawings other than a link's or button's icon, all of which [SKIP] drops, and
-     * images in quotes, list items and table cells, whose blocks keep only text.
-     * Each gap closed here sends fewer posts to the web view.
+     * images in quotes, list items and table cells, whose blocks keep only text, as would players and social
+     * posts there. Each gap closed here sends fewer posts to the web view.
      */
     private fun hasUnsupportedContent(body: Element): Boolean =
         body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed } ||
+            body.select(NESTED_PLAYERS).any { it.tagName() == SOCIAL_TAG || media(it) != null } ||
             body.select(INLINE_BLOCK_IMAGES).any { it.closest(GALLERY_SELECTOR) == null } ||
             body.selectFirst("$HEADING_LINKS, object, embed") != null ||
             body.select("svg").any { it.closest("a, button") == null } ||
@@ -298,7 +313,7 @@ object ReaderArticleBlocks {
                 node.tagName() in SKIP -> Unit
                 // inline wrappers can hold a video (WordPress's <span class="embed-youtube">) or an image
                 // (Blogger's <a href="full.jpg"><img></a>), which need blocks of their own
-                node.tagName() in INLINE && node.selectFirst("$MEDIA, img") == null ->
+                node.tagName() in INLINE && node.selectFirst("$MEDIA, img, $SOCIAL_TAG") == null ->
                     inline.append(node.outerHtml())
                 else -> {
                     flush()
@@ -326,10 +341,12 @@ object ReaderArticleBlocks {
             "p" -> {
                 val images = el.select("img").mapNotNull { image(it, caption = null) }
                 val media = el.select(MEDIA).mapNotNull(::media)
-                el.select("img, $MEDIA").remove()
+                val socials = el.select(SOCIAL_TAG).toList()
+                el.select("img, $MEDIA, $SOCIAL_TAG").remove()
                 if (el.text().isNotBlank()) out += ReaderArticleBlock.Paragraph(el.html().trim())
                 out += images
                 out += media
+                socials.forEach { social(it, out) }
             }
             "h1", "h2", "h3", "h4", "h5", "h6" -> el.text().takeIf { it.isNotBlank() }?.let {
                 out += ReaderArticleBlock.Heading(it, el.tagName()[1].digitToInt())
@@ -398,8 +415,12 @@ object ReaderArticleBlocks {
         out += ReaderArticleBlock.Gallery(images, columns, caption)
     }
 
-    /** Swaps each social post's quote for a [SOCIAL_TAG] holding what its block needs */
+    /**
+     * Swaps each social post's quote for a [SOCIAL_TAG] holding what its block needs. Any [SOCIAL_TAG] the post
+     * came with goes first, so only these quotes, cleaned here, reach a player.
+     */
     private fun replaceSocialQuotes(body: Element) {
+        body.select(SOCIAL_TAG).remove()
         for (quote in body.select(SOCIAL_EMBEDS)) {
             val platform = SocialPlatform.entries.firstOrNull { quote.hasClass(it.className) } ?: continue
             // TikTok cites the post, Instagram links it in an attribute, and the others end with a link to it
@@ -409,10 +430,7 @@ object ReaderArticleBlocks {
             val text = quote.text()
             quote.select(UNSAFE_IN_EMBED).remove()
             for (child in quote.allElements) {
-                child.attributes().asList().map { it.key }.filter { it.startsWith("on", ignoreCase = true) }
-                    .forEach(child::removeAttr)
-                listOf("href", "src").filter { child.attr(it).trim().startsWith("javascript:", ignoreCase = true) }
-                    .forEach(child::removeAttr)
+                child.attributes().asList().filter { isScript(it.key, it.value) }.forEach { child.removeAttr(it.key) }
             }
             quote.replaceWith(
                 Element(SOCIAL_TAG)
@@ -422,6 +440,17 @@ object ReaderArticleBlocks {
                     .attr("url", url)
             )
         }
+    }
+
+    /**
+     * Whether an attribute runs code: an event handler, or a URL with a scheme that does, which browsers read
+     * after dropping whitespace and control characters (so `java&#9;script:` still counts) in any attribute that
+     * takes a URL (`href`, `xlink:href`, an SVG animation's `to`)
+     */
+    private fun isScript(key: String, value: String): Boolean {
+        if (key.startsWith("on", ignoreCase = true)) return true
+        val url = value.filterNot { it.isWhitespace() || it.isISOControl() }
+        return SCRIPT_SCHEMES.any { url.startsWith(it, ignoreCase = true) }
     }
 
     private fun social(el: Element, out: MutableList<ReaderArticleBlock>) {
@@ -457,10 +486,12 @@ object ReaderArticleBlocks {
 
     @Suppress("ReturnCount")
     private fun media(el: Element): ReaderArticleBlock? {
-        // zero- and one-pixel frames are trackers, not content
-        if (listOf(el.attr("width"), el.attr("height")).any { it == "0" || it == "1" }) return null
-        val width = dimension(el, "width")
-        val height = dimension(el, "height")
+        // hidden frames wait on a script to show them, as a WordPress post embed's does (its quote carries the
+        // link), and zero- and one-pixel frames are trackers, not content
+        if (el.hasClass("wp-embedded-content") || HIDDEN_STYLE.containsMatchIn(el.attr("style"))) return null
+        val sizes = listOf("width", "height").map { dimension(el, it) }
+        if (sizes.any { it == 0 || it == 1 }) return null
+        val (width, height) = sizes.map { it?.takeIf { size -> size > 0 } }
         val src = el.absUrl("src").ifEmpty { el.selectFirst("source[src]")?.absUrl("src").orEmpty() }
         return when (el.tagName()) {
             "audio" -> playable(src, title = null) { ReaderArticleBlock.Audio(src) }
@@ -500,11 +531,9 @@ object ReaderArticleBlocks {
 
     /** A size in pixels from the attribute, or else from the inline style (Bandcamp's `width: 350px`) */
     private fun dimension(el: Element, name: String): Int? =
-        (
-            el.attr(name).trim().toIntOrNull()
-                ?: STYLE_SIZE.findAll(el.attr("style")).firstOrNull { it.groupValues[1] == name }
-                    ?.groupValues?.get(2)?.toIntOrNull()
-            )?.takeIf { it > 0 }
+        el.attr(name).trim().toIntOrNull()
+            ?: STYLE_SIZE.findAll(el.attr("style")).firstOrNull { it.groupValues[1] == name }
+                ?.groupValues?.get(2)?.toIntOrNull()
 
     @Suppress("ReturnCount")
     private fun image(img: Element, caption: String?): ReaderArticleBlock.Image? {
