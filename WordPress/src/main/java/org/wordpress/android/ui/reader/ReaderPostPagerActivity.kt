@@ -318,7 +318,6 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         if (postListType == null) {
             postListType = ReaderPostListType.TAG_FOLLOWED
         }
-        holdTagPosts()
 
         viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
@@ -696,6 +695,11 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        holdTagPosts()
+    }
+
     override fun onResume() {
         super.onResume()
         AppLog.d(AppLog.T.READER, "TRACK READER ReaderPostPagerActivity > START Count")
@@ -738,6 +742,13 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         AppLog.d(AppLog.T.READER, "TRACK READER ReaderPostPagerActivity > STOP Count")
         readerTracker.stop(ReaderTrackerType.PAGED_POST)
         dispatcher.unregister(this)
+        // the list this returns to resumes before this stops, and would otherwise still find its posts held
+        if (isFinishing) replaceGate.release(this)
+    }
+
+    override fun onStop() {
+        replaceGate.release(this)
+        super.onStop()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -962,18 +973,14 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
 
     /*
      * Newer posts that can't be joined to the saved ones would replace them, deleting the posts the pager shows and
-     * leaving it nothing to page from, so they're kept while it's open
+     * leaving it nothing to page from, so they're kept while it's visible. They aren't kept while it's behind another
+     * screen, so a list of the same tag opened from it can still refresh.
      */
     private fun holdTagPosts() {
         val tag = currentTag
         if (tag != null && !isSinglePostView && postListType?.isTagType == true) {
             replaceGate.hold(this, tag)
         }
-    }
-
-    override fun onDestroy() {
-        replaceGate.release(this)
-        super.onDestroy()
     }
 
     /*

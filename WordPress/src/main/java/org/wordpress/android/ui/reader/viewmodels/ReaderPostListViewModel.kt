@@ -357,7 +357,11 @@ class ReaderPostListViewModel @Inject constructor(
                 }
             }
 
-            else -> reload()
+            else -> {
+                reload()
+                // such as a tag preview, whose update may have been deferred while one of its posts was open
+                requestDeferredUpdate()
+            }
         }
     }
 
@@ -757,7 +761,6 @@ class ReaderPostListViewModel @Inject constructor(
     private fun onUpdateEnded(event: ReaderPostListEvent.UpdateEnded) {
         setIsUpdating(false, event.action)
         hasUpdatedPosts = true
-        loadMoreIfPending()
         if (isRefreshingStaleLatest && event.action == UpdateAction.REQUEST_REFRESH) {
             isRefreshingStaleLatest = false
             // tried again when the list next resumes or is back at the top, rather than straight away
@@ -767,18 +770,21 @@ class ReaderPostListViewModel @Inject constructor(
         }
 
         // the new posts bar doesn't apply to search results
-        if (isSearch) {
-            return
-        }
+        if (!isSearch) showUpdateResult(event)
+        // after any update the result started, such as a deferred one, so it waits for that
+        loadMoreIfPending()
+    }
 
+    private fun showUpdateResult(event: ReaderPostListEvent.UpdateEnded) {
         if (event.result == UpdateResult.DEFERRED) {
             isUpdatePendingUntilTop = listType.isTagType
             // the user may have got back to the top while the update was running
             requestDeferredUpdate()
             updateUiState()
         } else if (event.result == UpdateResult.REPLACED) {
-            // the posts shown were deleted, so there's nothing to keep the user's place in
+            // the posts shown were deleted, so there's nothing to keep the user's place in, or to load more below
             scrollToPosition = 0
+            isLoadMorePending = false
             reload()
         } else if (isNewPostsUpdate(event) && listType == ReaderPostListType.TAG_FOLLOWED && canShowNewPostsBar()) {
             // the "new posts" bar appears when there are new posts in a followed tag and the user has

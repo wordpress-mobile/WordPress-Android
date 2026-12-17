@@ -12,6 +12,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
@@ -616,24 +618,25 @@ class ReaderPostRepository @Inject constructor(
      *
      * @param pageHandle The page handle older posts were requested with.
      *
-     * Must be called from a coroutine on [ioDispatcher] (it does blocking DB work).
+     * Must be called from a coroutine on [ioDispatcher] (it does blocking DB work). Responses are handled one at a
+     * time, so a refresh can't save between an older page's page handle check and its save.
      */
-    private fun handleDiscoverStreamResponse(
+    private suspend fun handleDiscoverStreamResponse(
         tag: ReaderTag,
         jsonObject: JSONObject?,
         updateAction: UpdateAction,
         pageHandle: String?,
         resultListener: UpdateResultListener
-    ) {
+    ) = discoverResponseMutex.withLock {
         if (jsonObject == null) {
             resultListener.onUpdateResult(UpdateResult.FAILED)
-            return
+            return@withLock
         }
         // a refresh saved a different set of posts while these older ones were on their way, so they'd land below
         // it and their page handle would replace the one for the new set
         if (pageHandle != null && pageHandle != appPrefsWrapper.getReaderDiscoverStreamPageHandle(tag.tagSlug)) {
             resultListener.onUpdateResult(UpdateResult.UNCHANGED)
-            return
+            return@withLock
         }
         try {
             val serverPosts = parsePostCards(jsonObject)
@@ -785,6 +788,9 @@ class ReaderPostRepository @Inject constructor(
         private const val MILLIS_PER_SECOND = 1000L
         private const val NUM_RELATED_POSTS_TO_REQUEST = 2
         private const val TRACKING_REFERRER = "https://wordpress.com/"
+
+        // shared by every instance, since the repository is @Reusable rather than a singleton
+        private val discoverResponseMutex = Mutex()
 
         fun formatFullEndpointForTag(tagSlug: String): String? =
             ReaderUtils.getTagApiPath(tagSlug, "posts")?.let { getRestClientUtilsV1_2().restClient.endpointURL + it }
