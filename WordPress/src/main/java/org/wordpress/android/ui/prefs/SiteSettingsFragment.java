@@ -865,6 +865,7 @@ public class SiteSettingsFragment extends PreferenceFragment
         } else if (preference == mGutenbergKitPref) {
             mGutenbergKitAnnouncementController.setUseGutenbergKit(mSite, (Boolean) newValue,
                     GutenbergKitAnnouncementController.Source.SITE_SETTINGS);
+            refreshEditorCapabilityPrefs();
             // "Switch back" on the My Site new-editor notice deliberately doesn't ask for feedback.
             if (!((Boolean) newValue)) {
                 FeedbackDialogFragment.show(getAppCompatActivity(),
@@ -1108,42 +1109,14 @@ public class SiteSettingsFragment extends PreferenceFragment
             WPPrefUtils.removePreference(this, R.string.pref_key_homepage, R.string.pref_key_homepage_settings);
         }
 
-        // Available with no advisory falls off the end — the pref keeps its default state.
-        EditorCapabilityState themeStyles = mEditorCapabilityResolver.resolveThemeStyles(mSite);
-        if (themeStyles.isHidden()) {
-            WPPrefUtils.removePreference(this, R.string.pref_key_site_editor, R.string.pref_key_use_theme_styles);
-        } else if (themeStyles.isUnsupported()) {
-            mUseThemeStylesPref.setEnabled(false);
-            mUseThemeStylesPref.setSummary(
-                    getString(R.string.site_settings_use_theme_styles_summary) + "\n\n"
-                            + getString(R.string.site_settings_use_theme_styles_unsupported));
-        } else if (themeStyles.getAdvisory() == EditorCapabilityState.AdvisoryReason.ThemeNotBlockTheme) {
-            // Available — pref stays enabled, attach advisory summary
-            mUseThemeStylesPref.setSummary(
-                    getString(R.string.site_settings_use_theme_styles_summary) + "\n\n"
-                            + getString(R.string.site_settings_use_theme_styles_not_block_theme));
-        }
-
-        EditorCapabilityState thirdPartyBlocks = mEditorCapabilityResolver.resolveThirdPartyBlocks(mSite);
-        if (thirdPartyBlocks.isHidden()) {
-            WPPrefUtils.removePreference(
-                    this, R.string.pref_key_site_editor,
-                    R.string.pref_key_use_third_party_blocks);
-        } else if (thirdPartyBlocks.isUnsupported()) {
-            mUseThirdPartyBlocksPref.setEnabled(false);
-            mUseThirdPartyBlocksPref.setSummary(
-                    getString(R.string.site_settings_use_third_party_blocks_summary)
-                            + "\n\n"
-                            + getString(
-                            R.string.site_settings_use_third_party_blocks_unsupported));
-        }
+        refreshEditorCapabilityPrefs(true);
 
         // hide the GutenbergKit switch unless the remote rollout flag is on
         if (!mGutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()) {
             WPPrefUtils.removePreference(this, R.string.pref_key_site_editor,
                     R.string.pref_key_gutenberg_kit_enabled);
         } else {
-            refreshGutenbergKitToggleAvailability();
+            refreshGutenbergKitToggleSummary();
         }
 
         // hide Admin options depending of capabilities on this site
@@ -1198,23 +1171,65 @@ public class SiteSettingsFragment extends PreferenceFragment
     }
 
     /**
-     * On Aztec-default sites the GBKit toggle is shown disabled with an explanatory summary —
-     * switching mobileEditor to "gutenberg" is a prerequisite. The state must refresh whenever
-     * site settings change (e.g., the user just flipped "Use block editor as default for new
-     * posts" on this screen), not only at first inflation.
+     * Existing posts with blocks open in a block editor even when "Use block editor" is off, so the new editor
+     * toggle stays enabled and only notes its narrower reach. Refreshes whenever that setting changes.
      */
-    private void refreshGutenbergKitToggleAvailability() {
+    private void refreshGutenbergKitToggleSummary() {
         if (mGutenbergKitPref == null || mSite == null) return;
-        if (mSiteSettingsProvider.isBlockEditorDefault(mSite)) {
-            mGutenbergKitPref.setEnabled(true);
-            mGutenbergKitPref.setSummary(R.string.site_settings_gutenberg_kit_use_new_editor_summary);
-        } else {
-            mGutenbergKitPref.setEnabled(false);
-            mGutenbergKitPref.setSummary(
-                    getString(R.string.site_settings_gutenberg_kit_use_new_editor_summary) + "\n\n"
-                            + getString(R.string.site_settings_gutenberg_kit_use_new_editor_unsupported,
-                                    getString(R.string.site_settings_gutenberg_default_for_new_posts)));
+        String note = mSiteSettingsProvider.isBlockEditorDefault(mSite) ? null
+                : getString(R.string.site_settings_gutenberg_kit_use_new_editor_existing_posts_only,
+                        getString(R.string.site_settings_gutenberg_default_for_new_posts));
+        setSummaryWithNote(mGutenbergKitPref, R.string.site_settings_gutenberg_kit_use_new_editor_summary, note);
+    }
+
+    private void refreshEditorCapabilityPrefs() {
+        refreshEditorCapabilityPrefs(false);
+    }
+
+    /**
+     * Sole owner of the theme styles and third-party blocks rows' visibility, enabled state and summary. They
+     * depend on "Use the new editor" and connectivity, so this runs whenever either changes.
+     *
+     * @param removeHidden whether to remove rows whose feature flag is off. Only the first pass does, matching
+     *                     the "Use the new editor" row, so a flag that changes while the screen is open leaves
+     *                     all editor rows as they were until the next visit instead of removing only some.
+     */
+    private void refreshEditorCapabilityPrefs(boolean removeHidden) {
+        if (mSite == null) return;
+        applyEditorCapabilityState(mUseThemeStylesPref, mEditorCapabilityResolver.resolveThemeStyles(mSite),
+                R.string.site_settings_use_theme_styles_summary,
+                R.string.site_settings_use_theme_styles_unsupported, removeHidden);
+        applyEditorCapabilityState(mUseThirdPartyBlocksPref, mEditorCapabilityResolver.resolveThirdPartyBlocks(mSite),
+                R.string.site_settings_use_third_party_blocks_summary,
+                R.string.site_settings_use_third_party_blocks_unsupported, removeHidden);
+    }
+
+    private void applyEditorCapabilityState(@Nullable WPSwitchPreference pref, @NonNull EditorCapabilityState state,
+                                            @StringRes int summaryRes, @StringRes int capabilityMissingRes,
+                                            boolean removeHidden) {
+        if (pref == null) return;
+        if (state.isHidden()) {
+            if (removeHidden) {
+                PreferenceGroup editor = (PreferenceGroup) findPreference(getString(R.string.pref_key_site_editor));
+                if (editor != null) editor.removePreference(pref);
+            }
+            return;
         }
+        String note = null;
+        if (state.getUnsupportedReason() == EditorCapabilityState.UnsupportedReason.NewEditorOff) {
+            note = getString(R.string.site_settings_editor_requires_new_editor,
+                    getString(R.string.site_settings_gutenberg_kit_use_new_editor));
+        } else if (state.isUnsupported()) {
+            note = getString(capabilityMissingRes);
+        } else if (state.getAdvisory() == EditorCapabilityState.AdvisoryReason.ThemeNotBlockTheme) {
+            note = getString(R.string.site_settings_use_theme_styles_not_block_theme);
+        }
+        pref.setEnabled(mEditingEnabled && !state.isUnsupported());
+        setSummaryWithNote(pref, summaryRes, note);
+    }
+
+    private void setSummaryWithNote(@NonNull Preference pref, @StringRes int summaryRes, @Nullable String note) {
+        pref.setSummary(note == null ? getString(summaryRes) : getString(summaryRes) + "\n\n" + note);
     }
 
     private void initTaxonomies() {
@@ -1293,8 +1308,7 @@ public class SiteSettingsFragment extends PreferenceFragment
                 mDateFormatPref, mTimeFormatPref, mTimezonePref, mBloggingRemindersPref, mPostsPerPagePref, mAmpPref,
                 mDeleteSitePref, mJpMonitorActivePref, mJpMonitorEmailNotesPref, mJpSsoPref,
                 mJpMonitorWpNotesPref, mJpBruteForcePref, mJpAllowlistPref, mJpMatchEmailPref, mJpUseTwoFactorPref,
-                mGutenbergDefaultForNewPosts, mUseThemeStylesPref, mUseThirdPartyBlocksPref,
-                mGutenbergKitPref, mHomepagePref, mBloggingPromptsPref
+                mGutenbergDefaultForNewPosts, mGutenbergKitPref, mHomepagePref, mBloggingPromptsPref
         };
 
         for (Preference preference : editablePreference) {
@@ -1304,6 +1318,7 @@ public class SiteSettingsFragment extends PreferenceFragment
         }
 
         mEditingEnabled = enabled;
+        refreshEditorCapabilityPrefs();
     }
 
     private void showPostsPerPageDialog() {
@@ -1642,7 +1657,7 @@ public class SiteSettingsFragment extends PreferenceFragment
         mUseThirdPartyBlocksPref.setChecked(mSiteSettings.getUseThirdPartyBlocks());
         if (mGutenbergKitPref != null) {
             mGutenbergKitPref.setChecked(mGutenbergKitFeatureChecker.isGutenbergKitEnabled(mSite));
-            refreshGutenbergKitToggleAvailability();
+            refreshGutenbergKitToggleSummary();
         }
         setAdFreeHostingChecked(mSiteSettings.isAdFreeHostingEnabled());
         boolean checked = mSiteSettings.isImprovedSearchEnabled() || mSiteSettings.getJetpackSearchEnabled();
@@ -2373,14 +2388,14 @@ public class SiteSettingsFragment extends PreferenceFragment
         }
     }
 
-    // Changing "Use Block Editor" decides whether "Use the new editor" is available, so refresh it as soon as
-    // the store applies the change instead of waiting on the settings save round-trip.
+    // Changing "Use block editor" changes the note on "Use the new editor", so refresh it as soon as the store
+    // applies the change instead of waiting on the settings save round-trip.
     @SuppressWarnings("unused")
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onSiteEditorsChanged(OnSiteEditorsChanged event) {
         if (!event.isError() && mSite != null && event.site.getId() == mSite.getId()) {
             mSite = mSiteStore.getSiteByLocalId(mSite.getId());
-            refreshGutenbergKitToggleAvailability();
+            refreshGutenbergKitToggleSummary();
         }
     }
 

@@ -567,7 +567,8 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
     }
     val closeMenu = {
         isMenuOpen = false
-        if (uiState.moreMenuItems != null) uiState.onMoreDismissed(uiState)
+        // also while the items are still being built, so the view model doesn't open the menu once they are
+        if (uiState.moreMenuVisibility) uiState.onMoreDismissed(uiState)
     }
     val moreLabel = stringResource(R.string.show_more_desc)
     val actionLabels = primaryActions.map { primaryActionLabel(it) }
