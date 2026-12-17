@@ -1,0 +1,98 @@
+package org.wordpress.android.devicetest
+
+import android.graphics.Point
+import android.util.Log
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import java.io.File
+
+/** Drives the legacy editor through UI Automator, which doesn't need the app to be idle as Espresso does. */
+class EditorScreen(private val testName: String) {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private val output = instrumentation.targetContext.getExternalFilesDir("device-test")
+
+    fun waitUntilOpen() {
+        find(By.desc("block-list"), OPEN_TIMEOUT_MS)
+        step("open")
+    }
+
+    fun find(selector: BySelector, timeout: Long = TIMEOUT_MS): UiObject2 =
+        device.wait(Until.findObject(selector), timeout) ?: run {
+            step("missing")
+            device.dumpWindowHierarchy(File(output, "$testName-missing.xml"))
+            throw AssertionError("Not found on screen: $selector")
+        }
+
+    fun tap(selector: BySelector) = find(selector).click()
+
+    fun type(text: String) {
+        instrumentation.sendStringSync(text)
+        find(By.textContains(text))
+    }
+
+    fun insertBlock(name: String) {
+        tap(By.desc("Add block"))
+        tap(By.desc("$name block"))
+        check(device.wait(Until.gone(By.desc("Blocks menu")), TIMEOUT_MS)) { "The block inserter stayed open" }
+    }
+
+    fun block(type: String, row: Int): UiObject2 = find(By.descStartsWith("$type Block. Row $row"))
+
+    /** Waits for the block at [row] to contain [text]. */
+    fun expectParagraph(row: Int, text: String) {
+        find(By.desc("Paragraph Block. Row $row. $text"))
+    }
+
+    fun dragBelow(dragged: UiObject2, target: UiObject2) {
+        val bounds = target.visibleBounds
+        dragged.drag(Point(bounds.centerX(), bounds.bottom + bounds.height()), DRAG_SPEED)
+    }
+
+    fun openMenuItem(label: String) {
+        tap(By.desc("More options"))
+        tap(By.text(label))
+    }
+
+    fun pressBack() {
+        device.pressBack()
+    }
+
+    fun rotate() {
+        device.setOrientationLeft()
+        find(By.desc("block-list"))
+        step("landscape")
+        device.setOrientationNatural()
+        find(By.desc("block-list"))
+        device.unfreezeRotation()
+    }
+
+    fun close() {
+        tap(By.desc("Close editor"))
+        check(device.wait(Until.gone(By.desc("block-list")), TIMEOUT_MS)) { "The editor stayed open" }
+    }
+
+    /** The colour at the centre of [element], as it is drawn on the screen. */
+    fun colorAtCenterOf(element: UiObject2): Int {
+        val center = element.visibleBounds
+        val screenshot = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "No screenshot" }
+        return screenshot.getPixel(center.centerX(), center.centerY()).also { screenshot.recycle() }
+    }
+
+    /** Saves a screenshot for the test report, and logs which native libraries are in memory. */
+    fun step(name: String) {
+        device.takeScreenshot(File(output, "$testName-$name.png"))
+        Log.i(TAG, "STEP $testName $name, libraries: ${LoadedLibraries.names().sorted().joinToString(" ")}")
+    }
+
+    companion object {
+        const val TAG = "LegacyEditorTest"
+        private const val OPEN_TIMEOUT_MS = 90_000L
+        private const val TIMEOUT_MS = 20_000L
+        private const val DRAG_SPEED = 600
+    }
+}
