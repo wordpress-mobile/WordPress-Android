@@ -2337,7 +2337,6 @@ Language: es_VE
     <string name="post_published">Entrada publicada</string>
     <string name="post_updated">Entrada actualizada</string>
     <string name="theme_no_search_result_found">Lo sentimos, no se han encontrados temas.</string>
-    <string name="reader_label_gap_marker">Cargar más entradas</string>
     <string name="notifications_no_search_results">Ningún sitio coincide con «%s»</string>
     <string name="search_sites">Buscar sitios</string>
     <string name="notifications_empty_view_reader">Ir al Lector</string>

@@ -16,7 +16,6 @@ class ReaderPostListActions(
     val onFirstItemVisibilityChanged: (Boolean) -> Unit = {},
     val onNewPostsBarClicked: () -> Unit = {},
     val onNewPostsBarScrolledAway: () -> Unit = {},
-    val onGapMarkerClicked: () -> Unit = {},
     val onTagHeaderFollowClicked: () -> Unit = {},
     val onSiteHeaderFollowClicked: () -> Unit = {},
     val onSiteHeaderSettingsClicked: () -> Unit = {},
