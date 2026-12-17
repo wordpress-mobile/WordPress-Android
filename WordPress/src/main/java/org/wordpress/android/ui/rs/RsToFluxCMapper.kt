@@ -6,6 +6,7 @@ import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.post.RsPostMapper
 import org.wordpress.android.ui.rs.data.RsSiteRestClient
 import org.wordpress.android.ui.rs.data.RsTagNameStore
+import org.wordpress.android.ui.rs.data.TermNamesResult
 import uniffi.wp_api.AnyPostWithEditContext
 import uniffi.wp_api.TermEndpointType
 import javax.inject.Inject
@@ -70,8 +71,14 @@ class RsToFluxCMapper @Inject constructor(
             tagNameStore.getAll(site, ids)
                 ?: throw RsBridgeException("The tag names of a post with ${ids.size} tags aren't stored")
         } else {
-            restClient.fetchTermNames(site, ids, TermEndpointType.Tags)
-                ?: throw RsBridgeException("Failed to fetch the tag names of a post with ${ids.size} tags")
+            when (val lookup = restClient.lookupTermNames(site, ids, TermEndpointType.Tags)) {
+                is TermNamesResult.Found -> lookup.names
+                // The reason lets the bridge treat a dropped connection as offline and open the list's copy.
+                is TermNamesResult.Failed -> throw RsBridgeException(
+                    "Failed to fetch the tag names of a post with ${ids.size} tags",
+                    reason = lookup.reason
+                )
+            }
         }
         return ids.mapNotNull { id ->
             nameMap[id]?.let { StringEscapeUtils.unescapeHtml4(it) }

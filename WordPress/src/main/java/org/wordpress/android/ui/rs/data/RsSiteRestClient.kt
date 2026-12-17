@@ -41,6 +41,14 @@ data class AuthorPage(
     val nextPageParams: UserListParams?,
 )
 
+/** A term-name lookup: every name asked for, or why the lookup failed. */
+sealed interface TermNamesResult {
+    data class Found(val names: Map<Long, String>) : TermNamesResult
+
+    /** [reason] is set when the request never got an answer, such as a dropped connection. */
+    data class Failed(val reason: RequestExecutionErrorReason?) : TermNamesResult
+}
+
 @Singleton
 class RsSiteRestClient @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -297,12 +305,11 @@ class RsSiteRestClient @Inject constructor(
     }
 
     /**
-     * Fetches term names for the given [termIds] in a single network
-     * call using the `include` parameter, returning a map of term ID
-     * to name. IDs already in the local cache are returned immediately
-     * without a network round-trip.
+     * Fetches term names for the given [termIds] using the `include`
+     * parameter, returning a map of term ID to name. IDs already in the
+     * local cache are returned immediately without a network round-trip.
      *
-     * Returns `null` if a page failed, rather than the names it did
+     * Returns `null` if a request failed, rather than the names it did
      * manage to read: a short map otherwise reads as "the site no
      * longer has those terms", and a caller that stores it would drop
      * tags the post really has.
@@ -314,7 +321,15 @@ class RsSiteRestClient @Inject constructor(
         site: SiteModel,
         termIds: List<Long>,
         endpointType: TermEndpointType,
-    ): Map<Long, String>? {
+    ): Map<Long, String>? =
+        (lookupTermNames(site, termIds, endpointType) as? TermNamesResult.Found)?.names
+
+    /** [fetchTermNames], but a failure keeps why, so a dropped connection can be told from a refusal. */
+    suspend fun lookupTermNames(
+        site: SiteModel,
+        termIds: List<Long>,
+        endpointType: TermEndpointType,
+    ): TermNamesResult {
         val cache = termCache(endpointType)
         val result = mutableMapOf<Long, String>()
         val uncached = mutableListOf<Long>()
@@ -322,47 +337,46 @@ class RsSiteRestClient @Inject constructor(
             val cached = cache[termCacheKey(site, id)]
             if (cached != null) result[id] = cached else uncached.add(id)
         }
-        if (uncached.isEmpty()) return result
+        if (uncached.isEmpty()) return TermNamesResult.Found(result)
 
         val client = wpApiClientProvider.getWpApiClient(site)
-        // The REST API caps results per page (defaulting to 10), so request a larger page size
-        // and follow the pagination params until every requested term has been fetched.
-        // Otherwise a post with more than one page of assigned terms would lose the names past
-        // the first page.
-        var params: TermListParams? = TermListParams(
-            include = uncached,
-            perPage = PER_PAGE,
-        )
-        var failed = false
-        while (params != null) {
-            val currentParams = params
-            val response = client.request {
-                it.terms().listWithViewContext(
-                    endpointType, currentParams
-                )
+        // Chunked for the same reason as fetchMediaImages: `include` doesn't lift the page size, and
+        // a list loaded many pages deep can carry enough ids to make one URL too long for the server.
+        val failure = uncached.chunked(PER_PAGE.toInt()).firstNotNullOfOrNull { chunk ->
+            fetchTermChunk(client, site, endpointType, chunk, result)
+        }
+        return failure ?: TermNamesResult.Found(result)
+    }
+
+    /** Adds the chunk's names to [into], or returns why the request failed. */
+    private suspend fun fetchTermChunk(
+        client: WpApiClient,
+        site: SiteModel,
+        endpointType: TermEndpointType,
+        chunk: List<Long>,
+        into: MutableMap<Long, String>,
+    ): TermNamesResult.Failed? {
+        val response = client.request {
+            it.terms().listWithViewContext(endpointType, TermListParams(include = chunk, perPage = PER_PAGE))
+        }
+        return when (response) {
+            is WpRequestResult.Success -> {
+                // Each chunk's names are correct on their own, so they're kept even if a later chunk fails.
+                val names = response.response.data.associate { it.id to it.name }
+                cacheTermNames(site, endpointType, names)
+                into.putAll(names)
+                null
             }
-            when (response) {
-                is WpRequestResult.Success -> {
-                    // Each page's names are correct on their own, so they're kept even if a later page fails.
-                    val names = response.response.data.associate { it.id to it.name }
-                    cacheTermNames(site, endpointType, names)
-                    result.putAll(names)
-                    params = response.response.nextPageParams
-                }
-                else -> {
-                    val msg =
-                        (response as? WpRequestResult.WpError<*>)
-                            ?.errorMessage
-                    AppLog.w(
-                        AppLog.T.POSTS,
-                        "fetchTermNames failed: $msg"
-                    )
-                    failed = true
-                    params = null
-                }
+            is WpRequestResult.RequestExecutionFailed -> {
+                AppLog.w(AppLog.T.POSTS, "fetchTermNames failed: ${response.reason}")
+                TermNamesResult.Failed(response.reason)
+            }
+            else -> {
+                val msg = (response as? WpRequestResult.WpError<*>)?.errorMessage
+                AppLog.w(AppLog.T.POSTS, "fetchTermNames failed: $msg")
+                TermNamesResult.Failed(reason = null)
             }
         }
-        return if (failed) null else result
     }
 
     /**

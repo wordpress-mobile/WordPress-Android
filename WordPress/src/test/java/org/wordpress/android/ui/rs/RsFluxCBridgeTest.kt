@@ -366,6 +366,29 @@ class RsFluxCBridgeTest {
         assertThat(bridge.fetchAndBridgePost(REMOTE_ID, site)).isSameAs(stored)
     }
 
+    /** The post arrived, then the connection dropped on the tag lookup that follows it. */
+    @Test
+    fun `a connection dropped during the tag lookup falls back to the list's copy`() = runTest {
+        val client: WpApiClient = mock()
+        val fetched = mockRsPost()
+        val listCopy = mockRsPost()
+        val stored = cachedItem(isPage = false)
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(null, stored)
+        whenever(wpApiClientProvider.getWpApiClient(eq(site), anyOrNull())).thenReturn(client)
+        whenever(client.request<PostsRequestRetrieveWithEditContextResponse>(any()))
+            .thenReturn(fetchSuccess(fetched))
+        whenever(mapper.map(eq(fetched), eq(site), any(), eq(false))).doSuspendableAnswer {
+            throw RsBridgeException(
+                "Failed to fetch the tag names",
+                reason = RequestExecutionErrorReason.ConnectionError("reset")
+            )
+        }
+        listHolds(listCopy)
+        whenever(mapper.map(listCopy, site, false, true)).thenReturn(PostModel())
+
+        assertThat(bridge.fetchAndBridgePost(REMOTE_ID, site)).isSameAs(stored)
+    }
+
     /** A server error isn't a connection problem, so the site's answer stands. */
     @Test
     fun `a server error while online does not fall back to the list's copy`() = runTest {

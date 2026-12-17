@@ -15,8 +15,10 @@ import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.post.RsPostMapper
 import org.wordpress.android.ui.rs.data.RsSiteRestClient
 import org.wordpress.android.ui.rs.data.RsTagNameStore
+import org.wordpress.android.ui.rs.data.TermNamesResult
 import uniffi.wp_api.AnyPostWithEditContext
 import uniffi.wp_api.PostContentWithEditContext
+import uniffi.wp_api.RequestExecutionErrorReason
 import uniffi.wp_api.SparsePostExcerpt
 import uniffi.wp_api.TermEndpointType
 
@@ -37,8 +39,8 @@ class RsToFluxCMapperTest {
     @Test
     fun `tag ids are mapped to names in the order the payload lists them`() = runTest {
         val post = rsPost(tags = listOf(7L, 3L))
-        whenever(restClient.fetchTermNames(site, listOf(7L, 3L), TermEndpointType.Tags))
-            .thenReturn(mapOf(3L to "second", 7L to "first"))
+        whenever(restClient.lookupTermNames(site, listOf(7L, 3L), TermEndpointType.Tags))
+            .thenReturn(TermNamesResult.Found(mapOf(3L to "second", 7L to "first")))
 
         assertThat(mapper.map(post, site, isPage = false).tagNameList).containsExactly("first", "second")
     }
@@ -46,8 +48,8 @@ class RsToFluxCMapperTest {
     @Test
     fun `a tag id the site no longer has is dropped`() = runTest {
         val post = rsPost(tags = listOf(7L, 3L))
-        whenever(restClient.fetchTermNames(site, listOf(7L, 3L), TermEndpointType.Tags))
-            .thenReturn(mapOf(7L to "first"))
+        whenever(restClient.lookupTermNames(site, listOf(7L, 3L), TermEndpointType.Tags))
+            .thenReturn(TermNamesResult.Found(mapOf(7L to "first")))
 
         assertThat(mapper.map(post, site, isPage = false).tagNameList).containsExactly("first")
     }
@@ -61,14 +63,27 @@ class RsToFluxCMapperTest {
     @Test
     fun `a failed name lookup aborts the mapping rather than dropping tags`() = runTest {
         val post = rsPost(tags = listOf(7L, 3L))
-        // A nullable-returning mock answers null on its own, so the lookup is verified below
-        // rather than stubbed: without that this would pass for a mapper that never asks at all.
+        whenever(restClient.lookupTermNames(site, listOf(7L, 3L), TermEndpointType.Tags))
+            .thenReturn(TermNamesResult.Failed(reason = null))
+
         val error = runCatching { mapper.map(post, site, isPage = false) }.exceptionOrNull()
 
         assertThat(error)
             .isInstanceOf(RsBridgeException::class.java)
             .hasMessageContaining("tag names")
-        verify(restClient).fetchTermNames(site, listOf(7L, 3L), TermEndpointType.Tags)
+    }
+
+    /** The bridge reads the reason to fall back to the list's copy when the connection drops mid-open. */
+    @Test
+    fun `a name lookup that lost the connection says so`() = runTest {
+        val post = rsPost(tags = listOf(7L))
+        val dropped = RequestExecutionErrorReason.ConnectionError("Connection reset")
+        whenever(restClient.lookupTermNames(site, listOf(7L), TermEndpointType.Tags))
+            .thenReturn(TermNamesResult.Failed(dropped))
+
+        val error = runCatching { mapper.map(post, site, isPage = false) }.exceptionOrNull()
+
+        assertThat((error as RsBridgeException).reason).isEqualTo(dropped)
     }
 
     @Test
@@ -79,7 +94,7 @@ class RsToFluxCMapperTest {
         val tagNames = mapper.map(post, site, isPage = false, isOffline = true).tagNameList
 
         assertThat(tagNames).containsExactly("AT&T", "second")
-        verify(restClient, never()).fetchTermNames(any(), any(), any())
+        verify(restClient, never()).lookupTermNames(any(), any(), any())
     }
 
     /** The same rule as online (CMM-2502): a short tag list would delete the missing tags on save. */
@@ -108,8 +123,8 @@ class RsToFluxCMapperTest {
     @Test
     fun `a tag name the site stores HTML-encoded is decoded`() = runTest {
         val post = rsPost(tags = listOf(7L))
-        whenever(restClient.fetchTermNames(site, listOf(7L), TermEndpointType.Tags))
-            .thenReturn(mapOf(7L to "AT&amp;T"))
+        whenever(restClient.lookupTermNames(site, listOf(7L), TermEndpointType.Tags))
+            .thenReturn(TermNamesResult.Found(mapOf(7L to "AT&amp;T")))
 
         assertThat(mapper.map(post, site, isPage = false).tagNameList).containsExactly("AT&T")
     }
