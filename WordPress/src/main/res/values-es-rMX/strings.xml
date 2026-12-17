@@ -3670,7 +3670,7 @@ Language: es_MX
     <string name="themes_fetching">Obteniendo temas…</string>
     <string name="stats_view_videos">Videos</string>
     <string name="ssl_certificate_details">Detalles</string>
-    <string name="confirm_delete_multi_media">¿Quieres eliminar los elementos seleccionados?</string>
+    <string name="confirm_delete_multi_media">¿Quieres eliminar %1$d elementos multimedia?</string>
     <string name="cab_selected">%d seleccionados</string>
     <string name="reader_title_photo_viewer">%1$d de %2$d</string>
     <string name="comment">Comentario</string>
