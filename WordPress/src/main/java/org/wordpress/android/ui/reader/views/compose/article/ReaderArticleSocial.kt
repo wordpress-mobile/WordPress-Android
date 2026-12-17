@@ -61,7 +61,6 @@ internal fun ReaderArticleSocial(social: ReaderArticleBlock.Social, isActive: Bo
     val canRender = isActive && isOnScreen && !isRendererGone && canReportHeight
     // the page starts over each time it's shown, as does a page for the other theme
     var isRendered by remember(canRender, isDark) { mutableStateOf(false) }
-    val html = remember(isDark) { socialHtml(social, isDark) }
     val knownHeight = height
     Box(
         Modifier
@@ -74,15 +73,13 @@ internal fun ReaderArticleSocial(social: ReaderArticleBlock.Social, isActive: Bo
         if (canRender) {
             key(isDark) {
                 PlayerWebView(
-                    html = html,
+                    html = socialHtml(social, isDark),
                     baseUrl = PLAYER_ORIGIN,
-                    background = android.graphics.Color.TRANSPARENT,
-                    autoplay = false,
                     modifier = Modifier.matchParentSize(),
                     onRendererGone = { isRendererGone = true },
                     configure = { webView ->
                         listenForHeight(webView) {
-                            if (it != height) renderedHeights.put(social.heightKey, it)
+                            renderedHeights.put(social.heightKey, it)
                             height = it
                             isRendered = true
                         }
@@ -102,7 +99,6 @@ internal fun ReaderArticleSocial(social: ReaderArticleBlock.Social, isActive: Bo
 }
 
 private fun listenForHeight(webView: WebView, onHeight: (Int) -> Unit) {
-    if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
     // only the page itself gets the object, not the platform's frames inside it
     WebViewCompat.addWebMessageListener(webView, HEIGHT_BRIDGE, setOf(PLAYER_ORIGIN)) { _, message, _, isMain, _ ->
         if (isMain) message.data?.toIntOrNull()?.takeIf { it > 0 }?.let(onHeight)

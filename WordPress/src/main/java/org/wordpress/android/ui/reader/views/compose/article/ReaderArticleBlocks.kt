@@ -53,8 +53,7 @@ sealed interface ReaderArticleBlock {
         val width: Int? = null,
         val height: Int? = null,
     ) : ReaderArticleBlock {
-        val aspectRatio: Float
-            get() = if (width != null && height != null) width.toFloat() / height else DEFAULT_VIDEO_RATIO
+        val aspectRatio: Float get() = videoRatio(width, height)
     }
 
     /**
@@ -74,8 +73,7 @@ sealed interface ReaderArticleBlock {
          * wide strip like Bandcamp's, whose controls don't shrink with it and would be cut off if it were scaled
          */
         val fixedHeight: Int? get() = height?.takeIf { width == null || width > it * PLAYER_STRIP_RATIO }
-        val aspectRatio: Float
-            get() = if (width != null && height != null) width.toFloat() / height else DEFAULT_VIDEO_RATIO
+        val aspectRatio: Float get() = videoRatio(width, height)
     }
 
     /** An audio file, played with the browser's controls */
@@ -98,6 +96,9 @@ sealed interface ReaderArticleBlock {
 
 private const val DEFAULT_VIDEO_RATIO = 16f / 9f
 private const val PLAYER_STRIP_RATIO = 2.5f
+
+private fun videoRatio(width: Int?, height: Int?) =
+    if (width != null && height != null) width.toFloat() / height else DEFAULT_VIDEO_RATIO
 
 /** [label] is the host's name, or null for a video file, which is labelled with a translated "Video" */
 enum class VideoHost(val label: String?) {
@@ -159,7 +160,10 @@ object ReaderVideoLinks {
 @Suppress("TooManyFunctions")
 object ReaderArticleBlocks {
     private val SKIP = setOf("script", "style", "noscript", "object", "embed", "form", "button", "svg", "input")
-    private const val MEDIA = "iframe, video, audio"
+    /** What a social post's quote is swapped for before parsing, carrying the post's block in its attributes */
+    private const val SOCIAL_TAG = "reader-social"
+    /** Elements that become players, including the social posts [replaceSocialQuotes] leaves */
+    private const val MEDIA = "iframe, video, audio, $SOCIAL_TAG"
     private val CELLS = setOf("td", "th")
 
 
@@ -187,8 +191,6 @@ object ReaderArticleBlocks {
     /** Social posts embedded as quotes, which only look like the post once the host's script styles them */
     private val SOCIAL_EMBEDS = SocialPlatform.entries.joinToString { "blockquote.${it.className}" }
 
-    /** What a social post's quote is swapped for before parsing, carrying the post's block in its attributes */
-    private const val SOCIAL_TAG = "reader-social"
 
     /** Left out of a social post's quote before its script runs on it */
     private const val UNSAFE_IN_EMBED =
@@ -248,16 +250,20 @@ object ReaderArticleBlocks {
         // first, since the posts replace their quotes and none of the checks below apply to what's in them
         replaceSocialQuotes(body)
         // checked before parsing, which rewrites the tree
-        val players = body.select("$MEDIA, $SOCIAL_TAG, figure.wp-block-embed").filter(::isShown).count {
-            when (it.tagName()) {
-                SOCIAL_TAG -> true
-                "figure" -> it.selectFirst("img") == null && unrenderedEmbedUrl(it) != null
-                else -> media(it) != null
+        return if (hasUnsupportedContent(body)) {
+            null
+        } else {
+            val players = body.select("$MEDIA, figure.wp-block-embed").filter(::isShown).count {
+                if (it.tagName() == "figure") {
+                    it.selectFirst("img") == null && unrenderedEmbedUrl(it) != null
+                } else {
+                    media(it) != null
+                }
             }
-        }.takeUnless { hasUnsupportedContent(body) }
-        // a player somewhere its block keeps only text or one thing (a list item, a quote, a figure with an image)
-        // is lost, so the post needs the web view to show it
-        return players?.let { count -> parse(body).takeIf { blocks -> countPlayers(blocks) >= count } }
+            // a player somewhere its block keeps only text or one thing (a list item, a quote, a figure with an
+            // image) is lost, so the post needs the web view to show it
+            parse(body).takeIf { countPlayers(it) >= players }
+        }
     }
 
     /** Whether the blocks show [el], which they don't when it's inside something they drop (a <noscript>) */
@@ -336,7 +342,7 @@ object ReaderArticleBlocks {
                 node.tagName() in SKIP -> Unit
                 // inline wrappers can hold a video (WordPress's <span class="embed-youtube">) or an image
                 // (Blogger's <a href="full.jpg"><img></a>), which need blocks of their own
-                node.tagName() in INLINE && node.selectFirst("$MEDIA, img, $SOCIAL_TAG") == null ->
+                node.tagName() in INLINE && node.selectFirst("$MEDIA, img") == null ->
                     inline.append(node.outerHtml())
                 else -> {
                     flush()
@@ -351,7 +357,6 @@ object ReaderArticleBlocks {
     private fun block(el: Element, out: MutableList<ReaderArticleBlock>, depth: Int) {
         if (el.classNames().any { it in GALLERIES }) return gallery(el, out)
         if (el.hasClass("wp-block-buttons") || el.hasClass("wp-block-button")) return buttons(el, out)
-        if (el.tagName() == SOCIAL_TAG) return social(el, out)
         when (el.tagName()) {
             "details" -> {
                 val summary = el.children().firstOrNull { it.tagName() == "summary" }
@@ -363,20 +368,19 @@ object ReaderArticleBlocks {
             }
             "p" -> {
                 val images = el.select("img").mapNotNull { image(it, caption = null) }
-                val media = el.select(MEDIA).mapNotNull(::media)
-                val socials = el.select(SOCIAL_TAG).toList()
-                el.select("img, $MEDIA, $SOCIAL_TAG").remove()
+                // not the copies in a <noscript>, which the player count leaves out
+                val media = el.select(MEDIA).filter(::isShown).mapNotNull(::media)
+                el.select("img, $MEDIA").remove()
                 if (el.text().isNotBlank()) out += ReaderArticleBlock.Paragraph(el.html().trim())
                 out += images
                 out += media
-                socials.forEach { social(it, out) }
             }
             "h1", "h2", "h3", "h4", "h5", "h6" -> el.text().takeIf { it.isNotBlank() }?.let {
                 out += ReaderArticleBlock.Heading(it, el.tagName()[1].digitToInt())
             }
             "img" -> image(el, el.attr("alt").takeIf { it.isNotBlank() && it.length < MAX_ALT_CAPTION_LENGTH })
                 ?.let { out += it }
-            "iframe", "video", "audio" -> media(el)?.let { out += it }
+            "iframe", "video", "audio", SOCIAL_TAG -> media(el)?.let { out += it }
             "table" -> table(el, caption = null)?.let { out += it }
             "figure" -> {
                 val caption = el.selectFirst("figcaption")?.text()?.takeIf { it.isNotBlank() }
@@ -474,14 +478,12 @@ object ReaderArticleBlocks {
         return SCRIPT_SCHEMES.any { url.startsWith(it, ignoreCase = true) }
     }
 
-    private fun social(el: Element, out: MutableList<ReaderArticleBlock>) {
-        out += ReaderArticleBlock.Social(
-            platform = SocialPlatform.valueOf(el.attr("platform")),
-            html = el.attr("html"),
-            text = el.attr("text"),
-            url = el.attr("url").ifEmpty { null },
-        )
-    }
+    private fun social(el: Element) = ReaderArticleBlock.Social(
+        platform = SocialPlatform.valueOf(el.attr("platform")),
+        html = el.attr("html"),
+        text = el.attr("text"),
+        url = el.attr("url").ifEmpty { null },
+    )
 
     private fun buttons(el: Element, out: MutableList<ReaderArticleBlock>) {
         for (link in el.select("a[href]")) {
@@ -520,6 +522,7 @@ object ReaderArticleBlocks {
         val (width, height) = sizes.map { it?.takeIf { size -> size > 1 } }
         val src = el.absUrl("src").ifEmpty { el.selectFirst("source[src]")?.absUrl("src").orEmpty() }
         return when (el.tagName()) {
+            SOCIAL_TAG -> social(el)
             "audio" -> playable(src, title = null) { ReaderArticleBlock.Audio(src) }
             "video" -> {
                 val poster = el.absUrl("poster").ifEmpty { null }
