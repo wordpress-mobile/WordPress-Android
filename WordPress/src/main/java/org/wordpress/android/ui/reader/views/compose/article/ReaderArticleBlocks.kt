@@ -187,7 +187,8 @@ object ReaderArticleBlocks {
     private const val SOCIAL_TAG = "reader-social"
 
     /** Left out of a social post's quote before its script runs on it */
-    private const val UNSAFE_IN_EMBED = "script, iframe, object, embed, style, link, meta, base, form"
+    private const val UNSAFE_IN_EMBED =
+        "script, iframe, object, embed, style, link, meta, base, form, animate, set, animateMotion, animateTransform"
 
     /** URL schemes that run code rather than load something, left out of a social post's quote */
     private val SCRIPT_SCHEMES = listOf("javascript:", "vbscript:", "data:")
@@ -198,13 +199,6 @@ object ReaderArticleBlocks {
     /** An inline style that hides the element, as embeds waiting on a script to show them do */
     private val HIDDEN_STYLE =
         Regex("""(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)""", RegexOption.IGNORE_CASE)
-
-    /**
-     * Players and social posts inside blocks that keep only their text (quotes, list items, table cells and
-     * headings), which would be lost
-     */
-    private const val NESTED_PLAYERS =
-        ":is(blockquote, li, td, th, h1, h2, h3, h4, h5, h6) :is($MEDIA, $SOCIAL_TAG)"
 
     /**
      * Images inside blocks that keep only their text. Emoji are left out, since they become text; gallery images
@@ -220,12 +214,11 @@ object ReaderArticleBlocks {
      * Whether [body] has content these blocks can't show yet, so the post should open in the web view instead:
      * cleartext media (which would only be links), links in headings, tables with merged cells, plugin objects (a
      * File block's PDF preview), drawings other than a link's or button's icon, all of which [SKIP] drops, and
-     * images in quotes, list items and table cells, whose blocks keep only text, as would players and social
-     * posts there. Each gap closed here sends fewer posts to the web view.
+     * images in quotes, list items and table cells, whose blocks keep only text.
+     * Each gap closed here sends fewer posts to the web view.
      */
     private fun hasUnsupportedContent(body: Element): Boolean =
         body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed } ||
-            body.select(NESTED_PLAYERS).any { it.tagName() == SOCIAL_TAG || media(it) != null } ||
             body.select(INLINE_BLOCK_IMAGES).any { it.closest(GALLERY_SELECTOR) == null } ||
             body.selectFirst("$HEADING_LINKS, object, embed") != null ||
             body.select("svg").any { it.closest("a, button") == null } ||
@@ -251,7 +244,20 @@ object ReaderArticleBlocks {
         // first, since the posts replace their quotes and none of the checks below apply to what's in them
         replaceSocialQuotes(body)
         // checked before parsing, which rewrites the tree
-        return if (hasUnsupportedContent(body)) null else parse(body)
+        val players = body.select("$MEDIA, $SOCIAL_TAG").count { it.tagName() == SOCIAL_TAG || media(it) != null }
+            .takeUnless { hasUnsupportedContent(body) }
+        // a player somewhere its block keeps only text or one thing (a list item, a quote, a figure with an image)
+        // is lost, so the post needs the web view to show it
+        return players?.let { count -> parse(body).takeIf { blocks -> countPlayers(blocks) >= count } }
+    }
+
+    private fun countPlayers(blocks: List<ReaderArticleBlock>): Int = blocks.sumOf {
+        when (it) {
+            is ReaderArticleBlock.Details -> countPlayers(it.blocks)
+            is ReaderArticleBlock.Video, is ReaderArticleBlock.Frame, is ReaderArticleBlock.Audio,
+            is ReaderArticleBlock.Social, is ReaderArticleBlock.Embed -> 1
+            else -> 0
+        }
     }
 
     private fun parse(body: Element): List<ReaderArticleBlock> {
@@ -487,11 +493,16 @@ object ReaderArticleBlocks {
     @Suppress("ReturnCount")
     private fun media(el: Element): ReaderArticleBlock? {
         // hidden frames wait on a script to show them, as a WordPress post embed's does (its quote carries the
-        // link), and zero- and one-pixel frames are trackers, not content
-        if (el.hasClass("wp-embedded-content") || HIDDEN_STYLE.containsMatchIn(el.attr("style"))) return null
+        // link)
+        if (el.hasAttr("hidden") || el.hasClass("wp-embedded-content")) return null
+        if (HIDDEN_STYLE.containsMatchIn(el.attr("style"))) return null
+        // zero- and one-pixel frames are trackers, not content: a side that size in the attributes, or both sides
+        // in the style. Responsive embeds (Datawrapper's charts) set only a style width that small, with a
+        // min-width, and their real width is the page's.
+        val attributes = listOf("width", "height").map { el.attr(it).trim().toIntOrNull() }
         val sizes = listOf("width", "height").map { dimension(el, it) }
-        if (sizes.any { it == 0 || it == 1 }) return null
-        val (width, height) = sizes.map { it?.takeIf { size -> size > 0 } }
+        if (attributes.any(::isTrackerSize) || sizes.all(::isTrackerSize)) return null
+        val (width, height) = sizes.map { it?.takeIf { size -> size > 1 } }
         val src = el.absUrl("src").ifEmpty { el.selectFirst("source[src]")?.absUrl("src").orEmpty() }
         return when (el.tagName()) {
             "audio" -> playable(src, title = null) { ReaderArticleBlock.Audio(src) }
@@ -528,6 +539,8 @@ object ReaderArticleBlocks {
     private fun origin(url: String): String? = runCatching { URI(url) }.getOrNull()
         ?.takeIf { it.scheme != null && it.host != null }
         ?.let { "${it.scheme}://${it.host}" }
+
+    private fun isTrackerSize(size: Int?) = size == 0 || size == 1
 
     /** A size in pixels from the attribute, or else from the inline style (Bandcamp's `width: 350px`) */
     private fun dimension(el: Element, name: String): Int? =
