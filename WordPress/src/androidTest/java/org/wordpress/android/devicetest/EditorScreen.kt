@@ -50,7 +50,9 @@ class EditorScreen(private val testName: String) {
 
     fun dragBelow(dragged: UiObject2, target: UiObject2) {
         val bounds = target.visibleBounds
-        dragged.drag(Point(bounds.centerX(), bounds.bottom + bounds.height()), DRAG_SPEED)
+        // Just past the target's edge. Further down, large text would put the drop below the next block.
+        val justBelow = (DROP_OFFSET_DP * instrumentation.targetContext.resources.displayMetrics.density).toInt()
+        dragged.drag(Point(bounds.centerX(), bounds.bottom + justBelow), DRAG_SPEED)
     }
 
     fun openMenuItem(label: String) {
@@ -94,5 +96,6 @@ class EditorScreen(private val testName: String) {
         private const val OPEN_TIMEOUT_MS = 90_000L
         private const val TIMEOUT_MS = 20_000L
         private const val DRAG_SPEED = 600
+        private const val DROP_OFFSET_DP = 8
     }
 }
