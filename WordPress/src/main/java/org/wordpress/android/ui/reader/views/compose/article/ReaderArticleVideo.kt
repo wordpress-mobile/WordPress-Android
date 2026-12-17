@@ -2,6 +2,10 @@ package org.wordpress.android.ui.reader.views.compose.article
 
 import android.annotation.SuppressLint
 import android.app.Dialog
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
+import android.os.Build
+import android.util.LruCache
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
@@ -60,10 +64,19 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONException
+import org.json.JSONObject
 import org.wordpress.android.BuildConfig
 import org.wordpress.android.R
 import org.wordpress.android.WordPress
 import org.wordpress.android.ui.reader.repository.awaitRestRequest
+import org.wordpress.android.util.AppLog
+import org.wordpress.android.util.AppLog.T
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -75,6 +88,11 @@ internal val PLAYER_ORIGIN = "https://${BuildConfig.APPLICATION_ID}"
 private const val POSTER_SCRIM_ALPHA = 0.55f
 private const val PLAY_BUTTON_ALPHA = 0.6f
 private const val HOST_LABEL_ALPHA = 0.9f
+
+/** Posters looked up for embeds and files are fetched at most this wide */
+private const val POSTER_WIDTH = 1280
+private const val POSTER_TIMEOUT_MS = 10_000
+private const val FIRST_FRAME_CACHE_SIZE = 4
 
 /** Tall enough for the browser's audio controls */
 private val AUDIO_HEIGHT = 56.dp
@@ -114,9 +132,16 @@ internal fun ReaderArticleVideo(video: ReaderArticleBlock.Video, accent: Color, 
 
 @Composable
 private fun VideoPoster(video: ReaderArticleBlock.Video, accent: Color, onPlay: () -> Unit) {
-    // VideoPress embeds don't include a poster, but WordPress.com's video API does
-    val poster by produceState(video.poster, video) {
-        if (value == null && video.host == VideoHost.VIDEOPRESS) value = fetchVideoPressPoster(video.id)
+    // Vimeo and VideoPress embeds don't include a poster, and video files often don't, so look one up
+    val poster by produceState<Any?>(video.poster, video) {
+        if (value == null) {
+            value = when (video.host) {
+                VideoHost.VIDEOPRESS -> fetchVideoPressPoster(video.id)
+                VideoHost.VIMEO -> fetchVimeoPoster(video.id)
+                VideoHost.FILE -> fetchFirstFrame(video.id)
+                VideoHost.YOUTUBE -> null
+            }
+        }
     }
     Box(
         Modifier
@@ -173,6 +198,54 @@ private suspend fun fetchVideoPressPoster(guid: String): String? = videoPressPos
     ?: awaitRestRequest(cancelWithCaller = true) { listener, errorListener ->
         WordPress.getRestClientUtilsV1_1().getWithLocale("videos/$guid", listener, errorListener)
     }.response?.optString("poster")?.takeIf { it.startsWith("http") }?.also { videoPressPosters[guid] = it }
+
+private val vimeoPosters = ConcurrentHashMap<String, String>()
+
+/** Vimeo's oEmbed endpoint is public and sizes the thumbnail to the requested width */
+private suspend fun fetchVimeoPoster(id: String): String? = vimeoPosters[id] ?: withContext(Dispatchers.IO) {
+    val url = URL("https://vimeo.com/api/oembed.json?url=https://vimeo.com/$id&width=$POSTER_WIDTH")
+    val connection = url.openConnection() as HttpURLConnection
+    try {
+        connection.connectTimeout = POSTER_TIMEOUT_MS
+        connection.readTimeout = POSTER_TIMEOUT_MS
+        JSONObject(connection.inputStream.bufferedReader().use { it.readText() }).optString("thumbnail_url")
+    } catch (e: IOException) {
+        AppLog.w(T.READER, "Vimeo poster lookup failed: ${e.message}")
+        null
+    } catch (e: JSONException) {
+        AppLog.w(T.READER, "Vimeo poster lookup failed: ${e.message}")
+        null
+    } finally {
+        connection.disconnect()
+    }
+}?.takeIf { it.startsWith("http") }?.also { vimeoPosters[id] = it }
+
+// a few frames, which at up to POSTER_WIDTH wide are several MB each
+private val firstFrames = LruCache<String, Bitmap>(FIRST_FRAME_CACHE_SIZE)
+
+/**
+ * A video file's first frame. The retriever reads only as much of the file as it needs, where handing the URL to
+ * Coil would download the whole video first.
+ */
+@Suppress("TooGenericExceptionCaught") // the retriever throws several RuntimeException types for unreadable files
+private suspend fun fetchFirstFrame(url: String): Bitmap? = firstFrames[url] ?: withContext(Dispatchers.IO) {
+    val retriever = MediaMetadataRetriever()
+    try {
+        retriever.setDataSource(url, emptyMap())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            retriever.getScaledFrameAtTime(
+                0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, POSTER_WIDTH, POSTER_WIDTH
+            )
+        } else {
+            retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+        }
+    } catch (e: RuntimeException) {
+        AppLog.w(T.READER, "Video first frame failed: ${e.message}")
+        null
+    } finally {
+        retriever.release()
+    }
+}?.also { firstFrames.put(url, it) }
 
 /**
  * An embed's player, loaded live while [isActive] and shown at the iframe's declared size. Scrolling it away or the
