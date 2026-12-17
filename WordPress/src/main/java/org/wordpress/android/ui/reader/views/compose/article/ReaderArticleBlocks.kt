@@ -56,7 +56,31 @@ sealed interface ReaderArticleBlock {
             get() = if (width != null && height != null) width.toFloat() / height else DEFAULT_VIDEO_RATIO
     }
 
-    /** Embedded content that can't be shown natively (maps, audio, social posts), as a link */
+    /**
+     * An embed's player (Spotify, SoundCloud, a map, a video host the app doesn't know), loaded live in place.
+     * [width] and [height] are the iframe's declared size in CSS pixels; [pageUrl] is the post's, so the player
+     * sees the site as the page embedding it.
+     */
+    data class Frame(
+        val url: String,
+        val title: String?,
+        val width: Int?,
+        val height: Int?,
+        val pageUrl: String,
+    ) : ReaderArticleBlock {
+        /** Null when only the height is known (as with Spotify's 100%-wide player), which is then used as is */
+        val aspectRatio: Float?
+            get() = when {
+                width != null && height != null -> width.toFloat() / height
+                height != null -> null
+                else -> DEFAULT_VIDEO_RATIO
+            }
+    }
+
+    /** An audio file, played with the browser's controls */
+    data class Audio(val url: String) : ReaderArticleBlock
+
+    /** Embedded content that can't play in place (cleartext media, an embed WordPress couldn't render), as a link */
     data class Embed(val url: String, val title: String?) : ReaderArticleBlock
 }
 
@@ -108,8 +132,8 @@ object ReaderVideoLinks {
 
 /**
  * Splits post HTML into blocks that Compose can lay out natively. Inline markup inside a block stays as HTML for
- * AnnotatedString.fromHtml. Videos become play-in-place blocks, audio and other iframes become links, and scripts
- * and forms are dropped. Ported from WPFolio.
+ * AnnotatedString.fromHtml. Videos become play-in-place blocks, other iframes and audio become live players, and
+ * scripts and forms are dropped. Ported from WPFolio.
  */
 @Suppress("TooManyFunctions")
 object ReaderArticleBlocks {
@@ -155,9 +179,9 @@ object ReaderArticleBlocks {
 
     /**
      * Whether [body] has content these blocks can't show yet, so the post should open in the web view instead:
-     * audio, embeds that aren't videos (which would only be links), social posts, links in headings, tables with
-     * merged cells, plugin objects (a File block's PDF preview), drawings other than a link's or button's icon,
-     * all of which [SKIP] drops, and images in quotes, list items and table cells, whose blocks keep only text.
+     * cleartext media (which would only be links), social posts, links in headings, tables with merged cells, plugin
+     * objects (a File block's PDF preview), drawings other than a link's or button's icon, all of which [SKIP]
+     * drops, and images in quotes, list items and table cells, whose blocks keep only text.
      * Each gap closed here sends fewer posts to the web view.
      */
     private fun hasUnsupportedContent(body: Element): Boolean =
@@ -372,21 +396,44 @@ object ReaderArticleBlocks {
     private fun media(el: Element): ReaderArticleBlock? {
         // zero- and one-pixel frames are trackers, not content
         if (listOf(el.attr("width"), el.attr("height")).any { it == "0" || it == "1" }) return null
-        val width = el.attr("width").trim().toIntOrNull()?.takeIf { it > 0 }
-        val height = el.attr("height").trim().toIntOrNull()?.takeIf { it > 0 }
+        val width = dimension(el, "width")
+        val height = dimension(el, "height")
         val src = el.absUrl("src").ifEmpty { el.selectFirst("source[src]")?.absUrl("src").orEmpty() }
+        // players load in a page of their own, which can't load cleartext, so http media stays a link
         return when (el.tagName()) {
-            "audio" -> src.takeIf { it.startsWith("http") }?.let { ReaderArticleBlock.Embed(it, null) }
-            "video" -> ReaderVideoLinks.parse(src, el.absUrl("poster").ifEmpty { null }, width, height)
-                ?: src.takeIf { it.startsWith("http") }?.let { ReaderArticleBlock.Embed(it, null) }
+            "audio" -> when {
+                src.startsWith("https://") -> ReaderArticleBlock.Audio(src)
+                src.startsWith("http") -> ReaderArticleBlock.Embed(src, null)
+                else -> null
+            }
+            "video" -> {
+                val poster = el.absUrl("poster").ifEmpty { null }
+                ReaderVideoLinks.parse(src, poster, width, height) ?: when {
+                    // the tag says it's a video, whatever the file's extension
+                    src.startsWith("https://") ->
+                        ReaderArticleBlock.Video(VideoHost.FILE, src, poster, width, height)
+                    src.startsWith("http") -> ReaderArticleBlock.Embed(src, null)
+                    else -> null
+                }
+            }
             else -> {
                 val frameSrc = el.absUrl("src").ifEmpty { el.absUrl("data-src") }
                 if (!frameSrc.startsWith("http") || WIDGET_HOSTS.any { it in frameSrc }) return null
-                ReaderVideoLinks.parse(frameSrc, width = width, height = height)
-                    ?: ReaderArticleBlock.Embed(frameSrc, el.attr("title").takeIf { it.isNotBlank() })
+                val title = el.attr("title").takeIf { it.isNotBlank() }
+                ReaderVideoLinks.parse(frameSrc, width = width, height = height) ?: when {
+                    frameSrc.startsWith("https://") ->
+                        ReaderArticleBlock.Frame(frameSrc, title, width, height, pageUrl = el.baseUri())
+                    else -> ReaderArticleBlock.Embed(frameSrc, title)
+                }
             }
         }
     }
+
+    /** A size in pixels from the attribute, or else from the inline style (Bandcamp's `width: 350px`) */
+    private fun dimension(el: Element, name: String): Int? =
+        (el.attr(name).trim().toIntOrNull() ?: Regex("""(?:^|;)\s*$name\s*:\s*(\d+)px""").find(el.attr("style"))
+            ?.groupValues?.get(1)?.toIntOrNull())
+            ?.takeIf { it > 0 }
 
     @Suppress("ReturnCount")
     private fun image(img: Element, caption: String?): ReaderArticleBlock.Image? {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -73,6 +74,9 @@ private const val POSTER_SCRIM_ALPHA = 0.55f
 private const val PLAY_BUTTON_ALPHA = 0.6f
 private const val HOST_LABEL_ALPHA = 0.9f
 
+/** Tall enough for the browser's audio controls */
+private val AUDIO_HEIGHT = 56.dp
+
 /**
  * A video shown as its poster with a play button. Tapping swaps in the player, so nothing heavy loads until the
  * reader asks for it. Scrolling it away, or the post stopping being [isActive] (the pager keeps neighbouring posts
@@ -92,7 +96,14 @@ internal fun ReaderArticleVideo(video: ReaderArticleBlock.Video, accent: Color, 
     ) {
         if (isPlaying) {
             // if the WebView's renderer dies, fall back to the poster rather than crash
-            VideoPlayer(video, Modifier.fillMaxSize(), onRendererGone = { isPlaying = false })
+            PlayerWebView(
+                html = playerHtml(video),
+                baseUrl = PLAYER_ORIGIN,
+                background = android.graphics.Color.BLACK,
+                autoplay = true,
+                modifier = Modifier.fillMaxSize(),
+                onRendererGone = { isPlaying = false },
+            )
         } else {
             VideoPoster(video, accent) { isPlaying = true }
         }
@@ -161,9 +172,88 @@ private suspend fun fetchVideoPressPoster(guid: String): String? = videoPressPos
         WordPress.getRestClientUtilsV1_1().getWithLocale("videos/$guid", listener, errorListener)
     }.response?.optString("poster")?.takeIf { it.startsWith("http") }?.also { videoPressPosters[guid] = it }
 
+/**
+ * An embed's player, loaded live while [isActive] and shown at the iframe's declared size. Scrolling it away or the
+ * post stopping being [isActive] releases it, as with videos.
+ */
+@Composable
+internal fun ReaderArticleFrame(frame: ReaderArticleBlock.Frame, isActive: Boolean) {
+    var isRendererGone by remember(frame) { mutableStateOf(false) }
+    if (isRendererGone) {
+        ReaderArticleEmbedCard(ReaderArticleBlock.Embed(frame.url, frame.title))
+        return
+    }
+    val size = frame.aspectRatio?.let { Modifier.aspectRatio(it) } ?: Modifier.height((frame.height ?: 0).dp)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .then(size)
+            // matches the rounding most players (Spotify's, for one) draw themselves
+            .clip(RoundedCornerShape(12.dp))
+            .background(articleColors.divider),
+    ) {
+        if (isActive) {
+            PlayerWebView(
+                html = frameHtml(frame),
+                baseUrl = origin(frame.pageUrl) ?: PLAYER_ORIGIN,
+                background = android.graphics.Color.TRANSPARENT,
+                autoplay = false,
+                modifier = Modifier.fillMaxSize(),
+                onRendererGone = { isRendererGone = true },
+            )
+        }
+    }
+}
+
+/** An audio file, with the browser's controls, loaded while [isActive] */
+@Composable
+internal fun ReaderArticleAudio(audio: ReaderArticleBlock.Audio, isActive: Boolean) {
+    var isRendererGone by remember(audio) { mutableStateOf(false) }
+    if (isRendererGone) {
+        ReaderArticleEmbedCard(ReaderArticleBlock.Embed(audio.url, null))
+        return
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .height(AUDIO_HEIGHT),
+    ) {
+        if (isActive) {
+            PlayerWebView(
+                html = audioHtml(audio),
+                baseUrl = PLAYER_ORIGIN,
+                background = android.graphics.Color.TRANSPARENT,
+                autoplay = false,
+                modifier = Modifier.fillMaxSize(),
+                onRendererGone = { isRendererGone = true },
+            )
+        }
+    }
+}
+
+/** The scheme and host of [url], or null if it has none */
+private fun origin(url: String): String? {
+    val uri = url.toUri()
+    return if (uri.scheme != null && uri.host != null) "${uri.scheme}://${uri.host}" else null
+}
+
+/**
+ * A WebView holding a single player page. [autoplay] lets the page start playing without a tap of its own, for
+ * a video whose poster was tapped; embeds wait for a tap inside them.
+ */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun VideoPlayer(video: ReaderArticleBlock.Video, modifier: Modifier, onRendererGone: () -> Unit) {
+@Suppress("LongParameterList")
+private fun PlayerWebView(
+    html: String,
+    baseUrl: String,
+    background: Int,
+    autoplay: Boolean,
+    modifier: Modifier,
+    onRendererGone: () -> Unit,
+) {
     val uriHandler = LocalUriHandler.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var webView by remember { mutableStateOf<WebView?>(null) }
@@ -191,15 +281,15 @@ private fun VideoPlayer(video: ReaderArticleBlock.Video, modifier: Modifier, onR
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
-                setBackgroundColor(android.graphics.Color.BLACK)
+                setBackgroundColor(background)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                settings.mediaPlaybackRequiresUserGesture = false
+                settings.mediaPlaybackRequiresUserGesture = !autoplay
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 webChromeClient = chrome
                 webViewClient = PlayerClient(uriHandler, onRendererGone)
-                loadDataWithBaseURL(PLAYER_ORIGIN, playerHtml(video), "text/html", "utf-8", null)
+                loadDataWithBaseURL(baseUrl, html, "text/html", "utf-8", null)
                 webView = this
             }
         },
@@ -228,10 +318,30 @@ private fun playerHtml(video: ReaderArticleBlock.Video): String {
             "<video src=\"${video.id.htmlEncode()}\"$poster controls autoplay playsinline></video>"
         }
     }
+    return playerPage(player, background = "#000")
+}
+
+/** A page holding just the embed's iframe; only its address and title are taken from the post */
+private fun frameHtml(frame: ReaderArticleBlock.Frame): String {
+    val title = frame.title?.let { " title=\"${it.htmlEncode()}\"" }.orEmpty()
+    val player = "<iframe src=\"${frame.url.htmlEncode()}\"$title " +
+        "allow=\"autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture\" allowfullscreen>" +
+        "</iframe>"
+    return playerPage(player, background = "transparent")
+}
+
+private fun audioHtml(audio: ReaderArticleBlock.Audio): String {
+    val player = "<audio src=\"${audio.url.htmlEncode()}\" controls preload=\"metadata\"></audio>"
+    return playerPage(player, background = "transparent", colorScheme = true)
+}
+
+/** [colorScheme] has the browser's own controls follow the app's light or dark theme */
+private fun playerPage(player: String, background: String, colorScheme: Boolean = false): String {
+    val scheme = if (colorScheme) "<meta name=\"color-scheme\" content=\"light dark\">" else ""
     return """
-        <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-        <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
-        iframe,video{position:fixed;inset:0;border:0;width:100%;height:100%}</style></head>
+        <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">$scheme
+        <style>html,body{margin:0;height:100%;background:$background;overflow:hidden}
+        iframe,video,audio{position:fixed;inset:0;border:0;width:100%;height:100%}</style></head>
         <body>$player</body></html>
     """.trimIndent()
 }
@@ -290,7 +400,7 @@ private class FullscreenChromeClient : WebChromeClient() {
     }
 }
 
-/** Embedded content the app can't show natively (audio, maps, social posts), as a card that opens it */
+/** Embedded content that can't play in place (cleartext media, a player that crashed), as a card that opens it */
 @Composable
 internal fun ReaderArticleEmbedCard(embed: ReaderArticleBlock.Embed) {
     val colors = articleColors
