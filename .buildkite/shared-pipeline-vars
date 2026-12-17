@@ -3,21 +3,19 @@
  # This file is `source`'d before calling `buildkite-agent pipeline upload`, and can be used
  # to set up some variables that will be interpolated in the `.yml` pipeline before uploading it.
 
-export CI_TOOLKIT="automattic/a8c-ci-toolkit#d6aab8538228fde8ce24d70089c87afaa03ca054"
+export CI_TOOLKIT="automattic/a8c-ci-toolkit#60ab5a403149e60b398eed7749066c2f340b2005"
 export TEST_COLLECTOR="test-collector#v1.10.1"
 export CLAUDE_PLUGIN="iangmaia/claude-summarize#ce99c67dd57cdf236c3daca82b86a335fd5e9cc2"
 
 # The Claude analysis upload also sources this file, on an agent without the CI toolkit.
-SKIP_BUILD=false
-SKIP_VALIDATION=false
-SKIP_LOCALE_CONSISTENCY=false
-SKIP_GRADLE=false
-SKIP_LIBRARY_LINT=false
-if command -v buildkite_diff_base >/dev/null 2>&1 && diff_base=$(buildkite_diff_base); then
-    SKIP_BUILD=$(.buildkite/commands/should-skip-job.sh build "$diff_base") || SKIP_BUILD=false
-    SKIP_VALIDATION=$(.buildkite/commands/should-skip-job.sh validation "$diff_base") || SKIP_VALIDATION=false
-    SKIP_LOCALE_CONSISTENCY=$(.buildkite/commands/should-skip-job.sh locale-consistency "$diff_base") || SKIP_LOCALE_CONSISTENCY=false
-    SKIP_GRADLE=$(.buildkite/commands/should-skip-job.sh gradle "$diff_base") || SKIP_GRADLE=false
-    SKIP_LIBRARY_LINT=$(.buildkite/commands/should-skip-job.sh library-lint "$diff_base") || SKIP_LIBRARY_LINT=false
+diff_base=''
+if [ "${PIPELINE:-pipeline.yml}" = pipeline.yml ] && [ "${WORDPRESS_CI_FULL_BUILD:-}" != 1 ] &&
+    command -v buildkite_diff_base >/dev/null 2>&1; then
+    diff_base=$(buildkite_diff_base) || diff_base=''
 fi
+SKIP_BUILD=$(.buildkite/commands/should-skip-job.sh build "$diff_base") || SKIP_BUILD=false
+SKIP_VALIDATION=$(.buildkite/commands/should-skip-job.sh validation "$diff_base") || SKIP_VALIDATION=false
+SKIP_LOCALE_CONSISTENCY=$(.buildkite/commands/should-skip-job.sh locale-consistency "$diff_base") || SKIP_LOCALE_CONSISTENCY=false
+SKIP_GRADLE=$(.buildkite/commands/should-skip-job.sh gradle "$diff_base") || SKIP_GRADLE=false
+SKIP_LIBRARY_LINT=$(.buildkite/commands/should-skip-job.sh library-lint "$diff_base") || SKIP_LIBRARY_LINT=false
 export SKIP_BUILD SKIP_LOCALE_CONSISTENCY SKIP_VALIDATION SKIP_GRADLE SKIP_LIBRARY_LINT

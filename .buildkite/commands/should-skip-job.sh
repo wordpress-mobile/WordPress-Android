@@ -13,9 +13,6 @@ case "$job" in
   *) echo "Unknown job type: $job" >&2; exit 15 ;;
 esac
 
-if [[ ${WORDPRESS_CI_FULL_BUILD:-} == 1 || -n ${BUILDKITE_TAG:-} || ${PIPELINE:-pipeline.yml} != pipeline.yml ]]; then
-  run_job
-fi
 [[ -n ${2:-} ]] || run_job
 
 # Limit text-file exclusions to store metadata. FluxC generates code from endpoint .txt files.
