@@ -3623,7 +3623,6 @@ Language: en_GB
     <string name="page_published">Page published</string>
     <string name="post_published">Post published</string>
     <string name="theme_no_search_result_found">Sorry, no themes found.</string>
-    <string name="reader_label_gap_marker">Load more posts</string>
     <string name="notifications_no_search_results">No sites matched \'%s\'</string>
     <string name="search_sites">Search sites</string>
     <string name="notifications_empty_view_reader">Go to Reader</string>

@@ -31,8 +31,8 @@ class EditorCapabilityResolver @Inject constructor(
     private val siteSettingsProvider: SiteSettingsProvider,
 ) {
     fun resolveThirdPartyBlocks(site: SiteModel): EditorCapabilityState = when {
-        !gutenbergKitFeatureChecker.isGutenbergKitEnabled(site) -> EditorCapabilityState.Hidden
         !gutenbergKitPluginsFeature.isEnabled() -> EditorCapabilityState.Hidden
+        !gutenbergKitFeatureChecker.isGutenbergKitEnabled(site) -> gutenbergKitOffState()
         !editorSettingsRepository.getSupportsEditorAssetsForSite(site) ->
             EditorCapabilityState.Unsupported(EditorCapabilityState.UnsupportedReason.CapabilityMissing)
         else -> {
@@ -45,7 +45,7 @@ class EditorCapabilityResolver @Inject constructor(
     }
 
     fun resolveThemeStyles(site: SiteModel): EditorCapabilityState = when {
-        !gutenbergKitFeatureChecker.isGutenbergKitEnabled(site) -> EditorCapabilityState.Hidden
+        !gutenbergKitFeatureChecker.isGutenbergKitEnabled(site) -> gutenbergKitOffState()
         !editorSettingsRepository.getSupportsEditorSettingsForSite(site) ->
             EditorCapabilityState.Unsupported(EditorCapabilityState.UnsupportedReason.CapabilityMissing)
         else -> {
@@ -61,6 +61,17 @@ class EditorCapabilityResolver @Inject constructor(
             EditorCapabilityState.Available(userEnabled, advisory)
         }
     }
+
+    /**
+     * With the rollout flag on, GutenbergKit is off only because the user turned off "Use the new editor", so the
+     * setting stays visible but disabled. Without the flag, Site Settings doesn't offer GutenbergKit at all.
+     */
+    private fun gutenbergKitOffState(): EditorCapabilityState =
+        if (gutenbergKitFeatureChecker.isGutenbergKitRemoteFeatureEnabled()) {
+            EditorCapabilityState.Unsupported(EditorCapabilityState.UnsupportedReason.NewEditorOff)
+        } else {
+            EditorCapabilityState.Hidden
+        }
 
     companion object {
         private const val DEFAULT_USE_THIRD_PARTY_BLOCKS = true
@@ -84,9 +95,9 @@ sealed class EditorCapabilityState {
     data object Hidden : EditorCapabilityState()
 
     /**
-     * Globally enabled, but this site cannot use the capability.
-     * The setting row is shown but disabled, with a reason the
-     * UI can surface to the user.
+     * Globally enabled, but this site cannot use the capability
+     * right now. The setting row is shown but disabled, with a
+     * reason the UI can surface to the user.
      */
     data class Unsupported(val reason: UnsupportedReason) : EditorCapabilityState()
 
@@ -101,7 +112,13 @@ sealed class EditorCapabilityState {
         override val advisory: AdvisoryReason? = null,
     ) : EditorCapabilityState()
 
-    enum class UnsupportedReason { CapabilityMissing }
+    enum class UnsupportedReason {
+        /** The site lacks what the capability needs, e.g. an endpoint or plugin. */
+        CapabilityMissing,
+
+        /** The user turned off "Use the new editor" for the site. */
+        NewEditorOff,
+    }
     enum class AdvisoryReason { ThemeNotBlockTheme }
 
     /**
@@ -121,4 +138,7 @@ sealed class EditorCapabilityState {
     val isAvailable: Boolean get() = this is Available
 
     val asAvailable: Available? get() = this as? Available
+
+    /** The reason this state is [Unsupported], or `null` otherwise. Safe for Java callers without a cast. */
+    val unsupportedReason: UnsupportedReason? get() = (this as? Unsupported)?.reason
 }

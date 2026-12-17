@@ -3623,7 +3623,6 @@ Language: sr_RS
     <string name="page_published">Страница је објављена</string>
     <string name="page_updated">Страница је ажурирана</string>
     <string name="theme_no_search_result_found">Нажалост, нису пронађене теме.</string>
-    <string name="reader_label_gap_marker">Учитај још чланака</string>
     <string name="notifications_no_search_results">Ниједан сајт не одговара „%s“</string>
     <string name="search_sites">Претражи сајтове</string>
     <string name="notifications_empty_view_reader">Иди у читач</string>

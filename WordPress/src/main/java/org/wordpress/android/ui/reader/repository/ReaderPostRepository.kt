@@ -12,6 +12,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
@@ -75,7 +77,8 @@ class ReaderPostRepository @Inject constructor(
         if (routeDiscoverSubTab(tag, updateAction, resultListener)) return
         val path = getRelativeEndpointForTag(tag)
         if (path.isNullOrBlank()) {
-            resultListener.onUpdateResult(UpdateResult.FAILED)
+            // saved posts are local, so there's nothing to request
+            resultListener.onUpdateResult(if (tag.isBookmarked) UpdateResult.UNCHANGED else UpdateResult.FAILED)
             return
         }
         val sb = StringBuilder(path)
@@ -86,15 +89,12 @@ class ReaderPostRepository @Inject constructor(
         // return newest posts first (this is the default, but make it explicit since it's important)
         sb.append("&order=DESC")
 
+        // read before the oldest date, so a replace in between drops the older posts rather than adding them
+        val replaceCount = getReplaceCountIfOlder(tag, updateAction)
         val beforeDate: String? = when (updateAction) {
             UpdateAction.REQUEST_OLDER -> {
                 // request posts older than the oldest existing post with this tag
                 ReaderPostTable.getOldestDateWithTag(tag)
-            }
-
-            UpdateAction.REQUEST_OLDER_THAN_GAP -> {
-                // request posts older than the post with the gap marker for this tag
-                ReaderPostTable.getGapMarkerDateForTag(tag)
             }
 
             UpdateAction.REQUEST_NEWER,
@@ -104,17 +104,12 @@ class ReaderPostRepository @Inject constructor(
         if (!beforeDate.isNullOrBlank()) {
             sb.append("&before=").append(UrlUtils.urlEncode(beforeDate))
         }
-        sb.append("&meta=site,likes")
+        // lists don't show who liked a post, so only the single-post requests ask for "likes" meta
+        sb.append("&meta=site")
         sb.append("&lang=").append(perAppLocaleManager.getCurrentLocaleLanguageCode())
 
         val listener = RestRequest.Listener { jsonObject: JSONObject? ->
-            // remember when this tag was updated if newer posts were requested
-            if (updateAction == UpdateAction.REQUEST_NEWER ||
-                updateAction == UpdateAction.REQUEST_REFRESH
-            ) {
-                applicationScope.launch(ioDispatcher) { ReaderTagTable.setTagLastUpdated(tag) }
-            }
-            handleUpdatePostsResponse(tag, jsonObject, updateAction, resultListener)
+            handleUpdatePostsResponse(tag, jsonObject, updateAction, resultListener, replaceCount = replaceCount)
         }
 
         val errorListener = RestRequest.ErrorListener { volleyError: VolleyError? ->
@@ -130,7 +125,7 @@ class ReaderPostRepository @Inject constructor(
         updateAction: UpdateAction,
         resultListener: UpdateResultListener
     ) {
-        var path = "read/sites/$blogId/posts/?meta=site,likes"
+        var path = "read/sites/$blogId/posts/?meta=site"
 
         // append the date of the oldest cached post in this blog when requesting older posts
         if (updateAction == UpdateAction.REQUEST_OLDER) {
@@ -155,7 +150,7 @@ class ReaderPostRepository @Inject constructor(
         updateAction: UpdateAction,
         resultListener: UpdateResultListener
     ) {
-        var path = "read/feed/$feedId/posts/?meta=site,likes"
+        var path = "read/feed/$feedId/posts/?meta=site"
         if (updateAction == UpdateAction.REQUEST_OLDER) {
             val dateOldest = ReaderPostTable.getOldestPubDateInFeed(feedId)
             if (!dateOldest.isNullOrBlank()) {
@@ -181,7 +176,7 @@ class ReaderPostRepository @Inject constructor(
         val path = "read/search?q=" + UrlUtils.urlEncode(query) +
                 "&number=" + ReaderConstants.READER_MAX_SEARCH_RESULTS_TO_REQUEST +
                 "&offset=" + offset +
-                "&meta=site,likes" +
+                "&meta=site" +
                 "&lang=" + perAppLocaleManager.getCurrentLocaleLanguageCode()
 
         AppLog.d(AppLog.T.READER, "reader search > starting search for $query")
@@ -436,13 +431,15 @@ class ReaderPostRepository @Inject constructor(
      * @param requestedFeedId If provided, ensures all posts have this feedId set. This is needed
      *        because the API response may not include feed_ID for external feeds, but we need it
      *        to properly query posts later.
+     * @param replaceCount The tag's replace count when older posts were requested.
      */
     private fun handleUpdatePostsResponse(
         tag: ReaderTag?,
         jsonObject: JSONObject?,
         updateAction: UpdateAction,
         resultListener: UpdateResultListener,
-        requestedFeedId: Long? = null
+        requestedFeedId: Long? = null,
+        replaceCount: Int? = null
     ) {
         if (jsonObject == null) {
             resultListener.onUpdateResult(UpdateResult.FAILED)
@@ -462,7 +459,7 @@ class ReaderPostRepository @Inject constructor(
                         post.feedId = requestedFeedId
                     }
                 }
-                val updateResult = localSource.saveUpdatedPosts(serverPosts, updateAction, tag)
+                val updateResult = localSource.saveUpdatedPosts(serverPosts, updateAction, tag, replaceCount)
                 resultListener.onUpdateResult(updateResult)
             }
         }.start()
@@ -513,38 +510,31 @@ class ReaderPostRepository @Inject constructor(
 
                 params["tags"] = buildFollowedTagsParam()
 
-                // REQUEST_OLDER_THAN_GAP is intentionally treated as a first-page refresh:
-                // the cursor-based streams endpoint has no equivalent to ReaderPostTable's
-                // gap markers, so starting fresh is the safest recovery path.
-                val isFirstPage =
-                    updateAction == UpdateAction.REQUEST_NEWER ||
-                        updateAction == UpdateAction.REQUEST_REFRESH ||
-                        updateAction == UpdateAction.REQUEST_OLDER_THAN_GAP
+                val isFirstPage = updateAction != UpdateAction.REQUEST_OLDER
+                // REQUEST_OLDER resumes pagination with the previously-stored cursor
+                val pageHandle =
+                    if (isFirstPage) null else appPrefsWrapper.getReaderDiscoverStreamPageHandle(tag.tagSlug)
 
                 if (isFirstPage) {
-                    // Clear the stored cursor so the next "load more" starts from the new first
-                    // page, then bump the refresh counter so the server rotates the shard.
-                    appPrefsWrapper.setReaderDiscoverStreamPageHandle(tag.tagSlug, null)
+                    // Bump the refresh counter so the server rotates the shard. The stored cursor is replaced
+                    // once the new first page is saved, so the saved posts can still page if this fails.
                     params["refresh"] =
                         appPrefsWrapper.getReaderCardsRefreshCounter().toString()
                     appPrefsWrapper.incrementReaderCardsRefreshCounter()
+                } else if (pageHandle.isNullOrEmpty()) {
+                    resultListener.onUpdateResult(UpdateResult.UNCHANGED)
+                    return@launch
                 } else {
-                    // REQUEST_OLDER: resume pagination with the previously-stored cursor.
-                    val pageHandle =
-                        appPrefsWrapper.getReaderDiscoverStreamPageHandle(tag.tagSlug)
-                    if (pageHandle.isNullOrEmpty()) {
-                        resultListener.onUpdateResult(UpdateResult.UNCHANGED)
-                        return@launch
-                    }
                     params["page_handle"] = pageHandle
                 }
 
                 params["_locale"] = perAppLocaleManager.getCurrentLocaleLanguageCode()
+                val replaceCount = getReplaceCountIfOlder(tag, updateAction)
 
                 val listener = RestRequest.Listener { jsonObject: JSONObject? ->
                     applicationScope.launch(ioDispatcher) {
                         handleDiscoverStreamResponse(
-                            tag, jsonObject, updateAction, resultListener
+                            tag, jsonObject, updateAction, replaceCount, resultListener
                         )
                     }
                 }
@@ -589,25 +579,18 @@ class ReaderPostRepository @Inject constructor(
                 params["orderBy"] = "date"
                 params["number"] = ReaderConstants.READER_MAX_POSTS_TO_REQUEST.toString()
 
-                val beforeDate = when (updateAction) {
-                    UpdateAction.REQUEST_OLDER ->
-                        ReaderPostTable.getOldestDateWithTag(tag)
-                    UpdateAction.REQUEST_OLDER_THAN_GAP ->
-                        ReaderPostTable.getGapMarkerDateForTag(tag)
-                    else -> null
-                }
+                val replaceCount = getReplaceCountIfOlder(tag, updateAction)
+                val beforeDate =
+                    if (updateAction == UpdateAction.REQUEST_OLDER) ReaderPostTable.getOldestDateWithTag(tag) else null
                 if (!beforeDate.isNullOrBlank()) {
                     params["before"] = beforeDate
                 }
                 params["_locale"] = perAppLocaleManager.getCurrentLocaleLanguageCode()
 
                 val listener = RestRequest.Listener { jsonObject: JSONObject? ->
-                    if (updateAction == UpdateAction.REQUEST_NEWER ||
-                        updateAction == UpdateAction.REQUEST_REFRESH
-                    ) {
-                        applicationScope.launch(ioDispatcher) { ReaderTagTable.setTagLastUpdated(tag) }
-                    }
-                    handleUpdatePostsResponse(tag, jsonObject, updateAction, resultListener)
+                    handleUpdatePostsResponse(
+                        tag, jsonObject, updateAction, resultListener, replaceCount = replaceCount
+                    )
                 }
                 val errorListener = RestRequest.ErrorListener { volleyError: VolleyError? ->
                     AppLog.e(AppLog.T.READER, volleyError)
@@ -631,43 +614,55 @@ class ReaderPostRepository @Inject constructor(
     /**
      * Parses a /read/streams/discover response: filters the cards array down to post cards,
      * converts them into ReaderPosts, stores the next page handle, and saves the posts keyed
-     * by the requesting stream tag via ReaderPostLocalSource (so that gap handling and the
-     * existing REQUEST_REFRESH/REQUEST_NEWER semantics keep working).
+     * by the requesting stream tag via ReaderPostLocalSource (so that the existing
+     * REQUEST_REFRESH/REQUEST_NEWER semantics keep working).
      *
-     * Must be called from a coroutine on [ioDispatcher] (it does blocking DB work).
+     * @param replaceCount The tag's replace count when older posts were requested.
+     *
+     * Must be called from a coroutine on [ioDispatcher] (it does blocking DB work). Responses are handled one at a
+     * time, so a refresh can't replace the posts between an older page's replace count check and its save.
      */
-    private fun handleDiscoverStreamResponse(
+    private suspend fun handleDiscoverStreamResponse(
         tag: ReaderTag,
         jsonObject: JSONObject?,
         updateAction: UpdateAction,
+        replaceCount: Int?,
         resultListener: UpdateResultListener
-    ) {
+    ) = discoverResponseMutex.withLock {
         if (jsonObject == null) {
             resultListener.onUpdateResult(UpdateResult.FAILED)
-            return
+            return@withLock
+        }
+        // a refresh replaced the posts while these older ones were on their way, so they'd land below the new set
+        // and their page handle would replace the one for it
+        if (replaceCount != null && replaceCount != ReaderPostTable.getReplaceCount(tag)) {
+            resultListener.onUpdateResult(UpdateResult.UNCHANGED)
+            return@withLock
         }
         try {
             val serverPosts = parsePostCards(jsonObject)
-
-            // Remember when the tag was last updated for first-page requests, matching the
-            // behavior of the regular tag-based flow in requestPostsWithTag.
-            if (updateAction == UpdateAction.REQUEST_NEWER ||
-                updateAction == UpdateAction.REQUEST_REFRESH
-            ) {
-                ReaderTagTable.setTagLastUpdated(tag)
+            val isOlderPage = updateAction == UpdateAction.REQUEST_OLDER
+            if (isOlderPage) {
+                // posts already saved keep their place: stamped below, they'd move to the bottom of the list
+                val savedIds = ReaderPostTable.getBlogIdPostIdsWithTag(tag, ReaderConstants.READER_MAX_POSTS_TO_DISPLAY)
+                serverPosts.removeAll { savedIds.indexOf(it.blogId, it.postId) != -1 }
             }
-
-            // Store the next_page_handle for this stream (empty means we're at the end).
-            val nextPageHandle = parseDiscoverCardsJsonUseCase.parseNextPageHandle(jsonObject)
-                .takeIf { it.isNotEmpty() }
-            appPrefsWrapper.setReaderDiscoverStreamPageHandle(tag.tagSlug, nextPageHandle)
 
             // Recommended is editorially curated, so date_published ordering shuffles the list.
             // Stamp each post with a monotonically decreasing date_tagged so getSortColumnForTag's
             // datetime(date_tagged) sort reflects the server's insertion order.
             stampServerOrderOnPosts(serverPosts, tag, updateAction)
 
+            val hadPosts = !isOlderPage && ReaderPostTable.getNumPostsWithTag(tag) > 0
             val updateResult = localSource.saveUpdatedPosts(serverPosts, updateAction, tag)
+            // Store the next_page_handle for this stream (empty means we're at the end) when these posts continue
+            // the saved ones or start a new set. A first page merged into the saved posts, or not saved at all,
+            // keeps the handle that pages on from the oldest saved post - its own would ask for posts already saved
+            if (isOlderPage || !hadPosts || updateResult == UpdateResult.REPLACED) {
+                val nextPageHandle = parseDiscoverCardsJsonUseCase.parseNextPageHandle(jsonObject)
+                    .takeIf { it.isNotEmpty() }
+                appPrefsWrapper.setReaderDiscoverStreamPageHandle(tag.tagSlug, nextPageHandle)
+            }
             resultListener.onUpdateResult(updateResult)
         } catch (e: JSONException) {
             AppLog.e(AppLog.T.READER, e)
@@ -751,6 +746,9 @@ class ReaderPostRepository @Inject constructor(
         }
     }
 
+    private fun getReplaceCountIfOlder(tag: ReaderTag, updateAction: UpdateAction) =
+        if (updateAction == UpdateAction.REQUEST_OLDER) ReaderPostTable.getReplaceCount(tag) else null
+
     /**
      * returns the endpoint to use when requesting posts with the passed tag
      */
@@ -760,8 +758,9 @@ class ReaderPostRepository @Inject constructor(
 
         return endpoint
             ?.let { getRelativeEndpoint(it) }
-            ?: if (tag.tagType == ReaderTagType.DEFAULT) {
-                // never hand craft the endpoint for default tags, since these MUST be updated using their endpoints
+            ?: if (tag.tagType == ReaderTagType.DEFAULT || tag.isBookmarked) {
+                // never hand craft the endpoint for default tags, since these MUST be updated using their endpoints,
+                // or for saved posts, which would be requested from the public "bookmarked-posts" tag
                 null
             } else {
                 ReaderUtils.getTagApiPath(tag.tagSlug, "posts")
@@ -798,6 +797,9 @@ class ReaderPostRepository @Inject constructor(
         private const val MILLIS_PER_SECOND = 1000L
         private const val NUM_RELATED_POSTS_TO_REQUEST = 2
         private const val TRACKING_REFERRER = "https://wordpress.com/"
+
+        // shared by every instance, since the repository is @Reusable rather than a singleton
+        private val discoverResponseMutex = Mutex()
 
         fun formatFullEndpointForTag(tagSlug: String): String? =
             ReaderUtils.getTagApiPath(tagSlug, "posts")?.let { getRestClientUtilsV1_2().restClient.endpointURL + it }

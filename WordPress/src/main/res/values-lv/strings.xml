@@ -3015,7 +3015,6 @@ Language: lv
     <string name="post_updated">Ziņa atjaunināta</string>
     <string name="page_updated">Lapa atjaunināta</string>
     <string name="theme_no_search_result_found">Diemžēl nav atrasta neviena tēma.</string>
-    <string name="reader_label_gap_marker">Ielādēt vairāk ziņu</string>
     <string name="notifications_no_search_results">Neviena vietne neatbilst “%s”</string>
     <string name="search_sites">Meklēt vietnēs</string>
     <string name="notifications_empty_view_reader">Dodieties uz Lasītāju</string>

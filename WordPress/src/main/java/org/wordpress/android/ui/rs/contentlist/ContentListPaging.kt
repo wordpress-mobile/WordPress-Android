@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Asks for the next page once the user scrolls within [LOAD_MORE_THRESHOLD] rows of the end. Keyed
+ * Asks for the next page once the user scrolls within [threshold] rows of the end. Keyed
  * on [itemCount] so a `true` latched before the list changed can't suppress the next trigger.
  */
 @Composable
@@ -24,7 +24,8 @@ fun LoadMoreOnScrollToEnd(
     itemCount: Int,
     canLoadMore: Boolean,
     onLoadMore: () -> Unit,
-) = LoadMoreOnScrollToEnd(listState, itemCount, canLoadMore, onLoadMore) {
+    threshold: Int = LOAD_MORE_THRESHOLD,
+) = LoadMoreOnScrollToEnd(listState, itemCount, canLoadMore, onLoadMore, threshold) {
     listState.layoutInfo.let { (it.visibleItemsInfo.lastOrNull()?.index ?: 0) to it.totalItemsCount }
 }
 
@@ -35,7 +36,8 @@ fun LoadMoreOnScrollToEnd(
     itemCount: Int,
     canLoadMore: Boolean,
     onLoadMore: () -> Unit,
-) = LoadMoreOnScrollToEnd(gridState, itemCount, canLoadMore, onLoadMore) {
+    threshold: Int = LOAD_MORE_THRESHOLD,
+) = LoadMoreOnScrollToEnd(gridState, itemCount, canLoadMore, onLoadMore, threshold) {
     gridState.layoutInfo.let { (it.visibleItemsInfo.lastOrNull()?.index ?: 0) to it.totalItemsCount }
 }
 
@@ -46,7 +48,8 @@ fun LoadMoreOnScrollToEnd(
     itemCount: Int,
     canLoadMore: Boolean,
     onLoadMore: () -> Unit,
-) = LoadMoreOnScrollToEnd(gridState, itemCount, canLoadMore, onLoadMore) {
+    threshold: Int = LOAD_MORE_THRESHOLD,
+) = LoadMoreOnScrollToEnd(gridState, itemCount, canLoadMore, onLoadMore, threshold) {
     gridState.layoutInfo.let { (it.visibleItemsInfo.maxOfOrNull { item -> item.index } ?: 0) to it.totalItemsCount }
 }
 
@@ -57,6 +60,7 @@ private fun LoadMoreOnScrollToEnd(
     itemCount: Int,
     canLoadMore: Boolean,
     onLoadMore: () -> Unit,
+    threshold: Int,
     lastVisibleAndTotal: () -> Pair<Int, Int>,
 ) {
     LaunchedEffect(scrollState, canLoadMore, itemCount) {
@@ -64,7 +68,7 @@ private fun LoadMoreOnScrollToEnd(
         snapshotFlow {
             val (lastVisible, total) = lastVisibleAndTotal()
             // total > 0 skips the pre-layout pass, which would otherwise ask for page 2 at once.
-            total > 0 && lastVisible >= total - LOAD_MORE_THRESHOLD
+            total > 0 && lastVisible >= total - threshold
         }.distinctUntilChanged().collect { shouldLoad ->
             if (shouldLoad) onLoadMore()
         }

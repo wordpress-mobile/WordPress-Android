@@ -315,7 +315,6 @@ Language: is
     <string name="page_updated">Síða uppfærð</string>
     <string name="page_published">Síða birt</string>
     <string name="theme_no_search_result_found">Því miður, engin þemu fundust.</string>
-    <string name="reader_label_gap_marker">Sækja fleiri færslur</string>
     <string name="notifications_no_search_results">Engir vefir pössuðu við \'%s\'</string>
     <string name="search_sites">Leita að vef</string>
     <string name="reader_short_comment_count_multi">%s athugasemdir</string>

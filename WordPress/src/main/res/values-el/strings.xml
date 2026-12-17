@@ -792,7 +792,6 @@ Language: el_GR
     <string name="post_published">Η δημοσίευση ολοκληρώθηκε</string>
     <string name="post_updated">Η δημοσίευση ενημερώθηκε</string>
     <string name="theme_no_search_result_found">Λυπούμαστε, δε βρέθηκαν θέματα.</string>
-    <string name="reader_label_gap_marker">Φόρτωμα περισσότερων άρθρων</string>
     <string name="notifications_no_search_results">Δεν βρέθηκαν ιστότοποι που να ταιριάζουν με την \'%s\'</string>
     <string name="search_sites">Αναζήτηση ιστότοπων</string>
     <string name="notifications_empty_view_reader">Προβολή Αναγνώστη</string>
