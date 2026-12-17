@@ -54,6 +54,7 @@ import org.wordpress.android.ui.reader.repository.ReaderPostListEvent
 import org.wordpress.android.ui.reader.repository.ReaderPostListRepository
 import org.wordpress.android.ui.reader.repository.ReaderPostListTarget
 import org.wordpress.android.ui.reader.repository.UpdateAction
+import org.wordpress.android.ui.reader.sources.ReaderPostReplaceGate
 import org.wordpress.android.ui.reader.subfilter.SubfilterListItem
 import org.wordpress.android.ui.reader.tracker.ReaderTab
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
@@ -81,6 +82,7 @@ class ReaderPostListViewModel @Inject constructor(
     private val readerTracker: ReaderTracker,
     private val markPostAsSeenUseCase: ReaderMarkPostAsSeenUseCase,
     private val repository: ReaderPostListRepository,
+    private val replaceGate: ReaderPostReplaceGate,
     private val postUiStateBuilder: ReaderPostUiStateBuilder,
     private val moreMenuBuilder: ReaderPostMoreButtonUiStateBuilder,
     private val emptyStateBuilder: ReaderPostListEmptyStateBuilder,
@@ -283,7 +285,7 @@ class ReaderPostListViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        repository.releaseTagPosts(this)
+        replaceGate.release(this)
         readerPostCardActionsHandler.refreshPosts.removeObserver(refreshPostsObserver)
         readerPostCardActionsHandler.followStatusUpdated.removeObserver(followStatusObserver)
     }
@@ -554,10 +556,10 @@ class ReaderPostListViewModel @Inject constructor(
         isFirstItemVisible = isVisible
         val tag = currentTag
         if (isVisible || tag == null || !listType.isTagType) {
-            repository.releaseTagPosts(this)
+            replaceGate.release(this)
             requestDeferredUpdate()
         } else {
-            repository.holdTagPosts(this, tag)
+            replaceGate.hold(this, tag)
         }
     }
 
@@ -569,7 +571,7 @@ class ReaderPostListViewModel @Inject constructor(
         if (isLatestStale) {
             refreshStaleLatest()
         } else {
-            val tag = currentTag?.takeIf { isUpdatePendingUntilTop && listType.isTagType && canReplacePosts(it) }
+            val tag = currentTag?.takeIf { isUpdatePendingUntilTop && canReplacePosts(it) }
             if (tag != null && updateActions.isEmpty() && networkUtilsWrapper.isNetworkAvailable()) {
                 isUpdatePendingUntilTop = false
                 requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_NEWER)
@@ -577,7 +579,7 @@ class ReaderPostListViewModel @Inject constructor(
         }
     }
 
-    private fun canReplacePosts(tag: ReaderTag) = isFirstItemVisible && !repository.isTagPostsHeld(tag)
+    private fun canReplacePosts(tag: ReaderTag) = isFirstItemVisible && !replaceGate.isHeld(tag)
 
     fun onNewPostsBarScrolledAway() {
         if (isNewPostsBarVisible) {
@@ -777,7 +779,7 @@ class ReaderPostListViewModel @Inject constructor(
 
     private fun showUpdateResult(event: ReaderPostListEvent.UpdateEnded) {
         if (event.result == UpdateResult.DEFERRED) {
-            isUpdatePendingUntilTop = listType.isTagType
+            isUpdatePendingUntilTop = true
             // the user may have got back to the top while the update was running
             requestDeferredUpdate()
             updateUiState()
@@ -902,7 +904,7 @@ class ReaderPostListViewModel @Inject constructor(
         autoUpdateSkipped = false
         isUpdatePendingUntilTop = false
         isLoadMorePending = false
-        repository.releaseTagPosts(this)
+        replaceGate.release(this)
         clearPosts()
         reload()
     }

@@ -737,11 +737,12 @@ class ReaderPostRepository @Inject constructor(
         }
     }
 
+    private fun getReplaceCountIfOlder(tag: ReaderTag, updateAction: UpdateAction) =
+        if (updateAction == UpdateAction.REQUEST_OLDER) ReaderPostTable.getReplaceCount(tag) else null
+
     /**
      * returns the endpoint to use when requesting posts with the passed tag
      */
-    private fun getReplaceCountIfOlder(tag: ReaderTag, updateAction: UpdateAction) =
-        if (updateAction == UpdateAction.REQUEST_OLDER) ReaderPostTable.getReplaceCount(tag) else null
 
     private fun getRelativeEndpointForTag(tag: ReaderTag): String? {
         val endpoint = tag.endpoint?.takeIf { it.isNotBlank() } // if passed tag has an assigned endpoint, use it

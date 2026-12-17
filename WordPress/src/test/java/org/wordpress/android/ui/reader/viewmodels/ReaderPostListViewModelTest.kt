@@ -49,6 +49,7 @@ import org.wordpress.android.ui.reader.repository.ReaderPostListEvent
 import org.wordpress.android.ui.reader.repository.ReaderPostListRepository
 import org.wordpress.android.ui.reader.repository.ReaderPostListTarget
 import org.wordpress.android.ui.reader.repository.UpdateAction
+import org.wordpress.android.ui.reader.sources.ReaderPostReplaceGate
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase
 import org.wordpress.android.ui.reader.usecases.ReaderFetchSiteUseCase.FetchSiteState
@@ -111,6 +112,7 @@ class ReaderPostListViewModelTest : BaseUnitTest(StandardTestDispatcher()) {
             readerTracker,
             markPostAsSeenUseCase,
             repository,
+            ReaderPostReplaceGate(),
             postUiStateBuilder,
             moreMenuBuilder,
             ReaderPostListEmptyStateBuilder(),

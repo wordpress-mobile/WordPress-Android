@@ -83,9 +83,9 @@ class ReaderPostLocalSource @Inject constructor(
         requestedTag: ReaderTag,
     ) = when (updateAction) {
         UpdateAction.REQUEST_REFRESH -> true
-        UpdateAction.REQUEST_NEWER -> serverPosts.any { !readerPostTableWrapper.isBlockedPost(it) } &&
-            readerPostTableWrapper.getNumPostsWithTag(requestedTag) > 0 &&
-            !readerPostTableWrapper.hasOverlap(serverPosts, requestedTag)
+        UpdateAction.REQUEST_NEWER -> readerPostTableWrapper.getNumPostsWithTag(requestedTag) > 0 &&
+            !readerPostTableWrapper.hasOverlap(serverPosts, requestedTag) &&
+            serverPosts.any { !readerPostTableWrapper.isBlockedPost(it) }
         UpdateAction.REQUEST_OLDER -> false
     }
 }

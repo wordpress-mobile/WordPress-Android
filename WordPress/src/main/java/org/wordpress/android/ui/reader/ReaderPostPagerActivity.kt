@@ -695,13 +695,9 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         }
     }
 
-    override fun onStart() {
-        super.onStart()
-        holdTagPosts()
-    }
-
     override fun onResume() {
         super.onResume()
+        holdTagPosts()
         AppLog.d(AppLog.T.READER, "TRACK READER ReaderPostPagerActivity > START Count")
         readerTracker.start(ReaderTrackerType.PAGED_POST)
 
@@ -742,13 +738,8 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         AppLog.d(AppLog.T.READER, "TRACK READER ReaderPostPagerActivity > STOP Count")
         readerTracker.stop(ReaderTrackerType.PAGED_POST)
         dispatcher.unregister(this)
-        // the list this returns to resumes before this stops, and would otherwise still find its posts held
-        if (isFinishing) replaceGate.release(this)
-    }
-
-    override fun onStop() {
+        // released here rather than when stopped, since the screen this goes to or back to resumes before that
         replaceGate.release(this)
-        super.onStop()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -973,8 +964,8 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
 
     /*
      * Newer posts that can't be joined to the saved ones would replace them, deleting the posts the pager shows and
-     * leaving it nothing to page from, so they're kept while it's visible. They aren't kept while it's behind another
-     * screen, so a list of the same tag opened from it can still refresh.
+     * leaving it nothing to page from, so they're kept while it's in the foreground. They aren't kept while it's behind
+     * another screen, so a list of the same tag opened from it can still refresh.
      */
     private fun holdTagPosts() {
         val tag = currentTag
