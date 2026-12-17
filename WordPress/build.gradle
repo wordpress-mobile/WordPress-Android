@@ -88,7 +88,7 @@ sentry {
     so we can save build times. Sending events will still work in debug builds
     (if enabled in WPCrashLoggingDataProvider).
     */
-    ignoredBuildTypes = ["debug"]
+    ignoredBuildTypes = ["debug", "deviceTest"]
     telemetry = false
 }
 
@@ -278,6 +278,27 @@ android {
             minifyEnabled false
             pseudoLocalesEnabled true
         }
+
+        // For tests on physical devices. Dependencies resolve to their release builds, because React Native and
+        // Hermes publish different native libraries for debug and release, and only the release ones ship.
+        deviceTest {
+            initWith release
+            matchingFallbacks = ["release"]
+            applicationIdSuffix ".prealpha"
+            // Obfuscation would hide the classes the tests use. It doesn't change native libraries.
+            minifyEnabled false
+            // Keeps crashes on test devices out of the production Sentry projects.
+            buildConfigField "String", "SENTRY_DSN", '""'
+        }
+    }
+    testBuildType "deviceTest"
+
+    sourceSets {
+        deviceTest {
+            manifest.srcFile "src/release/AndroidManifest.xml"
+            java.srcDirs = ["src/release/java"]
+            kotlin.srcDirs = ["src/release/java"]
+        }
     }
 
     signingConfigs {
@@ -299,6 +320,7 @@ android {
                 storeFile debugKeystore
             }
         }
+        android.buildTypes.deviceTest.signingConfig = android.signingConfigs.debug
     }
 
     testOptions {
