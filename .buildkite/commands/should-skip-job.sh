@@ -1,6 +1,6 @@
 #!/bin/bash -eu
 
-# Usage: should-skip-job.sh [validation|locale-consistency|gradle|build|library-lint] [verified-push-base]
+# Usage: should-skip-job.sh [validation|locale-consistency|gradle|build|library-lint] [diff-base]
 # Prints a skip reason, or false to run. Both exit 0; invalid arguments exit 15.
 # shared-pipeline-vars uses this output for pipeline skip values before jobs get an agent.
 # Webhook PRs and verified trunk push ranges can skip. WORDPRESS_CI_FULL_BUILD=1 forces a full run.
@@ -16,13 +16,7 @@ esac
 if [[ ${WORDPRESS_CI_FULL_BUILD:-} == 1 || -n ${BUILDKITE_TAG:-} || ${PIPELINE:-pipeline.yml} != pipeline.yml ]]; then
   run_job
 fi
-if [[ ${BUILDKITE_SOURCE:-} == webhook && ${BUILDKITE_PULL_REQUEST:-} =~ ^[0-9]+$ ]]; then
-  changed_files=(pr_changed_files)
-elif [[ -n ${2:-} ]]; then
-  changed_files=(check_changed_files --base "$2")
-else
-  run_job
-fi
+[[ -n ${2:-} ]] || run_job
 
 # Limit text-file exclusions to store metadata. FluxC generates code from endpoint .txt files.
 PATTERNS=(
@@ -53,5 +47,5 @@ if [[ "$job" == library-lint ]]; then
 fi
 
 # Empty diffs, unknown paths and errors keep the job.
-"${changed_files[@]}" --all-match "${PATTERNS[@]}" >&2 || run_job
+check_changed_files --base "$2" --all-match "${PATTERNS[@]}" >&2 || run_job
 echo "No relevant files changed"
