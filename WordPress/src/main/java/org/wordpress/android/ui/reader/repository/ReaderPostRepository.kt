@@ -641,13 +641,18 @@ class ReaderPostRepository @Inject constructor(
         }
         try {
             val serverPosts = parsePostCards(jsonObject)
+            val isOlderPage = updateAction == UpdateAction.REQUEST_OLDER
+            if (isOlderPage) {
+                // posts already saved keep their place: stamped below, they'd move to the bottom of the list
+                val savedIds = ReaderPostTable.getBlogIdPostIdsWithTag(tag, ReaderConstants.READER_MAX_POSTS_TO_DISPLAY)
+                serverPosts.removeAll { savedIds.indexOf(it.blogId, it.postId) != -1 }
+            }
 
             // Recommended is editorially curated, so date_published ordering shuffles the list.
             // Stamp each post with a monotonically decreasing date_tagged so getSortColumnForTag's
             // datetime(date_tagged) sort reflects the server's insertion order.
             stampServerOrderOnPosts(serverPosts, tag, updateAction)
 
-            val isOlderPage = updateAction == UpdateAction.REQUEST_OLDER
             val hadPosts = !isOlderPage && ReaderPostTable.getNumPostsWithTag(tag) > 0
             val updateResult = localSource.saveUpdatedPosts(serverPosts, updateAction, tag)
             // Store the next_page_handle for this stream (empty means we're at the end) when these posts continue

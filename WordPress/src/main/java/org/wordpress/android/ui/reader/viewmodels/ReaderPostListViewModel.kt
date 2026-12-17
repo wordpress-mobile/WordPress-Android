@@ -164,6 +164,8 @@ class ReaderPostListViewModel @Inject constructor(
     private var isUpdatePendingUntilTop = false
     // older posts are asked for once the running update ends, since the list may not ask again
     private var isLoadMorePending = false
+    // older posts are asked for once more when a page of them adds none, since the list asks again only for new rows
+    private var hasRetriedOlderPosts = false
     private var isViewStarted = false
     private var isPullRefreshing = false
     private var isNewPostsBarVisible = false
@@ -784,8 +786,24 @@ class ReaderPostListViewModel @Inject constructor(
 
         // the new posts bar doesn't apply to search results
         if (!isSearch) showUpdateResult(event)
+        if (event.action == UpdateAction.REQUEST_OLDER) retryOlderPostsIfNoneAdded(event.result)
         // after any update the result started, such as a deferred one, so it waits for that
         loadMoreIfPending()
+    }
+
+    /*
+     * A page of older posts can add none - in Recommended, one the server had already sent - while there are more to
+     * come. The list only asks again once it has new rows, so the next page is asked for once here. Not again, since
+     * at the end of the feed every request adds none.
+     */
+    private fun retryOlderPostsIfNoneAdded(result: UpdateResult) {
+        val isNoneAdded = result == UpdateResult.UNCHANGED || result == UpdateResult.CHANGED
+        if (result == UpdateResult.HAS_NEW) {
+            hasRetriedOlderPosts = false
+        } else if (isNoneAdded && !hasRetriedOlderPosts) {
+            hasRetriedOlderPosts = true
+            isLoadMorePending = true
+        }
     }
 
     private fun showUpdateResult(event: ReaderPostListEvent.UpdateEnded) {
@@ -915,6 +933,7 @@ class ReaderPostListViewModel @Inject constructor(
         autoUpdateSkipped = false
         isUpdatePendingUntilTop = false
         isLoadMorePending = false
+        hasRetriedOlderPosts = false
         replaceGate.release(this)
         clearPosts()
         reload()
