@@ -27,6 +27,7 @@ import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.store.SiteStore.OnApplicationPasswordCreated
 import org.wordpress.android.fluxc.store.SiteStore.OnApplicationPasswordDeleted
 import org.wordpress.android.fluxc.utils.AppLogWrapper
+import org.wordpress.android.ui.accounts.applicationpassword.ApplicationPasswordCreatedNotifier
 import org.wordpress.android.ui.accounts.login.ApplicationPasswordLoginHelper
 import org.wordpress.android.ui.accounts.login.ApplicationPasswordReauthNotifier
 import org.wordpress.android.ui.accounts.login.SiteApiRestUrlRecoverer
@@ -56,6 +57,7 @@ class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
 
     private lateinit var site: SiteModel
     private lateinit var source: SiteProvisioningSource
+    private lateinit var applicationPasswordCreatedNotifier: ApplicationPasswordCreatedNotifier
 
     @Before
     fun setUp() {
@@ -68,6 +70,7 @@ class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
             xmlRpcUrl = "https://test.example.com/xmlrpc.php"
         }
         whenever(siteStore.getSiteByLocalId(TEST_SITE_LOCAL_ID)).thenReturn(site)
+        applicationPasswordCreatedNotifier = ApplicationPasswordCreatedNotifier()
         source = SiteProvisioningSource(
             siteStore,
             applicationPasswordLoginHelper,
@@ -80,6 +83,7 @@ class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
             appLogWrapper,
             wpAppNotifierHandler,
             applicationPasswordReauthNotifier,
+            applicationPasswordCreatedNotifier,
             analyticsTrackerWrapper,
             testScope(),
         )
@@ -934,6 +938,74 @@ class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
 
         assertThat(source.await(site)).isEqualTo(SiteReadiness.Ready)
         verify(applicationPasswordLoginHelper, never()).isAuthorizationHeaderBlocked(any(), any())
+    }
+
+    // endregion
+
+    // region password-created notice
+
+    @Test
+    fun `given a newly issued password, then the site gets a notice to explain the email`() = test {
+        stubHasStoredCredentials(false)
+        stubNewlyIssuedMint()
+        stubAuthorizationHeaderBlocked(false)
+        stubCapabilityProbe(ok = true)
+
+        source.await(site)
+
+        assertThat(applicationPasswordCreatedNotifier.pendingSiteIds.value).containsExactly(TEST_SITE_LOCAL_ID)
+    }
+
+    @Test
+    fun `given the mint returned stored credentials, then there is no notice`() = test {
+        // Nothing was added to the user's profile, so the site sent no email to explain.
+        stubHasStoredCredentials(false)
+        stubMintSuccess()
+        stubCapabilityProbe(ok = true)
+
+        source.await(site)
+
+        assertThat(applicationPasswordCreatedNotifier.pendingSiteIds.value).isEmpty()
+    }
+
+    @Test
+    fun `given valid stored credentials, then there is no notice`() = test {
+        stubHasStoredCredentials(true)
+        stubValidate(ApplicationPasswordValidator.Outcome.Valid)
+        stubCapabilityProbe(ok = true)
+
+        source.await(site)
+
+        assertThat(applicationPasswordCreatedNotifier.pendingSiteIds.value).isEmpty()
+    }
+
+    @Test
+    fun `given the server blocks the Authorization header, then there is no notice`() = test {
+        // The password was revoked again, and the site's own email already names it; a notice saying
+        // the app connects with it would be wrong, because it never could.
+        stubHasStoredCredentials(false)
+        stubNewlyIssuedMint()
+        stubAuthorizationHeaderBlocked(true)
+
+        source.await(site)
+
+        assertThat(applicationPasswordCreatedNotifier.pendingSiteIds.value).isEmpty()
+    }
+
+    @Test
+    fun `given a pending notice, when cleared, then it survives`() = test {
+        // clear() runs on a WP.com sign-out, which leaves self-hosted sites in place. Their notice
+        // is never regenerated, so dropping it here would lose the only explanation for the email.
+        stubHasStoredCredentials(false)
+        stubNewlyIssuedMint()
+        stubAuthorizationHeaderBlocked(false)
+        stubCapabilityProbe(ok = true)
+        source.await(site)
+        assertThat(applicationPasswordCreatedNotifier.pendingSiteIds.value).containsExactly(TEST_SITE_LOCAL_ID)
+
+        source.clear()
+
+        assertThat(applicationPasswordCreatedNotifier.pendingSiteIds.value).containsExactly(TEST_SITE_LOCAL_ID)
     }
 
     // endregion
