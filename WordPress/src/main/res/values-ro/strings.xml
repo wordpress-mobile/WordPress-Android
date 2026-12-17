@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-21 07:52:44+0000
+Translation-Revision-Date: 2026-12-13 08:01:38+0000
 Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n == 0 || n % 100 >= 2 && n % 100 <= 19) ? 1 : 2);
 Generator: GlotPress/4.1.0
 Language: ro
@@ -311,13 +311,13 @@ Language: ro
     <string name="menu_item_parent_label">Părinte</string>
     <string name="menu_item_url_label">URL</string>
     <string name="menu_item_title_label">Titlu</string>
-    <string name="move_down">Mută mai jos</string>
-    <string name="move_up">Mută mai sus</string>
     <string name="menu_items_title">Elemente %s</string>
     <string name="no_menu_items">Acest meniu nu are niciun element - până acum!</string>
     <string name="edit_menu_item">Editează elementul de meniu</string>
     <string name="add_menu_item">Adaugă un element de meniu</string>
     <string name="delete_menu_confirmation_message">Sigur vrei să ștergi „%1$s”?</string>
+    <string name="move_down">Mută în jos</string>
+    <string name="move_up">Mută în sus</string>
     <string name="delete_menu_confirmation_title">Șterge meniul</string>
     <string name="menu_deleted">Am șters meniul</string>
     <string name="menu_saved">Am salvat meniul</string>
@@ -367,11 +367,11 @@ Language: ro
     <string name="stats_all_cards_visible">Toate cartușele sunt vizibile în prezent</string>
     <string name="stats_add_card_title">Adaugă cartuș</string>
     <string name="stats_card_move_to_bottom">Mută în partea de jos</string>
-    <string name="stats_card_move_down">Mută mai jos</string>
     <string name="stats_card_move_to_top">Mută în partea de sus</string>
-    <string name="stats_card_move_up">Mută mai sus</string>
     <string name="stats_card_move_submenu">Deschide opțiunile pentru mutare</string>
     <string name="stats_card_move">Mută cartușul</string>
+    <string name="stats_card_move_down">Mută în jos</string>
+    <string name="stats_card_move_up">Mută în sus</string>
     <string name="stats_timeframe_hours">Ore</string>
     <string name="post_rs_error_update_status">Actualizarea stării articolului a eșuat</string>
     <string name="post_rs_error_delete">Ștergerea articolului a eșuat</string>
