@@ -41,18 +41,23 @@ class LegacyEditorTest {
     lateinit var launcher: LegacyEditorLauncher
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val editor by lazy { EditorScreen(testName.methodName) }
 
     @Before
     fun setUp() {
         hiltRule.inject()
-        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).wakeUp()
+        device.wakeUp()
+        // Stays locked between steps, because a phone lying in a rack may otherwise turn to landscape.
+        device.setOrientationNatural()
         val keyguard = context.getSystemService(KeyguardManager::class.java)
         assertFalse("The device is locked, so the editor can't be seen", keyguard.isKeyguardLocked)
     }
 
     @After
     fun tearDown() {
+        device.setOrientationNatural()
+        device.unfreezeRotation()
         launcher.cleanUp()
         imageDirectory().deleteRecursively()
     }
@@ -76,7 +81,7 @@ class LegacyEditorTest {
             editor.tap(By.desc("Open Settings"))
             editor.find(By.text("Advanced"))
             editor.step("settings")
-            editor.pressBack()
+            editor.closeSettings()
 
             editor.openMenuItem(context.getString(R.string.menu_html_mode))
             editor.find(By.textContains("<!-- wp:heading"))

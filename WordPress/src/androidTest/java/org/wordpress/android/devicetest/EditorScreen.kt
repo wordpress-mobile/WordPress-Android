@@ -60,17 +60,25 @@ class EditorScreen(private val testName: String) {
         tap(By.text(label))
     }
 
-    fun pressBack() {
-        device.pressBack()
+    /** Taps above the sheet. On Android 17, Back hides the sheet but the editor still treats it as open. */
+    fun closeSettings() {
+        device.click(device.displayWidth / 2, device.displayHeight / 5)
+        find(By.desc("Open Settings"))
     }
 
     fun rotate() {
+        hideKeyboard()
         device.setOrientationLeft()
         find(By.desc("block-list"))
         step("landscape")
         device.setOrientationNatural()
         find(By.desc("block-list"))
-        device.unfreezeRotation()
+    }
+
+    /** In landscape, many keyboards cover the whole editor. */
+    private fun hideKeyboard() {
+        device.findObject(By.desc("Hide keyboard"))?.click() ?: return
+        check(device.wait(Until.gone(By.desc("Hide keyboard")), TIMEOUT_MS)) { "The keyboard stayed open" }
     }
 
     fun close() {

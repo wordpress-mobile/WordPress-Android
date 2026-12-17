@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- React Native adds this for all build types. See src/release/AndroidManifest.xml. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove"/>
+    <application
+        android:name=".WordPressRelease"
+        tools:replace="android:name">
+        <!-- Android can deliver BOOT_COMPLETED as a test starts, before Hilt's test component exists, which crashes
+             the process. -->
+        <receiver
+            android:name=".ui.notifications.receivers.NotificationsPendingDraftsReceiver"
+            tools:node="remove" />
+    </application>
+</manifest>

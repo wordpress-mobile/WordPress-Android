@@ -332,7 +332,6 @@ android {
 
     sourceSets {
         deviceTest {
-            manifest.srcFile "src/release/AndroidManifest.xml"
             java.srcDirs = ["src/release/java"]
             kotlin.srcDirs = ["src/release/java"]
         }
