@@ -99,6 +99,7 @@ internal fun ReaderArticleSocial(social: ReaderArticleBlock.Social, isActive: Bo
 }
 
 private fun listenForHeight(webView: WebView, onHeight: (Int) -> Unit) {
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
     // only the page itself gets the object, not the platform's frames inside it
     WebViewCompat.addWebMessageListener(webView, HEIGHT_BRIDGE, setOf(PLAYER_ORIGIN)) { _, message, _, isMain, _ ->
         if (isMain) message.data?.toIntOrNull()?.takeIf { it > 0 }?.let(onHeight)
