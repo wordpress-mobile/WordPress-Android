@@ -8,13 +8,13 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
-- **Reader posts with Spotify, SoundCloud and other embeds open in the native reader**
-  Reader posts containing embeds such as Spotify, SoundCloud, Bandcamp, maps, audio files, or videos from hosts other than YouTube, Vimeo and VideoPress now open in the native post view, with the embed playable in place. Before, these posts briefly showed the native view's header and then switched to the web view.
+- **Reader posts with Spotify, SoundCloud, social and other embeds open in the native reader**
+  Reader posts containing embeds such as Spotify, SoundCloud, Bandcamp, maps, audio files, videos from hosts other than YouTube, Vimeo and VideoPress, or posts from X, Instagram, Bluesky and TikTok now open in the native post view, with the embed shown and playable in place. Before, these posts briefly showed the native view's header and then switched to the web view.
   - **Apps:** Both
   - **Type:** Changed
   - **Availability:** Everyone
   - **Where:** Reader → any feed → open a post
-  - **Notes:** An embed stops playing when it's scrolled off-screen or the reader swipes to another post, as native videos already did. Posts with social embeds (X, Instagram, Bluesky, TikTok) or embeds served over plain http still open in the web view.
+  - **Notes:** An embed stops playing when it's scrolled off-screen or the reader swipes to another post, as native videos already did. A social post shows as a card with its text until the platform has drawn it, and stays a card if it can't be drawn. Posts with embeds served over plain http still open in the web view.
 
 - **Editor settings reordered and follow "Use the new editor"**
   "Use the new editor" now sits right after "Use block editor", above the two settings it controls. When it's off, "Use theme styles" and "Use third-party blocks (beta)" stay visible but greyed out, with a note to turn on the new editor, instead of disappearing. Turning it on or off updates them straight away, where before they only changed after leaving and reopening Site Settings. "Use the new editor" also stays available when "Use block editor" is off, with a note that it then only applies to posts and pages that already contain blocks; before, it was greyed out even though those posts still opened in it. The four settings are now in sentence case.

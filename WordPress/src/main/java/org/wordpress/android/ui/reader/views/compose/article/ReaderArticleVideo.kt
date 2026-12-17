@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -68,7 +69,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Sent as the referrer for embedded players. YouTube refuses to play in an app's WebView unless the request
  * identifies the app this way.
  */
-private val PLAYER_ORIGIN = "https://${BuildConfig.APPLICATION_ID}"
+internal val PLAYER_ORIGIN = "https://${BuildConfig.APPLICATION_ID}"
 
 private const val POSTER_SCRIM_ALPHA = 0.55f
 private const val PLAY_BUTTON_ALPHA = 0.6f
@@ -241,18 +242,19 @@ private fun origin(url: String): String? {
 
 /**
  * A WebView holding a single player page. [autoplay] lets the page start playing without a tap of its own, for
- * a video whose poster was tapped; embeds wait for a tap inside them.
+ * a video whose poster was tapped; embeds wait for a tap inside them. [configure] runs before the page loads.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 @Suppress("LongParameterList")
-private fun PlayerWebView(
+internal fun PlayerWebView(
     html: String,
     baseUrl: String,
     background: Int,
     autoplay: Boolean,
     modifier: Modifier,
     onRendererGone: () -> Unit,
+    configure: (WebView) -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -273,33 +275,37 @@ private fun PlayerWebView(
         onDispose { lifecycle.removeObserver(observer) }
     }
 
-    AndroidView(
-        factory = { context ->
-            WebView(context).apply {
-                // fill the box; a wrap-content WebView gives the page zero height, hiding the player
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                setBackgroundColor(background)
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.mediaPlaybackRequiresUserGesture = !autoplay
-                settings.allowFileAccess = false
-                settings.allowContentAccess = false
-                webChromeClient = chrome
-                webViewClient = PlayerClient(uriHandler, onRendererGone)
-                loadDataWithBaseURL(baseUrl, html, "text/html", "utf-8", null)
-                webView = this
-            }
-        },
-        // runs when the block scrolls away or the post is swiped past, which stops playback
-        onRelease = {
-            chrome.exitFullscreen()
-            it.destroy()
-        },
-        modifier = modifier,
-    )
+    // a different page in the same place, as when a refreshed post's blocks shift, needs a WebView of its own
+    key(html, baseUrl) {
+        AndroidView(
+            factory = { context ->
+                WebView(context).apply {
+                    // fill the box; a wrap-content WebView gives the page zero height, hiding the player
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                    setBackgroundColor(background)
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.mediaPlaybackRequiresUserGesture = !autoplay
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
+                    webChromeClient = chrome
+                    webViewClient = PlayerClient(uriHandler, onRendererGone)
+                    configure(this)
+                    loadDataWithBaseURL(baseUrl, html, "text/html", "utf-8", null)
+                    webView = this
+                }
+            },
+            // runs when the block scrolls away or the post is swiped past, which stops playback
+            onRelease = {
+                chrome.exitFullscreen()
+                it.destroy()
+            },
+            modifier = modifier,
+        )
+    }
 }
 
 /** A page holding just the player, filling the WebView */

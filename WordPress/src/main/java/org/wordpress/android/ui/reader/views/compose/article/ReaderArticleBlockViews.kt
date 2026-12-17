@@ -146,6 +146,7 @@ internal fun ReaderArticleBlockView(block: ReaderArticleBlock, accent: Color, is
         is ReaderArticleBlock.Embed -> ReaderArticleEmbedCard(block)
         is ReaderArticleBlock.Frame -> ReaderArticleFrame(block, isActive)
         is ReaderArticleBlock.Audio -> ReaderArticleAudio(block, isActive)
+        is ReaderArticleBlock.Social -> ReaderArticleSocial(block, isActive)
         ReaderArticleBlock.Rule -> HorizontalDivider(padded.padding(vertical = 12.dp), color = colors.divider)
         is ReaderArticleBlock.Button -> {
             val uriHandler = LocalUriHandler.current

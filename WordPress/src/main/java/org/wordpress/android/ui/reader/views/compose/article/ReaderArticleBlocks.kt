@@ -80,6 +80,17 @@ sealed interface ReaderArticleBlock {
     /** An audio file, played with the browser's controls */
     data class Audio(val url: String) : ReaderArticleBlock
 
+    /**
+     * A social post embedded as a quote, which the [platform]'s script turns into the post. [html] is the quote,
+     * stripped of scripts and handlers; [text] and [url] show it as a card until then, or if it never renders.
+     */
+    data class Social(
+        val platform: SocialPlatform,
+        val html: String,
+        val text: String,
+        val url: String?,
+    ) : ReaderArticleBlock
+
     /** Embedded content that can't play in place (cleartext media, an embed WordPress couldn't render), as a link */
     data class Embed(val url: String, val title: String?) : ReaderArticleBlock
 }
@@ -92,6 +103,14 @@ enum class VideoHost(val label: String?) {
     VIMEO("Vimeo"),
     VIDEOPRESS("VideoPress"),
     FILE(null),
+}
+
+/** [selector] finds the platform's quote in a post, and [script] turns it into the post */
+enum class SocialPlatform(val label: String, val selector: String, val script: String) {
+    X("X", "blockquote.twitter-tweet", "https://platform.x.com/widgets.js"),
+    INSTAGRAM("Instagram", "blockquote.instagram-media", "https://www.instagram.com/embed.js"),
+    BLUESKY("Bluesky", "blockquote.bluesky-embed", "https://embed.bsky.app/static/embed.js"),
+    TIKTOK("TikTok", "blockquote.tiktok-embed", "https://www.tiktok.com/embed.js"),
 }
 
 /** Recognises videos from embed, watch and file URLs */
@@ -164,8 +183,10 @@ object ReaderArticleBlocks {
     private const val FOOTNOTE_SCHEME = "footnote:"
 
     /** Social posts embedded as quotes, which only look like the post once the host's script styles them */
-    private const val SOCIAL_EMBEDS =
-        "blockquote.twitter-tweet, blockquote.instagram-media, blockquote.bluesky-embed, blockquote.tiktok-embed"
+    private val SOCIAL_EMBEDS = SocialPlatform.entries.joinToString { it.selector }
+
+    /** Left out of a social post's quote before its script runs on it */
+    private const val UNSAFE_IN_EMBED = "script, iframe, object, embed, style, link, meta, form"
 
     /**
      * Images inside blocks that keep only their text. Emoji are left out, since they become text; gallery images
@@ -179,16 +200,17 @@ object ReaderArticleBlocks {
 
     /**
      * Whether [body] has content these blocks can't show yet, so the post should open in the web view instead:
-     * cleartext media (which would only be links), social posts, links in headings, tables with merged cells, plugin
-     * objects (a File block's PDF preview), drawings other than a link's or button's icon, all of which [SKIP]
-     * drops, and images in quotes, list items and table cells, whose blocks keep only text.
+     * cleartext media (which would only be links), links in headings, tables with merged cells, plugin objects (a
+     * File block's PDF preview), drawings other than a link's or button's icon, all of which [SKIP] drops, and
+     * images in quotes, list items and table cells, whose blocks keep only text.
      * Each gap closed here sends fewer posts to the web view.
      */
     private fun hasUnsupportedContent(body: Element): Boolean =
         body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed } ||
-            body.select(INLINE_BLOCK_IMAGES).any { it.closest(GALLERY_SELECTOR) == null } ||
-            body.selectFirst("$SOCIAL_EMBEDS, $HEADING_LINKS, object, embed") != null ||
-            body.select("svg").any { it.closest("a, button") == null } ||
+            // a social post's quote is replaced by the post, so its images and icons don't count
+        body.select(INLINE_BLOCK_IMAGES).any { it.closest("$GALLERY_SELECTOR, $SOCIAL_EMBEDS") == null } ||
+            body.selectFirst("$HEADING_LINKS, object, embed") != null ||
+            body.select("svg").any { it.closest("a, button, $SOCIAL_EMBEDS") == null } ||
             body.select(CELLS.joinToString()).any { cell ->
                 listOf("colspan", "rowspan").any { (cell.attr(it).trim().toIntOrNull() ?: 1) > 1 }
             }
@@ -286,6 +308,7 @@ object ReaderArticleBlocks {
     private fun block(el: Element, out: MutableList<ReaderArticleBlock>, depth: Int) {
         if (el.classNames().any { it in GALLERIES }) return gallery(el, out)
         if (el.hasClass("wp-block-buttons") || el.hasClass("wp-block-button")) return buttons(el, out)
+        SocialPlatform.entries.firstOrNull { el.`is`(it.selector) }?.let { return social(el, it, out) }
         when (el.tagName()) {
             "details" -> {
                 val summary = el.children().firstOrNull { it.tagName() == "summary" }
@@ -316,7 +339,8 @@ object ReaderArticleBlocks {
                     table(table, caption)?.let { out += it }
                     return
                 }
-                val img = el.selectFirst("img")?.let { image(it, caption) }
+                // not an image in a social post's quote, which the post replaces
+                val img = el.select("img").firstOrNull { it.closest(SOCIAL_EMBEDS) == null }?.let { image(it, caption) }
                 // an embed WordPress couldn't render leaves just its URL in the wrapper
                 val embedUrl = el.takeIf { it.hasClass("wp-block-embed") && it.selectFirst(MEDIA) == null }
                     ?.selectFirst(".wp-block-embed__wrapper")?.text()?.trim()?.takeIf { it.startsWith("http") }
@@ -368,6 +392,23 @@ object ReaderArticleBlocks {
         }
         val columns = minOf(declared ?: MAX_GALLERY_COLUMNS, MAX_GALLERY_COLUMNS, images.size).coerceAtLeast(1)
         out += ReaderArticleBlock.Gallery(images, columns, caption)
+    }
+
+    private fun social(el: Element, platform: SocialPlatform, out: MutableList<ReaderArticleBlock>) {
+        // TikTok cites the post, Instagram links it in an attribute, and the others end with a link to it
+        val url = el.absUrl("cite").ifEmpty { el.absUrl("data-instgrm-permalink") }.ifEmpty {
+            el.select("a[href]").lastOrNull { it.absUrl("href").startsWith("http") }?.absUrl("href").orEmpty()
+        }
+        val quote = el.clone().apply {
+            select(UNSAFE_IN_EMBED).remove()
+            for (child in allElements) {
+                child.attributes().asList().map { it.key }.filter { it.startsWith("on", ignoreCase = true) }
+                    .forEach(child::removeAttr)
+                listOf("href", "src").filter { child.attr(it).trim().startsWith("javascript:", ignoreCase = true) }
+                    .forEach(child::removeAttr)
+            }
+        }
+        out += ReaderArticleBlock.Social(platform, quote.outerHtml(), el.text(), url.ifEmpty { null })
     }
 
     private fun buttons(el: Element, out: MutableList<ReaderArticleBlock>) {
