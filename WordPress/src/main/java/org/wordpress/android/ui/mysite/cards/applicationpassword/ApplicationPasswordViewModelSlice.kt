@@ -74,6 +74,19 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
     private var collectJob: Job? = null
     private var currentSite: SiteModel? = null
 
+    // Whether My Site is on screen. The password-created notice is only taken from the notifier
+    // while it is, so a notice earned with the screen away is held rather than spent on a snackbar
+    // nobody can see - see [collectPasswordCreatedNotice].
+    private var screenResumed = false
+
+    fun onResume() {
+        screenResumed = true
+    }
+
+    fun onPause() {
+        screenResumed = false
+    }
+
     fun buildCard(siteModel: SiteModel) {
         collectJob?.cancel()
         currentSite = siteModel
@@ -103,6 +116,12 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
             // The user switched sites while this job was being cancelled — leave the notice pending
             // so it reaches this site's own screen rather than appearing over another site's.
             if (currentSite?.id != site.id) return@collect
+            // Nothing is taken until the screen can actually show it. The mint runs wherever the
+            // user happens to be, so a notice earned with My Site away would otherwise be consumed
+            // into a snackbar that is never displayed — and consuming is irreversible, so it would
+            // be lost for good. Left pending, it is still there for the buildCard that onResume
+            // runs, which restarts this collector and re-reads the set.
+            if (!screenResumed) return@collect
             // Taking it is what makes this the only collector that shows it.
             if (!applicationPasswordCreatedNotifier.consume(site.id)) return@collect
             appLogWrapper.d(AppLog.T.MAIN, "A_P: Showing password-created notice for ${site.url}")
@@ -121,7 +140,7 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
         ),
         buttonTitle = UiStringRes(R.string.button_view),
         buttonAction = {
-            _onNavigation.postValue(Event(SiteNavigationAction.OpenApplicationPasswordsList))
+            _onNavigation.postValue(Event(SiteNavigationAction.OpenApplicationPasswordsList(site)))
         },
     )
 

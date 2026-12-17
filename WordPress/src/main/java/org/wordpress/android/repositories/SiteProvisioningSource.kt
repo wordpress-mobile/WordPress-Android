@@ -234,7 +234,11 @@ class SiteProvisioningSource @Inject constructor(
         escalationPending.clear()
         trackedMintFailures.clear()
         authorizationHeaderBlocked.clear()
-        applicationPasswordCreatedNotifier.clear()
+        // The password-created notices are deliberately not dropped here. Everything above is
+        // derived state the next run rebuilds, but a notice is a one-shot signal that is never
+        // regenerated — and this runs on a WP.com sign-out, which removes only the sites reached
+        // over the WP.com REST API. A self-hosted site stays, so its notice must stay too. Ids for
+        // sites that did go are harmless: local ids are never reused, so nothing consumes them.
     }
 
     /**

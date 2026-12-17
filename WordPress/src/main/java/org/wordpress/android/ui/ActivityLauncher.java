@@ -1373,8 +1373,9 @@ public class ActivityLauncher {
         context.startActivity(intent);
     }
 
-    public static void viewApplicationPasswordList(@NonNull Context context) {
+    public static void viewApplicationPasswordList(@NonNull Context context, @NonNull SiteModel site) {
         Intent intent = new Intent(context, ApplicationPasswordsListActivity.class);
+        intent.putExtra(WordPress.LOCAL_SITE_ID, site.getId());
         AnalyticsTracker.track(AnalyticsTracker.Stat.APPLICATION_PASSWORD_LIST_OPENED);
         context.startActivity(intent);
     }

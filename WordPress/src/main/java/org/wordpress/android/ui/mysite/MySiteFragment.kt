@@ -192,6 +192,7 @@ class MySiteFragment : Fragment(R.layout.my_site_fragment),
 
     override fun onPause() {
         super.onPause()
+        viewModel.onPause()
     }
 
     override fun onResume() {
@@ -730,7 +731,7 @@ class MySiteFragment : Fragment(R.layout.my_site_fragment),
         )
 
         is SiteNavigationAction.OpenApplicationPasswordsList -> {
-            ActivityLauncher.viewApplicationPasswordList(requireActivity())
+            ActivityLauncher.viewApplicationPasswordList(requireActivity(), action.site)
         }
         is SiteNavigationAction.OpenApplicationPasswordAuthentication -> {
             activityNavigator.openApplicationPasswordLogin(requireActivity(), action.url)

@@ -56,13 +56,4 @@ class ApplicationPasswordCreatedNotifierTest {
         assertThat(notifier.consume(SITE_ID)).isFalse()
     }
 
-    @Test
-    fun `clear drops every pending notice`() {
-        notifier.notifyPasswordCreated(SITE_ID)
-        notifier.notifyPasswordCreated(OTHER_SITE_ID)
-
-        notifier.clear()
-
-        assertThat(notifier.pendingSiteIds.value).isEmpty()
-    }
 }

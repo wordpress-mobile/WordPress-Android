@@ -20,8 +20,9 @@ import javax.inject.Singleton
  *
  * A pending id is held until something shows its notice, which is what keeps a notice earned while
  * the app was backgrounded, or while the user was on another screen, from being dropped — the id is
- * still there the next time that site's My Site screen collects. In memory only: a notice the process
- * didn't live long enough to show is gone, which beats explaining an email read days ago.
+ * still there the next time that site's My Site screen collects. Collectors only [consume] once they
+ * can actually display it, so the hold is real rather than nominal. In memory only: a notice the
+ * process didn't live long enough to show is gone, which beats explaining an email read days ago.
  */
 @Singleton
 class ApplicationPasswordCreatedNotifier @Inject constructor() {
@@ -47,8 +48,4 @@ class ApplicationPasswordCreatedNotifier @Inject constructor() {
         }
     }
 
-    /** Drops every pending notice (sign-out). */
-    fun clear() {
-        _pendingSiteIds.value = emptySet()
-    }
 }

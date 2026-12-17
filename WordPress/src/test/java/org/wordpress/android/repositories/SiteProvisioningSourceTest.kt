@@ -993,16 +993,19 @@ class SiteProvisioningSourceTest : BaseUnitTest(StandardTestDispatcher()) {
     }
 
     @Test
-    fun `given a pending notice, when cleared, then it is dropped`() = test {
+    fun `given a pending notice, when cleared, then it survives`() = test {
+        // clear() runs on a WP.com sign-out, which leaves self-hosted sites in place. Their notice
+        // is never regenerated, so dropping it here would lose the only explanation for the email.
         stubHasStoredCredentials(false)
         stubNewlyIssuedMint()
         stubAuthorizationHeaderBlocked(false)
         stubCapabilityProbe(ok = true)
         source.await(site)
+        assertThat(applicationPasswordCreatedNotifier.pendingSiteIds.value).containsExactly(TEST_SITE_LOCAL_ID)
 
         source.clear()
 
-        assertThat(applicationPasswordCreatedNotifier.pendingSiteIds.value).isEmpty()
+        assertThat(applicationPasswordCreatedNotifier.pendingSiteIds.value).containsExactly(TEST_SITE_LOCAL_ID)
     }
 
     // endregion

@@ -233,6 +233,7 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
         slice.onNavigation.observeForever { navigation = it.peekContent() }
 
         createdNotifier.notifyPasswordCreated(TEST_SITE_ID)
+        slice.onResume()
         slice.buildCard(siteTest)
 
         val notice = requireNotNull(snackbar)
@@ -242,7 +243,7 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
         assertThat(message.params).isEqualTo(listOf(UiStringText("www.test.com")))
         assertThat(notice.buttonTitle).isEqualTo(UiStringRes(R.string.button_view))
         notice.buttonAction()
-        assertThat(navigation).isEqualTo(SiteNavigationAction.OpenApplicationPasswordsList)
+        assertThat(navigation).isEqualTo(SiteNavigationAction.OpenApplicationPasswordsList(siteTest))
     }
 
     @Test
@@ -255,6 +256,7 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
         slice.onSnackbarMessage.observeForever { snackbar = it.peekContent() }
 
         createdNotifier.notifyPasswordCreated(TEST_SITE_ID)
+        slice.onResume()
         slice.buildCard(siteTest)
 
         val message = requireNotNull(snackbar).message as UiStringResWithParams
@@ -269,6 +271,7 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
         slice.onSnackbarMessage.observeForever { snackbar = it.peekContent() }
 
         createdNotifier.notifyPasswordCreated(TEST_SITE_ID + 1)
+        slice.onResume()
         slice.buildCard(siteTest)
 
         assertNull(snackbar)
@@ -285,9 +288,69 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
         slice.onSnackbarMessage.observeForever { snackbars++ }
 
         createdNotifier.notifyPasswordCreated(TEST_SITE_ID)
+        slice.onResume()
         slice.buildCard(siteTest)
         slice.buildCard(siteTest)
 
         assertThat(snackbars).isEqualTo(1)
+    }
+
+    @Test
+    fun `given My Site is away, then the notice is held rather than spent`() = test {
+        // No removeScheme stub on purpose: nothing may build a snackbar on this path.
+        stubReadiness(SiteReadiness.Ready)
+        whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
+        var snackbar: SnackbarMessageHolder? = null
+        slice.onSnackbarMessage.observeForever { snackbar = it.peekContent() }
+        slice.onResume()
+        slice.buildCard(siteTest)
+        slice.onPause()
+
+        createdNotifier.notifyPasswordCreated(TEST_SITE_ID)
+
+        assertNull(snackbar)
+        // Consuming is irreversible, so a notice nobody can see must stay pending.
+        assertThat(createdNotifier.pendingSiteIds.value).containsExactly(TEST_SITE_ID)
+    }
+
+    @Test
+    fun `given a notice held while away, when My Site returns, then it is shown`() = test {
+        stubReadiness(SiteReadiness.Ready)
+        whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
+        whenever(buildConfigWrapper.isJetpackApp).thenReturn(true)
+        whenever(urlUtilsWrapper.removeScheme(TEST_URL)).thenReturn("www.test.com")
+        var snackbar: SnackbarMessageHolder? = null
+        slice.onSnackbarMessage.observeForever { snackbar = it.peekContent() }
+        slice.onResume()
+        slice.buildCard(siteTest)
+        slice.onPause()
+        createdNotifier.notifyPasswordCreated(TEST_SITE_ID)
+
+        // What MySiteViewModel.onResume does: mark the screen on, then rebuild the card.
+        slice.onResume()
+        slice.buildCard(siteTest)
+
+        assertThat(requireNotNull(snackbar).message).isInstanceOf(UiStringResWithParams::class.java)
+        assertThat(createdNotifier.pendingSiteIds.value).isEmpty()
+    }
+
+    @Test
+    fun `given the screen is already up, when a password is created, then the notice is shown`() = test {
+        // The ordering production takes: buildCard starts the pipeline, so the notice arrives as a
+        // later emission rather than being pending when the collector subscribes.
+        stubReadiness(SiteReadiness.Ready)
+        whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
+        whenever(buildConfigWrapper.isJetpackApp).thenReturn(true)
+        whenever(urlUtilsWrapper.removeScheme(TEST_URL)).thenReturn("www.test.com")
+        var snackbar: SnackbarMessageHolder? = null
+        slice.onSnackbarMessage.observeForever { snackbar = it.peekContent() }
+        slice.onResume()
+        slice.buildCard(siteTest)
+
+        createdNotifier.notifyPasswordCreated(TEST_SITE_ID)
+
+        val message = requireNotNull(snackbar).message as UiStringResWithParams
+        assertThat(message.params).isEqualTo(listOf(UiStringText("www.test.com")))
+        assertThat(createdNotifier.pendingSiteIds.value).isEmpty()
     }
 }
