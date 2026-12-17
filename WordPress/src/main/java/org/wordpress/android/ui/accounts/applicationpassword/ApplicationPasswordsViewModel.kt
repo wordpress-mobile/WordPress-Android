@@ -2,13 +2,16 @@ package org.wordpress.android.ui.accounts.applicationpassword
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.wordpress.android.R
+import org.wordpress.android.WordPress
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
+import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.utils.AppLogWrapper
 import org.wordpress.android.modules.IO_THREAD
 import org.wordpress.android.modules.UI_THREAD
@@ -39,6 +42,8 @@ class ApplicationPasswordsViewModel @Inject constructor(
     private val wpApiClientProvider: WpApiClientProvider,
     private val appLogWrapper: AppLogWrapper,
     private val selectedSiteRepository: SelectedSiteRepository,
+    private val siteStore: SiteStore,
+    private val savedStateHandle: SavedStateHandle,
     @Named(UI_THREAD) mainDispatcher: CoroutineDispatcher,
     sharedPrefs: SharedPreferences,
     networkUtilsWrapper: NetworkUtilsWrapper,
@@ -70,16 +75,16 @@ class ApplicationPasswordsViewModel @Inject constructor(
         sortOrder: WpApiParamOrder,
         sortBy: DataViewDropdownItem?,
     ): List<DataViewItem> = withContext(ioDispatcher) {
-        val selectedSite = selectedSiteRepository.getSelectedSite()
+        val site = targetSite()
 
-        if (selectedSite == null) {
+        if (site == null) {
             val error = "No selected site to get Application Passwords"
             appLogWrapper.e(AppLog.T.API, error)
             onError(error)
             return@withContext emptyList()
         }
 
-        val allApplicationPasswords = getApplicationPasswordsList(selectedSite)
+        val allApplicationPasswords = getApplicationPasswordsList(site)
 
         // Filter by search query
         val filteredPasswords = if (searchQuery.isBlank()) {
@@ -172,6 +177,19 @@ class ApplicationPasswordsViewModel @Inject constructor(
         SimpleDateFormat("yyyy/MM/dd", Locale.getDefault())
             .apply { timeZone = TimeZone.getTimeZone("UTC") }
             .format(date)
+
+    /**
+     * The site whose passwords this screen lists. Callers pass the site's local id, which is what
+     * keeps the list on the site the caller meant even if the selected site has moved on since.
+     * Resolved once: the extra cannot change for this ViewModel's lifetime, and re-reading the site
+     * decrypts its stored credentials again. A caller that passes no id falls back to the selected
+     * site, as this screen always did.
+     */
+    private val siteFromExtra: SiteModel? by lazy {
+        savedStateHandle.get<Int>(WordPress.LOCAL_SITE_ID)?.let { siteStore.getSiteByLocalId(it) }
+    }
+
+    private fun targetSite(): SiteModel? = siteFromExtra ?: selectedSiteRepository.getSelectedSite()
 
     private suspend fun getApplicationPasswordsList(site: SiteModel): List<ApplicationPasswordWithViewContext> {
         // Always use the direct-host Basic-auth client. `getWpApiClient` routes WPCom-flagged

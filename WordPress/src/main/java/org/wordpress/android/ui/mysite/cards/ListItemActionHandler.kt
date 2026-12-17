@@ -42,7 +42,7 @@ class ListItemActionHandler @Inject constructor(
             ListItemAction.BLAZE -> onBlazeMenuItemClick()
             ListItemAction.MORE -> SiteNavigationAction.OpenMore(selectedSite)
             ListItemAction.SITE_MONITORING -> SiteNavigationAction.OpenSiteMonitoring(selectedSite)
-            ListItemAction.APPLICATION_PASSWORDS -> SiteNavigationAction.OpenApplicationPasswordsList
+            ListItemAction.APPLICATION_PASSWORDS -> SiteNavigationAction.OpenApplicationPasswordsList(selectedSite)
             ListItemAction.MENUS -> SiteNavigationAction.OpenMenus(selectedSite)
         }
     }

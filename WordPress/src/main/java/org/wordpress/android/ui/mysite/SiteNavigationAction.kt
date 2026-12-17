@@ -78,7 +78,7 @@ sealed class SiteNavigationAction {
     data class OpenBloganuaryNudgeOverlay(val isPromptsEnabled: Boolean): SiteNavigationAction()
     data class OpenSiteMonitoring(val site: SiteModel) : SiteNavigationAction()
 
-    object OpenApplicationPasswordsList : SiteNavigationAction()
+    data class OpenApplicationPasswordsList(val site: SiteModel) : SiteNavigationAction()
 
     data class OpenMenus(val site: SiteModel) : SiteNavigationAction()
     data object OpenXmlRpcDisabledBottomSheet : SiteNavigationAction()

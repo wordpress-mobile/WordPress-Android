@@ -16,6 +16,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Log in with WordPress.com; add a self-hosted site; any prompt to authorize an application password
   - **Notes:** Someone whose default browser is not Chrome may see these pages open in Chrome. Devices without Auth Tab support still get the previous Custom Tab.
 
+- **The app says when it creates an application password for a site**
+  When the app connects to a site by creating an application password for it on its own, My Site now shows a message saying so: "Application password created. Jetpack uses it to connect to <site address>." (or "WordPress" in the WordPress app), with a View button that opens the site's Application Passwords list. From WordPress 7.2 the site emails the user whenever a password is added to their account, and until now nothing in the app explained where that email came from.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Everyone
+  - **Where:** My Site, after opening a site the app had to authenticate
+  - **Notes:** Only for passwords the app creates by itself. Signing in through the browser, or confirming the "Create" dialog, already tells the user what is happening and shows nothing extra. A password the app creates and immediately revokes, because the site's server strips the Authorization header, shows nothing either — the app never gets to use it. The message waits until My Site is on screen, so it can appear a moment after the site opens, and then stays there until it's swiped away or View is tapped rather than disappearing on its own.
+
 - **Editor settings reordered and follow "Use the new editor"**
   "Use the new editor" now sits right after "Use block editor", above the two settings it controls. When it's off, "Use theme styles" and "Use third-party blocks (beta)" stay visible but greyed out, with a note to turn on the new editor, instead of disappearing. Turning it on or off updates them straight away, where before they only changed after leaving and reopening Site Settings. "Use the new editor" also stays available when "Use block editor" is off, with a note that it then only applies to posts and pages that already contain blocks; before, it was greyed out even though those posts still opened in it. The four settings are now in sentence case.
   - **Apps:** Both
