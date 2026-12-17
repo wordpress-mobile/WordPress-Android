@@ -16,7 +16,9 @@ GROUP_OPTION=()
 "$(dirname "${BASH_SOURCE[0]}")/install-secrets.sh"
 
 echo "--- :android: Building the app and the tests"
+# Skips the lint check that release-like builds run, which adds about two minutes.
 ./gradlew :WordPress:assembleJetpackDeviceTest :WordPress:assembleJetpackDeviceTestAndroidTest \
+    -x :WordPress:lintVitalJetpackDeviceTest \
     ${GROUP_OPTION[@]+"${GROUP_OPTION[@]}"}
 
 echo "+++ :firebase: Running the $LIST tests"

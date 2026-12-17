@@ -60,7 +60,8 @@ fladle {
                 // Caps the cost if devices hang. On a phone, the editor test takes about 30 seconds.
                 testTimeout.set(list == "editor" ? "5m" : "2m")
                 directoriesToPull.set(["/sdcard/Android/data/com.jetpack.android.prealpha/files/device-test"])
-                resultsHistoryName.set("16 KB device tests: ${list}".toString())
+                // Fladle doesn't quote this in the YAML it writes, so a colon here would break the file.
+                resultsHistoryName.set("16 KB device tests (${list})".toString())
             }
         }
     }

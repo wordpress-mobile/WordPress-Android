@@ -15,6 +15,18 @@ steps:
     agents:
       queue: linter
 
+  # Fails if the PR has the "Do Not Merge" label once it's no longer a draft.
+  - label: ":danger: Danger - PR Check"
+    command: danger
+    key: danger
+    depends_on: wrapper
+    if: "build.pull_request.id != null"
+    retry:
+      manual:
+        permit_on_passed: true
+    agents:
+      queue: "linter"
+
   - block: ":firebase: Access check (1 virtual device)"
     key: allow-access
     depends_on: wrapper
