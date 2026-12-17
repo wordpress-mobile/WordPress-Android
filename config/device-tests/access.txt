@@ -1,0 +1,2 @@
+# One virtual device, to prove that the service account can use Test Lab.
+MediumPhone.arm 33

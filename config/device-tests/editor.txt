@@ -1,0 +1,32 @@
+# Picked from our usage and install data. a13 is 32-bit, as a control. The last three are virtual: Android 8.0,
+# which has no physical phone in Test Lab, and Android 16 and 17 with 16 KB pages.
+cubs 37
+b8q 37
+pa3q 36
+e1s 36
+a56xnaeea 36
+frankel 36
+houji 35
+RE58C2 35
+a16 35
+a05s 35
+lamul 35
+dm3q 34
+a54x 34
+a15x 34
+a14xm 34
+OP5759L1 34
+gta9pwifi 34
+a13 34
+b0q 33
+a32 33
+OP4F39L1 33
+Infinix-X6525 33
+a12 31
+TECNO-KI5k 31
+guamp 30
+starlte 29
+blueline 28
+MediumPhone.arm 26
+MediumPhone_ps16k.arm 36
+MediumPhone_ps16k.arm 37

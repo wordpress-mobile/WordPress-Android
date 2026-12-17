@@ -41,6 +41,28 @@ fladle {
             instrumentationApk.set(testPathForVariant(app))
             smartFlankGcsPath.set(pathForSmartFlankGcsPath(app))
         }
+        // Device tests for the 16 KB rebuilds of the legacy editor's native libraries.
+        [
+                access: "NativeLibraryLoadTest",
+                load  : "NativeLibraryLoadTest",
+                editor: "LegacyEditorTest",
+        ].each { list, test ->
+            create("device${list.capitalize()}") {
+                debugApk.set(outputPath("apk/jetpack/deviceTest"))
+                instrumentationApk.set(outputPath("apk/androidTest/jetpack/deviceTest"))
+                testTargets.set(["class org.wordpress.android.devicetest.${test}".toString()])
+                devices.set(devicesFrom(list))
+                // Every device runs the whole test once. A retry would hide a failure that we want to see.
+                disableSharding.set(true)
+                flakyTestAttempts.set(0)
+                recordVideo.set(list == "editor")
+                performanceMetrics.set(false)
+                // Caps the cost if devices hang. On a phone, the editor test takes about 30 seconds.
+                testTimeout.set(list == "editor" ? "5m" : "2m")
+                directoriesToPull.set(["/sdcard/Android/data/com.jetpack.android.prealpha/files/device-test"])
+                resultsHistoryName.set("16 KB device tests: ${list}".toString())
+            }
+        }
     }
     serviceAccountCredentials = new File(gradle.ext.a8cSecretsDir, "firebase.secrets.json")
     devices = [
@@ -60,6 +82,17 @@ String appPathForVariant(String app) {
 String testPathForVariant(String app) {
     String path = "outputs/apk/androidTest/${app}/debug"
     return new File(layout.buildDirectory.dir(path).get().asFile, '*.apk').absolutePath
+}
+
+String outputPath(String path) {
+    return new File(layout.buildDirectory.dir("outputs/${path}").get().asFile, '*.apk').absolutePath
+}
+
+List<Map<String, String>> devicesFrom(String list) {
+    return file("${rootDir}/config/device-tests/${list}.txt").readLines()
+            .findAll { it && !it.startsWith("#") }
+            .collect { it.split(" ") }
+            .collect { [model: it[0], version: it[1]] }
 }
 
 static String pathForSmartFlankGcsPath(String app) {
