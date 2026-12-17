@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-22 14:13:44+0000
+Translation-Revision-Date: 2026-12-16 22:50:57+0000
 Plural-Forms: nplurals=2; plural=n > 1;
 Generator: GlotPress/4.1.0
 Language: tr
@@ -229,6 +229,14 @@ Language: tr
     <string name="stats_new_stats_suggestion_message">Yepyeni bir İstatistikler deneyimi oluşturduk. Bu özelliği denemek ister misiniz? İstatistikler menüsünden her zaman eskisine geri dönebilirsiniz.</string>
     <string name="stats_new_stats_suggestion_title">Yeni bir İstatistikler deneyimi</string>
     <string name="gutenberg_kit_announcement_learn_more">Daha fazla bilgi edinin</string>
+    <string name="gutenberg_kit_announcement_maybe_later">Belki daha sonra</string>
+    <string name="gutenberg_kit_announcement_activate">Etkinleştir</string>
+    <string name="gutenberg_kit_announcement_body_deadline_v2">2026\'nın sonuna kadar herkes için varsayılan düzenleyici olacak. %1$s</string>
+    <string name="gutenberg_kit_announcement_body_intro">Yeni nesil blok düzenleyici hazır, daha fazla yeni özellik getiriyor.</string>
+    <string name="gutenberg_kit_announcement_title">Daha iyi bir blok düzenleyici geliyor</string>
+    <string name="site_settings_gutenberg_kit_enabled_unsupported">Yeni düzenleyiciyi denemek için önce blok düzenleyiciye geçin.</string>
+    <string name="site_settings_gutenberg_kit_enabled_summary">Bu sitenin gelecek nesil blok düzenleyicisine geçin</string>
+    <string name="site_settings_gutenberg_kit_enabled">Yeni düzenleyiciyi deneyin</string>
     <string name="site_connectivity_banner_text">Sitenize bağlanılamadı. Bazı işlevler sınırlı olabilir.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Siteniz düzenleyiciye üçüncü taraf bloklar yüklemeyi desteklemiyor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Sitenize kurulu eklentilerden üçüncü taraf bloklar yükleyin.</string>
@@ -679,6 +687,16 @@ Language: tr
     <string name="in_app_update_restart">Yeniden Başla</string>
     <string name="in_app_update_available">Güncelleme indirildi. Uygulamak için yeniden başlayın.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">Sesten gönderi oluştur</string>
+    <string name="reader_tags_feed_action_label_open_menu">menüyü aç</string>
+    <string name="reader_tags_feed_action_label_unlike_post">gönderideki beğeniyi kaldır</string>
+    <string name="reader_tags_feed_action_label_like_post">gönderiyi beğen</string>
+    <string name="reader_tags_feed_action_label_open_blog">blogu aç</string>
+    <string name="reader_tags_feed_action_label_open_post">gönderiyi aç</string>
+    <string name="reader_tags_feed_error_retry">Tekrar dene</string>
+    <string name="reader_tags_feed_no_content_error_description">Şu anda %s olarak etiketlenmiş gönderi bulunamadı</string>
+    <string name="reader_tags_feed_loading_error_description">Şu anda bu etiketten gönderiler yüklenemiyor</string>
+    <string name="reader_tags_feed_error_title">%s etiketli hiç yazı bulunamadı</string>
+    <string name="reader_tags_feed_see_more_from_tag">%s etiketli daha fazla içerik</string>
     <string name="reader_tags_display_name">Etiketler</string>
     <string name="reader_dropdown_menu_tags">Etiketleriniz</string>
     <string name="no_connection_error_description">Ağ bağlantınızı kontrol edip yeniden deneyin.</string>
@@ -1846,8 +1864,13 @@ Language: tr
     <string name="backup_download_complete_failed_title">Dosya indirilemedi</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="web_preview_mobile">Mobil</string>
+    <string name="reader_menu_mark_as_unseen">Görülmedi olarak işaretle</string>
+    <string name="reader_menu_mark_as_seen">Görüldü olarak işaretle</string>
     <string name="error_media_upload_failed_for_reason">Ortam yüklenemedi.\n%1$s</string>
     <string name="error_media_not_enough_storage">Sitede yeterli depolama alanı yok</string>
+    <string name="reader_error_changing_seen_status_of_unsupported_post">Bu yazının görüldü durumu değiştirilemedi</string>
+    <string name="reader_marked_post_as_unseen">Yazı görülmedi olarak işaretlendi</string>
+    <string name="reader_marked_post_as_seen">Yazı görüldü olarak işaretlendi</string>
     <string name="threat_fix_all_status_error_message">Düzeltme durumu alınırken sorun çıktı. Lütfen destek ekibimizle görüşün.</string>
     <string name="threat_fix_all_status_success_message_singular">Tehditler düzeltildi.</string>
     <string name="threat_fix_all_error_message">Tehditler düzeltilirken sorun çıktı. Lütfen destek ekibimizle görüşün.</string>
@@ -2824,6 +2847,7 @@ Language: tr
     <string name="my_site_icon_dialog_title">Site simgesi</string>
     <string name="reader_followed_blog_notifications_this">bu site</string>
     <string name="reader_followed_blog_notifications_action">Etkinleştir</string>
+    <string name="reader_followed_blog_notifications">%1$s%2$s%3$s için bildirimler açılsın mı?</string>
     <string name="reader_btn_blog_notifications_on">Blog bildirimlerini aç</string>
     <string name="reader_btn_blog_notifications_off">Blog bildirimlerini kapat</string>
     <string name="activity_log_jetpack_icon">Jetpack simgesi</string>
@@ -2884,6 +2908,8 @@ Language: tr
     <string name="reader_photo_view_desc">fotoğraf</string>
     <string name="reader_list_item_suggestion_remove_desc">sil</string>
     <string name="photo_picker_thumbnail_desc">Videoyu oynat</string>
+    <string name="plugin_detail_logo_desc">eklenti logosu</string>
+    <string name="plugin_detail_banner_desc">eklenti başlığı</string>
     <string name="photo_picker_wpmedia_desc">WordPress ortamlarından seçin</string>
     <string name="photo_picker_camera_desc">kamerayı aç</string>
     <string name="photo_picker_device_desc">aygıttan seçin</string>
@@ -3361,7 +3387,7 @@ Language: tr
     <string name="like">Beğen</string>
     <string name="role_viewer">Görüntüleyici</string>
     <string name="alignment_right">Sağda</string>
-    <string name="alignment_left">Solda</string>
+    <string name="alignment_left">Sol</string>
     <string name="alignment_none">Yok</string>
     <string name="site_settings_list_editor_action_mode_title">%1$d seçilmiş</string>
     <string name="error_fetch_users_list">Site kullanıcıları alınamadı</string>

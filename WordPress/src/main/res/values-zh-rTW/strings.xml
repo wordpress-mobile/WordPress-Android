@@ -1,11 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-18 15:56:41+0000
+Translation-Revision-Date: 2026-11-25 09:54:44+0000
 Plural-Forms: nplurals=1; plural=0;
 Generator: GlotPress/4.1.0
 Language: zh_TW
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="ai_support_disclosure">你正在與 %1$s 支援團隊的 AI 聊天。</string>
+    <string name="login_session_expired">你的登入連線階段已逾期。 請再試一次。</string>
+    <string name="reader_save_posts_synced_dialog_message">已儲存文章會與你的 WordPress.com 帳號同步，並出現在你的所有裝置上。</string>
+    <string name="reader_saved_post_removed">從已儲存文章中移除</string>
+    <string name="reader_saved_posts_limit_reached">你已達到已儲存文章的數量上限。 請移除部分文章以儲存更多新文章。</string>
+    <string name="stats_period_last_3_years">過去 3 年</string>
+    <string name="stats_chart_interval_submenu">開啟間隔選項</string>
+    <string name="stats_chart_interval">間隔</string>
+    <string name="post_rs_local_drafts_retry_description">重新嘗試上傳「%s」</string>
+    <string name="post_rs_local_drafts_upload_failed">上傳失敗</string>
+    <string name="post_rs_local_drafts_subtitle">這些文章僅儲存在此裝置上。</string>
+    <string name="post_rs_local_drafts_title">未上傳</string>
+    <string name="confirm_delete_single_media">刪除 %1$d 個媒體項目？</string>
+    <string name="media_settings_row_value">%1$s，%2$s</string>
+    <string name="media_settings_row_not_set">%1$s，未設定</string>
+    <string name="media_settings_alt_text_sheet_helper">用一兩句話說明</string>
+    <string name="media_settings_description_sheet_explanation">顯示在附件頁面上。</string>
+    <string name="media_settings_caption_sheet_explanation">顯示在文章中的圖片下方。</string>
+    <string name="media_settings_alt_text_sheet_explanation">請為使用螢幕閱讀器的使用者說明圖片內容。 如果圖片只是為了裝飾，請維持空白。</string>
+    <string name="media_settings_uploaded">已上傳</string>
+    <string name="media_settings_file_size">檔案大小</string>
+    <string name="media_settings_file_type">檔案類型</string>
+    <string name="media_settings_file_name">檔案名稱</string>
     <string name="gbk_editor_crashed_reload" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">重新載入編輯器</string>
     <string name="gbk_editor_crashed_description" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">重新載入編輯器即可繼續編輯。</string>
     <string name="gbk_editor_crashed_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">編輯器已停止運作</string>
@@ -206,6 +229,14 @@ Language: zh_TW
     <string name="stats_new_stats_suggestion_message">我們打造了全新的統計資料體驗。 想試用看看嗎？ 你可以隨時透過「統計」選單復原至舊版統計資料功能。</string>
     <string name="stats_new_stats_suggestion_title">全新的統計資料體驗</string>
     <string name="gutenberg_kit_announcement_learn_more">深入了解</string>
+    <string name="gutenberg_kit_announcement_maybe_later">稍後再說</string>
+    <string name="gutenberg_kit_announcement_activate">啟用</string>
+    <string name="gutenberg_kit_announcement_body_deadline_v2">2026 年底，它會成為大家的預設編輯器。 %1$s</string>
+    <string name="gutenberg_kit_announcement_body_intro">新一代區塊編輯器已準備就緒，且提供更多新功能。</string>
+    <string name="gutenberg_kit_announcement_title">更完善的區塊編輯器即將推出</string>
+    <string name="site_settings_gutenberg_kit_enabled_unsupported">請先切換至區塊編輯器，以嘗試使用新的編輯器。</string>
+    <string name="site_settings_gutenberg_kit_enabled_summary">為此網站選擇加入新一代區塊編輯器</string>
+    <string name="site_settings_gutenberg_kit_enabled">試用全新編輯器</string>
     <string name="site_connectivity_banner_text">無法連結至你的網站。 部分功能可能會受到限制。</string>
     <string name="site_settings_use_third_party_blocks_unsupported">你的網站不支援在編輯器中載入第三方區塊。</string>
     <string name="site_settings_use_third_party_blocks_summary">從網站上安裝的外掛程式載入第三方區塊。</string>
@@ -655,6 +686,16 @@ Language: zh_TW
     <string name="in_app_update_restart">重新開始</string>
     <string name="in_app_update_available">已下載更新。 重新啟動以套用。</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">從音訊張貼</string>
+    <string name="reader_tags_feed_action_label_open_menu">開啟選單</string>
+    <string name="reader_tags_feed_action_label_unlike_post">從文章移除「讚」</string>
+    <string name="reader_tags_feed_action_label_like_post">對文章按讚</string>
+    <string name="reader_tags_feed_action_label_open_blog">開啟網誌</string>
+    <string name="reader_tags_feed_action_label_open_post">開啟文章</string>
+    <string name="reader_tags_feed_error_retry">重試</string>
+    <string name="reader_tags_feed_no_content_error_description">我們目前找不到加上「%s」標籤的文章</string>
+    <string name="reader_tags_feed_loading_error_description">我們目前無法從此標籤載入文章</string>
+    <string name="reader_tags_feed_error_title">找不到與「%s」相符的文章</string>
+    <string name="reader_tags_feed_see_more_from_tag">更多來自「%s」的項目</string>
     <string name="reader_tags_display_name">標籤</string>
     <string name="reader_dropdown_menu_tags">你的標籤</string>
     <string name="no_connection_error_description">請檢查你的網路連線並再試一次。</string>
@@ -1813,8 +1854,13 @@ Language: zh_TW
     <string name="backup_download_complete_failed_title">下載失敗</string>
     <string name="web_preview_tablet">平板電腦</string>
     <string name="web_preview_mobile">行動裝置</string>
+    <string name="reader_menu_mark_as_unseen">標示為未讀。</string>
+    <string name="reader_menu_mark_as_seen">標示為已讀。</string>
     <string name="error_media_upload_failed_for_reason">上傳媒體失敗。\n%1$s</string>
     <string name="error_media_not_enough_storage">網站儲存空間不足</string>
+    <string name="reader_error_changing_seen_status_of_unsupported_post">無法切換此文章的已讀狀態</string>
+    <string name="reader_marked_post_as_unseen">已將文章標示為未讀</string>
+    <string name="reader_marked_post_as_seen">已將文章標示為已讀</string>
     <string name="threat_fix_all_status_error_message">取得修正狀態時發生錯誤。 請聯絡我們的支援團隊。</string>
     <string name="threat_fix_all_status_success_message_singular">已成功修正威脅。</string>
     <string name="threat_fix_all_error_message">修正威脅時發生錯誤。 請聯絡我們的支援團隊。</string>
@@ -2788,6 +2834,7 @@ Language: zh_TW
     <string name="my_site_icon_dialog_title">網站圖示</string>
     <string name="reader_followed_blog_notifications_this">此網站</string>
     <string name="reader_followed_blog_notifications_action">啟用</string>
+    <string name="reader_followed_blog_notifications">要啟用 %1$s%2$s%3$s 的通知？</string>
     <string name="reader_btn_blog_notifications_on">開啟網誌通知</string>
     <string name="reader_btn_blog_notifications_off">關閉網誌通知</string>
     <string name="activity_log_jetpack_icon">Jetpack 圖示</string>
@@ -2848,6 +2895,8 @@ Language: zh_TW
     <string name="reader_photo_view_desc">圖片</string>
     <string name="reader_list_item_suggestion_remove_desc">刪除</string>
     <string name="photo_picker_thumbnail_desc">播放影片</string>
+    <string name="plugin_detail_logo_desc">外掛程式標誌</string>
+    <string name="plugin_detail_banner_desc">外掛程式橫幅</string>
     <string name="photo_picker_wpmedia_desc">從 WordPress 媒體中挑選</string>
     <string name="photo_picker_camera_desc">開啟相機</string>
     <string name="photo_picker_device_desc">從裝置中挑選</string>
@@ -3644,6 +3693,7 @@ Language: zh_TW
     <string name="my_site_btn_blog_posts">文章</string>
     <string name="reader_label_new_posts_subtitle">點選以顯示</string>
     <string name="select_all">全部選取</string>
+    <string name="media_settings_dimensions">尺寸</string>
     <string name="language">語言</string>
     <string name="reader_empty_posts_request_failed">無法擷取文章</string>
     <string name="error_notification_open">無法開啟通知</string>
@@ -3678,6 +3728,7 @@ Language: zh_TW
     <string name="stats_timeframe_years">年</string>
     <string name="themes_fetching">正在擷取佈景主題…</string>
     <string name="ssl_certificate_details">詳細資料</string>
+    <string name="confirm_delete_multi_media">刪除 %1$d 個媒體項目？</string>
     <string name="cab_selected">已選取：%d</string>
     <string name="browse_our_faq_button">瀏覽常見問題集</string>
     <string name="reader_empty_comments">尚未有留言</string>

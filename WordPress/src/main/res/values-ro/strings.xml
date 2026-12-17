@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-21 07:52:44+0000
+Translation-Revision-Date: 2026-12-13 08:01:38+0000
 Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n == 0 || n % 100 >= 2 && n % 100 <= 19) ? 1 : 2);
 Generator: GlotPress/4.1.0
 Language: ro
@@ -229,6 +229,14 @@ Language: ro
     <string name="stats_new_stats_suggestion_message">Am creat o experiență complet nouă pentru Statistici. Vrei să o încerci? Poți oricând să revii la cea veche în meniul Statistici.</string>
     <string name="stats_new_stats_suggestion_title">O experiență nouă pentru Statistici</string>
     <string name="gutenberg_kit_announcement_learn_more">Află mai multe</string>
+    <string name="gutenberg_kit_announcement_maybe_later">Poate mai târziu</string>
+    <string name="gutenberg_kit_announcement_activate">Activează</string>
+    <string name="gutenberg_kit_announcement_body_intro">Noul editor de blocuri modern este pregătit și aduce mai multe funcționalități noi.</string>
+    <string name="gutenberg_kit_announcement_title">În curând, un editor de blocuri mai bun</string>
+    <string name="site_settings_gutenberg_kit_enabled_unsupported">Pentru a încerca noul editor, comută mai întâi la editorul de blocuri.</string>
+    <string name="site_settings_gutenberg_kit_enabled_summary">Optează pentru noul editor de blocuri modern pentru acest site</string>
+    <string name="gutenberg_kit_announcement_body_deadline_v2">Până la sfârșitul anului 2026, va deveni editorul implicit pentru toți. %1$s</string>
+    <string name="site_settings_gutenberg_kit_enabled">Încearcă noul editor</string>
     <string name="site_connectivity_banner_text">Nu am putut să-ți conectăm site-ul. Probabil unele funcționalități vor fi limitate.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Site-ul tău nu acceptă încărcarea unor blocuri terțe în editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Încarcă blocuri terțe din modulele instalate pe site-ul tău.</string>
@@ -311,13 +319,13 @@ Language: ro
     <string name="menu_item_parent_label">Părinte</string>
     <string name="menu_item_url_label">URL</string>
     <string name="menu_item_title_label">Titlu</string>
-    <string name="move_down">Mută mai jos</string>
-    <string name="move_up">Mută mai sus</string>
     <string name="menu_items_title">Elemente %s</string>
     <string name="no_menu_items">Acest meniu nu are niciun element - până acum!</string>
     <string name="edit_menu_item">Editează elementul de meniu</string>
     <string name="add_menu_item">Adaugă un element de meniu</string>
     <string name="delete_menu_confirmation_message">Sigur vrei să ștergi „%1$s”?</string>
+    <string name="move_down">Mută în jos</string>
+    <string name="move_up">Mută în sus</string>
     <string name="delete_menu_confirmation_title">Șterge meniul</string>
     <string name="menu_deleted">Am șters meniul</string>
     <string name="menu_saved">Am salvat meniul</string>
@@ -367,11 +375,11 @@ Language: ro
     <string name="stats_all_cards_visible">Toate cartușele sunt vizibile în prezent</string>
     <string name="stats_add_card_title">Adaugă cartuș</string>
     <string name="stats_card_move_to_bottom">Mută în partea de jos</string>
-    <string name="stats_card_move_down">Mută mai jos</string>
     <string name="stats_card_move_to_top">Mută în partea de sus</string>
-    <string name="stats_card_move_up">Mută mai sus</string>
     <string name="stats_card_move_submenu">Deschide opțiunile pentru mutare</string>
     <string name="stats_card_move">Mută cartușul</string>
+    <string name="stats_card_move_down">Mută în jos</string>
+    <string name="stats_card_move_up">Mută în sus</string>
     <string name="stats_timeframe_hours">Ore</string>
     <string name="post_rs_error_update_status">Actualizarea stării articolului a eșuat</string>
     <string name="post_rs_error_delete">Ștergerea articolului a eșuat</string>
@@ -677,7 +685,17 @@ Language: ro
     <string name="voice_to_content_permissions_required_title">Permisiunea pentru înregistrare audio este obligatorie</string>
     <string name="permission_access_media_location">Locație Media</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">Articol din fișier audio</string>
+    <string name="reader_tags_feed_action_label_open_menu">deschide meniul</string>
+    <string name="reader_tags_feed_action_label_open_blog">deschide blogul</string>
+    <string name="reader_tags_feed_action_label_open_post">deschide articolul</string>
+    <string name="reader_tags_feed_error_retry">Reîncearcă</string>
+    <string name="reader_tags_feed_loading_error_description">Momentan, nu am putut să încărcăm articole cu această etichetă</string>
+    <string name="reader_tags_feed_no_content_error_description">Momentan, nu am găsit niciun articol etichetat cu %s</string>
+    <string name="reader_tags_feed_error_title">Nu am găsit niciun articol pentru %s</string>
     <string name="reader_tags_display_name">Etichete</string>
+    <string name="reader_tags_feed_see_more_from_tag">Mai multe pentru %s</string>
+    <string name="reader_tags_feed_action_label_unlike_post">înlătură aprecierea articolului</string>
+    <string name="reader_tags_feed_action_label_like_post">apreciază articolul</string>
     <string name="in_app_update_available">Am descărcat actualizarea. Repornește pentru a o aplica.</string>
     <string name="in_app_update_restart">Repornește</string>
     <string name="reader_dropdown_menu_tags">Etichetele tale</string>
@@ -1846,6 +1864,11 @@ Language: ro
     <string name="backup_download_complete_failed_title">Descărcarea a eșuat</string>
     <string name="web_preview_tablet">Tabletă</string>
     <string name="web_preview_mobile">Mobil</string>
+    <string name="reader_marked_post_as_seen">Articolul a fost marcat ca văzut</string>
+    <string name="reader_marked_post_as_unseen">Articolul a fost marcat ca nevăzut</string>
+    <string name="reader_error_changing_seen_status_of_unsupported_post">Nu pot comuta la starea văzut pentru acest articol</string>
+    <string name="reader_menu_mark_as_unseen">Marchează ca nevăzut</string>
+    <string name="reader_menu_mark_as_seen">Marchează ca văzut</string>
     <string name="error_media_upload_failed_for_reason">Încărcarea elementului media a eșuat.\n%1$s</string>
     <string name="error_media_not_enough_storage">Nu este disponibil suficient spațiu de stocare pe site</string>
     <string name="threat_fix_all_status_error_message">Eroare la primirea stării pentru înlăturarea amenințărilor. Te rog contactează suportul.</string>
@@ -2830,6 +2853,7 @@ Language: ro
     <string name="activity_log">Jurnal de activități</string>
     <string name="activity_log_icon">Icon activități</string>
     <string name="preference_collect_information">Colectează informații</string>
+    <string name="reader_followed_blog_notifications">Activezi notificările pentru %1$s%2$s%3$s?</string>
     <string name="cookie_policy_learn_more_caption">Partajează informații cu instrumentul nostru de analitice despre utilizarea serviciilor în timp ce ești autentificat în contul tău WordPress.com.</string>
     <string name="third_party_policy_learn_more_caption">Folosim și alte instrumente de urmărire, inclusiv unele de la terți. Citește despre ele și despre cum le controlăm.</string>
     <string name="privacy_policy_learn_more_caption">Aceste informații ne ajută să ne îmbunătățim produsele, să facem un marketing mai relevant pentru tine, să-ți personalizăm experiența WordPress.com și altele, așa cum am detaliat în politica noastră de confidențialitate.</string>
@@ -2882,6 +2906,8 @@ Language: ro
     <string name="reader_photo_view_desc">fotografie</string>
     <string name="reader_list_item_suggestion_remove_desc">șterge</string>
     <string name="photo_picker_thumbnail_desc">Rulează videoul</string>
+    <string name="plugin_detail_logo_desc">logo modul</string>
+    <string name="plugin_detail_banner_desc">banner modul</string>
     <string name="photo_picker_wpmedia_desc">alege din media WordPress</string>
     <string name="photo_picker_camera_desc">deschide aparatul foto</string>
     <string name="photo_picker_device_desc">alege din dispozitiv</string>

@@ -1,11 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-12 09:36:42+0000
+Translation-Revision-Date: 2026-12-13 20:19:55+0000
 Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n >= 2 && n <= 4) ? 1 : 2);
 Generator: GlotPress/4.1.0
 Language: cs_CZ
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="ai_support_disclosure">Právě chatujete s umělou inteligencí z podpory %1$s.</string>
+    <string name="login_session_expired">Vaše přihlašovací relace vypršela. Zkuste to prosím znovu.</string>
+    <string name="reader_save_posts_synced_dialog_message">Uložené příspěvky se synchronizují s vaším účtem WordPress.com, takže jsou k dispozici na všech vašich zařízeních.</string>
+    <string name="reader_saved_post_removed">Odstraněno z uložených příspěvků</string>
+    <string name="reader_saved_posts_limit_reached">Dosáhli jste limitu uložených příspěvků. Chcete-li uložit další, odstraňte některé.</string>
+    <string name="stats_period_last_3_years">Poslední 3 roky</string>
+    <string name="stats_chart_interval_submenu">Možnosti otevřeného intervalu</string>
+    <string name="stats_chart_interval">Rozmezí</string>
+    <string name="post_rs_local_drafts_retry_description">Zkuste znovu nahrát soubor „%s“</string>
+    <string name="post_rs_local_drafts_upload_failed">Nahrávání se nezdařilo</string>
+    <string name="post_rs_local_drafts_subtitle">Tyto příspěvky se nacházejí pouze na tomto zařízení.</string>
+    <string name="post_rs_local_drafts_title">Nebylo nahráno</string>
+    <string name="confirm_delete_single_media">Chcete odstranit %1$d mediální položku?</string>
+    <string name="media_settings_row_value">%1$s, %2$s</string>
+    <string name="media_settings_row_not_set">%1$s, není nastaveno</string>
+    <string name="media_settings_alt_text_sheet_helper">Snažte se napsat jednu nebo dvě věty</string>
+    <string name="media_settings_description_sheet_explanation">Je to uvedeno na stránce s přílohami.</string>
+    <string name="media_settings_caption_sheet_explanation">Zobrazuje se pod obrázkem v příspěvcích.</string>
+    <string name="media_settings_alt_text_sheet_explanation">Popište obsah obrázku pro uživatele čteček obrazovky. Pokud je obrázek pouze dekorativní, ponechte toto pole prázdné.</string>
+    <string name="media_settings_uploaded">Nahráno</string>
+    <string name="media_settings_file_size">Velikost souboru</string>
+    <string name="media_settings_file_type">Typ souboru</string>
+    <string name="media_settings_file_name">Název souboru</string>
     <string name="gbk_editor_crashed_reload" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Obnovit editor</string>
     <string name="gbk_editor_crashed_description" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Pro pokračování v úpravách znovu načtěte editor.</string>
     <string name="gbk_editor_crashed_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Editor přestal fungovat</string>
@@ -206,6 +229,14 @@ Language: cs_CZ
     <string name="stats_new_stats_suggestion_message">Připravili jsme pro vás zcela nové rozhraní statistik. Chcete si ho vyzkoušet? V nabídce „Statistiky“ se můžete kdykoli vrátit ke starému rozhraní.</string>
     <string name="stats_new_stats_suggestion_title">Nové prostředí pro statistiky</string>
     <string name="gutenberg_kit_announcement_learn_more">Další informace</string>
+    <string name="gutenberg_kit_announcement_maybe_later">Možná později</string>
+    <string name="gutenberg_kit_announcement_activate">Aktivovat</string>
+    <string name="gutenberg_kit_announcement_body_intro">Blokový editor nové generace je připraven a přináší řadu nových funkcí.</string>
+    <string name="gutenberg_kit_announcement_title">Připravuje se vylepšený blokový editor</string>
+    <string name="site_settings_gutenberg_kit_enabled_unsupported">Nejprve přepněte do blokového editoru, abyste si nový editor vyzkoušeli.</string>
+    <string name="site_settings_gutenberg_kit_enabled_summary">Zapněte si na tomto webu blokový editor nové generace</string>
+    <string name="gutenberg_kit_announcement_body_deadline_v2">Do konce roku 2026 se stane výchozím editorem pro všechny. %1$s</string>
+    <string name="site_settings_gutenberg_kit_enabled">Vyzkoušejte nový editor</string>
     <string name="site_connectivity_banner_text">Nelze se připojit k vašemu webu. Některé funkce mohou být omezené.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Vaše stránka nepodporuje načítání bloků třetích stran v editoru.</string>
     <string name="site_settings_use_third_party_blocks_summary">Načíst bloky třetích stran z pluginů nainstalovaných na vašem webu.</string>
@@ -656,6 +687,16 @@ Language: cs_CZ
     <string name="in_app_update_restart">Restartovat</string>
     <string name="in_app_update_available">Aktualizace stažena. Restartujte pro použití.</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">Příspěvek ze zvuku</string>
+    <string name="reader_tags_feed_action_label_open_menu">otevřít nabídku</string>
+    <string name="reader_tags_feed_action_label_unlike_post">zrušit líbí se mi u příspěvku</string>
+    <string name="reader_tags_feed_action_label_like_post">líbí se mi příspěvek</string>
+    <string name="reader_tags_feed_action_label_open_blog">otevřít blog</string>
+    <string name="reader_tags_feed_action_label_open_post">otevřít příspěvek</string>
+    <string name="reader_tags_feed_error_retry">Zkusit znovu</string>
+    <string name="reader_tags_feed_no_content_error_description">Momentálně jsme nenašli žádné příspěvky označené %s</string>
+    <string name="reader_tags_feed_loading_error_description">Momentálně nelze načíst příspěvky s tímto štítkem</string>
+    <string name="reader_tags_feed_error_title">Pro %s nenalezeny žádné příspěvky</string>
+    <string name="reader_tags_feed_see_more_from_tag">Více od %s</string>
     <string name="reader_tags_display_name">Štítky</string>
     <string name="reader_dropdown_menu_tags">Vaše štítky</string>
     <string name="no_connection_error_description">Zkontrolujte připojení k síti a zkuste to znovu.</string>
@@ -1823,8 +1864,13 @@ Language: cs_CZ
     <string name="web_preview_mobile">Mobil</string>
     <string name="web_preview_tablet">Tablet</string>
     <string name="backup_download_complete_failed_title">Stažení se nezdařilo</string>
+    <string name="reader_marked_post_as_seen">Označený příspěvek jako viděný</string>
+    <string name="reader_marked_post_as_unseen">Příspěvek byl označen jako neviditelný</string>
+    <string name="reader_error_changing_seen_status_of_unsupported_post">Stav viditelnosti tohoto příspěvku nelze přepnout</string>
     <string name="error_media_not_enough_storage">Nedostatek dostupného úložiště na webu</string>
     <string name="error_media_upload_failed_for_reason">Nahrávání médií se nezdařilo.\n%1$s</string>
+    <string name="reader_menu_mark_as_seen">Označit jako viditelné</string>
+    <string name="reader_menu_mark_as_unseen">Označit jako neviditelné</string>
     <string name="threat_fix_all_error_message">Chyba při opravě hrozeb. Kontaktujte naši podporu.</string>
     <string name="threat_fix_all_status_success_message_singular">Hrozby byly úspěšně opraveny.</string>
     <string name="threat_fix_all_status_error_message">Chyba při získávání stavu opravy. Kontaktujte naši podporu.</string>
@@ -2801,6 +2847,7 @@ Language: cs_CZ
     <string name="my_site_icon_dialog_add_message">Chcete přidat ikonu webu?</string>
     <string name="reader_followed_blog_notifications_this">tento web</string>
     <string name="reader_followed_blog_notifications_action">Zapnout</string>
+    <string name="reader_followed_blog_notifications">Zapnout notifikace pro %1$s%2$s%3$s?</string>
     <string name="activity_log_jetpack_icon">Ikona Jetpack</string>
     <string name="activity_log_event">Událost</string>
     <string name="activity_log_icon">Ikona aktivit</string>
@@ -2857,6 +2904,8 @@ Language: cs_CZ
     <string name="reader_photo_view_desc">fotka</string>
     <string name="reader_list_item_suggestion_remove_desc">smazat</string>
     <string name="photo_picker_thumbnail_desc">Přehrát video</string>
+    <string name="plugin_detail_logo_desc">plugin logo</string>
+    <string name="plugin_detail_banner_desc">plugin banner</string>
     <string name="photo_picker_wpmedia_desc">Vybrat z WordPress media</string>
     <string name="photo_picker_camera_desc">spustit fotoaparát</string>
     <string name="photo_picker_device_desc">vybrat z tohoto zařízení</string>
@@ -3577,6 +3626,7 @@ Language: cs_CZ
     <string name="reader_err_get_post_generic">Nelze načíst tento příspěvek</string>
     <string name="reader_empty_followed_blogs_no_recent_posts_title">Žádné nedávné příspěvky</string>
     <string name="media_edit_copy_url_toast">URL adresa byla zkopírována do schránky</string>
+    <string name="media_settings_copy_url">Kopírovat URL adresu</string>
     <string name="selected_theme">Vybraná šablona</string>
     <string name="could_not_load_theme">Šablonu nejde načíst</string>
     <string name="theme_activation_error">Nastala neočekávaná chyba. Šablonu se nepodařilo aktivovat</string>
@@ -3662,6 +3712,7 @@ Language: cs_CZ
     <string name="reader_label_new_posts_subtitle">Klepněte pro jejich zobrazení</string>
     <string name="select_all">Vybrat vše</string>
     <string name="language">Jazyk</string>
+    <string name="media_settings_dimensions">Rozměry</string>
     <string name="pages_fetching">Načítám stránky…</string>
     <string name="posts_fetching">Načítám příspěvky…</string>
     <string name="media_fetching">Načítám mediální soubory…</string>
@@ -3696,6 +3747,7 @@ Language: cs_CZ
     <string name="stats_likes">To se líbí</string>
     <string name="ssl_certificate_details">Detaily</string>
     <string name="cab_selected">%d vybráno</string>
+    <string name="confirm_delete_multi_media">Chcete odstranit %1$d mediálních položek?</string>
     <string name="reader_label_comments_closed">Komentáře jsou uzavřené</string>
     <string name="reader_title_photo_viewer">%1$d z %2$d</string>
     <string name="reader_empty_comments">Žádné komentáře</string>

@@ -235,6 +235,8 @@ Language: nb_NO
     <string name="restore_details_header">Gjenopprett nettsted</string>
     <string name="web_preview_tablet">Nettbrett</string>
     <string name="web_preview_mobile">Mobil</string>
+    <string name="reader_menu_mark_as_unseen">Merk som usett</string>
+    <string name="reader_menu_mark_as_seen">Merk som sett</string>
     <string name="threat_fix_all_warning_title">Fjern alle trusler</string>
     <string name="scan_history_all_threats_tab">Alle</string>
     <string name="scan_history_ignored_threats_tab">Ignorert</string>
@@ -1031,6 +1033,7 @@ Language: nb_NO
     <string name="activity_log">Aktivitetslogg</string>
     <string name="preference_privacy_settings">Innstillinger for personvern</string>
     <string name="preference_collect_information">Samle informasjon</string>
+    <string name="reader_followed_blog_notifications">Aktiver varsler for %1$s%2$s%3$s?</string>
     <string name="privacy_policy_read">Les personvernerklæringen</string>
     <string name="activity_log_jetpack_icon">Jetpack-ikon</string>
     <string name="activity_log_icon">Aktivtitetsikon</string>
@@ -1085,6 +1088,8 @@ Language: nb_NO
     <string name="photo_picker_thumbnail_desc">Spill video</string>
     <string name="show_more_desc">vis mer</string>
     <string name="navigate_up_desc">naviger opp</string>
+    <string name="plugin_detail_logo_desc">logo for utvidelse</string>
+    <string name="plugin_detail_banner_desc">toppbilde for utvidelse</string>
     <string name="photo_picker_wpmedia_desc">velg fra media i WordPress</string>
     <string name="profile_picture">%s sitt profilbilde</string>
     <string name="people_invite_role_info_desc">rolleinformasjon</string>
