@@ -13,6 +13,7 @@ import org.wordpress.android.fluxc.utils.AppLogWrapper
 import org.wordpress.android.repositories.SiteAuthState
 import org.wordpress.android.repositories.SiteProvisioningSource
 import org.wordpress.android.repositories.SiteReadiness
+import org.wordpress.android.ui.accounts.applicationpassword.ApplicationPasswordCreatedNotifier
 import org.wordpress.android.ui.accounts.login.ApplicationPasswordLoginHelper
 import org.wordpress.android.ui.accounts.login.DiscoverySource
 import org.wordpress.android.ui.mysite.MySiteCardAndItem
@@ -21,7 +22,11 @@ import org.wordpress.android.ui.mysite.SiteNavigationAction
 import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.utils.ListItemInteraction
 import org.wordpress.android.ui.utils.UiString.UiStringRes
+import org.wordpress.android.ui.utils.UiString.UiStringResWithParams
+import org.wordpress.android.ui.utils.UiString.UiStringText
 import org.wordpress.android.util.AppLog
+import org.wordpress.android.util.BuildConfigWrapper
+import org.wordpress.android.util.UrlUtilsWrapper
 import org.wordpress.android.viewmodel.Event
 import javax.inject.Inject
 
@@ -37,12 +42,19 @@ import javax.inject.Inject
  * - provisioned (any non-[SiteReadiness.NeedsAuth] terminal state) → hidden,
  *   except true self-hosted sites whose XML-RPC endpoint the pipeline couldn't
  *   recover, which get the XML-RPC-disabled card.
+ *
+ * It also shows the notice for a password the pipeline minted on its own, which
+ * [ApplicationPasswordCreatedNotifier] holds until this site's My Site screen is the one
+ * collecting — see [collectPasswordCreatedNotice].
  */
 class ApplicationPasswordViewModelSlice @Inject constructor(
     private val applicationPasswordLoginHelper: ApplicationPasswordLoginHelper,
     private val siteStore: SiteStore,
     private val appLogWrapper: AppLogWrapper,
     private val siteProvisioningSource: SiteProvisioningSource,
+    private val applicationPasswordCreatedNotifier: ApplicationPasswordCreatedNotifier,
+    private val buildConfigWrapper: BuildConfigWrapper,
+    private val urlUtilsWrapper: UrlUtilsWrapper,
 ) {
     lateinit var scope: CoroutineScope
 
@@ -66,14 +78,52 @@ class ApplicationPasswordViewModelSlice @Inject constructor(
         collectJob?.cancel()
         currentSite = siteModel
         collectJob = scope.launch {
-            siteProvisioningSource.stateFor(siteModel).collect { readiness ->
-                // Bail if the user switched sites while suspended — postValue is not a
-                // suspension point, so cancellation alone won't catch this.
-                if (currentSite?.id != siteModel.id) return@collect
-                renderCard(siteModel, readiness)
+            launch {
+                siteProvisioningSource.stateFor(siteModel).collect { readiness ->
+                    // Bail if the user switched sites while suspended — postValue is not a
+                    // suspension point, so cancellation alone won't catch this.
+                    if (currentSite?.id != siteModel.id) return@collect
+                    renderCard(siteModel, readiness)
+                }
             }
+            launch { collectPasswordCreatedNotice(siteModel) }
         }
     }
+
+    /**
+     * Shows the notice for an application password the app created for [site] without the user
+     * asking, so the "Application Password Created" email the site sends (WordPress 7.2+) has an
+     * explanation. The mint runs wherever the user happens to be, so the notice is collected here
+     * instead of being posted at mint time: it waits in [ApplicationPasswordCreatedNotifier] until
+     * this screen picks it up.
+     */
+    private suspend fun collectPasswordCreatedNotice(site: SiteModel) {
+        applicationPasswordCreatedNotifier.pendingSiteIds.collect { pending ->
+            if (site.id !in pending) return@collect
+            // The user switched sites while this job was being cancelled — leave the notice pending
+            // so it reaches this site's own screen rather than appearing over another site's.
+            if (currentSite?.id != site.id) return@collect
+            // Taking it is what makes this the only collector that shows it.
+            if (!applicationPasswordCreatedNotifier.consume(site.id)) return@collect
+            appLogWrapper.d(AppLog.T.MAIN, "A_P: Showing password-created notice for ${site.url}")
+            _onSnackbarMessage.postValue(Event(buildPasswordCreatedSnackbar(site)))
+        }
+    }
+
+    private fun buildPasswordCreatedSnackbar(site: SiteModel) = SnackbarMessageHolder(
+        message = UiStringResWithParams(
+            if (buildConfigWrapper.isJetpackApp) {
+                R.string.application_password_created_notice_jetpack
+            } else {
+                R.string.application_password_created_notice_wordpress
+            },
+            listOf(UiStringText(urlUtilsWrapper.removeScheme(site.url.orEmpty()).removeSuffix("/")))
+        ),
+        buttonTitle = UiStringRes(R.string.button_view),
+        buttonAction = {
+            _onNavigation.postValue(Event(SiteNavigationAction.OpenApplicationPasswordsList))
+        },
+    )
 
     private suspend fun renderCard(site: SiteModel, readiness: SiteReadiness) {
         when (readiness) {

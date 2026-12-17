@@ -23,10 +23,17 @@ import org.wordpress.android.fluxc.utils.AppLogWrapper
 import org.wordpress.android.repositories.SiteAuthState
 import org.wordpress.android.repositories.SiteProvisioningSource
 import org.wordpress.android.repositories.SiteReadiness
+import org.wordpress.android.ui.accounts.applicationpassword.ApplicationPasswordCreatedNotifier
 import org.wordpress.android.ui.accounts.login.ApplicationPasswordLoginHelper
 import org.wordpress.android.ui.accounts.login.DiscoverySource
 import org.wordpress.android.ui.mysite.MySiteCardAndItem
 import org.wordpress.android.ui.mysite.SiteNavigationAction
+import org.wordpress.android.ui.pages.SnackbarMessageHolder
+import org.wordpress.android.ui.utils.UiString.UiStringRes
+import org.wordpress.android.ui.utils.UiString.UiStringResWithParams
+import org.wordpress.android.ui.utils.UiString.UiStringText
+import org.wordpress.android.util.BuildConfigWrapper
+import org.wordpress.android.util.UrlUtilsWrapper
 
 private const val TEST_URL = "https://www.test.com"
 private const val TEST_SITE_ID = 1
@@ -39,19 +46,26 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
     @Mock lateinit var siteStore: SiteStore
     @Mock lateinit var appLogWrapper: AppLogWrapper
     @Mock lateinit var siteProvisioningSource: SiteProvisioningSource
+    @Mock lateinit var buildConfigWrapper: BuildConfigWrapper
+    @Mock lateinit var urlUtilsWrapper: UrlUtilsWrapper
 
     private lateinit var siteTest: SiteModel
     private var card: MySiteCardAndItem? = null
     private lateinit var slice: ApplicationPasswordViewModelSlice
+    private lateinit var createdNotifier: ApplicationPasswordCreatedNotifier
 
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
+        createdNotifier = ApplicationPasswordCreatedNotifier()
         slice = ApplicationPasswordViewModelSlice(
             applicationPasswordLoginHelper,
             siteStore,
             appLogWrapper,
             siteProvisioningSource,
+            createdNotifier,
+            buildConfigWrapper,
+            urlUtilsWrapper,
         ).apply { initialize(testScope()) }
         siteTest = SiteModel().apply {
             id = TEST_SITE_ID
@@ -205,5 +219,75 @@ class ApplicationPasswordViewModelSliceTest : BaseUnitTest() {
         slice.buildCard(siteTest)
 
         assertNull(card)
+    }
+
+    @Test
+    fun `given a password was created for this site, then the notice names the app and the site`() = test {
+        stubReadiness(SiteReadiness.Ready)
+        whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
+        whenever(buildConfigWrapper.isJetpackApp).thenReturn(true)
+        whenever(urlUtilsWrapper.removeScheme(TEST_URL)).thenReturn("www.test.com/")
+        var snackbar: SnackbarMessageHolder? = null
+        slice.onSnackbarMessage.observeForever { snackbar = it.peekContent() }
+        var navigation: SiteNavigationAction? = null
+        slice.onNavigation.observeForever { navigation = it.peekContent() }
+
+        createdNotifier.notifyPasswordCreated(TEST_SITE_ID)
+        slice.buildCard(siteTest)
+
+        val notice = requireNotNull(snackbar)
+        val message = notice.message as UiStringResWithParams
+        assertThat(message.stringRes).isEqualTo(R.string.application_password_created_notice_jetpack)
+        // The trailing slash the stored URL may carry is not part of what the site is called.
+        assertThat(message.params).isEqualTo(listOf(UiStringText("www.test.com")))
+        assertThat(notice.buttonTitle).isEqualTo(UiStringRes(R.string.button_view))
+        notice.buttonAction()
+        assertThat(navigation).isEqualTo(SiteNavigationAction.OpenApplicationPasswordsList)
+    }
+
+    @Test
+    fun `given the WordPress app, then the notice names WordPress`() = test {
+        stubReadiness(SiteReadiness.Ready)
+        whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
+        whenever(buildConfigWrapper.isJetpackApp).thenReturn(false)
+        whenever(urlUtilsWrapper.removeScheme(TEST_URL)).thenReturn("www.test.com")
+        var snackbar: SnackbarMessageHolder? = null
+        slice.onSnackbarMessage.observeForever { snackbar = it.peekContent() }
+
+        createdNotifier.notifyPasswordCreated(TEST_SITE_ID)
+        slice.buildCard(siteTest)
+
+        val message = requireNotNull(snackbar).message as UiStringResWithParams
+        assertThat(message.stringRes).isEqualTo(R.string.application_password_created_notice_wordpress)
+    }
+
+    @Test
+    fun `given a password was created for another site, then no notice here`() = test {
+        stubReadiness(SiteReadiness.Ready)
+        whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
+        var snackbar: SnackbarMessageHolder? = null
+        slice.onSnackbarMessage.observeForever { snackbar = it.peekContent() }
+
+        createdNotifier.notifyPasswordCreated(TEST_SITE_ID + 1)
+        slice.buildCard(siteTest)
+
+        assertNull(snackbar)
+        // Still pending, so the other site's own screen can show it.
+        assertThat(createdNotifier.pendingSiteIds.value).containsExactly(TEST_SITE_ID + 1)
+    }
+
+    @Test
+    fun `given the notice was shown, then rebuilding the card does not show it again`() = test {
+        stubReadiness(SiteReadiness.Ready)
+        whenever(siteStore.getSiteByLocalId(TEST_SITE_ID)).thenReturn(siteTest)
+        whenever(urlUtilsWrapper.removeScheme(TEST_URL)).thenReturn("www.test.com")
+        var snackbars = 0
+        slice.onSnackbarMessage.observeForever { snackbars++ }
+
+        createdNotifier.notifyPasswordCreated(TEST_SITE_ID)
+        slice.buildCard(siteTest)
+        slice.buildCard(siteTest)
+
+        assertThat(snackbars).isEqualTo(1)
     }
 }

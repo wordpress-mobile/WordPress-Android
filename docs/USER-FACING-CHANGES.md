@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **The app says when it creates an application password for a site**
+  When the app connects to a site by creating an application password for it on its own, My Site now shows a message saying so: "Application password created. Jetpack uses it to connect to <site address>." (or "WordPress" in the WordPress app), with a View button that opens the site's Application Passwords list. From WordPress 7.2 the site emails the user whenever a password is added to their account, and until now nothing in the app explained where that email came from.
+  - **Apps:** Both
+  - **Type:** New
+  - **Availability:** Everyone
+  - **Where:** My Site, after opening a site the app had to authenticate
+  - **Notes:** Only for passwords the app creates by itself. Signing in through the browser, or confirming the "Create" dialog, already tells the user what is happening and shows nothing extra. A password the app creates and immediately revokes, because the site's server strips the Authorization header, shows nothing either — the app never gets to use it. The message waits until My Site is on screen, so it can appear a moment after the site opens.
+
 - **Reader's Saved list gets the same post actions as the other feeds**
   Posts in the Reader's Saved list can now be liked, and they have the same ⋯ menu as the other feeds (Visit site, Share, Follow, Block or report). In the gallery layout, a saved post's menu shows Saved, Like with its count, and Share, as in the other feeds, instead of only Saved.
   - **Apps:** Both
