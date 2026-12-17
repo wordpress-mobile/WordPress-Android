@@ -16,6 +16,7 @@ import uniffi.wp_api.PostEndpointType
 import uniffi.wp_api.PostRetrieveParams
 import uniffi.wp_api.RequestExecutionErrorReason
 import uniffi.wp_api.WpErrorCode
+import java.util.Date
 import javax.inject.Inject
 
 /**
@@ -60,30 +61,38 @@ class RsFluxCBridge @Inject constructor(
         val isFresh = lastModified == null || lastModified == cached?.remoteLastModified
         if (cached != null && (isFresh || cached.isLocallyChanged)) return cached
 
-        return fetchUnlessDisconnected(remoteId, site, isPage)
-            ?: insertFromListCache(remoteId, site, isPage, cached)
-            ?: cached
-            ?: throw RsBridgeException(
-                "No cached copy of the ${kindOf(isPage)} to open offline",
-                reason = RequestExecutionErrorReason.DeviceIsOfflineError("Device is offline")
-            )
+        val fetched = fetchUnlessDisconnected(remoteId, site, isPage)
+        return if (fetched != null) {
+            insertFetched(fetched, remoteId, site, isPage, cached)
+        } else {
+            insertFromListCache(remoteId, site, isPage, cached)
+                ?: cached
+                ?: throw RsBridgeException(
+                    "No cached copy of the ${kindOf(isPage)} to open offline",
+                    reason = RequestExecutionErrorReason.DeviceIsOfflineError("Device is offline")
+                )
+        }
     }
 
     /**
-     * Null when there's no connection or it dropped, so the offline fallback runs; anything else the
-     * site said stands.
+     * Null when there's no connection or it dropped before the post arrived, so the offline fallback
+     * runs; anything else the site said stands.
      */
-    private suspend fun fetchUnlessDisconnected(remoteId: Long, site: SiteModel, isPage: Boolean): PostModel? {
+    private suspend fun fetchUnlessDisconnected(
+        remoteId: Long,
+        site: SiteModel,
+        isPage: Boolean
+    ): AnyPostWithEditContext? {
         if (!networkUtilsWrapper.isNetworkAvailable()) return null
         return try {
-            fetchAndInsert(remoteId, site, isPage)
+            fetch(remoteId, site, isPage)
         } catch (e: RsBridgeException) {
             if (!RsErrorUtils.isConnectionFailure(e.reason)) throw e
             null
         }
     }
 
-    private suspend fun fetchAndInsert(remoteId: Long, site: SiteModel, isPage: Boolean): PostModel {
+    private suspend fun fetch(remoteId: Long, site: SiteModel, isPage: Boolean): AnyPostWithEditContext {
         val kind = kindOf(isPage)
         val client = wpApiClientProvider.getWpApiClient(site)
         val response = client.request {
@@ -102,23 +111,42 @@ class RsFluxCBridge @Inject constructor(
                 else -> RsBridgeException("Failed to fetch $kind")
             }
         }
+        return response.response.data
+    }
 
-        val model = mapper.map(response.response.data, site, isPage)
-        return insertAndReread(model, remoteId, site, isPage)
+    /**
+     * If the connection drops while looking up the fetched post's tag names, the list's copy stands in
+     * only when it's no older: opening an older version would overwrite the fetched one on save.
+     */
+    private suspend fun insertFetched(
+        post: AnyPostWithEditContext,
+        remoteId: Long,
+        site: SiteModel,
+        isPage: Boolean,
+        cached: PostModel?
+    ): PostModel = try {
+        insertAndReread(mapper.map(post, site, isPage), remoteId, site, isPage)
+    } catch (e: RsBridgeException) {
+        if (!RsErrorUtils.isConnectionFailure(e.reason)) throw e
+        insertFromListCache(remoteId, site, isPage, cached, notOlderThan = post.modifiedGmt) ?: throw e
     }
 
     /**
      * Builds the row from the copy the list cached, keeping its modified date for the save's conflict
      * check. Null when the list holds no copy newer than [cached], since the list can lag behind a row
-     * saved or fetched since it last loaded, or when one of its tag names isn't stored on the device.
+     * saved or fetched since it last loaded; when its copy is older than [notOlderThan]; or when one of
+     * its tag names isn't stored on the device.
      */
     private suspend fun insertFromListCache(
         remoteId: Long,
         site: SiteModel,
         isPage: Boolean,
-        cached: PostModel?
+        cached: PostModel?,
+        notOlderThan: Date? = null
     ): PostModel? {
-        val listCopy = readListCopy(remoteId, site, isPage)?.takeIf { cached == null || it.isNewerThan(cached) }
+        val listCopy = readListCopy(remoteId, site, isPage)?.takeIf {
+            (cached == null || it.isNewerThan(cached)) && (notOlderThan == null || !it.modifiedGmt.before(notOlderThan))
+        }
         val model = listCopy?.let { listCopy ->
             try {
                 mapper.map(listCopy, site, isPage, isOffline = true)

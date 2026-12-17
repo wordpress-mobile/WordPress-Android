@@ -368,25 +368,29 @@ class RsFluxCBridgeTest {
 
     /** The post arrived, then the connection dropped on the tag lookup that follows it. */
     @Test
-    fun `a connection dropped during the tag lookup falls back to the list's copy`() = runTest {
-        val client: WpApiClient = mock()
-        val fetched = mockRsPost()
-        val listCopy = mockRsPost()
+    fun `a connection dropped during the tag lookup falls back to a list copy as new`() = runTest {
+        val listCopy = mockRsPost(modifiedGmt = STAMP)
         val stored = cachedItem(isPage = false)
         whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(null, stored)
-        whenever(wpApiClientProvider.getWpApiClient(eq(site), anyOrNull())).thenReturn(client)
-        whenever(client.request<PostsRequestRetrieveWithEditContextResponse>(any()))
-            .thenReturn(fetchSuccess(fetched))
-        whenever(mapper.map(eq(fetched), eq(site), any(), eq(false))).doSuspendableAnswer {
-            throw RsBridgeException(
-                "Failed to fetch the tag names",
-                reason = RequestExecutionErrorReason.ConnectionError("reset")
-            )
-        }
+        tagLookupDropsAfterFetching(mockRsPost(modifiedGmt = STAMP))
         listHolds(listCopy)
         whenever(mapper.map(listCopy, site, false, true)).thenReturn(PostModel())
 
         assertThat(bridge.fetchAndBridgePost(REMOTE_ID, site)).isSameAs(stored)
+    }
+
+    /** Opening the list's older copy would overwrite the version that just arrived on save. */
+    @Test
+    fun `a connection dropped during the tag lookup won't open an older list copy`() = runTest {
+        whenever(postStore.getPostByRemotePostId(REMOTE_ID, site)).thenReturn(null)
+        tagLookupDropsAfterFetching(mockRsPost(modifiedGmt = NEWER_STAMP))
+        listHolds(mockRsPost(modifiedGmt = STAMP))
+
+        val error = runCatching { bridge.fetchAndBridgePost(REMOTE_ID, site) }.exceptionOrNull()
+
+        assertThat((error as RsBridgeException).reason)
+            .isInstanceOf(RequestExecutionErrorReason.ConnectionError::class.java)
+        verify(postSqlUtils, never()).insertOrUpdatePost(any(), any())
     }
 
     /** A server error isn't a connection problem, so the site's answer stands. */
@@ -414,6 +418,19 @@ class RsFluxCBridgeTest {
         setRemotePostId(REMOTE_ID)
         setRemoteLastModified(lastModified)
         setIsPage(isPage)
+    }
+
+    private suspend fun tagLookupDropsAfterFetching(fetched: AnyPostWithEditContext) {
+        val client: WpApiClient = mock()
+        whenever(wpApiClientProvider.getWpApiClient(eq(site), anyOrNull())).thenReturn(client)
+        whenever(client.request<PostsRequestRetrieveWithEditContextResponse>(any()))
+            .thenReturn(fetchSuccess(fetched))
+        whenever(mapper.map(eq(fetched), eq(site), any(), eq(false))).doSuspendableAnswer {
+            throw RsBridgeException(
+                "Failed to fetch the tag names",
+                reason = RequestExecutionErrorReason.ConnectionError("reset")
+            )
+        }
     }
 
     private suspend fun listHolds(vararg posts: AnyPostWithEditContext) {
