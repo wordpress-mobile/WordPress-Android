@@ -1,2 +1,5 @@
-# One virtual device, to prove that the editor test and its screenshots work in Test Lab before the full run.
+# Virtual devices that prove the editor test works in Test Lab before the full run. They include the oldest and newest
+# Android versions, because keyboards and the Back gesture behave differently there.
+MediumPhone.arm 26
 MediumPhone.arm 33
+MediumPhone_ps16k.arm 37

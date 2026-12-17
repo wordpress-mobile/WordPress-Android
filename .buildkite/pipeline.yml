@@ -43,6 +43,7 @@ steps:
     concurrency_group: wordpress-android/device-tests
     retry: &retry
       automatic: false
+    timeout_in_minutes: 90
 
   - block: ":firebase: Loading test on the build that crashed (1 virtual device, should fail)"
     key: allow-control
@@ -57,6 +58,7 @@ steps:
     concurrency: 1
     concurrency_group: wordpress-android/device-tests
     retry: *retry
+    timeout_in_minutes: 90
 
   - block: ":moneybag: Loading test (227 devices, at most $38)"
     key: allow-load
@@ -70,8 +72,9 @@ steps:
     concurrency: 1
     concurrency_group: wordpress-android/device-tests
     retry: *retry
+    timeout_in_minutes: 90
 
-  - block: ":firebase: Editor test rehearsal (1 virtual device)"
+  - block: ":firebase: Editor test rehearsal (3 virtual devices)"
     key: allow-rehearsal
     depends_on: access
     blocked_state: passed
@@ -84,6 +87,7 @@ steps:
     concurrency: 1
     concurrency_group: wordpress-android/device-tests
     retry: *retry
+    timeout_in_minutes: 90
 
   - block: ":moneybag: Editor test (30 devices, at most $12)"
     key: allow-editor
@@ -97,6 +101,7 @@ steps:
     concurrency: 1
     concurrency_group: wordpress-android/device-tests
     retry: *retry
+    timeout_in_minutes: 90
 
   - block: ":moneybag: Editor test on trunk's libraries (30 devices, at most $12)"
     key: allow-trunk
@@ -110,3 +115,4 @@ steps:
     concurrency: 1
     concurrency_group: wordpress-android/device-tests
     retry: *retry
+    timeout_in_minutes: 90

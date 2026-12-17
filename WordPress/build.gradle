@@ -60,9 +60,11 @@ fladle {
                 performanceMetrics.set(false)
                 // Caps the cost if devices hang. On a phone, the editor test takes about 30 seconds.
                 testTimeout.set(test == "LegacyEditorTest" ? "5m" : "2m")
+                // Test Lab has only one or two of some models, and waiting for them can outlast the CI job.
+                runTimeout.set("45m")
                 directoriesToPull.set(["/sdcard/Android/data/com.jetpack.android.prealpha/files/device-test"])
                 // Copied next to the JUnit reports, so Buildkite keeps them. Few of us can open the Google project.
-                filesToDownload.set([/.*\/logcat$/, /.*\.png$/])
+                filesToDownload.set([/.*\/logcat$/, /.*\.png$/, /.*-missing\.xml$/])
                 // Fladle doesn't quote this in the YAML it writes, so a colon here would break the file.
                 resultsHistoryName.set("16 KB device tests (${list})".toString())
             }
