@@ -75,7 +75,9 @@ class ReaderPostLocalSource @Inject constructor(
     /**
      * A refresh always replaces the tag's posts. So does a request for newer posts that shares no post with the
      * saved ones, since there may be more new posts between the two, and the list would skip them - unless none
-     * of the new posts can be shown
+     * of the new posts can be shown. A Discover stream's newer posts always replace them: it pages with a handle
+     * that only follows on from its own first page, so merged into the saved posts it would page into posts
+     * already saved.
      */
     private fun shouldReplaceTagPosts(
         serverPosts: ReaderPostList,
@@ -84,7 +86,7 @@ class ReaderPostLocalSource @Inject constructor(
     ) = when (updateAction) {
         UpdateAction.REQUEST_REFRESH -> true
         UpdateAction.REQUEST_NEWER -> readerPostTableWrapper.getNumPostsWithTag(requestedTag) > 0 &&
-            !readerPostTableWrapper.hasOverlap(serverPosts, requestedTag) &&
+            (requestedTag.isDiscoverStream || !readerPostTableWrapper.hasOverlap(serverPosts, requestedTag)) &&
             serverPosts.any { !readerPostTableWrapper.isBlockedPost(it) }
         UpdateAction.REQUEST_OLDER -> false
     }

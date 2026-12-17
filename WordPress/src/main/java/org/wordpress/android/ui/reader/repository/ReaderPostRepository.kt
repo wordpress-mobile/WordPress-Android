@@ -647,10 +647,13 @@ class ReaderPostRepository @Inject constructor(
             // datetime(date_tagged) sort reflects the server's insertion order.
             stampServerOrderOnPosts(serverPosts, tag, updateAction)
 
+            val isOlderPage = updateAction == UpdateAction.REQUEST_OLDER
+            val hadPosts = !isOlderPage && ReaderPostTable.getNumPostsWithTag(tag) > 0
             val updateResult = localSource.saveUpdatedPosts(serverPosts, updateAction, tag)
-            // Store the next_page_handle for this stream (empty means we're at the end), unless the posts weren't
-            // saved, so the saved ones keep paging from their own
-            if (updateResult != UpdateResult.DEFERRED) {
+            // Store the next_page_handle for this stream (empty means we're at the end) when these posts continue
+            // the saved ones or start a new set. A first page merged into the saved posts, or not saved at all,
+            // keeps the handle that pages on from the oldest saved post - its own would ask for posts already saved
+            if (isOlderPage || !hadPosts || updateResult == UpdateResult.REPLACED) {
                 val nextPageHandle = parseDiscoverCardsJsonUseCase.parseNextPageHandle(jsonObject)
                     .takeIf { it.isNotEmpty() }
                 appPrefsWrapper.setReaderDiscoverStreamPageHandle(tag.tagSlug, nextPageHandle)
