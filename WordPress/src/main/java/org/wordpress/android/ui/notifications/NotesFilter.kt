@@ -1,14 +1,7 @@
 package org.wordpress.android.ui.notifications
 
 import org.wordpress.android.models.Note
-
-enum class Filter(val value: String) {
-    ALL("all"),
-    COMMENT("comment"),
-    FOLLOW("follow"),
-    LIKE("like"),
-    UNREAD("unread");
-}
+import org.wordpress.android.ui.notifications.adapters.Filter
 
 fun Note.matches(filter: Filter): Boolean = when (filter) {
     Filter.ALL -> true

@@ -2,6 +2,7 @@ package org.wordpress.android.ui.notifications.detail
 
 import android.text.Spannable
 import android.text.SpannableStringBuilder
+import org.json.JSONArray
 import org.json.JSONException
 import org.wordpress.android.fluxc.model.CommentStatus
 import org.wordpress.android.fluxc.tools.FormattableContent
@@ -118,7 +119,7 @@ class NoteBlockBuilder @Inject constructor(
         var index = 0
         while (index < body.length()) {
             try {
-                val content = notificationsUtilsWrapper.mapJsonToFormattableContent(body.getJSONObject(index))
+                val content = requireNotNull(body.contentAt(index))
                 if (content.containsBadge()) {
                     isBadge = true
                 }
@@ -126,12 +127,7 @@ class NoteBlockBuilder @Inject constructor(
                 when {
                     isUserBlock && note.isCommentType -> {
                         // the block after a comment's author is the comment itself
-                        val comment = if (index + 1 < body.length()) {
-                            index++
-                            notificationsUtilsWrapper.mapJsonToFormattableContent(body.getJSONObject(index))
-                        } else {
-                            null
-                        }
+                        val comment = body.contentAt(index + 1)?.also { index++ }
                         blocks += commentUser(note, content, comment)
                         pingbackUrl = content.getMetaLinksHomeOrEmpty()
                     }
@@ -159,6 +155,12 @@ class NoteBlockBuilder @Inject constructor(
             )
         }
         return NoteDetailContent(blocks, isBadge, note.isViewMilestoneType)
+    }
+
+    private fun JSONArray.contentAt(index: Int): FormattableContent? = if (index < length()) {
+        notificationsUtilsWrapper.mapJsonToFormattableContent(getJSONObject(index))
+    } else {
+        null
     }
 
     private fun header(note: Note, headers: List<FormattableContent>): NoteBlockUiModel.Header {

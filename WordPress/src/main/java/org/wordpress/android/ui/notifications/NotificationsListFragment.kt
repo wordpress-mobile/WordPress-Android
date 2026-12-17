@@ -45,6 +45,7 @@ import org.wordpress.android.ui.jetpackrestconnection.JetpackRestConnectionViewM
 import org.wordpress.android.ui.main.WPMainActivity
 import org.wordpress.android.ui.main.WPMainActivity.OnScrollToTopListener
 import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsUnseenStatus
+import org.wordpress.android.ui.notifications.adapters.Filter
 import org.wordpress.android.ui.notifications.compose.NotificationsHostState
 import org.wordpress.android.ui.notifications.compose.NotificationsListActions
 import org.wordpress.android.ui.notifications.compose.NotificationsListScreen

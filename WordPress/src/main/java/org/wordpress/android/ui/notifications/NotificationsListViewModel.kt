@@ -34,6 +34,7 @@ import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsRe
 import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsRefreshError
 import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsUnseenStatus
 import org.wordpress.android.ui.notifications.NotificationEvents.OnNoteCommentLikeChanged
+import org.wordpress.android.ui.notifications.adapters.Filter
 import org.wordpress.android.ui.notifications.utils.NotificationsActionsWrapper
 import org.wordpress.android.ui.notifications.utils.NotificationsUtilsWrapper
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
@@ -75,7 +76,11 @@ class NotificationsListViewModel @Inject constructor(
     /** Share taps, which need an Activity to start the share sheet */
     val shareEvents = MutableSharedFlow<PostLike>(extraBufferCapacity = 1)
 
-    private var reloadJob: Job? = null
+    /** Counts the loads, which run in parallel, so only the newest one's rows are shown; main thread only */
+    private var loadGeneration = 0
+
+    /** Set when a refresh finishes, so whichever load lands next also ends the refresh; main thread only */
+    private var isRefreshDone = false
 
     val isNotificationsPermissionsWarningDismissed
         get() = appPrefsWrapper.notificationPermissionsWarningDismissed
@@ -100,6 +105,7 @@ class NotificationsListViewModel @Inject constructor(
 
     /** Called as a remote fetch starts, or is skipped because there's no network */
     fun onRefreshStarted(isFetching: Boolean) {
+        isRefreshDone = !isFetching
         _uiState.update { it.copy(isRefreshing = isFetching) }
     }
 
@@ -110,22 +116,28 @@ class NotificationsListViewModel @Inject constructor(
     /** The notes the given filter shows, for marking them read */
     fun notesFor(filter: Filter): List<Note> = uiState.value.rowsFor(filter).map { it.note }
 
-    private fun reloadLocalNotes() {
-        reloadJob?.cancel()
-        reloadJob = launch {
-            setNotes(notificationsTableWrapper.getLatestNotes())
-        }
-    }
+    private fun reloadLocalNotes() = loadNotes { notificationsTableWrapper.getLatestNotes() }
 
-    /** @param isRefreshDone also ends the refresh, in the same update so the empty state can't flash between */
-    private fun setNotes(notes: List<Note>, isRefreshDone: Boolean = false) {
-        // the list is keyed by note id, so a repeated id would crash it; Note.timestamp parses a date, so read it once
-        val rows = notes.distinctBy { it.id }
-            .map { it to it.timestamp }
-            .sortedByDescending { it.second }
-            .map { (note, timestamp) -> note.toRow(timestamp) }
-        _uiState.update {
-            it.copy(rows = rows, isLoaded = true, isRefreshing = if (isRefreshDone) false else it.isRefreshing)
+    /**
+     * Reads notes in the background and shows them, unless a newer load started meanwhile. A finished refresh ends
+     * in the same update as the rows, so the empty state can't flash between the two.
+     */
+    private fun loadNotes(read: () -> List<Note>) {
+        val generation = ++loadGeneration
+        launch {
+            // the list is keyed by note id, so a repeated id would crash it; Note.timestamp parses a date, so
+            // read it once
+            val rows = read().distinctBy { it.id }
+                .map { it to it.timestamp }
+                .sortedByDescending { it.second }
+                .map { (note, timestamp) -> note.toRow(timestamp) }
+            withContext(mainDispatcher) {
+                if (generation == loadGeneration) {
+                    _uiState.update {
+                        it.copy(rows = rows, isLoaded = true, isRefreshing = it.isRefreshing && !isRefreshDone)
+                    }
+                }
+            }
         }
     }
 
@@ -298,13 +310,14 @@ class NotificationsListViewModel @Inject constructor(
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onEventMainThread(event: NotificationsRefreshCompleted) {
-        reloadJob?.cancel()
-        reloadJob = launch { setNotes(event.notes, isRefreshDone = true) }
+        isRefreshDone = true
+        loadNotes { event.notes }
     }
 
     @Suppress("UNUSED_PARAMETER")
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onEventMainThread(event: NotificationsRefreshError) {
+        isRefreshDone = true
         _uiState.update { it.copy(isRefreshing = false) }
     }
 

@@ -77,24 +77,10 @@ import org.wordpress.android.ui.notifications.compose.NoticonGlyph
 import org.wordpress.android.util.DateTimeUtils
 import org.wordpress.android.util.WPAvatarUtils
 
-/** Where the detail's taps go */
-class NoteBlockActions(
-    /** A link in a block's text, or a footer or button standing in for one */
-    val onSpanClick: (NoteBlockClickableSpan) -> Unit,
-    /** The header row, which opens what the note is about */
-    val onHeaderClick: () -> Unit,
-    /** A comment's text, which opens the post's comments */
-    val onCommentClick: () -> Unit,
-    /** An avatar, a comment's site or a pingback's source */
-    val onSiteClick: (SiteTarget) -> Unit,
-)
-
 /**
  * A note's blocks in one column.
  *
- * @param footerView the legacy comment detail's moderation buttons, drawn after the blocks. That screen hosts this
- * inside its own scroll view, where a scrollable column would be measured with an unbounded height, so the column
- * only scrolls when there's no footer.
+ * @param footerView the legacy comment detail's moderation buttons, drawn after the blocks
  */
 @Composable
 fun NoteDetailBlocks(
@@ -102,25 +88,27 @@ fun NoteDetailBlocks(
     footerView: View?,
     actions: NoteBlockActions,
 ) {
-    if (footerView != null) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            NoteBlocksColumnContent(content, footerView, actions)
-        }
-        return
-    }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (content.isViewMilestone) {
-            Confetti()
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight),
-            // badges (achievements) sit in the middle of the screen
-            verticalArrangement = if (content.isBadge) Arrangement.Center else Arrangement.Top
-        ) {
-            NoteBlocksColumnContent(content, footerView, actions)
+        if (!constraints.hasBoundedHeight) {
+            // the legacy comment detail hosts this inside its own scroll view, which measures it with an unbounded
+            // height that a scrolling column can't take
+            Column(modifier = Modifier.fillMaxWidth()) {
+                NoteBlocksColumnContent(content, footerView, actions)
+            }
+        } else {
+            if (content.isViewMilestone) {
+                Confetti()
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight),
+                // badges (achievements) sit in the middle of the screen
+                verticalArrangement = if (content.isBadge) Arrangement.Center else Arrangement.Top
+            ) {
+                NoteBlocksColumnContent(content, footerView, actions)
+            }
         }
     }
 }
@@ -482,10 +470,11 @@ private fun rememberNoteText(
                 val end = spannable.getSpanEnd(span)
                 when {
                     isFooter -> addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start, end)
-                    onSpanClick != null && span.isLinkable() -> addLink(
+                    // every range is tappable, as before, but only the link ones look like links
+                    onSpanClick != null -> addLink(
                         LinkAnnotation.Clickable(
                             tag = span.rangeType?.name.orEmpty(),
-                            styles = TextLinkStyles(style = SpanStyle(color = linkColor))
+                            styles = TextLinkStyles(style = SpanStyle(color = linkColor)).takeIf { span.isLinkable() }
                         ) { onSpanClick(span) },
                         start,
                         end
@@ -496,7 +485,7 @@ private fun rememberNoteText(
     }
 }
 
-/** The ranges that are links: not quotes, matches or bold, and unknown ones only when they have a URL */
+/** The ranges drawn as links: not quotes, matches or bold, and unknown ones only when they have a URL */
 private fun NoteBlockClickableSpan.isLinkable(): Boolean = when (rangeType) {
     FormattableRangeType.BLOCKQUOTE, FormattableRangeType.MATCH, FormattableRangeType.B -> false
     FormattableRangeType.UNKNOWN -> !url.isNullOrEmpty()

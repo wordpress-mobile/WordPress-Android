@@ -24,13 +24,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -59,15 +61,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.wordpress.android.R
 import org.wordpress.android.ui.compose.components.FilterChipTabRow
 import org.wordpress.android.ui.compose.components.LoadingState
 import org.wordpress.android.ui.compose.utils.htmlToAnnotatedString
-import org.wordpress.android.ui.notifications.Filter
 import org.wordpress.android.ui.notifications.NoteRowUiModel
 import org.wordpress.android.ui.notifications.NotificationsListUiState
+import org.wordpress.android.ui.notifications.adapters.Filter
 
 /** The list's filters, in chip order */
 enum class NotificationsTab(@StringRes val titleRes: Int, val filter: Filter) {
@@ -129,10 +134,15 @@ fun NotificationsListScreen(
         }
     }
 
-    // any scroll means the user has seen the list, as the old bottom bar treated it
+    // scrolling the list means the user has seen it, as the old bottom bar treated it. Only a scroll that moves
+    // counts: one that can't (a pull to refresh, or scrolling to the top from the top) didn't count before either,
+    // and nor does the shift when new rows arrive above
     LaunchedEffect(state.hasNewNotifications, currentListState) {
         if (state.hasNewNotifications) {
-            snapshotFlow { currentListState.isScrollInProgress }.first { it }
+            snapshotFlow {
+                currentListState.takeIf { it.isScrollInProgress }
+                    ?.let { it.firstVisibleItemIndex to it.firstVisibleItemScrollOffset }
+            }.filterNotNull().distinctUntilChanged().drop(1).first()
             actions.onNewNotificationsSeen()
         }
     }
@@ -210,13 +220,18 @@ private fun NotificationsTopBar(
                     DropdownMenu(expanded = isMenuShown, onDismissRequest = { isMenuShown = false }) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.notifications_action_mark_all_as_read)) },
+                            leadingIcon = { Icon(Icons.Default.Check, contentDescription = null) },
                             onClick = {
                                 isMenuShown = false
                                 onMarkAllRead()
                             }
                         )
+                        HorizontalDivider()
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.notification_settings)) },
+                            leadingIcon = {
+                                Icon(painterResource(R.drawable.ic_cog_white_24dp), contentDescription = null)
+                            },
                             onClick = {
                                 isMenuShown = false
                                 actions.onSettings()
@@ -257,6 +272,8 @@ private fun NotificationsPage(
     }
 }
 
+private class FirstKeyHolder(var key: String?)
+
 @Composable
 private fun NotificationsList(
     rows: List<NoteRowUiModel>,
@@ -264,6 +281,17 @@ private fun NotificationsList(
     onNoteClick: (NoteRowUiModel) -> Unit,
     onActionClick: (NoteRowUiModel) -> Unit,
 ) {
+    // keyed rows keep the old first row in place when new ones arrive above it; the old list stayed at the top,
+    // showing them, so a list at the top stays there. Read without observing, so scrolling doesn't recompose this.
+    val firstKey = rows.firstOrNull()?.noteId
+    val previousFirstKey = remember { FirstKeyHolder(firstKey) }
+    if (firstKey != previousFirstKey.key) {
+        val isAtTop = Snapshot.withoutReadObservation {
+            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+        }
+        if (isAtTop) listState.requestScrollToItem(0)
+        previousFirstKey.key = firstKey
+    }
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         itemsIndexed(rows, key = { _, row -> row.noteId }) { index, row ->
             Column {
