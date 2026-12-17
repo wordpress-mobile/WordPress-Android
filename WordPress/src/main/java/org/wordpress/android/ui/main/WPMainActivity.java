@@ -342,10 +342,15 @@ public class WPMainActivity extends BaseAppCompatActivity implements
                     }
                 } else if (openedFromShortcut) {
                     initSelectedSite();
-                    mShortcutsNavigator.showTargetScreen(getIntent().getStringExtra(
-                            ShortcutsNavigator.ACTION_OPEN_SHORTCUT), this, getSelectedSite());
-                    showJetpackOverlayIfNeeded(getIntent().getStringExtra(
-                            ShortcutsNavigator.ACTION_OPEN_SHORTCUT));
+                    String shortcutAction = getIntent().getStringExtra(ShortcutsNavigator.ACTION_OPEN_SHORTCUT);
+                    if (getSelectedSite() == null
+                        && Shortcut.fromActionString(shortcutAction) == Shortcut.CREATE_NEW_POST) {
+                        // No site to post to: let the in-app new-post path send the user to My Site
+                        handleNewPostAction(PagePostCreationSourcesDetail.POST_FROM_SHORTCUT, -1, null);
+                    } else {
+                        mShortcutsNavigator.showTargetScreen(shortcutAction, this, getSelectedSite());
+                    }
+                    showJetpackOverlayIfNeeded(shortcutAction);
                 } else if (openRequestedPage) {
                     handleOpenPageIntent(getIntent());
                 }
