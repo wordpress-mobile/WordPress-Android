@@ -10,13 +10,15 @@ export CLAUDE_PLUGIN="iangmaia/claude-summarize#ce99c67dd57cdf236c3daca82b86a335
 # The Claude analysis upload also sources this file, on an agent without the CI toolkit.
 SKIP_BUILD=false
 SKIP_VALIDATION=false
-SKIP_LINT=false
+SKIP_LOCALE_CONSISTENCY=false
+SKIP_GRADLE=false
 SKIP_LIBRARY_LINT=false
 if command -v pr_changed_files >/dev/null 2>&1; then
     push_base=$(.buildkite/commands/push-base.sh) || push_base=''
     SKIP_BUILD=$(.buildkite/commands/should-skip-job.sh build "$push_base") || SKIP_BUILD=false
     SKIP_VALIDATION=$(.buildkite/commands/should-skip-job.sh validation "$push_base") || SKIP_VALIDATION=false
-    SKIP_LINT=$(.buildkite/commands/should-skip-job.sh lint "$push_base") || SKIP_LINT=false
+    SKIP_LOCALE_CONSISTENCY=$(.buildkite/commands/should-skip-job.sh locale-consistency "$push_base") || SKIP_LOCALE_CONSISTENCY=false
+    SKIP_GRADLE=$(.buildkite/commands/should-skip-job.sh gradle "$push_base") || SKIP_GRADLE=false
     SKIP_LIBRARY_LINT=$(.buildkite/commands/should-skip-job.sh library-lint "$push_base") || SKIP_LIBRARY_LINT=false
 fi
-export SKIP_BUILD SKIP_VALIDATION SKIP_LINT SKIP_LIBRARY_LINT
+export SKIP_BUILD SKIP_LOCALE_CONSISTENCY SKIP_VALIDATION SKIP_GRADLE SKIP_LIBRARY_LINT

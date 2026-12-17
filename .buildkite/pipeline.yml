@@ -68,7 +68,7 @@ steps:
           - "**/build/reports/detekt/detekt.html"
 
       - label: "🌐 Locale Consistency"
-        skip: "$SKIP_VALIDATION"
+        skip: "$SKIP_LOCALE_CONSISTENCY"
         command: |
           install_gems
           bundle exec fastlane check_declared_locales_consistency app:wordpress
@@ -76,7 +76,7 @@ steps:
         plugins: [$CI_TOOLKIT]
 
       - label: "🕵️ Lint WordPress"
-        skip: "$SKIP_LINT"
+        skip: "$SKIP_GRADLE"
         command: ".buildkite/commands/lint.sh wordpress"
         plugins: [$CI_TOOLKIT]
         artifact_paths:
@@ -92,7 +92,7 @@ steps:
             if: build.pull_request.id == null && step.outcome != "passed"
 
       - label: "🕵️ Lint Jetpack"
-        skip: "$SKIP_LINT"
+        skip: "$SKIP_GRADLE"
         command: ".buildkite/commands/lint.sh jetpack"
         plugins: [$CI_TOOLKIT]
         artifact_paths:
@@ -219,12 +219,12 @@ steps:
   - group: "🐘 Gradle build cache"
     steps:
       - label: ":wordpress: Populate Gradle build cache"
-        skip: "$SKIP_BUILD"
+        skip: "$SKIP_GRADLE"
         command: ".buildkite/commands/gradle-cache-build.sh wordpress"
         plugins: [ $CI_TOOLKIT ]
 
       - label: ":jetpack: Populate Gradle build cache"
-        skip: "$SKIP_BUILD"
+        skip: "$SKIP_GRADLE"
         command: ".buildkite/commands/gradle-cache-build.sh jetpack"
         plugins: [ $CI_TOOLKIT ]
 
@@ -239,3 +239,9 @@ steps:
     agents:
       queue: upload
 
+# Only this push status is used to decide whether the next push can skip checks.
+notify:
+  - github_commit_status:
+      context: buildkite/wordpress-android/trunk-push
+      blocked_builds_as_pending: true
+    if: build.source == "webhook" && build.branch == "trunk" && build.pull_request.id == null && build.tag == null
