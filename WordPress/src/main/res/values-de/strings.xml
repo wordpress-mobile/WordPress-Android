@@ -3623,7 +3623,6 @@ Language: de
     <string name="page_published">Seite veröffentlicht</string>
     <string name="post_published">Beitrag veröffentlicht</string>
     <string name="theme_no_search_result_found">Es wurden leider keine Themes gefunden.</string>
-    <string name="reader_label_gap_marker">Weitere Beiträge laden</string>
     <string name="notifications_no_search_results">Keine Websites entsprechen „%s“</string>
     <string name="search_sites">Websites durchsuchen</string>
     <string name="notifications_empty_view_reader">Reader anzeigen</string>

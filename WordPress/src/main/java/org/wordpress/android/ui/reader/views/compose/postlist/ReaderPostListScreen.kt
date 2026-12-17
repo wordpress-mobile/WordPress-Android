@@ -37,6 +37,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import org.wordpress.android.R
+import org.wordpress.android.ui.reader.ReaderConstants
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListItem
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListUiState
@@ -123,7 +124,8 @@ private fun PostList(
         listState = listState,
         itemCount = items.size,
         canLoadMore = hasPosts,
-        onLoadMore = actions.onLoadMore
+        onLoadMore = actions.onLoadMore,
+        threshold = ReaderConstants.READER_LOAD_MORE_THRESHOLD
     )
     KeepTopInViewOnPrepend(
         firstKey = items.firstOrNull()?.key,
@@ -162,7 +164,6 @@ private fun PostListRow(item: ReaderPostListItem, actions: ReaderPostListActions
         )
 
         is ReaderPostListItem.TagHeader -> ReaderTagHeader(item, actions.onTagHeaderFollowClicked)
-        is ReaderPostListItem.GapMarker -> ReaderGapMarker(item.isFilling, actions.onGapMarkerClicked)
         // the click lambdas capture the post rather than the item, which is rebuilt with every state, so the
         // rows can skip recomposing
         is ReaderPostListItem.XPost -> item.post.let { post -> ReaderXPostRow(post) { actions.onXPostClicked(post) } }

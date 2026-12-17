@@ -3621,7 +3621,6 @@ Language: it
     <string name="page_published">Pagina pubblicata</string>
     <string name="post_published">Articolo pubblicato</string>
     <string name="theme_no_search_result_found">Nessun tema trovato.</string>
-    <string name="reader_label_gap_marker">Carica altri articoli</string>
     <string name="notifications_no_search_results">Nessun sito corrisponde a \'%s\'</string>
     <string name="search_sites">Ricerca siti</string>
     <string name="notifications_empty_view_reader">Visualizza nel Reader</string>

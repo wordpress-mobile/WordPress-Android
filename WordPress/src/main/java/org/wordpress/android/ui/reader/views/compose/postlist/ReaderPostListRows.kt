@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -31,17 +30,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -252,46 +244,6 @@ internal fun FollowButton(
         }
         if (isInProgress) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-        }
-    }
-}
-
-/**
- * Marks a gap in time between two posts, which can be filled in by loading the posts in between
- */
-@Composable
-internal fun ReaderGapMarker(isFilling: Boolean, onClick: () -> Unit) {
-    val tear = ImageBitmap.imageResource(R.drawable.reader_tear)
-    val tearBrush = remember(tear) { ShaderBrush(ImageShader(tear, TileMode.Repeated, TileMode.Clamp)) }
-    val tearHeight = with(LocalDensity.current) { tear.height.toDp() }
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = Margin.Medium.value)
-    ) {
-        // a torn-paper strip across the row, behind the button
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(tearHeight)
-                .background(tearBrush)
-        )
-        if (isFilling) {
-            CircularProgressIndicator()
-        } else {
-            Surface(
-                onClick = onClick,
-                shape = RoundedCornerShape(4.dp),
-                color = colorResource(R.color.neutral_50),
-                contentColor = Color.White
-            ) {
-                Text(
-                    text = stringResource(R.string.reader_label_gap_marker),
-                    modifier = Modifier.padding(horizontal = Margin.ExtraLarge.value, vertical = Margin.Medium.value),
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
         }
     }
 }

@@ -3623,7 +3623,6 @@ Language: cs_CZ
     <string name="post_updated">Příspěvek aktualizován</string>
     <string name="page_updated">Stránka aktualizována</string>
     <string name="theme_no_search_result_found">Promiňte, šablona nebyla nalezena.</string>
-    <string name="reader_label_gap_marker">Načíst více příspěvků</string>
     <string name="notifications_no_search_results">Žádné webové stránky se neshodují s \'%s\'</string>
     <string name="search_sites">Hledat webové stránky</string>
     <string name="notifications_empty_view_reader">Zobrazit čtečku</string>

@@ -69,6 +69,7 @@ import org.wordpress.android.ui.reader.repository.ReaderPostRepository
 import org.wordpress.android.ui.reader.repository.ReaderPostListTarget
 import org.wordpress.android.ui.reader.repository.ReaderPostUpdater
 import org.wordpress.android.ui.reader.repository.UpdateAction
+import org.wordpress.android.ui.reader.sources.ReaderPostReplaceGate
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTrackerType
 import org.wordpress.android.ui.reader.usecases.ReaderGetReadingPreferencesSyncUseCase
@@ -158,6 +159,9 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
     lateinit var siteStore: SiteStore
 
     @Inject
+    lateinit var replaceGate: ReaderPostReplaceGate
+
+    @Inject
     lateinit var readerPostRepository: ReaderPostRepository
 
     @Inject
@@ -223,10 +227,14 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                // the pager only asks for older posts. Newer ones can replace the saved posts, including the one
+                // being read, so the pager keeps the posts it has rather than reloading them
                 readerPostUpdater.events.collect { event ->
                     when (event) {
-                        is ReaderPostListEvent.UpdateStarted -> onUpdatePostsStarted()
-                        is ReaderPostListEvent.UpdateEnded -> onUpdatePostsEnded(event)
+                        is ReaderPostListEvent.UpdateStarted ->
+                            if (event.action == UpdateAction.REQUEST_OLDER) onUpdatePostsStarted()
+                        is ReaderPostListEvent.UpdateEnded ->
+                            if (event.action == UpdateAction.REQUEST_OLDER) onUpdatePostsEnded(event)
                         else -> Unit
                     }
                 }
@@ -689,6 +697,7 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        holdTagPosts()
         AppLog.d(AppLog.T.READER, "TRACK READER ReaderPostPagerActivity > START Count")
         readerTracker.start(ReaderTrackerType.PAGED_POST)
 
@@ -729,6 +738,8 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         AppLog.d(AppLog.T.READER, "TRACK READER ReaderPostPagerActivity > STOP Count")
         readerTracker.stop(ReaderTrackerType.PAGED_POST)
         dispatcher.unregister(this)
+        // released here rather than when stopped, since the screen this goes to or back to resumes before that
+        replaceGate.release(this)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -891,6 +902,12 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
                         }
                 }
 
+                // the post being read is no longer saved when the tag's posts were replaced, so keep it in front
+                // of the new ones rather than showing another post in its place
+                if (!isSinglePostView && postId != 0L && idList.indexOf(blogId, postId) == -1) {
+                    idList.add(0, ReaderBlogIdPostId(blogId, postId))
+                }
+
                 val currentPosition = viewPager.currentItem
                 val newPosition = idList.indexOf(blogId, postId)
 
@@ -944,6 +961,18 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
     }
 
     private fun hasCurrentTag() = currentTag != null
+
+    /*
+     * Newer posts that can't be joined to the saved ones would replace them, deleting the posts the pager shows and
+     * leaving it nothing to page from, so they're kept while it's in the foreground. They aren't kept while it's behind
+     * another screen, so a list of the same tag opened from it can still refresh.
+     */
+    private fun holdTagPosts() {
+        val tag = currentTag
+        if (tag != null && !isSinglePostView && postListType?.isTagType == true) {
+            replaceGate.hold(this, tag)
+        }
+    }
 
     /*
      * called when user scrolls towards the last posts - requests older posts with the
@@ -1002,6 +1031,8 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
             handOverReadingPosition()
             loadPosts(blogId, postId)
         } else {
+            // includes older posts dropped because the tag's posts were replaced while they were on their way,
+            // since any after that would follow the new posts rather than the ones the pager has
             AppLog.d(AppLog.T.READER, "reader pager > all posts loaded")
             adapter.allPostsLoaded = true
         }

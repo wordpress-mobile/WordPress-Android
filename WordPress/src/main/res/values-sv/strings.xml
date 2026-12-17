@@ -3623,7 +3623,6 @@ Language: sv_SE
     <string name="page_published">Sida publicerad</string>
     <string name="post_published">Inlägg publicerat</string>
     <string name="theme_no_search_result_found">Tyvärr hittades inga teman.</string>
-    <string name="reader_label_gap_marker">Ladda fler inlägg</string>
     <string name="notifications_no_search_results">Inga webbplatser matchade \"%s\"</string>
     <string name="search_sites">Sök webbplatser</string>
     <string name="notifications_empty_view_reader">Visa läsare</string>

@@ -3606,7 +3606,6 @@ Language: ja_JP
     <string name="page_published">ページを公開しました</string>
     <string name="post_published">投稿を公開しました</string>
     <string name="theme_no_search_result_found">テーマが見つかりませんでした。</string>
-    <string name="reader_label_gap_marker">さらに投稿を読み込む</string>
     <string name="notifications_no_search_results">「%s」に一致するサイトはありません</string>
     <string name="search_sites">サイトを検索</string>
     <string name="notifications_empty_view_reader">Reader へ移動</string>

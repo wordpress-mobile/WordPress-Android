@@ -3618,7 +3618,6 @@ Language: ko_KR
     <string name="page_published">페이지가 발행됨</string>
     <string name="post_published">글이 발행됨</string>
     <string name="theme_no_search_result_found">죄송합니다. 테마를 찾을 수 없습니다.</string>
-    <string name="reader_label_gap_marker">더 많은 글 로드</string>
     <string name="notifications_no_search_results">\'%s\'에 일치하는 사이트 없음</string>
     <string name="search_sites">사이트 검색</string>
     <string name="notifications_empty_view_reader">리더 보기</string>

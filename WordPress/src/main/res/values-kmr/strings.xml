@@ -3623,7 +3623,6 @@ Language: ku_TR
     <string name="page_published">Rûpel hat weşandin</string>
     <string name="post_published">Şandî hat weşandin</string>
     <string name="theme_no_search_result_found">Bibore, rûkar nehatin dîtin.</string>
-    <string name="reader_label_gap_marker">Şandiyên zêdetir bar bike</string>
     <string name="notifications_no_search_results">\'%s\' û ti malper hevber nebûn</string>
     <string name="search_sites">Li malperan bigere</string>
     <string name="notifications_empty_view_reader">Here Xwînerê</string>

@@ -3457,7 +3457,6 @@ Language: sq_AL
     <string name="page_published">Faqja është botuar</string>
     <string name="post_published">Postimi u botua</string>
     <string name="theme_no_search_result_found">Na ndjeni, s’u gjetën tema.</string>
-    <string name="reader_label_gap_marker">Ngarko më tepër postime</string>
     <string name="notifications_no_search_results">S’ka sajte me përputhje për \'%s\'</string>
     <string name="search_sites">Kërkoni në sajte</string>
     <string name="notifications_empty_view_reader">Kaloni te Lexuesi</string>

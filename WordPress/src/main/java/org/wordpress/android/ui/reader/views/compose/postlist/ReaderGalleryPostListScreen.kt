@@ -78,6 +78,7 @@ import org.wordpress.android.R
 import org.wordpress.android.ui.compose.components.LoadingState
 import org.wordpress.android.ui.compose.unit.Margin
 import org.wordpress.android.ui.compose.utils.uiStringText
+import org.wordpress.android.ui.reader.ReaderConstants
 import org.wordpress.android.ui.reader.accent.ReaderImageAccentSampler
 import org.wordpress.android.ui.reader.accent.readerImageMeta
 import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiState
@@ -238,7 +239,8 @@ private fun GalleryGrid(
         gridState = gridState,
         itemCount = items.size,
         canLoadMore = hasPosts && canLoadMore,
-        onLoadMore = actions.onLoadMore
+        onLoadMore = actions.onLoadMore,
+        threshold = ReaderConstants.READER_LOAD_MORE_THRESHOLD
     )
     KeepTopInViewOnPrepend(
         firstKey = if (isWaitingForHeader) ReaderPostListItem.KEY_HEADER else items.firstOrNull()?.key,
@@ -296,7 +298,6 @@ private fun GalleryRow(
         }
 
         is ReaderPostListItem.TagHeader -> ReaderTagHeader(item, actions.onTagHeaderFollowClicked)
-        is ReaderPostListItem.GapMarker -> ReaderGapMarker(item.isFilling, actions.onGapMarkerClicked)
         is ReaderPostListItem.XPost -> item.post.let { post -> ReaderXPostRow(post) { actions.onXPostClicked(post) } }
         is ReaderPostListItem.RemovedPost -> item.post.let { post ->
             ReaderRemovedPostRow(post) { actions.onRemovedPostClicked(post) }

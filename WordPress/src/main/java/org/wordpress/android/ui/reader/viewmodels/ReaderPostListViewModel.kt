@@ -54,6 +54,7 @@ import org.wordpress.android.ui.reader.repository.ReaderPostListEvent
 import org.wordpress.android.ui.reader.repository.ReaderPostListRepository
 import org.wordpress.android.ui.reader.repository.ReaderPostListTarget
 import org.wordpress.android.ui.reader.repository.UpdateAction
+import org.wordpress.android.ui.reader.sources.ReaderPostReplaceGate
 import org.wordpress.android.ui.reader.subfilter.SubfilterListItem
 import org.wordpress.android.ui.reader.tracker.ReaderTab
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
@@ -81,6 +82,7 @@ class ReaderPostListViewModel @Inject constructor(
     private val readerTracker: ReaderTracker,
     private val markPostAsSeenUseCase: ReaderMarkPostAsSeenUseCase,
     private val repository: ReaderPostListRepository,
+    private val replaceGate: ReaderPostReplaceGate,
     private val postUiStateBuilder: ReaderPostUiStateBuilder,
     private val moreMenuBuilder: ReaderPostMoreButtonUiStateBuilder,
     private val emptyStateBuilder: ReaderPostListEmptyStateBuilder,
@@ -147,9 +149,6 @@ class ReaderPostListViewModel @Inject constructor(
     private var isLoaded = false
     private var loadJob: Job? = null
     private var searchJob: Job? = null
-    private var gapMarkerIndex = -1
-    private var isGapMarkerHidden = false
-    private var isGapFilling = false
     private var isTagHeaderFollowed = false
     private var isTagFollowInFlight = false
     private var moreMenu: Pair<ReaderPost, List<ReaderPostCardAction>>? = null
@@ -161,6 +160,12 @@ class ReaderPostListViewModel @Inject constructor(
     private var siteHeaderJob: Job? = null
 
     private var isFirstItemVisible = true
+    // newer posts that would have replaced the ones being read are asked for again once the list is at the top
+    private var isUpdatePendingUntilTop = false
+    // older posts are asked for once the running update ends, since the list may not ask again
+    private var isLoadMorePending = false
+    // older posts are asked for once more when a page of them adds none, since the list asks again only for new rows
+    private var hasRetriedOlderPosts = false
     private var isViewStarted = false
     private var isPullRefreshing = false
     private var isNewPostsBarVisible = false
@@ -282,6 +287,7 @@ class ReaderPostListViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        replaceGate.release(this)
         readerPostCardActionsHandler.refreshPosts.removeObserver(refreshPostsObserver)
         readerPostCardActionsHandler.followStatusUpdated.removeObserver(followStatusObserver)
     }
@@ -333,6 +339,7 @@ class ReaderPostListViewModel @Inject constructor(
      */
     fun onResumeAfterPause(siteSubfilter: SubfilterListItem.Site?) {
         isPaused = false
+        updateTagPostsHold()
         // a site may have been blocked or unsubscribed from elsewhere, such as the post detail screen
         reloadSubfilters()
         when {
@@ -343,7 +350,7 @@ class ReaderPostListViewModel @Inject constructor(
                     sendUiEvent(ReaderPostListUiEvent.SetDefaultSubfilter)
                 } else {
                     reload()
-                    if (isLatestStale) refreshStaleLatest() else updateCurrentTagIfTime()
+                    if (isLatestStale || isUpdatePendingUntilTop) requestDeferredUpdate() else updateCurrentTagIfTime()
                 }
             }
 
@@ -355,7 +362,11 @@ class ReaderPostListViewModel @Inject constructor(
                 }
             }
 
-            else -> reload()
+            else -> {
+                reload()
+                // such as a tag preview, whose update may have been deferred while one of its posts was open
+                requestDeferredUpdate()
+            }
         }
     }
 
@@ -477,6 +488,7 @@ class ReaderPostListViewModel @Inject constructor(
      */
     fun onLoadMore() {
         if (updateActions.isNotEmpty()) {
+            isLoadMorePending = true
             return
         }
         launch {
@@ -509,18 +521,6 @@ class ReaderPostListViewModel @Inject constructor(
             request(count)
             readerTracker.track(AnalyticsTracker.Stat.READER_INFINITE_SCROLL)
         }
-    }
-
-    fun onGapMarkerClicked() {
-        val tag = currentTag ?: return
-        if (!networkUtilsWrapper.isNetworkAvailable()) {
-            sendUiEvent(ReaderPostListUiEvent.NoConnection)
-            return
-        }
-        // the updater tells us when the gap is filled, and the reload that follows resets the marker
-        repository.requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_OLDER_THAN_GAP)
-        isGapFilling = true
-        updateUiState()
     }
 
     fun onTagHeaderFollowClicked() {
@@ -557,7 +557,41 @@ class ReaderPostListViewModel @Inject constructor(
 
     fun onFirstItemVisibilityChanged(isVisible: Boolean) {
         isFirstItemVisible = isVisible
+        updateTagPostsHold()
+        requestDeferredUpdate()
     }
+
+    /*
+     * Holds the tag's posts while they're shown away from the top, so newer posts that can't be joined to them don't
+     * replace them under the user. Not while paused, so a list of the same tag opened in front of this one can still
+     * refresh.
+     */
+    private fun updateTagPostsHold() {
+        val tag = currentTag?.takeIf { listType.isTagType }
+        if (tag == null || isFirstItemVisible || isPaused) {
+            replaceGate.release(this)
+        } else {
+            replaceGate.hold(this, tag)
+        }
+    }
+
+    /*
+     * Asks again for posts that weren't saved since they'd have replaced the ones being read, once nothing is
+     * reading them: the list is at the top and no pager has them open
+     */
+    private fun requestDeferredUpdate() {
+        if (isLatestStale) {
+            refreshStaleLatest()
+        } else {
+            val tag = currentTag?.takeIf { isUpdatePendingUntilTop && canReplacePosts(it) }
+            if (tag != null && updateActions.isEmpty() && networkUtilsWrapper.isNetworkAvailable()) {
+                isUpdatePendingUntilTop = false
+                requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_NEWER)
+            }
+        }
+    }
+
+    private fun canReplacePosts(tag: ReaderTag) = !isPaused && isFirstItemVisible && !replaceGate.isHeld(tag)
 
     fun onNewPostsBarScrolledAway() {
         if (isNewPostsBarVisible) {
@@ -697,6 +731,7 @@ class ReaderPostListViewModel @Inject constructor(
             requestFailed = true
             setIsUpdating(false, action)
         }
+        loadMoreIfPending()
     }
 
     private fun onFollowedBlogsFetched(event: ReaderPostListEvent.FollowedBlogsFetched) {
@@ -724,12 +759,15 @@ class ReaderPostListViewModel @Inject constructor(
     /*
      * Replaces Latest's posts once its followed tags have changed. It waits while the list is paused, so several
      * changes in Manage tags make one refresh on return; while another update runs, since that update was built from
-     * the old tags and could land after the refresh; and while offline, so the refresh isn't forgotten.
+     * the old tags and could land after the refresh; while offline, so the refresh isn't forgotten; and while the
+     * posts are being read away from the top, since the refresh would replace them.
      */
     private fun refreshStaleLatest() {
-        val tag = currentTag?.takeIf { isLatestStale && !isPaused } ?: return
+        val tag = currentTag?.takeIf { isLatestStale && canReplacePosts(it) } ?: return
         if (updateActions.isNotEmpty() || !networkUtilsWrapper.isNetworkAvailable()) return
         isLatestStale = false
+        // the refresh replaces the posts, so it covers any deferred update
+        isUpdatePendingUntilTop = false
         isRefreshingStaleLatest = true
         requestPosts(ReaderPostListTarget.Tag(tag), UpdateAction.REQUEST_REFRESH)
     }
@@ -739,34 +777,63 @@ class ReaderPostListViewModel @Inject constructor(
         hasUpdatedPosts = true
         if (isRefreshingStaleLatest && event.action == UpdateAction.REQUEST_REFRESH) {
             isRefreshingStaleLatest = false
-            // tried again when the list next resumes, rather than straight away
-            if (event.result == UpdateResult.FAILED) isLatestStale = true
+            // tried again when the list next resumes or is back at the top, rather than straight away
+            if (event.result == UpdateResult.FAILED || event.result == UpdateResult.DEFERRED) isLatestStale = true
         } else {
-            refreshStaleLatest()
+            // it may have been waiting on this update, having been back at the top while it ran
+            requestDeferredUpdate()
         }
 
         // the new posts bar doesn't apply to search results
-        if (isSearch) {
-            return
-        }
+        if (!isSearch) showUpdateResult(event)
+        if (event.action == UpdateAction.REQUEST_OLDER) retryOlderPostsIfNoneAdded(event.result)
+        // after any update the result started, such as a deferred one, so it waits for that
+        loadMoreIfPending()
+    }
 
-        // the "new posts" bar appears when there are new posts in a followed tag and the user has
-        // scrolled past the first post - the new posts aren't shown until the user taps the bar
-        if (isNewPostsUpdate(event) && listType == ReaderPostListType.TAG_FOLLOWED && canShowNewPostsBar()) {
+    /*
+     * A page of older posts can add none - in Recommended, one the server had already sent - while there are more to
+     * come. The list only asks again once it has new rows, so the next page is asked for once here. Not again, since
+     * at the end of the feed every request adds none.
+     */
+    private fun retryOlderPostsIfNoneAdded(result: UpdateResult) {
+        val isNoneAdded = result == UpdateResult.UNCHANGED || result == UpdateResult.CHANGED
+        if (result == UpdateResult.HAS_NEW) {
+            hasRetriedOlderPosts = false
+        } else if (isNoneAdded && !hasRetriedOlderPosts) {
+            hasRetriedOlderPosts = true
+            isLoadMorePending = true
+        }
+    }
+
+    private fun showUpdateResult(event: ReaderPostListEvent.UpdateEnded) {
+        if (event.result == UpdateResult.DEFERRED) {
+            isUpdatePendingUntilTop = true
+            // the user may have got back to the top while the update was running
+            requestDeferredUpdate()
+            updateUiState()
+        } else if (event.result == UpdateResult.REPLACED) {
+            // the posts shown were deleted, so there's nothing to keep the user's place in, or to load more below
+            scrollToPosition = 0
+            isLoadMorePending = false
+            reload()
+        } else if (isNewPostsUpdate(event) && listType == ReaderPostListType.TAG_FOLLOWED && canShowNewPostsBar()) {
+            // the "new posts" bar appears when there are new posts in a followed tag and the user has
+            // scrolled past the first post - the new posts aren't shown until the user taps the bar
             isNewPostsBarVisible = true
-            // the gap marker is no longer valid
-            isGapMarkerHidden = true
             updateUiState()
         } else if (event.result.isNewOrChanged || event.action == UpdateAction.REQUEST_REFRESH) {
             reload()
         } else {
             requestFailed = event.result == UpdateResult.FAILED
-            if (event.action == UpdateAction.REQUEST_OLDER_THAN_GAP) {
-                // the gap wasn't filled, so reload to reset the gap marker's progress
-                reload()
-            } else {
-                updateUiState()
-            }
+            updateUiState()
+        }
+    }
+
+    private fun loadMoreIfPending() {
+        if (isLoadMorePending && updateActions.isEmpty()) {
+            isLoadMorePending = false
+            onLoadMore()
         }
     }
 
@@ -864,6 +931,10 @@ class ReaderPostListViewModel @Inject constructor(
         isSiteHeaderFollowInProgress = false
         hasSubscribedFromHeader = false
         autoUpdateSkipped = false
+        isUpdatePendingUntilTop = false
+        isLoadMorePending = false
+        hasRetriedOlderPosts = false
+        replaceGate.release(this)
         clearPosts()
         reload()
     }
@@ -872,7 +943,6 @@ class ReaderPostListViewModel @Inject constructor(
         loadJob?.cancel()
         posts = ReaderPostList()
         cardStates = emptyList()
-        gapMarkerIndex = -1
         moreMenu = null
         isLoaded = false
         updateUiState()
@@ -890,15 +960,12 @@ class ReaderPostListViewModel @Inject constructor(
     private suspend fun loadPosts() {
         val target = currentTarget()
         val newPosts = target?.let { distinctPosts(repository.getPosts(it)) } ?: ReaderPostList()
-        val newGapMarkerIndex = loadListDetails(newPosts)
+        loadListDetails()
 
         // build the cards before swapping in the new posts, since the UI can re-render while they're built
         val newCardStates = buildCardStates(newPosts)
         posts = newPosts
         cardStates = newCardStates
-        gapMarkerIndex = newGapMarkerIndex
-        isGapMarkerHidden = false
-        isGapFilling = false
         requestFailed = false
         isLoaded = true
         applyPendingScroll()
@@ -1028,10 +1095,9 @@ class ReaderPostListViewModel @Inject constructor(
 
     /*
      * Loads what the list shows besides the posts: whether the user follows any sites (for the empty
-     * state) and whether the previewed tag is followed (for the header). Returns the gap marker's index,
-     * which is only applied once the new posts are swapped in.
+     * state) and whether the previewed tag is followed (for the header)
      */
-    private suspend fun loadListDetails(newPosts: ReaderPostList): Int {
+    private suspend fun loadListDetails() {
         val tag = currentTag
         if (isFollowedSitesList) {
             hasFollowedBlogs = repository.hasFollowedBlogs()
@@ -1043,7 +1109,6 @@ class ReaderPostListViewModel @Inject constructor(
                 isTagHeaderFollowed = isFollowed
             }
         }
-        return if (listType.isTagType && tag != null) getGapMarkerIndex(tag, newPosts) else -1
     }
 
     private fun applyPendingScroll() {
@@ -1057,19 +1122,6 @@ class ReaderPostListViewModel @Inject constructor(
             }
         }
         restorePosition = 0
-    }
-
-    private suspend fun getGapMarkerIndex(tag: ReaderTag, newPosts: ReaderPostList): Int {
-        val ids = repository.getGapMarkerIds(tag) ?: return -1
-        val index = newPosts.indexOfIds(ids)
-        return if (index > -1 && index == newPosts.size - 1) {
-            // remove the gap marker if it's on the last post (edge case but it can happen after a purge)
-            AppLog.w(T.READER, "gap marker at/after last post, removed")
-            repository.removeGapMarker(tag)
-            -1
-        } else {
-            index
-        }
     }
 
     private suspend fun buildCardStates(posts: ReaderPostList): List<ReaderPostUiState?> {
@@ -1129,10 +1181,6 @@ class ReaderPostListViewModel @Inject constructor(
                     else -> ReaderPostListItem.Post(cardState, ReaderPostListItem.postKey(post))
                 }
             )
-            // the gap marker appears *below* the post it's attached to
-            if (index == gapMarkerIndex && !isGapMarkerHidden) {
-                items.add(ReaderPostListItem.GapMarker(isGapFilling))
-            }
         }
         return items
     }
@@ -1504,6 +1552,7 @@ class ReaderPostListViewModel @Inject constructor(
 
     fun onFragmentPause(isTopLevelFragment: Boolean, isSearch: Boolean, isFilterable: Boolean) {
         isPaused = true
+        updateTagPostsHold()
         AppLog.d(
             T.READER,
             "TRACK READER ReaderPostListFragment > STOP Count [mIsTopLevel = $isTopLevelFragment]"

@@ -3623,7 +3623,6 @@ Language: ru
     <string name="page_published">Страница опубликована</string>
     <string name="post_published">Запись опубликована</string>
     <string name="theme_no_search_result_found">К сожалению, тем не найдено.</string>
-    <string name="reader_label_gap_marker">Загрузить другие записи</string>
     <string name="notifications_no_search_results">Сайтов по запросу «%s» не найдено</string>
     <string name="search_sites">Поиск сайтов</string>
     <string name="notifications_empty_view_reader">Просмотреть Чтиво</string>

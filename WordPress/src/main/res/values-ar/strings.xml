@@ -3603,7 +3603,6 @@ Language: ar
     <string name="post_updated">تم تحديث المقالة</string>
     <string name="page_updated">تم تحديث الصفحة</string>
     <string name="theme_no_search_result_found">عذرًا، لم يتم العثور على أي قوالب.</string>
-    <string name="reader_label_gap_marker">تحميل المزيد من المقالات</string>
     <string name="notifications_no_search_results">لا توجد مواقع مطابقة \"%s\"</string>
     <string name="search_sites">بحث في المواقع</string>
     <string name="notifications_empty_view_reader">الانتقال إلى القارئ</string>

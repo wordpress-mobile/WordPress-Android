@@ -3615,7 +3615,6 @@ Language: zh_CN
     <string name="page_published">页面已发布</string>
     <string name="post_published">文章已发布</string>
     <string name="theme_no_search_result_found">抱歉，找不到主题。</string>
-    <string name="reader_label_gap_marker">加载更多文章</string>
     <string name="notifications_no_search_results">没有符合「%s」条件的站点</string>
     <string name="search_sites">搜索站点</string>
     <string name="notifications_empty_view_reader">转到“阅读器”</string>

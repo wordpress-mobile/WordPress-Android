@@ -289,7 +289,6 @@ Language: cy_GB
     <string name="post_published">Cyhoeddwyd y cofnod</string>
     <string name="page_published">Cyhoeddwyd y dudalen</string>
     <string name="theme_no_search_result_found">Ymddiheuriadau, heb ganfod thema.</string>
-    <string name="reader_label_gap_marker">Llwytho rhagor o gofnodion</string>
     <string name="notifications_no_search_results">Dim gwefannau\'n cydweddu â \'%s\'</string>
     <string name="search_sites">Chwilio gwefannau</string>
     <string name="reader_short_comment_count_multi">%s Sylw</string>

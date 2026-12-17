@@ -3623,7 +3623,6 @@ Language: tr
     <string name="page_published">Sayfa yayınlandı</string>
     <string name="post_published">Yazı yayınlandı</string>
     <string name="theme_no_search_result_found">Kusura bakmayın. Tema bulunamadı.</string>
-    <string name="reader_label_gap_marker">Diğer yazıları yükle</string>
     <string name="notifications_no_search_results">\'%s\' hiçbir siteyle eşleşmedi</string>
     <string name="search_sites">Sitelerde ara</string>
     <string name="notifications_empty_view_reader">Okuyucuya git</string>

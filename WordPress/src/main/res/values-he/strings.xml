@@ -3609,7 +3609,6 @@ Language: he_IL
     <string name="page_published">עמוד פורסם</string>
     <string name="post_published">הפוסט פורסם</string>
     <string name="theme_no_search_result_found">לא נמצאו תבניות.</string>
-    <string name="reader_label_gap_marker">פוסטים נוספים</string>
     <string name="notifications_no_search_results">אף אתר אינו תואם \'%s\'</string>
     <string name="search_sites">חיפוש אתרים</string>
     <string name="notifications_empty_view_reader">מעבר אל Reader</string>

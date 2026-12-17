@@ -3623,7 +3623,6 @@ Language: ro
     <string name="post_published">Am publicat articolul</string>
     <string name="page_published">Am publicat pagina</string>
     <string name="theme_no_search_result_found">Regret, nu am găsit nicio temă.</string>
-    <string name="reader_label_gap_marker">Încarcă mai multe articole</string>
     <string name="notifications_no_search_results">Niciun site nu se potrivește cu „%s”</string>
     <string name="search_sites">Caută site-uri</string>
     <string name="notifications_empty_view_reader">Du-te la Cititor</string>
