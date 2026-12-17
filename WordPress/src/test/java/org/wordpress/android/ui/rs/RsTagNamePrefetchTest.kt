@@ -32,30 +32,21 @@ class RsTagNamePrefetchTest {
     private val site = SiteModel().apply { id = 1 }
 
     @Test
-    fun `looks up each id once`() = runTest(dispatcher) {
+    fun `an id isn't asked for again while its lookup runs`() = runTest(dispatcher) {
         whenever(restClient.fetchTermNames(any(), any(), any())).thenReturn(mapOf(5L to "news"))
 
         prefetch.prefetch(site, listOf(5L, 5L))
-        prefetch.prefetch(site, listOf(5L))
-        scope.advanceUntilIdle()
-
-        verify(restClient, times(1)).fetchTermNames(site, listOf(5L), TermEndpointType.Tags)
-    }
-
-    @Test
-    fun `asks only for ids not requested before`() = runTest(dispatcher) {
-        whenever(restClient.fetchTermNames(any(), any(), any())).thenReturn(emptyMap())
-
-        prefetch.prefetch(site, listOf(5L))
         prefetch.prefetch(site, listOf(5L, 6L))
         scope.advanceUntilIdle()
 
+        verify(restClient).fetchTermNames(site, listOf(5L), TermEndpointType.Tags)
         verify(restClient).fetchTermNames(site, listOf(6L), TermEndpointType.Tags)
     }
 
+    /** The client's cache answers known ids, and a refresh clears it so renamed tags are read again. */
     @Test
-    fun `a failed lookup is retried on the next load`() = runTest(dispatcher) {
-        whenever(restClient.fetchTermNames(any(), any(), any())).thenReturn(null)
+    fun `an id is asked for again once its lookup finishes`() = runTest(dispatcher) {
+        whenever(restClient.fetchTermNames(any(), any(), any())).thenReturn(mapOf(5L to "news"))
 
         prefetch.prefetch(site, listOf(5L))
         scope.advanceUntilIdle()
@@ -65,14 +56,14 @@ class RsTagNamePrefetchTest {
         verify(restClient, times(2)).fetchTermNames(site, listOf(5L), TermEndpointType.Tags)
     }
 
-    /** A refresh clears the name caches, so names renamed on the web are looked up again. */
     @Test
-    fun `after clear, ids are looked up again`() = runTest(dispatcher) {
-        whenever(restClient.fetchTermNames(any(), any(), any())).thenReturn(mapOf(5L to "news"))
+    fun `a lookup that throws doesn't block the next one`() = runTest(dispatcher) {
+        whenever(restClient.fetchTermNames(any(), any(), any()))
+            .thenThrow(IllegalStateException("boom"))
+            .thenReturn(mapOf(5L to "news"))
 
         prefetch.prefetch(site, listOf(5L))
         scope.advanceUntilIdle()
-        prefetch.clear()
         prefetch.prefetch(site, listOf(5L))
         scope.advanceUntilIdle()
 

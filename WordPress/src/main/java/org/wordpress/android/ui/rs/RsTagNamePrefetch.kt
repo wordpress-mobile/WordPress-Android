@@ -15,8 +15,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Looks up the tag names of the posts a list loads, which [RsSiteRestClient] stores, so any post the list
- * shows can be opened offline later. Each id is asked for once per screen; a failed lookup is retried on
- * the next load.
+ * shows can be opened offline later. The client's cache answers ids it already has without a request, and
+ * clearing that cache on refresh is what picks up renamed tags.
  */
 internal class RsTagNamePrefetch(
     private val scope: CoroutineScope,
@@ -24,26 +24,24 @@ internal class RsTagNamePrefetch(
     private val networkUtilsWrapper: NetworkUtilsWrapper,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val requested = ConcurrentHashMap.newKeySet<Long>()
+    /** Ids being looked up, so a list that updates mid-request doesn't ask for them again. */
+    private val inFlight = ConcurrentHashMap.newKeySet<Long>()
 
     @Suppress("TooGenericExceptionCaught")
     fun prefetch(site: SiteModel, tagIds: Collection<Long>) {
         if (!networkUtilsWrapper.isNetworkAvailable()) return
-        val ids = tagIds.filter { requested.add(it) }
+        val ids = tagIds.filter { inFlight.add(it) }
         if (ids.isEmpty()) return
         scope.launch {
-            val names = try {
+            try {
                 withContext(ioDispatcher) { restClient.fetchTermNames(site, ids, TermEndpointType.Tags) }
             } catch (e: CancellationException) {
-                requested.removeAll(ids.toSet())
                 throw e
             } catch (e: Exception) {
                 AppLog.e(AppLog.T.POSTS, "Tag name prefetch failed", e)
-                null
+            } finally {
+                inFlight.removeAll(ids)
             }
-            if (names == null) requested.removeAll(ids.toSet())
         }
     }
-
-    fun clear() = requested.clear()
 }

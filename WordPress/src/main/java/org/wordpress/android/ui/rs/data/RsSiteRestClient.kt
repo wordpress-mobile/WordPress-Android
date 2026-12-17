@@ -307,9 +307,8 @@ class RsSiteRestClient @Inject constructor(
      * longer has those terms", and a caller that stores it would drop
      * tags the post really has.
      *
-     * Tag names it returns are also kept in [RsTagNameStore], so a post
-     * can be opened offline later. Cache hits are kept too, since the tag
-     * picker fills the cache without storing anything.
+     * Tag names it fetches are also kept in [RsTagNameStore] (see
+     * [cacheTermNames]), so a post can be opened offline later.
      */
     suspend fun fetchTermNames(
         site: SiteModel,
@@ -323,10 +322,7 @@ class RsSiteRestClient @Inject constructor(
             val cached = cache[termCacheKey(site, id)]
             if (cached != null) result[id] = cached else uncached.add(id)
         }
-        if (uncached.isEmpty()) {
-            storeTagNames(site, endpointType, result)
-            return result
-        }
+        if (uncached.isEmpty()) return result
 
         val client = wpApiClientProvider.getWpApiClient(site)
         // The REST API caps results per page (defaulting to 10), so request a larger page size
@@ -347,10 +343,10 @@ class RsSiteRestClient @Inject constructor(
             }
             when (response) {
                 is WpRequestResult.Success -> {
-                    for (term in response.response.data) {
-                        cache[termCacheKey(site, term.id)] = term.name
-                        result[term.id] = term.name
-                    }
+                    // Each page's names are correct on their own, so they're kept even if a later page fails.
+                    val names = response.response.data.associate { it.id to it.name }
+                    cacheTermNames(site, endpointType, names)
+                    result.putAll(names)
                     params = response.response.nextPageParams
                 }
                 else -> {
@@ -366,16 +362,20 @@ class RsSiteRestClient @Inject constructor(
                 }
             }
         }
-        // Each name read is correct on its own, so it's kept even when a later page failed.
-        storeTagNames(site, endpointType, result)
         return if (failed) null else result
     }
 
-    private suspend fun storeTagNames(
+    /**
+     * Every term name the client reads goes through here. Tag names are also stored on the device,
+     * so a post can be opened offline with its tags.
+     */
+    private suspend fun cacheTermNames(
         site: SiteModel,
         endpointType: TermEndpointType,
         namesById: Map<Long, String>
     ) {
+        val cache = termCache(endpointType)
+        namesById.forEach { (id, name) -> cache[termCacheKey(site, id)] = name }
         if (endpointType is TermEndpointType.Tags) tagNameStore.save(site, namesById)
     }
 
@@ -467,7 +467,6 @@ class RsSiteRestClient @Inject constructor(
         search: String? = null,
         nextPageParams: TermListParams? = null,
     ): TermsPageResult {
-        val cache = termCache(endpointType)
         val client = wpApiClientProvider.getWpApiClient(site)
         val params = nextPageParams ?: TermListParams(
             perPage = PER_PAGE,
@@ -481,9 +480,7 @@ class RsSiteRestClient @Inject constructor(
         return when (response) {
             is WpRequestResult.Success -> {
                 val terms = response.response.data
-                for (term in terms) {
-                    cache[termCacheKey(site, term.id)] = term.name
-                }
+                cacheTermNames(site, endpointType, terms.associate { it.id to it.name })
                 TermsPageResult(
                     terms = terms,
                     nextPageParams =
@@ -521,7 +518,6 @@ class RsSiteRestClient @Inject constructor(
         name: String,
         parentId: Long? = null,
     ): Long? {
-        val cache = termCache(endpointType)
         val client = wpApiClientProvider.getWpApiClient(site)
         val response = client.request {
             it.terms().create(
@@ -535,7 +531,7 @@ class RsSiteRestClient @Inject constructor(
         return when (response) {
             is WpRequestResult.Success -> {
                 val term = response.response.data
-                cache[termCacheKey(site, term.id)] = term.name
+                cacheTermNames(site, endpointType, mapOf(term.id to term.name))
                 term.id
             }
             else -> {

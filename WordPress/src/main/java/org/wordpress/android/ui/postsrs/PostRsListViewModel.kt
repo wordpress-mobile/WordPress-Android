@@ -350,7 +350,6 @@ class PostRsListViewModel @Inject constructor(
     @MainThread
     fun refreshAllTabs() {
         restClient.clearCaches()
-        tagNamePrefetch.clear()
         val tabs = collections.keys.toList()
         if (!networkUtilsWrapper.isNetworkAvailable()) {
             // Every tab would report the same connection failure, so record the failure on each
@@ -938,7 +937,6 @@ class PostRsListViewModel @Inject constructor(
         refreshJobs.clear()
         fetchedTabs.clear()
         authorNames.clear()
-        tagNamePrefetch.clear()
         visiblePostIds.clear()
         viewCounts.clear()
         commentCountCache.clear()
@@ -1051,7 +1049,6 @@ class PostRsListViewModel @Inject constructor(
 
         if (isUserRefresh) {
             restClient.clearCaches()
-            tagNamePrefetch.clear()
             userRefreshingTabs.add(tab)
             updateTabUiState(tab) { copy(isRefreshing = true, error = null) }
         } else {
@@ -1189,8 +1186,10 @@ class PostRsListViewModel @Inject constructor(
         _snackbarMessages.trySend(RsSnackbarMessage(friendlyErrorMessage(e)))
     }
 
-    /** Reads cached items from the collection and maps them to [PostRsUiModel] instances. */
-    /** The rows' models, and the tag ids of the posts they hold, whose names are stored for offline use. */
+    /**
+     * Reads cached items from the collection and maps them to [PostRsUiModel] instances, along with the
+     * tag ids of the posts they hold, whose names are stored for offline use.
+     */
     private suspend fun readItems(
         collection: ObservableMetadataCollection,
         isSearch: Boolean,
@@ -1261,7 +1260,6 @@ class PostRsListViewModel @Inject constructor(
             }
             featuredImages.resolve(tab, site, uiModels)
             authorNames.resolve(tab, site, uiModels)
-            // Stored so these posts can be opened offline later.
             tagNamePrefetch.prefetch(site, tagIds)
         } catch (e: CancellationException) {
             throw e

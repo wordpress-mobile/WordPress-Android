@@ -99,16 +99,16 @@ class RsSiteRestClientTest {
         verify(tagNameStore).save(siteA, mapOf(5L to "news", 6L to "AT&amp;T"))
     }
 
-    /** The tag picker fills the shared cache without storing, so cache hits have to be stored too. */
+    /** The picker fills the cache a post's tags are later read from, so it has to store them too. */
     @Test
-    fun `tag names answered from the cache are stored too`() = runTest {
+    fun `tag names the tag picker loads are stored, and cache hits aren't stored again`() = runTest {
         val client = clientReturning(term(5L, "news"))
         whenever(wpApiClientProvider.getWpApiClient(eq(siteA), anyOrNull())).thenReturn(client)
 
-        restClient.fetchTermNames(siteA, listOf(5L), TermEndpointType.Tags)
+        restClient.fetchTermsPage(siteA, TermEndpointType.Tags)
         restClient.fetchTermNames(siteA, listOf(5L), TermEndpointType.Tags)
 
-        verify(tagNameStore, times(2)).save(siteA, mapOf(5L to "news"))
+        verify(tagNameStore, times(1)).save(siteA, mapOf(5L to "news"))
     }
 
     @Test
