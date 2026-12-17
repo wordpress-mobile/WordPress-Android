@@ -89,6 +89,7 @@ import org.wordpress.android.ui.reader.ReaderAvailability
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.repository.ReaderSuggestedSitesStore
+import org.wordpress.android.ui.rs.data.RsSiteRestClient
 import org.wordpress.android.ui.rs.data.RsTagNameStore
 import org.wordpress.android.ui.rs.data.WpServiceProvider
 import org.wordpress.android.ui.stats.refresh.lists.widget.WidgetUpdater.StatsWidgetUpdaters
@@ -253,6 +254,9 @@ class AppInitializer @Inject constructor(
 
     @Inject
     lateinit var rsTagNameStore: RsTagNameStore
+
+    @Inject
+    lateinit var rsSiteRestClient: RsSiteRestClient
 
     @Inject
     lateinit var readerAvailability: ReaderAvailability
@@ -800,6 +804,9 @@ class AppInitializer @Inject constructor(
         ReaderDatabase.reset(true)
         readerSavedPostsRepository.clear(userId, savesImported = savedPostsImported)
         readerSuggestedSitesStore.clear()
+        // The in-memory names go too, or a kept self-hosted site would answer from memory and never store
+        // them again, leaving its posts unable to open offline.
+        rsSiteRestClient.clearCaches()
         launchIo(T.POSTS, "Failed to clear stored tag names") { rsTagNameStore.clear() }
 
         // Reset Stats Data
