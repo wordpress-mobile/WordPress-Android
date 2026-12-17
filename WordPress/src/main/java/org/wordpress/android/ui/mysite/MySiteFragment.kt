@@ -169,11 +169,19 @@ class MySiteFragment : Fragment(R.layout.my_site_fragment),
         super.onCreate(savedInstanceState)
         initSoftKeyboard()
         initDagger()
+        initViewModel()
+        // The password-created notice is a snackbar on the activity's coordinator, so it outlives
+        // the tab switch that detaches this fragment and destroys viewLifecycleOwner. Its action is
+        // observed on the activity instead, so a tap acts there and then rather than waiting for My
+        // Site to be re-attached and navigating unasked for. Registered here because onCreate runs
+        // once per fragment instance, while onViewCreated runs again on every re-attach.
+        viewModel.onPasswordCreatedNoticeNavigation.observeEvent(requireActivity()) {
+            handleNavigationAction(it)
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        initViewModel()
         binding = MySiteFragmentBinding.bind(view).apply {
             setupContentViews(savedInstanceState)
             setupObservers()
@@ -192,6 +200,7 @@ class MySiteFragment : Fragment(R.layout.my_site_fragment),
 
     override fun onPause() {
         super.onPause()
+        viewModel.onPause()
     }
 
     override fun onResume() {
@@ -730,7 +739,7 @@ class MySiteFragment : Fragment(R.layout.my_site_fragment),
         )
 
         is SiteNavigationAction.OpenApplicationPasswordsList -> {
-            ActivityLauncher.viewApplicationPasswordList(requireActivity())
+            ActivityLauncher.viewApplicationPasswordList(requireActivity(), action.site)
         }
         is SiteNavigationAction.OpenApplicationPasswordAuthentication -> {
             activityNavigator.openApplicationPasswordLogin(requireActivity(), action.url)

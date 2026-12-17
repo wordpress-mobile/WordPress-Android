@@ -4534,6 +4534,8 @@ translators: %s: Select control option value e.g: "Auto, 25%". -->
     <string name="application_password_app_name_jetpack">Jetpack Android App on %s</string>
     <string name="application_password_app_name_wordpress">WordPress Android App on %s</string>
     <string name="application_password_reauthentication_banner">Your site credentials are invalid. Tap to reauthenticate.</string>
+    <string name="application_password_created_notice_jetpack">Application password created. Jetpack uses it to connect to %1$s.</string>
+    <string name="application_password_created_notice_wordpress">Application password created. WordPress uses it to connect to %1$s.</string>
 
     <!-- XML-RPC Disabled -->
     <string name="xmlrpc_disabled_card_text">XML-RPC Disabled\nSome features may be limited</string>
