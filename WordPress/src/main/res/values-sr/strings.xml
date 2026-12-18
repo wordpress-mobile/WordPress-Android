@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-22 04:32:09+0000
+Translation-Revision-Date: 2026-12-17 08:20:20+0000
 Plural-Forms: nplurals=3; plural=(n % 10 == 1 && n % 100 != 11) ? 0 : ((n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1 : 2);
 Generator: GlotPress/4.1.0
 Language: sr_RS
@@ -229,6 +229,7 @@ Language: sr_RS
     <string name="stats_new_stats_suggestion_positive">Испробај</string>
     <string name="stats_new_stats_suggestion_message">Направили смо потпуно нову статистику. Желите ли да је испробате? Увек се можете вратити на стару из изборника статистике.</string>
     <string name="stats_new_stats_suggestion_title">Нова статистика</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Користите уређивач блока нове генерације за овај сајт</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Ваш сајт не подржава учитавање блокова трећих страна у уређивачу.</string>
     <string name="site_connectivity_banner_text">Није могуће повезати се са вашим сајтом. Неке могућности могу бити ограничене.</string>
     <string name="site_settings_use_third_party_blocks_summary">Учитај блокове трећих страна из додатака постављених на вашем сајту.</string>
@@ -1019,8 +1020,8 @@ Language: sr_RS
     <string name="privacy_banner_analytics">Аналитика</string>
     <string name="privacy_banner_analytics_description">Дозволите нам да побољшамо учинак прикупљањем информација о томе како корисници користе наше мобилне апликације.</string>
     <string name="privacy_banner_title">Управљај приватношћу</string>
-    <string name="privacy_banner_description">Ваша приватност нам је изузетно важна и увек је била. Ваше личне податке користимо, чувамо и обрађујемо да бисмо на разне начине побољшали нашу апликацију (и ваше искуство). Неке употребе ваших података су нам неопходне да би ствари радиле, а друге можете прилагодити у подешавањима.</string>
     <string name="tabbar_accessibility_label_me">Ја. Управљајте појединостима свог профила.</string>
+    <string name="privacy_banner_description">Ваша приватност нам је изузетно важна и увек је била. Ваше личне податке користимо, чувамо и обрађујемо да бисмо на разне начине побољшали нашу апликацију (и ваше искуство). Неке употребе ваших података су нам неопходне да би ствари радиле, а друге можете прилагодити у подешавањима.</string>
     <string name="social_item_message_title">Порука</string>
     <string name="virtual_homepage_title">Почетна страница</string>
     <string name="gutenberg_native_block_ungrouped" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Блок је разгруписан</string>
@@ -1742,10 +1743,10 @@ Language: sr_RS
     <string name="invite_links_disable_dialog_title">Онемогући везу позивнице</string>
     <string name="invite_links_bad_format_response">Примљен је неисправан одговор</string>
     <string name="invite_links_null_response">Није примљен одговор</string>
+    <string name="invite_links_helper_text">Користите ову везу да бисте укључили чланове тима без потребе да их позивате једног по једног. Свако ко посети овај URL моћи ће да се придружи вашој организацији, чак и ако је везу добио од неког другог, зато је делите само са особама од поверења.</string>
     <string name="invite_links_cannot_get_roles_error">Дошло је до грешке при добијању улога</string>
     <string name="invite_links_cannot_get_role_data_error">Дошло је до грешке при добијању података за улогу %1$s</string>
     <string name="invite_links_generic_get_data_error">Непозната грешка при довлачењу података о везама позивница</string>
-    <string name="invite_links_helper_text">Користите ову везу да бисте укључили чланове тима без потребе да их позивате једног по једног. Свако ко посети овај URL моћи ће да се придружи вашој организацији, чак и ако је везу добио од неког другог, зато је делите само са особама од поверења.</string>
     <string name="invite_links_expire_date">Истиче %1$s</string>
     <string name="invite_links_generate">Направи нову везу</string>
     <string name="invite_links_disable_invite_link">Онемогући везу позивнице</string>

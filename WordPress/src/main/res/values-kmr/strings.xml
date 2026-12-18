@@ -1,11 +1,65 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-02 19:50:40+0000
+Translation-Revision-Date: 2026-12-17 18:09:57+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: ku_TR
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Sererastkirina sazkariyên VideoPressê hêj di sepanê de nayê piştgirîkirin. Ji bo guhertinan, şandiyê li ser torê sererast bike.</string>
+    <string name="reader_share_quote_text">“%1$s”\n%2$s</string>
+    <string name="reader_article_play_video">Vîdeo bide lîstin</string>
+    <string name="reader_article_video">Vîdeo</string>
+    <string name="reader_article_details">Hûrgilî</string>
+    <string name="reader_article_embedded_content">Naveroka hedimandî</string>
+    <string name="reader_article_open_original">Ya resen veke</string>
+    <string name="reader_article_use_web_renderer">Bi dîtina torê nîşan bide</string>
+    <string name="reader_article_use_native_renderer">Bi xwemalî nîşan bide</string>
+    <string name="reader_tags_feed_all">Hemû</string>
+    <string name="reader_tags_feed_manage_tags">Etîketan birêve bibe</string>
+    <string name="plugins_empty_list">Pêvek tune</string>
+    <string name="notifications_in_jetpack_title">Danezan di sepana Jetpackê de ne</string>
+    <string name="notifications_in_jetpack_message">Bi sepana belaş a Jetpackê şîrove, ecibandin û şopînerên nû yên malperên xwe bişopîne</string>
+    <string name="notifications_in_jetpack_button">Biçe sepana Jetpackê</string>
+    <string name="application_password_authorization_header_blocked">Pêşkêşkerê te têketina bi peyvderbasên sepana asteng dike. Ji bo alîkariyê bi peydakarê hewangeha xwe re têkiliyê deyne.</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Ji bo bikaranîna sererastkerê, Dîtina Torê ya Pergala Androidê hildem bike</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Derhêl Dixebite</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Grêdana torê qut bû, derhêl dixebite</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Çewtiya barkirina sererastkerê</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Bibore, barkirina sererastkerê bi ser neket. Ji kerema xwe careke din biceribîne.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Ji bo dîtina hûrgiliyên çewtiyê bitikîne</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Barkirina pêvekan bi ser neket, pevsaziya jixweber a sererastkerê tê bikaranîn.</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">\"%s\" tenê li ser vê amûrê ye, lewma jêbirina wê paşve nayê stendin.</string>
+    <string name="post_rs_local_drafts_delete_uploaded">Ev şandî li ser malpera te hat barkirin, lewma nehat jêbirin.</string>
+    <string name="stats_post_detail_emails">Epeyam</string>
+    <string name="stats_post_detail_emails_sent">Epeyamên Hatine Şandin</string>
+    <string name="stats_post_detail_open_rate">Rêjeya Vekirinê</string>
+    <string name="stats_post_detail_unique_opens">Vekirinên Yekane</string>
+    <string name="stats_post_detail_total_opens">Vekirinên Giştî</string>
+    <string name="stats_post_detail_emails_not_sent">Ev nivîs wekî nûçenameyê nehatiye şandin</string>
+    <string name="stats_post_detail_emails_not_sent_description">Nûçename dikarin alîkariya te bikin ku tu di qutiya wan a peyaman de bigihêjî şopîneran.</string>
+    <string name="error_media_location_not_removed">Cih ji vê medyayê nehat rabirin, lewma nehat hilxistin.</string>
+    <string name="reader_menu_block_or_report">Asteng bike an ragihîne</string>
+    <string name="reader_menu_block_or_report_submenu">Vebijêrkên astengkirin û ragihandinê veke</string>
+    <string name="reader_subscribed_to_blog">Bûyî şopînerê %1$s</string>
+    <string name="reader_unsubscribed_from_blog">Te şopîneriya %1$s betal kir</string>
+    <string name="reader_subscribed_notifications_action">Danezanan çalak bike</string>
+    <string name="reader_suggested_sites">Malperên pêşniyarkirî</string>
+    <string name="reader_your_subscriptions">Şopîneriyên te</string>
+    <string name="reader_show_as_gallery">Mîna pêşangehê nîşan bide</string>
+    <string name="reader_gallery_tile_more">Zêdetir nîşan bide, %s</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;Nû!&lt;/b&gt; Di navbera moda Pêşangehê û moda Xwendinê de veguhêze.</string>
+    <string name="reader_show_as_list">Mîna rêzê nîşan bide</string>
+    <string name="reader_share_quote">Gotinê parve bike</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">Sererastkerê nû bikar bîne</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">Gelo tu dixwazî di derbarê sererastkerê nû de nerînên xwe parve bikî?</string>
+    <string name="gutenberg_kit_default_notice_title">Tu li ser sererastkerê nû yî</string>
+    <string name="gutenberg_kit_default_notice_body">Ev malper niha sererastkerê blokan ê nifşê nû bikar tîne, ku zêdetir xasiyên nû tîne.</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">Sererastkerê berê dê di hildemeke pêşerojê de ji kar bê xistin. Heta wê demê, tu dikarî vê malperê di Sazkariyên Malperê de paşve vegerînî. %1$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">Sererastkerê berê dê di hildemeke pêşerojê de ji kar bê xistin. Ji bo ku tu heta wê demê bikaranîna wê bidomînî, niha %1$s bitikîne. %2$s</string>
+    <string name="gutenberg_kit_default_notice_dismiss">Fêm kir</string>
+    <string name="gutenberg_kit_default_notice_switch_back">Paşve vegerîne</string>
+    <string name="post_rs_local_drafts_empty">Naverok tune ye</string>
     <string name="ai_support_disclosure">Tu bi AI\'ya Piştgiriya %1$s re diaxivî.</string>
     <string name="login_session_expired">Danişîna te ya têketinê qediya. Ji kerema xwe dîsa biceribîne.</string>
     <string name="reader_save_posts_synced_dialog_message">Şandiyên tomarkirî bi hesabê te yê WordPress.com re têne senkronîzekirin, ji ber vê yekê li hemû cîhazên te hene.</string>
@@ -229,6 +283,7 @@ Language: ku_TR
     <string name="stats_new_stats_suggestion_message">Me ezmûneke nû ya Amaran çêkir. Tu dixwazî biceribînî? Tu her dem dikarî ji menuya Amaran vegerî ya kevin.</string>
     <string name="stats_new_stats_suggestion_title">Ezmûneke nû ya Amaran</string>
     <string name="gutenberg_kit_announcement_learn_more">Zêdetir fêr bibe</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Ji bo vê malperê sererastkerê blokan ê nifşê nû bikar bîne</string>
     <string name="site_connectivity_banner_text">Bi malpera te re girêdan çênebû. Dibe ku hin taybetî sînordar bin.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Malpera te barkirina blokên alîyê sêyem di edîtorê de piştgirî nake.</string>
     <string name="site_settings_use_third_party_blocks_summary">Blokên alîyê sêyem ên ji pêvekên li ser malpera te sazkirî bar bike.</string>
@@ -744,7 +799,7 @@ Language: ku_TR
     <string name="reader_preferences_screen_font_size_label">Mezinahiya Fontê</string>
     <string name="reader_preferences_screen_font_family_label">Fonta</string>
     <string name="reader_preferences_screen_theme_label">Plana Rengan</string>
-    <string name="experimental_badge">&lt;Ceribandin&gt;</string>
+    <string name="experimental_badge">&lt;Experimental&gt;</string>
     <string name="gutenberg_native_clear_selected_color" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Rengê hilbijartî paqij bike</string>
     <string name="reader_no_followed_tags_text_title">Etîketên şopandî tune ne</string>
     <string name="reader_toast_err_tag_already_following">Tu jixwe vê etîketê dişopînî</string>

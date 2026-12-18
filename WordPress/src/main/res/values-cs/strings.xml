@@ -1,11 +1,65 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-13 20:19:55+0000
+Translation-Revision-Date: 2026-12-17 23:01:24+0000
 Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n >= 2 && n <= 4) ? 1 : 2);
 Generator: GlotPress/4.1.0
 Language: cs_CZ
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Úprava nastavení VideoPress zatím není v aplikaci podporována. Chcete-li provést změny, upravte příspěvek na webu.</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Načtení pluginů se nezdařilo, použije se výchozí konfigurace editoru.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Klepnutím zobrazíte podrobnosti o chybě</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Omlouváme se, načtení editoru se nezdařilo. Zkuste to prosím znovu.</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Chyba načtení editoru</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Došlo ke ztrátě připojení k síti, pracuji v režimu offline</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Práce v režimu offline</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Aktualizujte Android System WebView, abyste mohli používat editor.</string>
+    <string name="application_password_authorization_header_blocked">Váš server blokuje přihlášení pomocí aplikačních hesel. Obraťte se na svého poskytovatele hostingu a požádejte o pomoc.</string>
+    <string name="notifications_in_jetpack_button">Přejít do aplikace Jetpack</string>
+    <string name="notifications_in_jetpack_message">Sledujte komentáře, lajky a nové sledující na svých stránkách pomocí bezplatné aplikace Jetpack.</string>
+    <string name="notifications_in_jetpack_title">Oznámení najdete v aplikaci Jetpack</string>
+    <string name="plugins_empty_list">V pluginech</string>
+    <string name="reader_tags_feed_manage_tags">Správa štítků</string>
+    <string name="reader_tags_feed_all">Vše</string>
+    <string name="reader_article_use_native_renderer">Zobrazit v původním formátu</string>
+    <string name="reader_article_use_web_renderer">Zobrazit pomocí webového prohlížeče</string>
+    <string name="reader_article_open_original">Otevřít originál</string>
+    <string name="reader_article_embedded_content">Vložený obsah</string>
+    <string name="reader_article_details">Podrobnosti</string>
+    <string name="reader_article_video">Video</string>
+    <string name="reader_article_play_video">Přehrát video</string>
+    <string name="reader_share_quote_text">„%1$s“\n%2$s</string>
+    <string name="reader_share_quote">Sdílet citát</string>
+    <string name="reader_show_as_list">Zobrazit jako seznam</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;Novinka!&lt;/b&gt; Přepínání mezi režimem Galerie a režimem Čtení.</string>
+    <string name="reader_gallery_tile_more">Zobrazit více, %s</string>
+    <string name="reader_show_as_gallery">Zobrazit jako galerii</string>
+    <string name="reader_your_subscriptions">Vaše předplatné</string>
+    <string name="reader_suggested_sites">Doporučené stránky</string>
+    <string name="reader_subscribed_notifications_action">Zapnout oznámení</string>
+    <string name="reader_unsubscribed_from_blog">Odhlášení z odběru %1$s</string>
+    <string name="reader_subscribed_to_blog">Odebíráte %1$s</string>
+    <string name="reader_menu_block_or_report_submenu">Možnosti otevření bloku a hlášení</string>
+    <string name="reader_menu_block_or_report">Zablokovat nebo nahlásit</string>
+    <string name="error_media_location_not_removed">Podařilo se mi z tohoto média odstranit údaje o poloze, takže nebylo nahráno</string>
+    <string name="stats_post_detail_emails_not_sent_description">Zpravodaje vám mohou pomoci oslovit odběratele přímo v jejich e-mailové schránce</string>
+    <string name="stats_post_detail_emails_not_sent">Tento příspěvek nebyl odeslán jako newsletter</string>
+    <string name="stats_post_detail_total_opens">Celkový počet otevření</string>
+    <string name="stats_post_detail_unique_opens">Jedinečné premiéry</string>
+    <string name="stats_post_detail_open_rate">Míra otevření</string>
+    <string name="stats_post_detail_emails_sent">Odeslané e-maily</string>
+    <string name="stats_post_detail_emails">E-maily</string>
+    <string name="post_rs_local_drafts_delete_uploaded">Tento příspěvek byl nahrán na váš web, takže nebyl smazán.</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">„%s“ se nachází pouze na tomto zařízení, a proto nelze smazání vrátit zpět.</string>
+    <string name="post_rs_local_drafts_empty">Žádný obsah</string>
+    <string name="gutenberg_kit_default_notice_switch_back">Vrátit se zpět</string>
+    <string name="gutenberg_kit_default_notice_dismiss">Jasně</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">Původní editor bude v některé z budoucích aktualizací vyřazen. Chcete-li jej do té doby nadále používat, klepněte nyní na %1$s. %2$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">Původní editor bude v některé z budoucích aktualizací vyřazen z provozu. Do té doby můžete na tomto webu přepnout zpět do původního režimu v nastavení webu. %1$s</string>
+    <string name="gutenberg_kit_default_notice_body">Tento web nyní využívá blokový editor nové generace, který přináší řadu nových funkcí.</string>
+    <string name="gutenberg_kit_default_notice_title">Jste v novém editoru</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">Jste ochotni sdílet své připomínky k novému editoru?</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">Použijte nový editor</string>
     <string name="ai_support_disclosure">Právě chatujete s umělou inteligencí z podpory %1$s.</string>
     <string name="login_session_expired">Vaše přihlašovací relace vypršela. Zkuste to prosím znovu.</string>
     <string name="reader_save_posts_synced_dialog_message">Uložené příspěvky se synchronizují s vaším účtem WordPress.com, takže jsou k dispozici na všech vašich zařízeních.</string>
@@ -229,6 +283,7 @@ Language: cs_CZ
     <string name="stats_new_stats_suggestion_message">Připravili jsme pro vás zcela nové rozhraní statistik. Chcete si ho vyzkoušet? V nabídce „Statistiky“ se můžete kdykoli vrátit ke starému rozhraní.</string>
     <string name="stats_new_stats_suggestion_title">Nové prostředí pro statistiky</string>
     <string name="gutenberg_kit_announcement_learn_more">Další informace</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Pro tento web použijte blokový editor nové generace</string>
     <string name="site_connectivity_banner_text">Nelze se připojit k vašemu webu. Některé funkce mohou být omezené.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Vaše stránka nepodporuje načítání bloků třetích stran v editoru.</string>
     <string name="site_settings_use_third_party_blocks_summary">Načíst bloky třetích stran z pluginů nainstalovaných na vašem webu.</string>

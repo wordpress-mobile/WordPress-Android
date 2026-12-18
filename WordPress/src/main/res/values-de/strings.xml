@@ -1,11 +1,65 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-13 21:48:33+0000
+Translation-Revision-Date: 2026-12-17 00:48:38+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: de
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Die Bearbeitung von VideoPress-Einstellungen wird in der App noch nicht unterstützt. Um Änderungen vorzunehmen, bearbeite den Beitrag im Web.</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Das Laden der Plugins ist fehlgeschlagen, daher wird die Standardkonfiguration des Editors verwendet.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Tippen, um Fehlerdetails anzuzeigen</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Der Editor konnte leider nicht geladen werden. Bitte versuche es erneut.</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Fehler beim Laden des Editors</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Netzwerkverbindung unterbrochen, Offline-Modus aktiv</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Offline-Modus</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Aktualisiere Android System WebView, um den Editor zu verwenden.</string>
+    <string name="application_password_authorization_header_blocked">Dein Server blockiert die Anmeldung mit Anwendungspasswörtern. Wende dich an deinen Hosting-Anbieter, um Hilfe zu erhalten.</string>
+    <string name="notifications_in_jetpack_button">Zur Jetpack-App</string>
+    <string name="notifications_in_jetpack_message">Bleib mit der kostenlosen Jetpack-App über Kommentare, Likes und neue Follower auf deinen Websites auf dem Laufenden.</string>
+    <string name="notifications_in_jetpack_title">Benachrichtigungen sind in der Jetpack-App</string>
+    <string name="plugins_empty_list">Keine Plugins</string>
+    <string name="reader_tags_feed_manage_tags">Schlagwörter verwalten</string>
+    <string name="reader_tags_feed_all">Alle</string>
+    <string name="reader_article_use_native_renderer">Nativ anzeigen</string>
+    <string name="reader_article_use_web_renderer">In der Webansicht anzeigen</string>
+    <string name="reader_article_open_original">Original öffnen</string>
+    <string name="reader_article_embedded_content">Eingebetteter Inhalt</string>
+    <string name="reader_article_details">Details</string>
+    <string name="reader_article_video">Video</string>
+    <string name="reader_article_play_video">Video abspielen</string>
+    <string name="reader_share_quote_text">„%1$s“\n%2$s</string>
+    <string name="reader_share_quote">Zitat teilen</string>
+    <string name="reader_show_as_list">Als Liste anzeigen</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;Neu!&lt;/b&gt; Wechsle zwischen dem Galeriemodus und dem Lesemodus.</string>
+    <string name="reader_gallery_tile_more">Mehr anzeigen, %s</string>
+    <string name="reader_show_as_gallery">Als Galerie anzeigen</string>
+    <string name="reader_your_subscriptions">Deine Abonnements</string>
+    <string name="reader_suggested_sites">Vorgeschlagene Websites</string>
+    <string name="reader_subscribed_notifications_action">Benachrichtigungen aktivieren</string>
+    <string name="reader_unsubscribed_from_blog">%1$s abbestellt</string>
+    <string name="reader_subscribed_to_blog">%1$s abonniert</string>
+    <string name="reader_menu_block_or_report_submenu">Optionen zum Blockieren und Melden öffnen</string>
+    <string name="reader_menu_block_or_report">Blockieren oder melden</string>
+    <string name="error_media_location_not_removed">Die Positionsangabe konnte nicht von diesem Medium entfernt werden, daher wurde es nicht hochgeladen</string>
+    <string name="stats_post_detail_emails_not_sent_description">Mit Newslettern kannst du Abonnenten direkt in ihrem Posteingang erreichen</string>
+    <string name="stats_post_detail_emails_not_sent">Dieser Beitrag wurde nicht als Newsletter versendet</string>
+    <string name="stats_post_detail_total_opens">Öffnungen gesamt</string>
+    <string name="stats_post_detail_unique_opens">Eindeutige Öffnungen</string>
+    <string name="stats_post_detail_open_rate">Öffnungsrate</string>
+    <string name="stats_post_detail_emails_sent">Gesendete E-Mails</string>
+    <string name="stats_post_detail_emails">E-Mails</string>
+    <string name="post_rs_local_drafts_delete_uploaded">Dieser Beitrag wurde auf deine Website hochgeladen und daher nicht gelöscht.</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">„%s“ befindet sich nur auf diesem Gerät. Das Löschen kann daher nicht rückgängig gemacht werden.</string>
+    <string name="post_rs_local_drafts_empty">Kein Inhalt</string>
+    <string name="gutenberg_kit_default_notice_switch_back">Zurückwechseln</string>
+    <string name="gutenberg_kit_default_notice_dismiss">Verstanden</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">Der bisherige Editor wird in einem zukünftigen Update eingestellt. Um ihn bis dahin weiter zu verwenden, tippe jetzt auf %1$s. %2$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">Der bisherige Editor wird in einem zukünftigen Update eingestellt. Bis dahin kannst du für diese Website in den Website-Einstellungen wieder zurückwechseln. %1$s</string>
+    <string name="gutenberg_kit_default_notice_body">Diese Website verwendet jetzt den Blockeditor der nächsten Generation, der weitere neue Funktionen mitbringt.</string>
+    <string name="gutenberg_kit_default_notice_title">Du verwendest den neuen Editor</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">Möchtest du uns dein Feedback zum neuen Editor mitteilen?</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">Neuen Editor verwenden</string>
     <string name="ai_support_disclosure">Du chattest mit der Support-KI von %1$s.</string>
     <string name="login_session_expired">Deine Anmeldesitzung ist abgelaufen. Bitte versuche es erneut.</string>
     <string name="reader_save_posts_synced_dialog_message">Gespeicherte Beiträge werden mit deinem WordPress.com-Konto synchronisiert, sodass sie auf allen deinen Geräten verfügbar sind.</string>
@@ -229,6 +283,7 @@ Language: de
     <string name="stats_new_stats_suggestion_message">Wir haben eine brandneue Statistikansicht entwickelt. Möchtest du sie ausprobieren? Über das Statistikmenü kannst du jederzeit zur alten Ansicht zurückkehren.</string>
     <string name="stats_new_stats_suggestion_title">Eine neue Statistikerfahrung</string>
     <string name="gutenberg_kit_announcement_learn_more">Mehr erfahren</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Blockeditor der nächsten Generation für diese Website verwenden</string>
     <string name="site_connectivity_banner_text">Es konnte keine Verbindung zu deiner Website hergestellt werden. Einige Funktionen sind möglicherweise eingeschränkt.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Deine Website unterstützt das Laden von Drittanbieter-Blöcken im Editor nicht.</string>
     <string name="site_settings_use_third_party_blocks_summary">Blöcke von Drittanbietern aus Plugins laden, die auf deiner Website installiert sind.</string>

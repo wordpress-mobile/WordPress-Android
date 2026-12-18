@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-25 09:55:31+0000
+Translation-Revision-Date: 2026-12-17 01:51:25+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: sv_SE
@@ -229,6 +229,7 @@ Language: sv_SE
     <string name="stats_new_stats_suggestion_message">Vi har byggt en helt ny statistikupplevelse. Vill du prova? Du kan alltid gå tillbaka till den gamla från statistikmenyn.</string>
     <string name="stats_new_stats_suggestion_title">En ny statistikupplevelse</string>
     <string name="gutenberg_kit_announcement_learn_more">Lär dig mer</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Använd nästa generations blockredigerare på denna webbplats</string>
     <string name="site_connectivity_banner_text">Det gick inte att ansluta till din webbplats. Viss funktionalitet kan vara begränsad.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Din webbplats stöder inte inladdning av block från tredje part i redigeraren.</string>
     <string name="site_settings_use_third_party_blocks_summary">Ladda in block från tredje part från tillägg installerade på din webbplats.</string>

@@ -148,7 +148,7 @@ class MenuActivity : BaseAppCompatActivity() {
             is SiteNavigationAction.OpenSiteMonitoring -> activityNavigator.navigateToSiteMonitoring(this, action.site)
 
             is SiteNavigationAction.OpenApplicationPasswordsList -> {
-                ActivityLauncher.viewApplicationPasswordList(this)
+                ActivityLauncher.viewApplicationPasswordList(this, action.site)
             }
 
             is SiteNavigationAction.OpenMenus -> {
