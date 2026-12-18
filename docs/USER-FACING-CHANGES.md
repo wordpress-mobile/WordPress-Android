@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Playlist block can add several audio files at once**
+  Tapping Media Library in a Playlist block, or Add track on an existing playlist, now lets you select more than one audio file in the media library, and each selected file is added as a track. Before, the picker allowed only one file per pick.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit (or experimental_block_editor while gutenberg_kit is off)
+  - **Where:** New block editor → Playlist block → Media Library or Add track
+  - **Notes:** The Audio block's media library still allows one file.
+
 - **The app says when it creates an application password for a site**
   When the app connects to a site by creating an application password for it on its own, My Site now shows a message saying so: "Application password created. Jetpack uses it to connect to <site address>." (or "WordPress" in the WordPress app), with a View button that opens the site's Application Passwords list. From WordPress 7.2 the site emails the user whenever a password is added to their account, and until now nothing in the app explained where that email came from.
   - **Apps:** Both

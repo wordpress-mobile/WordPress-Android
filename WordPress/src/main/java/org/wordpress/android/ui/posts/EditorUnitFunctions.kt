@@ -136,7 +136,11 @@ object EditorUnitFunctions {
                 else MediaBrowserType.GUTENBERG_SINGLE_VIDEO_PICKER
             }
 
-            allowedTypes.contains(MediaType.AUDIO) -> MediaBrowserType.GUTENBERG_SINGLE_AUDIO_FILE_PICKER
+            allowedTypes.contains(MediaType.AUDIO) -> {
+                if (multiple) MediaBrowserType.GUTENBERG_AUDIO_FILE_PICKER
+                else MediaBrowserType.GUTENBERG_SINGLE_AUDIO_FILE_PICKER
+            }
+
             else -> {
                 if (multiple) MediaBrowserType.GUTENBERG_MEDIA_PICKER
                 else MediaBrowserType.GUTENBERG_SINGLE_FILE_PICKER
