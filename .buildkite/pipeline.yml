@@ -60,19 +60,29 @@ steps:
     retry: *retry
     timeout_in_minutes: 90
 
+  # Proves the per-device jobs on the one-device list before the loading test spends money on them.
+  - block: ":firebase: Per-device jobs check (1 virtual device)"
+    key: allow-jobs-check
+    depends_on: access
+    blocked_state: passed
+  - label: ":firebase: Per-device jobs check: build, then add a job for the device"
+    depends_on: allow-jobs-check
+    command: ".buildkite/commands/start-device-test-jobs.sh access"
+    plugins: *plugins
+    retry: *retry
+    timeout_in_minutes: 30
+
   - block: ":moneybag: Loading test (227 devices, at most $38)"
     key: allow-load
     depends_on: access
     blocked_state: passed
-  - label: ":firebase: Loading test"
+  # Builds once, then adds a low-priority job for each device and a summary. A busy phone only holds up its own job.
+  - label: ":firebase: Loading test: build, then add a job for each device"
     depends_on: allow-load
-    command: ".buildkite/commands/run-device-tests.sh load"
+    command: ".buildkite/commands/start-device-test-jobs.sh load"
     plugins: *plugins
-    artifact_paths: *artifacts
-    concurrency: 1
-    concurrency_group: wordpress-android/device-tests
     retry: *retry
-    timeout_in_minutes: 90
+    timeout_in_minutes: 30
 
   - block: ":firebase: Editor test rehearsal (3 virtual devices)"
     key: allow-rehearsal

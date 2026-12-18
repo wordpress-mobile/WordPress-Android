@@ -52,7 +52,9 @@ fladle {
                 debugApk.set(outputPath("apk/jetpack/deviceTest"))
                 instrumentationApk.set(outputPath("apk/androidTest/jetpack/deviceTest"))
                 testTargets.set(["class org.wordpress.android.devicetest.${test}".toString()])
-                devices.set(devicesFrom(list))
+                // CI gives each device of a long list its own job, so one busy phone can't hold up the rest.
+                def onlyDevice = providers.gradleProperty("deviceTestDevice").orNull
+                devices.set(onlyDevice ? [deviceFrom(onlyDevice)] : devicesFrom(list))
                 // Every device runs the whole test once. A retry would hide a failure that we want to see.
                 disableSharding.set(true)
                 flakyTestAttempts.set(0)
@@ -61,7 +63,7 @@ fladle {
                 // Caps the cost if devices hang. On a phone, the editor test takes about 30 seconds.
                 testTimeout.set(test == "LegacyEditorTest" ? "5m" : "2m")
                 // Test Lab has only one or two of some models, and waiting for them can outlast the CI job.
-                runTimeout.set("45m")
+                runTimeout.set(onlyDevice ? "10m" : "45m")
                 directoriesToPull.set(["/sdcard/Android/data/com.jetpack.android.prealpha/files/device-test"])
                 // Copied next to the JUnit reports, so Buildkite keeps them. Few of us can open the Google project.
                 filesToDownload.set([/.*\/logcat$/, /.*\.png$/, /.*-missing\.xml$/])
@@ -97,8 +99,13 @@ String outputPath(String path) {
 List<Map<String, String>> devicesFrom(String list) {
     return file("${rootDir}/config/device-tests/${list}.txt").readLines()
             .findAll { it && !it.startsWith("#") }
-            .collect { it.split(" ") }
-            .collect { [model: it[0], version: it[1]] }
+            .collect { deviceFrom(it) }
+}
+
+/** Reads a device written as its Test Lab model ID and API level, such as "a12 31". */
+Map<String, String> deviceFrom(String line) {
+    def (model, version) = line.split(" ")
+    return [model: model, version: version]
 }
 
 static String pathForSmartFlankGcsPath(String app) {
