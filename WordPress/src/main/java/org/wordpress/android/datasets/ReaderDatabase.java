@@ -163,6 +163,9 @@ public class ReaderDatabase extends SQLiteOpenHelper {
      * resets (clears) the reader database
      */
     public static void reset(boolean retainBookmarkedPosts) {
+        // the in-memory tags' update times go with tbl_tags, so their posts are fetched again
+        ReaderTagTable.clearInMemoryTagsLastUpdated();
+
         // note that we must call getWritableDb() before getDatabase() in case the database
         // object hasn't been created yet
         SQLiteDatabase db = getWritableDb();

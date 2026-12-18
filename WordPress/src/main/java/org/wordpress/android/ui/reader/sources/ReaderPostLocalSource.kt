@@ -36,11 +36,8 @@ class ReaderPostLocalSource @Inject constructor(
         replaceCount: Int? = null,
     ): ReaderActions.UpdateResult {
         val updateResult = readerPostTableWrapper.comparePosts(serverPosts, requestedTag)
-        // Latest is built from the followed tags, so its refresh replaces its posts even when the ones it got are
-        // all saved already: the rest may be from a tag that's been unfollowed
-        val isLatestRefresh = updateAction == UpdateAction.REQUEST_REFRESH && requestedTag?.isLatestStream() == true
         var result = updateResult
-        if (updateResult.isNewOrChanged || isLatestRefresh) {
+        if (updateResult.isNewOrChanged || isFollowedTagsRefresh(updateAction, requestedTag)) {
             if (requestedTag != null && shouldReplaceTagPosts(serverPosts, updateAction, requestedTag)) {
                 // replacing would delete the posts being read, so the list asks again once it's back at the top
                 if (replaceGate.isHeld(requestedTag)) {
@@ -71,6 +68,13 @@ class ReaderPostLocalSource @Inject constructor(
         AppLog.d(AppLog.T.READER, "requested posts response = $result")
         return result
     }
+
+    /**
+     * Latest and Recommended are built from the followed tags, so their refresh replaces their posts even when the
+     * ones they got are all saved already: the rest may be from a tag that's been unfollowed
+     */
+    private fun isFollowedTagsRefresh(updateAction: UpdateAction, tag: ReaderTag?) =
+        updateAction == UpdateAction.REQUEST_REFRESH && tag != null && (tag.isLatestStream() || tag.isDiscoverStream())
 
     /**
      * A refresh always replaces the tag's posts. So does a request for newer posts that shares no post with the

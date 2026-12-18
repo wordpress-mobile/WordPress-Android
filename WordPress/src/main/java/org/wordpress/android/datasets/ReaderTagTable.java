@@ -15,14 +15,45 @@ import org.wordpress.android.ui.reader.ReaderConstants;
 import org.wordpress.android.util.AppLog;
 import org.wordpress.android.util.AppLog.T;
 import org.wordpress.android.util.DateTimeUtils;
+import org.wordpress.android.util.PerAppLocaleManager;
 import org.wordpress.android.util.SqlUtils;
 
 import java.util.Date;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * tbl_tags stores the list of tags the user subscribed to or has by default
  */
 public class ReaderTagTable {
+    /*
+     * When tags with no row in tbl_tags were last updated, such as Discover's in-memory tags, so their
+     * updates are throttled too. Kept for the life of the process.
+     */
+    private static final Map<String, InMemoryUpdate> IN_MEMORY_TAGS_UPDATED = new ConcurrentHashMap<>();
+
+    /*
+     * Discover's feeds are localized and their posts are saved without a language, so an update in another
+     * language doesn't count
+     */
+    private static final class InMemoryUpdate {
+        private final String mDate;
+        private final String mLanguage;
+
+        InMemoryUpdate(String date) {
+            mDate = date;
+            mLanguage = currentLanguage();
+        }
+
+        String getDateIfCurrentLanguage() {
+            return mLanguage.equals(currentLanguage()) ? mDate : "";
+        }
+
+        private static String currentLanguage() {
+            return PerAppLocaleManager.currentLocale().getLanguage();
+        }
+    }
+
     protected static void createTables(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE tbl_tags ("
                    + " tag_slug TEXT COLLATE NOCASE,"
@@ -313,9 +344,14 @@ public class ReaderTagTable {
             return "";
         }
         String[] args = {tag.getTagSlug(), Integer.toString(tag.tagType.toInt())};
-        return SqlUtils.stringForQuery(ReaderDatabase.getReadableDb(),
-                                       "SELECT date_updated FROM tbl_tags WHERE tag_slug=? AND tag_type=?",
-                                       args);
+        String updated = SqlUtils.stringForQuery(ReaderDatabase.getReadableDb(),
+                                                 "SELECT date_updated FROM tbl_tags WHERE tag_slug=? AND tag_type=?",
+                                                 args);
+        if (!TextUtils.isEmpty(updated)) {
+            return updated;
+        }
+        InMemoryUpdate inMemoryUpdate = IN_MEMORY_TAGS_UPDATED.get(tag.getKeyString());
+        return inMemoryUpdate != null ? inMemoryUpdate.getDateIfCurrentLanguage() : "";
     }
 
     public static void setTagLastUpdated(ReaderTag tag) {
@@ -324,6 +360,14 @@ public class ReaderTagTable {
 
     public static void clearTagLastUpdated(ReaderTag tag) {
         updateTagLastUpdated(tag, new Date(0));
+    }
+
+    /*
+     * Discover's Recommended and Latest are built from the followed tags, so they're updated again when those
+     * change, and when the reader database is reset
+     */
+    public static void clearInMemoryTagsLastUpdated() {
+        IN_MEMORY_TAGS_UPDATED.clear();
     }
 
     private static void updateTagLastUpdated(ReaderTag tag, Date newDate) {
@@ -338,7 +382,11 @@ public class ReaderTagTable {
             stmt.bindString(1, date);
             stmt.bindString(2, tag.getTagSlug());
             stmt.bindLong(3, tag.tagType.toInt());
-            stmt.execute();
+            if (stmt.executeUpdateDelete() == 0) {
+                IN_MEMORY_TAGS_UPDATED.put(tag.getKeyString(), new InMemoryUpdate(date));
+            } else {
+                IN_MEMORY_TAGS_UPDATED.remove(tag.getKeyString());
+            }
         } finally {
             SqlUtils.closeStatement(stmt);
         }
