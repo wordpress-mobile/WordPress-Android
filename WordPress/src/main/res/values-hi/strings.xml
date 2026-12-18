@@ -65,8 +65,8 @@ Language: hi_IN
     <string name="voice_to_content_base_header_label">ऑडियो से पोस्ट</string>
     <string name="voice_to_content_error_label">त्रुटि</string>
     <string name="gutenberg_native_tap_to_edit" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">संपादित करने के लिए टैप करें</string>
-    <string name="permission_access_media_location">मीडिया स्थान</string>
     <string name="voice_to_content_permissions_required_msg">ऑडियो रिकॉर्ड करने के लिए, इस ऐप को आपके माइक्रोफोन तक पहुंचने की अनुमति की आवश्यकता है। आपने पहले इस अनुमति को इनकार किया था। कृपया इस विशेषता का उपयोग करने के लिए ऐप सेटिंग्स में माइक्रोफोन अनुमति सक्षम करें।</string>
+    <string name="permission_access_media_location">मीडिया स्थान</string>
     <string name="in_app_update_restart">पुनः आरंभ करें</string>
     <string name="in_app_update_available">अपडेट डाउनलोड हो गया। लागू करने के लिए पुनः प्रारंभ करें।</string>
     <string name="my_site_bottom_sheet_add_post_from_audio">ऑडियो से पोस्ट करें</string>

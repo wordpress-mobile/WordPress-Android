@@ -1,14 +1,52 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2015-01-28 14:24:38+0000
+Translation-Revision-Date: 2026-12-17 00:05:57+0000
 Plural-Forms: nplurals=2; plural=n % 10 != 1 || n % 100 == 11;
 Generator: GlotPress/4.1.0
 Language: mk
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="backup_item_themes">WordPress теми</string>
+    <string name="backup_item_plugins">WordPress додатоци</string>
+    <string name="gutenberg_native_error" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Грешка</string>
+    <string name="gutenberg_native_choose_file" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Избери датотека</string>
+    <string name="button_copy">Дуплирај</string>
+    <string name="new_site_creation_domain_header_title">Избери домен</string>
+    <string name="scan">Скенирај</string>
+    <string name="hpp_choose_button">Избери</string>
+    <string name="whats_new_in_version_title">Што е ново</string>
+    <string name="weekday_saturday">Сабота</string>
+    <string name="weekday_friday">Петок</string>
+    <string name="weekday_thursday">Четврток</string>
+    <string name="weekday_wednesday">Среда</string>
+    <string name="weekday_tuesday">Вторник</string>
+    <string name="weekday_monday">Понеделник</string>
+    <string name="weekday_sunday">Недела</string>
+    <string name="privacy">Приватност</string>
+    <string name="discussion">Дискусија</string>
+    <string name="comments">Коментари</string>
+    <string name="never">Никогаш</string>
+    <string name="theme_support">Поддршка</string>
+    <string name="theme_details">Детали</string>
+    <string name="theme_activate">Активирај</string>
+    <string name="active">Активен</string>
+    <string name="support">Поддршка</string>
+    <string name="details">Детали</string>
+    <string name="current_theme">Тековна тема</string>
+    <string name="email">Е-пошта</string>
+    <string name="button_publish">Објави</string>
+    <string name="button_edit">Уреди</string>
+    <string name="button_stats">Статистики</string>
+    <string name="undo">Врати</string>
+    <string name="ignore">Игнорирај</string>
+    <string name="my_site_btn_blog_posts">Блог написи</string>
+    <string name="language">Јазик</string>
+    <string name="stats_view_authors">Автори</string>
     <string name="logs_copied_to_clipboard">Логовите на апликацијата се копирани во клипбордот</string>
     <string name="reader_label_new_posts">Нови написи</string>
+    <string name="reader_no_posts_in_blog">Овој блог е празен</string>
     <string name="error_copy_to_clipboard">Се случи грешка при копирање на текстот во клипбордот</string>
+    <string name="post_uploading">Се прикачува написот</string>
     <string name="themes_fetching">Примање теми…</string>
     <string name="stats_followers_a_year">Година</string>
     <string name="stats_followers_seconds_ago">пред секунди</string>
@@ -30,6 +68,7 @@ Language: mk
     <string name="stats_timeframe_years">Години</string>
     <string name="ssl_certificate_details">Детали</string>
     <string name="cab_selected">%d слекетирано</string>
+    <string name="confirm_delete_multi_media">Да се избришат %1$d мултимедијални ставки?</string>
     <string name="browse_our_faq_button">Разгледи наши ЧПП</string>
     <string name="reader_empty_comments">Нема коментари сеуште</string>
     <string name="reader_label_like">Сака</string>
@@ -47,9 +86,13 @@ Language: mk
     <string name="posts_empty_list">Сеуште нема написи. Зошто не создадете еден?</string>
     <string name="comment_reply_to_user">Одговори на %s</string>
     <string name="comment_trashed">Комента исфрлен</string>
+    <string name="reader_label_view_original">Види го оригиналот</string>
+    <string name="help_and_support">Помош и поддршка</string>
+    <string name="signing_out">Одјавување…</string>
     <string name="reader_toast_err_generic">Неможе да се изврши ова дејство</string>
     <string name="update_verb">Ажурирај</string>
     <string name="schedule_verb">Закажи</string>
+    <string name="reader_hint_add_tag_or_url_follow">Внесете URL или ознака за следење</string>
     <string name="help">Помош</string>
     <string name="ssl_certificate_error">Невалиден SSl сертификат</string>
     <string name="ssl_certificate_ask_trust">Доколку вообичаено се поврзувате на страницата без проблеми, оваа грешка може да значи дека некој се обидува да ја имитира вашата страница и не треба да продолжите. Дали му верувате на сертификатот и покрај тоа?</string>
@@ -73,6 +116,7 @@ Language: mk
     <string name="error_refresh_pages">Страниците неможат да се ажурират во моментот</string>
     <string name="error_refresh_posts">Напсите неможат да се ажурират во моментот</string>
     <string name="gallery_error">Неможе да биде превземена медиата.</string>
+    <string name="error_deleting_post">Се појави грешка при бришењето на написот</string>
     <string name="connection_error">Грешка во поврзувањето</string>
     <string name="post_not_found">Настана грешка при вчитување на написот. Освежи ги написите и обиди се повторно.</string>
     <string name="learn_more">Научи повеќе</string>
@@ -106,6 +150,12 @@ Language: mk
     <string name="mnu_comment_unapprove">Не одобрувај</string>
     <string name="file_error_create">Неможе да се созададе темп архива за медиа испраќање. Ве волиме да обезбедите доволоно простор на вашиот уред</string>
     <string name="new_post">Нов напис</string>
+    <string name="file_not_found">Не е пронајдена датотеката за прикачување. Дали е избришана или преместена?</string>
+    <string name="delete_post">Да се избрише написот?</string>
+    <string name="delete_page">Да се избрише страницата?</string>
+    <string name="remove_account">Отстрани сајт</string>
+    <string name="reader_toast_err_adding_tag">Не може да се додаде оваа ознака</string>
+    <string name="reader_toast_err_removing_tag">Не може да се отстрани оваа ознака</string>
     <string name="share_link">Сподели врска</string>
     <string name="reader_empty_posts_in_tag_updating">Преземање написи…</string>
     <string name="reader_likes_you_and_multi">На тебе и на уште %,d други им се допаѓа ова</string>
@@ -126,6 +176,9 @@ Language: mk
     <string name="reader_label_added_tag">Додадено %s</string>
     <string name="reader_likes_one">На едно лице му се допаѓа ова</string>
     <string name="reader_likes_only_you">На тебе ти се допаѓа ова</string>
+    <string name="comments_empty_list">Сè уште нема коментари</string>
+    <string name="reader_toast_err_tag_not_valid">Тоа не е важечка ознака</string>
+    <string name="reader_hint_comment_on_comment">Одговори на коментарот…</string>
     <string name="stats_timeframe_yesterday">Вчера</string>
     <string name="themes">Теми</string>
     <string name="stats_timeframe_days">Денови</string>
@@ -145,15 +198,18 @@ Language: mk
     <string name="stats_timeframe_today">Денес</string>
     <string name="stats_timeframe_months">Месеци</string>
     <string name="stats_view_referrers">Препорачувачи</string>
+    <string name="stats_view_tags_and_categories">Ознаки и категории</string>
     <string name="manage">Управувај</string>
     <string name="new_notifications">%d нови известувања</string>
     <string name="more_notifications">и уште %d .</string>
+    <string name="sign_in">Најави се</string>
     <string name="note_reply_successful">Одговори на објавено</string>
     <string name="loading">Вчитување…</string>
     <string name="error_media_upload">Настана грешка при качување на медиа</string>
     <string name="incorrect_credentials">Невалидно корисничко име или лозинка.</string>
     <string name="password">Лозинка</string>
     <string name="username">Корисничко име</string>
+    <string name="log_in" a8c-src-lib="module:login">Најави се</string>
     <string name="reader">Читач</string>
     <string name="width" tools:ignore="UnusedResources" a8c-src-lib="module:editor">Широчина</string>
     <string name="anonymous">Анонимно</string>
@@ -164,7 +220,9 @@ Language: mk
     <string name="featured_in_post" tools:ignore="UnusedResources" a8c-src-lib="module:editor">Вклучете ги сликите во содржината на написот</string>
     <string name="featured" tools:ignore="UnusedResources" a8c-src-lib="module:editor">Користи како избрана слика</string>
     <string name="ok">Добро</string>
+    <string name="done">завршено</string>
     <string name="link_enter_url">URL</string>
+    <string name="uploading" tools:ignore="UnusedResources" a8c-src-lib="module:editor">Се прикачува…</string>
     <string name="image_alignment">Усогласување</string>
     <string name="refresh">Освежи</string>
     <string name="untitled">Без наслов</string>
@@ -173,13 +231,17 @@ Language: mk
     <string name="quickpress_add_alert_title">Постави име на кратенка</string>
     <string name="settings">Поставувања</string>
     <string name="quickpress_add_error">Името на кратенката не смее да биде празно</string>
+    <string name="pages_private">Приватно</string>
     <string name="title">Наслов</string>
     <string name="categories">Категории</string>
+    <string name="tags_separate_with_commas">Одделете ги ознаките со запирки</string>
     <string name="sdcard_title">Потребна е SD картичка</string>
     <string name="media">Мултимедија</string>
+    <string name="updating_cat_success">Категоријата е успешно ажурирана</string>
     <string name="delete">Бриши</string>
     <string name="approve">Одобри</string>
     <string name="none">Нема</string>
+    <string name="updating_cat_failed">Ажурирањето на категоријата не успеа</string>
     <string name="error">Грешка</string>
     <string name="cancel">Откажи</string>
     <string name="save">Зачувај</string>
@@ -191,4 +253,5 @@ Language: mk
     <string name="yes">Да</string>
     <string name="no">Не</string>
     <string name="preview">Преглед</string>
+    <string name="publish_now">Објави сега</string>
 </resources>
