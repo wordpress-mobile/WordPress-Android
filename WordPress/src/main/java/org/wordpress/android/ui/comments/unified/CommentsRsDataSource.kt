@@ -386,48 +386,39 @@ class CommentsRsDataSource @Inject constructor(
             }
         }
 
-    /** Result of liking or unliking a comment. */
-    sealed interface RsLikeResult {
-        /** [isLiked] is the state the server reports the comment is in after the write. */
-        data class Success(val isLiked: Boolean) : RsLikeResult
-        data class Error(val message: String?) : RsLikeResult
-    }
-
     /**
-     * Likes or unlikes a comment on a WordPress.com-reached site, returning the like state the
-     * server settled on.
+     * Likes or unlikes a comment on a WordPress.com-reached site. [RsResult.Success] means the
+     * comment ended up in the asked-for state, so the caller's optimistic flip stands.
      *
      * These are `/rest/v1.1` WP.com routes rather than `wp/v2` ones, so unlike the rest of this
      * class they need a WP.com site id and don't work on a self-hosted application-password site.
      * They are not Reader-scoped despite living under `reader_likes` upstream: both take a site and
      * a comment id, so the moderation screens can use them too.
      */
-    suspend fun setCommentLiked(site: SiteModel, commentId: Long, liked: Boolean): RsLikeResult =
-        safe(errorValue = RsLikeResult.Error(null)) {
+    suspend fun setCommentLiked(site: SiteModel, commentId: Long, liked: Boolean): RsResult =
+        safe(errorValue = RsResult.Error(null)) {
             val siteId = site.siteId.toULong()
-            val result = if (liked) {
-                // The response owns its handle, so read `data` out before the lambda returns.
-                wpComApiClient.request { it.readerLikes().likeComment(siteId, commentId).data }
-            } else {
-                wpComApiClient.request { it.readerLikes().unlikeComment(siteId, commentId).data }
+            // The response owns its handle, so read `data` out before the lambda returns.
+            val result = wpComApiClient.request {
+                val likes = it.readerLikes()
+                if (liked) likes.likeComment(siteId, commentId).data else likes.unlikeComment(siteId, commentId).data
             }
             when (result) {
                 // The endpoint can answer 200 with `success: false`, so what counts is whether the
                 // comment ended up in the asked-for state: it reports failure for an unlike of a
                 // comment that wasn't liked, which leaves the comment exactly as the tap intended.
-                is WpRequestResult.Success -> if (result.response.iLike == liked) {
-                    RsLikeResult.Success(result.response.iLike)
-                } else {
-                    RsLikeResult.Error(null)
-                }
-                is WpRequestResult.WpError -> RsLikeResult.Error(result.errorMessage)
-                else -> RsLikeResult.Error(null)
+                is WpRequestResult.Success ->
+                    if (result.response.iLike == liked) RsResult.Success else RsResult.Error(null)
+                is WpRequestResult.WpError -> RsResult.Error(result.errorMessage)
+                else -> RsResult.Error(null)
             }
         }
 
     /**
-     * Whether the current user has liked [commentId], or null when it couldn't be determined
-     * (the request failed, or the site isn't reached over the WP.com REST API).
+     * Whether the current user has liked [commentId], or null when it couldn't be determined.
+     *
+     * Like [setCommentLiked] this only means anything on a WP.com-reached site; the caller is what
+     * keeps it off the others, so a site reached any other way just reads as null here.
      */
     suspend fun fetchLikeState(site: SiteModel, commentId: Long): Boolean? = safe(errorValue = null) {
         val result = wpComApiClient.request {

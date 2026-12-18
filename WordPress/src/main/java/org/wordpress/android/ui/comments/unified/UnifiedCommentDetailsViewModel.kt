@@ -32,7 +32,6 @@ import org.wordpress.android.ui.comments.unified.CommentDetailsActionEvent.Reply
 import org.wordpress.android.ui.comments.unified.CommentIdentifier.NotificationCommentIdentifier
 import org.wordpress.android.ui.comments.unified.CommentIdentifier.SiteCommentIdentifier
 import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsComment
-import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsLikeResult
 import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsResult
 import org.wordpress.android.ui.mysite.items.listitem.SiteCapabilityChecker
 import org.wordpress.android.ui.notifications.utils.NotificationsActionsWrapper
@@ -114,9 +113,9 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
     private var loadedComment: RsComment? = null
     private var isLikeInProgress = false
 
-    // Bumped on every like/unlike tap. A load reads the like state before it finishes, so comparing
-    // this across the load tells it whether the user has since said something newer.
-    private var likeTaps = 0
+    // Set on every like/unlike tap and cleared when a load starts. A load reads the like state
+    // before it finishes, so this tells it whether the user has since said something newer.
+    private var likeTappedSinceLoadStart = false
     private var isModerationInProgress = false
 
     // Whether the current user may moderate comments on this site (moderate_comments capability).
@@ -222,7 +221,7 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
             // Needs nothing from the comment payload, so it runs alongside the comment fetch and is
             // usually settled by the time the comment is — the reaction row renders with the body
             // rather than flipping to "Liked" a moment later.
-            val likeTapsAtStart = likeTaps
+            likeTappedSinceLoadStart = false
             val likeState = async(bgDispatcher) { fetchServerLikeState() }
             val rs = withContext(bgDispatcher) { commentsRsDataSource.getComment(site, remoteCommentId) }
             if (rs == null) {
@@ -256,7 +255,7 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
             }
             loadedComment = rs
             val previous = _uiState.value
-            val isLiked = resolveIsLiked(likeState.await(), loaded.cached, likeTapsAtStart)
+            val isLiked = resolveIsLiked(likeState.await(), loaded.cached)
             val state = rs.toUiState(loaded.cached, loaded.fallbackPostTitle, isLiked)
             // A refresh keeps the current parent strip and reply count until the new ones land,
             // rather than flashing the strip away. It also keeps the author sheet's extras, which the
@@ -324,18 +323,17 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
      *
      * A server that couldn't be asked is not the same as a comment that isn't liked, so a null
      * falls through to the note and then the cache row. The note comes first of those two:
-     * [refreshNote] keeps it current after every like, while nothing has written the cache row
-     * since likes moved off FluxC.
+     * [refreshNote] keeps it current after every like, whereas the cache row is only as fresh as
+     * the last `fetchComment` — which this load runs when there was no row, but never otherwise.
      *
-     * A like the user confirmed while the load was in flight — [likeTaps] no longer matching
-     * [tapsAtLoadStart] — beats all of them. The state read at the top of a load predates that tap,
-     * and applying it would revert a like the server already has.
+     * A like the user confirmed while the load was in flight ([likeTappedSinceLoadStart]) beats all
+     * of them. The state read at the top of a load predates that tap, and applying it would revert
+     * a like the server already has.
      */
     private suspend fun resolveIsLiked(
         fromServer: Boolean?,
-        cached: CommentEntity?,
-        tapsAtLoadStart: Int
-    ): Boolean = if (likeTaps != tapsAtLoadStart) {
+        cached: CommentEntity?
+    ): Boolean = if (likeTappedSinceLoadStart) {
         _uiState.value?.isLiked ?: false
     } else {
         fromServer
@@ -383,24 +381,20 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
         if (isOffline()) return
         val isLike = !(_uiState.value?.isLiked ?: false)
         isLikeInProgress = true
-        likeTaps++
+        likeTappedSinceLoadStart = true
         launch {
             _uiState.value = _uiState.value?.copy(isLiked = isLike)
             val result = withContext(bgDispatcher) {
                 commentsRsDataSource.setCommentLiked(site, remoteCommentId, isLike)
             }
-            when (result) {
-                is RsLikeResult.Error -> {
-                    _uiState.value = _uiState.value?.copy(isLiked = !isLike)
-                    showError(result.message, R.string.error_generic)
-                }
-                is RsLikeResult.Success -> {
-                    // Settle on the state the server confirms rather than leaving the optimistic
-                    // flip standing on its own.
-                    _uiState.value = _uiState.value?.copy(isLiked = result.isLiked)
-                    trackCommentAction(if (isLike) Stat.COMMENT_LIKED else Stat.COMMENT_UNLIKED)
-                    withContext(bgDispatcher) { refreshNote() }
-                }
+            // Success means the comment ended up in the asked-for state, so the optimistic flip
+            // above already shows the right thing and only an error has to undo it.
+            if (result is RsResult.Error) {
+                _uiState.value = _uiState.value?.copy(isLiked = !isLike)
+                showError(result.message, R.string.error_generic)
+            } else {
+                trackCommentAction(if (isLike) Stat.COMMENT_LIKED else Stat.COMMENT_UNLIKED)
+                withContext(bgDispatcher) { refreshNote() }
             }
             isLikeInProgress = false
         }

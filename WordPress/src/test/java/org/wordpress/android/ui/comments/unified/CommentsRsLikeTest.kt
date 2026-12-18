@@ -11,7 +11,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.whenever
 import org.wordpress.android.fluxc.model.SiteModel
-import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsLikeResult
+import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsResult
 import rs.wordpress.api.kotlin.WpComApiClient
 import rs.wordpress.api.kotlin.WpRequestResult
 import uniffi.wp_api.ReaderCommentLikeResponse
@@ -78,8 +78,7 @@ class CommentsRsLikeTest {
             on { request<Any>(any()) } doSuspendableAnswer { invocation ->
                 // Run the builder lambda so the executor stub above records what was requested.
                 val executor = invocation.getArgument<suspend (UniffiWpComApiClient) -> Any>(0)
-                @Suppress("UnusedPrivateProperty")
-                val ignored = executor(uniffiClient)
+                val _ = executor(uniffiClient)
                 cannedResults.removeFirst()
             }
         }
@@ -91,7 +90,7 @@ class CommentsRsLikeTest {
 
         val result = dataSource.setCommentLiked(site, commentId = 42L, liked = true)
 
-        assertThat(result).isEqualTo(RsLikeResult.Success(isLiked = true))
+        assertThat(result).isEqualTo(RsResult.Success)
         assertThat(recordedRequests).containsExactly(RecordedRequest("like", 1234uL, 42L))
     }
 
@@ -101,7 +100,7 @@ class CommentsRsLikeTest {
 
         val result = dataSource.setCommentLiked(site, commentId = 42L, liked = false)
 
-        assertThat(result).isEqualTo(RsLikeResult.Success(isLiked = false))
+        assertThat(result).isEqualTo(RsResult.Success)
         assertThat(recordedRequests).containsExactly(RecordedRequest("unlike", 1234uL, 42L))
     }
 
@@ -113,7 +112,7 @@ class CommentsRsLikeTest {
 
         val result = dataSource.setCommentLiked(site, commentId = 42L, liked = false)
 
-        assertThat(result).isEqualTo(RsLikeResult.Success(isLiked = false))
+        assertThat(result).isEqualTo(RsResult.Success)
     }
 
     @Test
@@ -122,7 +121,7 @@ class CommentsRsLikeTest {
 
         val result = dataSource.setCommentLiked(site, commentId = 42L, liked = true)
 
-        assertThat(result).isEqualTo(RsLikeResult.Error(null))
+        assertThat(result).isEqualTo(RsResult.Error(null))
     }
 
     @Test
@@ -131,7 +130,7 @@ class CommentsRsLikeTest {
 
         val result = dataSource.setCommentLiked(site, commentId = 42L, liked = true)
 
-        assertThat(result).isEqualTo(RsLikeResult.Error("server said no"))
+        assertThat(result).isEqualTo(RsResult.Error("server said no"))
     }
 
     @Test
@@ -165,10 +164,7 @@ class CommentsRsLikeTest {
         requestMethod = RequestMethod.POST
     )
 
-    @Suppress("UNCHECKED_CAST")
-    private fun stubRequests(vararg responses: WpRequestResult<*>) {
-        recordedRequests.clear()
-        cannedResults.clear()
-        responses.forEach { cannedResults.add(it as WpRequestResult<Any>) }
+    private fun stubRequests(vararg responses: WpRequestResult<Any>) {
+        responses.forEach { cannedResults.add(it) }
     }
 }

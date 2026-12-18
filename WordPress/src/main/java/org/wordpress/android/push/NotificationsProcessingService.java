@@ -535,9 +535,9 @@ public class NotificationsProcessingService extends Service {
         }
 
         // Like or unlike a comment via the REST API.
-        // Not routed through RsCommentQuickActions: wordpress-rs has no comment like action, and
-        // liking is a WP.com-only endpoint, so FluxC serves this over WP.com REST either way.
-        // See CMM-2939.
+        // Not routed through RsCommentQuickActions: wordpress-rs does have a comment like action
+        // now, but CMM-2939 moved only the detail screen onto it, so this quick action still goes
+        // through FluxC over WP.com REST.
         private void likeComment() {
             if (mNote == null) {
                 requestFailed(ARG_ACTION_LIKE);

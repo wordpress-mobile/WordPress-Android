@@ -41,7 +41,6 @@ import org.wordpress.android.ui.comments.unified.CommentIdentifier.SiteCommentId
 import org.wordpress.android.ui.comments.unified.CommentModerationAction
 import org.wordpress.android.ui.comments.unified.CommentsRsDataSource
 import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsComment
-import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsLikeResult
 import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsRestoreResult
 import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsResult
 import org.wordpress.android.ui.comments.unified.UnifiedCommentDetailsViewModel
@@ -113,9 +112,8 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
             .thenReturn(RsRestoreResult.Success(APPROVED))
         whenever(commentsRsDataSource.createReply(eq(site), any(), any(), any())).thenReturn(RsResult.Success)
         whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(false)
-        // Answers with the state that was asked for, as the endpoint does when it accepts the write.
         whenever(commentsRsDataSource.setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any()))
-            .doSuspendableAnswer { RsLikeResult.Success(isLiked = it.getArgument(2)) }
+            .thenReturn(RsResult.Success)
         whenever(resourceProvider.getString(any())).thenReturn("Now")
         whenever(notificationsActionsWrapper.downloadNoteAndUpdateDB(any())).thenReturn(true)
         // Default to allowed for any site; the restricted-capability tests override for [site].
@@ -312,7 +310,7 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
     @Test
     fun `a failed like reverts the control and surfaces the server message`() = test {
         whenever(commentsRsDataSource.setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any()))
-            .thenReturn(RsLikeResult.Error("Comment likes are disabled"))
+            .thenReturn(RsResult.Error("Comment likes are disabled"))
         viewModel.start(site, REMOTE_COMMENT_ID)
 
         viewModel.onLikeClicked()
@@ -340,7 +338,7 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         whenever(commentsRsDataSource.setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any()))
             .doSuspendableAnswer {
                 delay(LOAD_DELAY_MS)
-                RsLikeResult.Success(isLiked = it.getArgument(2))
+                RsResult.Success
             }
         viewModel.start(site, REMOTE_COMMENT_ID)
 
