@@ -32,6 +32,7 @@ import org.wordpress.android.ui.comments.unified.CommentDetailsActionEvent.Reply
 import org.wordpress.android.ui.comments.unified.CommentIdentifier.NotificationCommentIdentifier
 import org.wordpress.android.ui.comments.unified.CommentIdentifier.SiteCommentIdentifier
 import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsComment
+import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsLikeResult
 import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsResult
 import org.wordpress.android.ui.mysite.items.listitem.SiteCapabilityChecker
 import org.wordpress.android.ui.notifications.utils.NotificationsActionsWrapper
@@ -42,6 +43,7 @@ import org.wordpress.android.ui.utils.UiString.UiStringRes
 import org.wordpress.android.ui.utils.UiString.UiStringText
 import org.wordpress.android.util.HtmlUtils
 import org.wordpress.android.util.NetworkUtilsWrapper
+import org.wordpress.android.util.SiteUtils
 import org.wordpress.android.util.analytics.AnalyticsUtils.AnalyticsCommentActionSource
 import org.wordpress.android.util.analytics.AnalyticsUtilsWrapper
 import org.wordpress.android.viewmodel.Event
@@ -54,11 +56,13 @@ import javax.inject.Named
  * ViewModel for the unified comment detail screen.
  *
  * Loads and mutates the comment through wordpress-rs ([CommentsRsDataSource]) — view, moderation,
- * reply, edit. Two things stay on FluxC because wordpress-rs can't cover them:
- *  - **Liking** (wordpress-rs has no comment like action).
- *  - **Keeping the FluxC-backed comment list in sync**: after each rs write we mirror the change
- *    into the local comment cache and poke [LocalCommentCacheUpdateHandler] so the (still FluxC)
- *    list reflects it. The cache row is also the source of the post title and like state.
+ * reply, edit and liking. One thing stays on FluxC:
+ *  - **Keeping the FluxC-backed comment list in sync**: after each rs moderation we mirror the
+ *    change into the local comment cache and poke [LocalCommentCacheUpdateHandler] so the (still
+ *    FluxC) list reflects it. The cache row is also where the post title comes from.
+ *
+ * Likes don't take part in that sync: the rs write doesn't touch the FluxC cache, and the list
+ * doesn't render like state anyway.
  *
  * **Note mode**: when [start] receives a `noteId` the comment was opened from a notification.
  * Every successful write then also refreshes the note DB (so the notifications list stays fresh)
@@ -211,8 +215,13 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
             if (!isRefresh) {
                 _uiState.value = CommentDetailsUiState(showProgress = true)
             }
+            // Needs nothing from the comment payload, so it runs alongside the comment fetch and is
+            // usually settled by the time the comment is — the reaction row renders with the body
+            // rather than flipping to "Liked" a moment later.
+            val likeState = async(bgDispatcher) { fetchIsLiked() }
             val rs = withContext(bgDispatcher) { commentsRsDataSource.getComment(site, remoteCommentId) }
             if (rs == null) {
+                likeState.cancel()
                 showLoadError(isRefresh)
                 return@launch
             }
@@ -222,9 +231,10 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
             val loaded = withContext(bgDispatcher) {
                 var local = commentsStore.getCommentByLocalSiteAndRemoteId(site.id, remoteCommentId).firstOrNull()
                 // Opened from the rs list the FluxC cache may not have this comment at all (the
-                // legacy list guaranteed a row before the detail could open). Fetch it so the
-                // post title and like state are available — WP.com only, since FluxC has no
-                // application-password transport.
+                // legacy list guaranteed a row before the detail could open). Fetch it for the post
+                // title — WP.com only, since FluxC has no application-password transport. Still
+                // worth the round-trip for a comment on a custom post type or an unpublished post,
+                // whose title the rs lookup below can't resolve but this payload carries.
                 if (local == null && site.isUsingWpComRestApi) {
                     commentsStore.fetchComment(site, remoteCommentId, null)
                     local = commentsStore.getCommentByLocalSiteAndRemoteId(site.id, remoteCommentId).firstOrNull()
@@ -237,18 +247,11 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
                 } else {
                     ""
                 }
-                // No cache row to read the like state from (the fetch failed or was skipped): in
-                // note mode the note itself knows whether the comment is liked.
-                val likedFallback = if (local == null) {
-                    noteId?.let { notificationsTableWrapper.getNoteById(it)?.hasLikedComment() } ?: false
-                } else {
-                    false
-                }
-                CommentLoadResult(local, fallbackTitle, likedFallback)
+                CommentLoadResult(local, fallbackTitle)
             }
             loadedComment = rs
             val previous = _uiState.value
-            val state = rs.toUiState(loaded.cached, loaded.fallbackPostTitle, loaded.fallbackIsLiked)
+            val state = rs.toUiState(loaded.cached, loaded.fallbackPostTitle, likeState.await())
             // A refresh keeps the current parent strip and reply count until the new ones land,
             // rather than flashing the strip away. It also keeps the author sheet's extras, which the
             // view-context load lacks and the sheet may have fetched while the refresh was in flight.
@@ -288,6 +291,27 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
                 )
             )
         }
+    }
+
+    /**
+     * Whether the comment is liked, straight from WordPress.com.
+     *
+     * Skipped entirely on a site not reached over the WP.com REST API — comment likes don't exist
+     * there. Deliberately the same test [UnifiedCommentDetailsFragment] uses to decide whether to
+     * show the like control, so the state is fetched exactly when it can be acted on.
+     *
+     * When the request fails, note mode falls back to the note itself, which records whether the
+     * comment was liked; otherwise it reads as unliked.
+     */
+    private suspend fun fetchIsLiked(): Boolean {
+        val fromServer = if (SiteUtils.isAccessedViaWPComRest(site)) {
+            commentsRsDataSource.fetchLikeState(site, remoteCommentId)
+        } else {
+            null
+        }
+        return fromServer
+            ?: noteId?.let { notificationsTableWrapper.getNoteById(it)?.hasLikedComment() }
+            ?: false
     }
 
     /** Best effort: a failure leaves the parent strip hidden and the trash prompt on generic copy. */
@@ -331,17 +355,20 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
         isLikeInProgress = true
         launch {
             _uiState.value = _uiState.value?.copy(isLiked = isLike)
-            val isError = withContext(bgDispatcher) {
-                commentsStore.likeComment(site, remoteCommentId, null, isLike).isError
+            val result = withContext(bgDispatcher) {
+                commentsRsDataSource.setCommentLiked(site, remoteCommentId, isLike)
             }
-            if (isError) {
-                _uiState.value = _uiState.value?.copy(isLiked = !isLike)
-                showSnackbar(R.string.error_generic)
-            } else {
-                trackCommentAction(if (isLike) Stat.COMMENT_LIKED else Stat.COMMENT_UNLIKED)
-                withContext(bgDispatcher) {
-                    localCommentCacheUpdateHandler.requestCommentsUpdate()
-                    refreshNote()
+            when (result) {
+                is RsLikeResult.Error -> {
+                    _uiState.value = _uiState.value?.copy(isLiked = !isLike)
+                    showError(result.message, R.string.error_generic)
+                }
+                is RsLikeResult.Success -> {
+                    // Settle on the state the server confirms rather than leaving the optimistic
+                    // flip standing on its own.
+                    _uiState.value = _uiState.value?.copy(isLiked = result.isLiked)
+                    trackCommentAction(if (isLike) Stat.COMMENT_LIKED else Stat.COMMENT_UNLIKED)
+                    withContext(bgDispatcher) { refreshNote() }
                 }
             }
             isLikeInProgress = false
@@ -626,7 +653,7 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
     private fun RsComment.toUiState(
         cached: CommentEntity?,
         fallbackPostTitle: String,
-        fallbackIsLiked: Boolean
+        isLiked: Boolean
     ) = CommentDetailsUiState(
         showProgress = false,
         contentVisible = true,
@@ -645,15 +672,14 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
         postTitle = cached?.postTitle?.takeIf { it.isNotBlank() } ?: fallbackPostTitle,
         commentUrl = url,
         status = status,
-        isLiked = cached?.iLike ?: fallbackIsLiked,
+        isLiked = isLiked,
         canModerate = canModerate,
         customStatusLabel = if (status == CommentStatus.ALL) rawStatus else ""
     )
 
     private data class CommentLoadResult(
         val cached: CommentEntity?,
-        val fallbackPostTitle: String,
-        val fallbackIsLiked: Boolean
+        val fallbackPostTitle: String
     )
 
     data class CommentDetailsUiState(

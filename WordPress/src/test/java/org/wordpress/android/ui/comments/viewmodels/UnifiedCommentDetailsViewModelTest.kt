@@ -29,8 +29,6 @@ import org.wordpress.android.fluxc.model.CommentStatus.UNAPPROVED
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.persistence.comments.CommentsDao.CommentEntity
 import org.wordpress.android.fluxc.store.CommentsStore
-import org.wordpress.android.fluxc.store.CommentsStore.CommentsActionPayload
-import org.wordpress.android.fluxc.store.CommentsStore.CommentsData.CommentsActionData
 import org.wordpress.android.models.Note
 import org.wordpress.android.models.usecases.LocalCommentCacheUpdateHandler
 import org.wordpress.android.ui.comments.unified.CommentDetailsActionEvent
@@ -43,6 +41,7 @@ import org.wordpress.android.ui.comments.unified.CommentIdentifier.SiteCommentId
 import org.wordpress.android.ui.comments.unified.CommentModerationAction
 import org.wordpress.android.ui.comments.unified.CommentsRsDataSource
 import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsComment
+import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsLikeResult
 import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsRestoreResult
 import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsResult
 import org.wordpress.android.ui.comments.unified.UnifiedCommentDetailsViewModel
@@ -97,6 +96,8 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
     private val site = SiteModel().apply {
         id = LOCAL_SITE_ID
         siteId = REMOTE_SITE_ID
+        // Comment likes are WP.com-only, and the screen keys the control off the site's origin.
+        origin = SiteModel.ORIGIN_WPCOM_REST
     }
 
     @Before
@@ -111,8 +112,10 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         whenever(commentsRsDataSource.restore(site, REMOTE_COMMENT_ID))
             .thenReturn(RsRestoreResult.Success(APPROVED))
         whenever(commentsRsDataSource.createReply(eq(site), any(), any(), any())).thenReturn(RsResult.Success)
-        whenever(commentsStore.likeComment(eq(site), eq(REMOTE_COMMENT_ID), eq(null), any()))
-            .thenReturn(successPayload())
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(false)
+        // Answers with the state that was asked for, as the endpoint does when it accepts the write.
+        whenever(commentsRsDataSource.setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any()))
+            .doSuspendableAnswer { RsLikeResult.Success(isLiked = it.getArgument(2)) }
         whenever(resourceProvider.getString(any())).thenReturn("Now")
         whenever(notificationsActionsWrapper.downloadNoteAndUpdateDB(any())).thenReturn(true)
         // Default to allowed for any site; the restricted-capability tests override for [site].
@@ -295,13 +298,27 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
     }
 
     @Test
-    fun `onLikeClicked likes comment via FluxC and updates state`() = test {
+    fun `onLikeClicked likes the comment via wordpress-rs and updates state`() = test {
         viewModel.start(site, REMOTE_COMMENT_ID)
 
         viewModel.onLikeClicked()
 
-        verify(commentsStore).likeComment(site, REMOTE_COMMENT_ID, null, true)
+        verify(commentsRsDataSource).setCommentLiked(site, REMOTE_COMMENT_ID, true)
+        // A like leaves the FluxC comment cache alone: nothing there holds like state any more.
+        verifyNoInteractions(localCommentCacheUpdateHandler)
         assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `a failed like reverts the control and surfaces the server message`() = test {
+        whenever(commentsRsDataSource.setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any()))
+            .thenReturn(RsLikeResult.Error("Comment likes are disabled"))
+        viewModel.start(site, REMOTE_COMMENT_ID)
+
+        viewModel.onLikeClicked()
+
+        assertThat(uiStates.last().isLiked).isFalse
+        assertThat(snackbarMessages.last().message).isEqualTo(UiStringText("Comment likes are disabled"))
     }
 
     @Test
@@ -315,15 +332,15 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         viewModel.onLikeClicked()
         advanceUntilIdle()
 
-        verify(commentsStore, times(0)).likeComment(eq(site), eq(REMOTE_COMMENT_ID), eq(null), any())
+        verify(commentsRsDataSource, times(0)).setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any())
     }
 
     @Test
     fun `onLikeClicked ignores a second tap while a like is in flight`() = test {
-        whenever(commentsStore.likeComment(eq(site), eq(REMOTE_COMMENT_ID), eq(null), any()))
+        whenever(commentsRsDataSource.setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any()))
             .doSuspendableAnswer {
                 delay(LOAD_DELAY_MS)
-                successPayload()
+                RsLikeResult.Success(isLiked = it.getArgument(2))
             }
         viewModel.start(site, REMOTE_COMMENT_ID)
 
@@ -331,8 +348,8 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         viewModel.onLikeClicked()
         advanceUntilIdle()
 
-        verify(commentsStore, times(1)).likeComment(site, REMOTE_COMMENT_ID, null, true)
-        verify(commentsStore, times(0)).likeComment(site, REMOTE_COMMENT_ID, null, false)
+        verify(commentsRsDataSource, times(1)).setCommentLiked(site, REMOTE_COMMENT_ID, true)
+        verify(commentsRsDataSource, times(0)).setCommentLiked(site, REMOTE_COMMENT_ID, false)
     }
 
     @Test
@@ -557,18 +574,39 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
     }
 
     @Test
-    fun `like state falls back to the note when the comment has no cache row`() = test {
+    fun `like state comes from the server`() = test {
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(true)
+
+        viewModel.start(site, REMOTE_COMMENT_ID)
+
+        assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `like state falls back to the note when the server state cannot be fetched`() = test {
         val note = mock<Note>()
         whenever(note.hasLikedComment()).thenReturn(true)
         whenever(notificationsTableWrapper.getNoteById(NOTE_ID)).thenReturn(note)
-        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
-            .thenReturn(emptyList())
-        whenever(commentsRsDataSource.fetchPostTitles(site, listOf(REMOTE_POST_ID)))
-            .thenReturn(emptyMap())
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(null)
 
         viewModel.start(site, REMOTE_COMMENT_ID, NOTE_ID)
 
         assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `like state is not fetched on a site that cannot have comment likes`() = test {
+        val selfHosted = SiteModel().apply {
+            id = LOCAL_SITE_ID
+            siteId = REMOTE_SITE_ID
+        }
+        whenever(commentsRsDataSource.getComment(eq(selfHosted), eq(REMOTE_COMMENT_ID), any())).thenReturn(RS_COMMENT)
+        whenever(siteCapabilityChecker.canModerateComments(selfHosted)).thenReturn(true)
+
+        viewModel.start(selfHosted, REMOTE_COMMENT_ID)
+
+        verify(commentsRsDataSource, times(0)).fetchLikeState(eq(selfHosted), any())
+        assertThat(uiStates.last().isLiked).isFalse
     }
 
     @Test
@@ -895,8 +933,7 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         verify(analyticsUtilsWrapper)
             .trackCommentActionWithSiteDetails(Stat.COMMENT_LIKED, AnalyticsCommentActionSource.SITE_COMMENTS, site)
 
-        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
-            .thenReturn(listOf(CACHED_COMMENT.copy(iLike = true)))
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(true)
         val likedViewModel = createViewModel()
         likedViewModel.start(site, REMOTE_COMMENT_ID)
         likedViewModel.onLikeClicked()
@@ -1010,8 +1047,6 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         viewModel.onSnackbarMessage.observeForever { it.applyIfNotHandled { snackbarMessages.add(this) } }
         viewModel.commentModerated.observeForever { it.applyIfNotHandled { moderatedStatuses.add(this) } }
     }
-
-    private fun successPayload() = CommentsActionPayload(CommentsActionData(emptyList(), 0))
 
     companion object {
         private const val LOCAL_SITE_ID = 123

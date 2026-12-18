@@ -30,8 +30,8 @@ import org.wordpress.android.ui.compose.theme.AppThemeM3
  * The Reply and Like actions shown directly under the comment body, matching the reaction row on
  * iOS's comment detail.
  *
- * Unlike iOS there is no like *count* - the comment cache carries only whether the current user
- * liked it (`iLike`), with no total - so the label toggles between "Like" and "Liked".
+ * Unlike iOS there is no like *count* - the label just toggles between "Like" and "Liked". The
+ * WP.com like endpoints do return a total, so showing one is a UI decision rather than a data gap.
  */
 @Composable
 fun CommentReactionRow(
