@@ -3,8 +3,10 @@ package org.wordpress.android.devicetest
 import android.app.KeyguardManager
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Build
 import android.os.SystemClock
 import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -19,6 +21,7 @@ import org.junit.Test
 import org.junit.rules.TestName
 import org.wordpress.android.InitializationRule
 import org.wordpress.android.R
+import org.wordpress.android.ui.posts.EditPostActivity
 import java.io.File
 import javax.inject.Inject
 
@@ -54,8 +57,10 @@ class LegacyEditorTest {
         assertFalse("The device is locked, so the editor can't be seen", keyguard.isKeyguardLocked)
     }
 
-    private fun launch(title: String = "", content: String = "") =
-        editor.reportIfStalled { launcher.launch(title, content) }
+    private fun launch(title: String = "", content: String = ""): ActivityScenario<EditPostActivity> {
+        if (Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)) editor.bringAppToFront()
+        return editor.reportIfStalled { launcher.launch(title, content) }
+    }
 
     @After
     fun tearDown() {

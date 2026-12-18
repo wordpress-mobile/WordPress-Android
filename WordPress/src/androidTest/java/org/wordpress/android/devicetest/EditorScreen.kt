@@ -17,6 +17,24 @@ class EditorScreen(private val testName: String) {
     private val output = instrumentation.targetContext.getExternalFilesDir("device-test")
 
     /**
+     * On a Xiaomi phone, the system drops a request to open the editor while the app has nothing on the screen. So
+     * the app's first screen is opened from the shell, as a tap on its icon would, before the editor is.
+     */
+    fun bringAppToFront() {
+        val context = instrumentation.targetContext
+        val app = context.packageName
+        val firstScreen = checkNotNull(context.packageManager.getLaunchIntentForPackage(app)?.component) {
+            "The app has no first screen to open"
+        }
+        // Xiaomi's own permission to open new windows while in the background. Other phones don't have it.
+        device.executeShellCommand("appops set $app $XIAOMI_BACKGROUND_START allow")
+        device.executeShellCommand("am start -n ${firstScreen.flattenToShortString()}")
+        val shown = device.wait(Until.hasObject(By.pkg(app).depth(0)), FRONT_TIMEOUT_MS)
+        step("front")
+        Log.i(TAG, "FRONT $testName, shown: $shown, in front: ${device.currentPackageName}")
+    }
+
+    /**
      * Runs [launch]. If it takes too long, saves what the screen shows while it is still stuck, because a launch
      * that never returns is ended by the test's time limit, which leaves no screenshot.
      */
@@ -139,6 +157,8 @@ class EditorScreen(private val testName: String) {
 
     companion object {
         const val TAG = "LegacyEditorTest"
+        private const val XIAOMI_BACKGROUND_START = 10021
+        private const val FRONT_TIMEOUT_MS = 15_000L
         private const val STALL_MS = 30_000L
         private const val OPEN_TIMEOUT_MS = 90_000L
         private const val TIMEOUT_MS = 20_000L

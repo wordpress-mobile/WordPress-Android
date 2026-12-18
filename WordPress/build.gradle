@@ -62,9 +62,10 @@ fladle {
                 recordVideo.set(test == "LegacyEditorTest")
                 performanceMetrics.set(false)
                 // Caps the cost if devices hang. On a phone, the editor test takes about 30 seconds.
-                testTimeout.set(test == "LegacyEditorTest" ? "5m" : "2m")
+                // The Xiaomi run opens the app's first screen before each test, which adds about a minute to each.
+                testTimeout.set(list == "xiaomi" ? "8m" : test == "LegacyEditorTest" ? "5m" : "2m")
                 // Test Lab has only one or two of some models, and waiting for them can outlast the CI job.
-                runTimeout.set(onlyDevice ? "10m" : "45m")
+                runTimeout.set(onlyDevice ? "15m" : "45m")
                 directoriesToPull.set(["/sdcard/Android/data/com.jetpack.android.prealpha/files/device-test"])
                 // Copied next to the JUnit reports, so Buildkite keeps them. Few of us can open the Google project.
                 filesToDownload.set([/.*\/logcat$/, /.*\.png$/, /.*-(missing|stalled)\.xml$/, /.*\.mp4$/])
