@@ -117,7 +117,9 @@ import org.wordpress.android.ui.reader.views.ReaderWebView.ReaderWebViewPageFini
 import org.wordpress.android.ui.reader.views.ReaderWebView.ReaderWebViewUrlClickListener
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleBlock
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleBlocks
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleFallback
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleImages
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleParse
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticlePost
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleScreen
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleScreenActions
@@ -221,6 +223,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     private var isWebViewChosen by mutableStateOf(false)
     // the reader left the page after choosing the web view, so the post is drawn natively on their return
     private var isNativeRenderPending = false
+    // why the post went to the web view, waiting for the reader to see the page before it's tracked
+    private var pendingFallback: Pair<ReaderPost, Set<ReaderArticleFallback>>? = null
+    // the post whose fallback was tracked, so a refresh, a renderer switch or a rotation doesn't count it again
+    private var trackedFallbackKey: String? = null
 
     private var hasTrackedGlobalRelatedPosts: Boolean = false
     private var hasTrackedLocalRelatedPosts: Boolean = false
@@ -750,6 +756,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         super.onResume()
         updateBackCallback()
         viewModel.onScreenVisibilityChanged(isVisible = true)
+        pendingFallback?.let { (post, fallbacks) -> trackFallback(post, fallbacks) }
         // a subscription may have been made on top of this screen, by the liker profile the likes list opens
         viewModel.refreshFollowState()
     }
@@ -1142,6 +1149,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         outState.putBoolean(ReaderConstants.KEY_ALREADY_UPDATED, hasAlreadyUpdatedPost)
         // for hosts that restore their pages, such as notifications; the reader's pager hands it over instead
         outState.putBoolean(KEY_WEB_VIEW_CHOSEN, isWebViewChosen)
+        outState.putString(KEY_TRACKED_FALLBACK, trackedFallbackKey)
 
         outState.putBoolean(
             ReaderConstants.KEY_ALREADY_TRACKED_GLOBAL_RELATED_POSTS,
@@ -1172,6 +1180,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             interceptedUri = it.getString(ReaderConstants.ARG_INTERCEPTED_URI)
             hasAlreadyUpdatedPost = it.getBoolean(ReaderConstants.KEY_ALREADY_UPDATED)
             isWebViewChosen = it.getBoolean(KEY_WEB_VIEW_CHOSEN)
+            trackedFallbackKey = it.getString(KEY_TRACKED_FALLBACK)
             hasTrackedGlobalRelatedPosts = it.getBoolean(ReaderConstants.KEY_ALREADY_TRACKED_GLOBAL_RELATED_POSTS)
             hasTrackedLocalRelatedPosts = it.getBoolean(ReaderConstants.KEY_ALREADY_TRACKED_LOCAL_RELATED_POSTS)
             if (it.containsKey(ReaderConstants.ARG_POST_LIST_TYPE)) {
@@ -1553,19 +1562,23 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         nativeParseJob = viewLifecycleOwner.lifecycleScope.launch {
             // the excerpt rather than the body when the site asks for it, as the web view's renderer does
             val html = if (post.shouldShowExcerpt()) post.excerpt else post.text
-            val blocks = withContext(Dispatchers.Default) {
+            val parsed = withContext(Dispatchers.Default) {
                 // a parser failure on unexpected HTML takes the web view fallback rather than crashing
                 runCatching { ReaderArticleBlocks.parseIfComplete(html.orEmpty(), post.url.orEmpty()) }
                     .onFailure { AppLog.e(T.READER, "Couldn't parse post for native rendering", it) }
-                    .getOrNull()
+                    .getOrElse { ReaderArticleParse(null, setOf(ReaderArticleFallback.PARSE_ERROR)) }
             }
+            val blocks = parsed.blocks
             // the render can show the cookie dialog, which mustn't happen once the state is saved
             viewLifecycleOwner.withStarted {
                 if (blocks == null) {
                     // a post the native renderer would show incompletely gets the web view, just this once
+                    trackFallback(post, parsed.fallbacks)
                     articlePost = null
                     renderInWebView(post)
                 } else {
+                    // a refresh can make a post the reader hasn't reached yet renderable after all
+                    pendingFallback = null
                     // the WebView stays out of the screen and never loads the post
                     afterPrivateAtomicCookie(post) {
                         articlePost = post.toArticlePost(blocks)
@@ -1577,6 +1590,22 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 }
             }
         }
+    }
+
+    /**
+     * Tracks why [post] went to the web view, once per post. A page the pager built offscreen isn't resumed, so
+     * its post waits until the reader moves to it, which leaves out neighbouring posts they never see.
+     */
+    private fun trackFallback(post: ReaderPost, fallbacks: Set<ReaderArticleFallback>) {
+        val key = "${post.blogId}:${post.postId}"
+        if (key == trackedFallbackKey) return
+        if (!isResumed) {
+            pendingFallback = post to fallbacks
+            return
+        }
+        pendingFallback = null
+        trackedFallbackKey = key
+        readerTracker.trackWebViewFallback(post, fallbacks)
     }
 
     /*
@@ -2029,6 +2058,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         private const val KEY_POSITION_SCROLL_FRACTION = "scroll_fraction"
         private const val KEY_POSITION_WEB_VIEW = "web_view"
         private const val KEY_WEB_VIEW_CHOSEN = "web_view_chosen"
+        private const val KEY_TRACKED_FALLBACK = "tracked_fallback"
 
         fun newInstance(blogId: Long, postId: Long): ReaderPostDetailFragment {
             return newInstance(false, blogId, postId, null, 0, false, null, null, null)
