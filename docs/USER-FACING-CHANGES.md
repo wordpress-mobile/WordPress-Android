@@ -16,6 +16,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Log in with WordPress.com; add a self-hosted site; any prompt to authorize an application password
   - **Notes:** Someone whose default browser is not Chrome may see these pages open in Chrome. Devices without Auth Tab support still get the previous Custom Tab.
 
+- **Discover feeds no longer refresh every time a post is closed**
+  Going back to a Discover feed (Freshly Pressed, Recommended or Latest) from a post no longer shows the refresh spinner and fetches posts each time. Like other Reader feeds, it checks for new posts on return at most once every 10 minutes. Before, Recommended could also replace its posts and jump back to the top.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Reader → Discover → Freshly Pressed, Recommended, Latest
+  - **Notes:** Pull-to-refresh still fetches right away. The 10 minutes start again whenever the app is restarted, the followed tags change, or the app language changes, so the feeds always fetch on the next visit after any of those.
+
 - **Reader posts with Spotify, SoundCloud, social and other embeds open in the native reader**
   Reader posts containing embeds such as Spotify, SoundCloud, Bandcamp, maps, audio files, videos from hosts other than YouTube, Vimeo and VideoPress, or posts from X, Instagram, Bluesky and TikTok now open in the native post view, with the embed shown and playable in place. Before, these posts briefly showed the native view's header and then switched to the web view.
   - **Apps:** Both

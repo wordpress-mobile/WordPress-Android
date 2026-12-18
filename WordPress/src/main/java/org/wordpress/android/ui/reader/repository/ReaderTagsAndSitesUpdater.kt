@@ -117,6 +117,7 @@ class ReaderTagsAndSitesUpdater @Inject constructor(
             }
             if (isOverlapped) start(UpdateTask.TAGS)
             // a failed action is reverted locally, so it's a change too
+            ReaderTagTable.clearInMemoryTagsLastUpdated()
             _events.emit(ReaderTagsAndSitesEvent.FollowedTagsChanged(ReaderTagTable.getFollowedTags().size, true))
         }
         succeeded == true
@@ -298,6 +299,7 @@ class ReaderTagsAndSitesUpdater @Inject constructor(
         val didChange = !localTopics.isSameList(serverTopics)
         if (didChange) {
             AppLog.d(AppLog.T.READER, "reader updater > followed topics changed")
+            ReaderTagTable.clearInMemoryTagsLastUpdated()
             if (!accountStore.hasAccessToken()) {
                 // don't delete the tags a logged out user saved locally
                 ReaderTagTable.addOrUpdateTags(serverTopics)
