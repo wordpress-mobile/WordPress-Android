@@ -3548,6 +3548,7 @@ Language: es_MX
     <string name="post_published">Entrada publicada</string>
     <string name="post_updated">Entrada actualizada</string>
     <string name="theme_no_search_result_found">Lo sentimos, no se han encontrados temas.</string>
+    <string name="reader_label_gap_marker">Cargar más entradas</string>
     <string name="notifications_no_search_results">Ningún sitio coincide con \"%s\"</string>
     <string name="search_sites">Buscar sitios</string>
     <string name="notifications_empty_view_reader">Ir al Lector</string>
@@ -3643,7 +3644,7 @@ Language: es_MX
     <string name="themes_fetching">Obteniendo temas…</string>
     <string name="stats_view_videos">Videos</string>
     <string name="ssl_certificate_details">Detalles</string>
-    <string name="confirm_delete_multi_media">¿Quieres eliminar %1$d elementos multimedia?</string>
+    <string name="confirm_delete_multi_media">¿Quieres eliminar los elementos seleccionados?</string>
     <string name="cab_selected">%d seleccionados</string>
     <string name="reader_title_photo_viewer">%1$d de %2$d</string>
     <string name="comment">Comentario</string>
