@@ -32,6 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.BundleCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.commitNow
 import androidx.fragment.compose.AndroidFragment
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
@@ -60,7 +62,6 @@ import org.wordpress.android.ui.reader.tracker.ReaderTab
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.compose.unit.Margin
-import org.wordpress.android.ui.main.WPMainActivity.OnActivityBackPressedListener
 import org.wordpress.android.ui.main.WPMainActivity.OnScrollToTopListener
 import org.wordpress.android.ui.main.WPMainNavigationView.PageType.READER
 import org.wordpress.android.ui.mysite.jetpackbadge.JetpackPoweredBottomSheetFragment
@@ -98,8 +99,7 @@ import org.wordpress.android.viewmodel.observeEvent
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class ReaderFragment : Fragment(), OnScrollToTopListener, OnActivityBackPressedListener, SubFilterViewModelProvider,
-    ReaderPostPaneHost {
+class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProvider, ReaderPostPaneHost {
     @Inject
     lateinit var layoutPreference: ReaderLayoutPreference
 
@@ -130,6 +130,10 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, OnActivityBackPressedL
 
     // the post showing in the pane beside the feed, on a window wide enough for one
     private var panePost by mutableStateOf<PanePost?>(null)
+
+    // bumped to rebuild the pane's post in place, with the reading position it's handed
+    private var paneGeneration by mutableIntStateOf(0)
+    private var paneReadingPosition: Bundle? = null
 
     private val topBarScrollConnection = ReaderTopBarScrollConnection(
         canScroll = { feedListState()?.let { it.canScrollForward || it.canScrollBackward } ?: true }
@@ -222,6 +226,11 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, OnActivityBackPressedL
         viewModel = ViewModelProvider(this, viewModelFactory)[ReaderViewModel::class.java]
         isInterestsVisible.value = savedInstanceState?.getBoolean(KEY_IS_INTERESTS_VISIBLE) == true
         panePost = savedInstanceState?.let { BundleCompat.getParcelable(it, KEY_PANE_POST, PanePost::class.java) }
+        // a post restored into a window too narrow for the pane would never be shown, nor removed when it closes
+        if (!resources.configuration.isTwoPane()) {
+            val stalePosts = childFragmentManager.fragments.filterIsInstance<ReaderPostDetailFragment>()
+            if (stalePosts.isNotEmpty()) childFragmentManager.commitNow { stalePosts.forEach(::remove) }
+        }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
@@ -407,11 +416,14 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, OnActivityBackPressedL
             if (post == null) {
                 PostPaneEmptyState()
             } else {
-                key(post) {
+                key(post, paneGeneration) {
                     AndroidFragment<ReaderPostDetailFragment>(
                         modifier = Modifier.fillMaxSize(),
                         arguments = remember {
-                            ReaderPostDetailFragment.argumentsFor(post.blogId, post.postId, post.isFeed)
+                            ReaderPostDetailFragment.argumentsFor(post.blogId, post.postId, post.isFeed).apply {
+                                putBundle(ReaderPostDetailFragment.ARG_READING_POSITION, paneReadingPosition)
+                                paneReadingPosition = null
+                            }
                         }
                     )
                 }
@@ -445,17 +457,34 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, OnActivityBackPressedL
         if (!resources.configuration.isTwoPane()) return false
         val post = PanePost(blogId, postId, isFeed)
         if (post != panePost) {
-            panePost = post
+            replacePanePost(post)
             viewLifecycleOwner.lifecycleScope.launch { postOpenedTracker.trackPostOpened(blogId, postId) }
         }
         return true
     }
 
-    // runs after the post's own back handling, so back steps through its history before closing the pane
-    override fun onActivityBackPressed(): Boolean {
-        if (panePost == null || !resources.configuration.isTwoPane()) return false
-        panePost = null
-        return true
+    override fun closePostPane() {
+        replacePanePost(null)
+    }
+
+    override fun recreatePostPane(readingPosition: Bundle?) {
+        paneReadingPosition = readingPosition
+        paneGeneration++
+    }
+
+    override fun onPanePostChanged() {
+        val feed = currentFeed ?: return
+        // Discover and Tags host their lists as child fragments
+        (listOf(feed) + feed.childFragmentManager.fragments)
+            .filterIsInstance<ReaderPostListFragment>()
+            .forEach { it.onPostPaneChanged() }
+    }
+
+    // the feed catches up with what the post it's leaving changed, as it does when the post screen closes
+    private fun replacePanePost(post: PanePost?) {
+        val hadPost = panePost != null
+        panePost = post
+        if (hadPost) onPanePostChanged()
     }
 
     private fun Configuration.isTwoPane() = screenWidthDp >= TWO_PANE_MIN_WIDTH_DP

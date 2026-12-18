@@ -373,6 +373,14 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         )
     }
 
+    /**
+     * Catches up with a post shown in the Reader's pane beside this list, as [onResume] does after the post screen:
+     * the pane doesn't pause the list, so a site blocked or unsubscribed from there would otherwise stay in it
+     */
+    fun onPostPaneChanged() {
+        if (isAdded) postListViewModel.onResumeAfterPause(getSiteIfBlogPreview())
+    }
+
     private fun getSiteIfBlogPreview(): SubfilterListItem.Site? {
         if (isFilterableScreen && (postListViewModel.listType == ReaderPostListType.BLOG_PREVIEW)) {
             return subFilterViewModel!!.getCurrentSubfilterValue() as? SubfilterListItem.Site

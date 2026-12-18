@@ -104,6 +104,7 @@ import org.wordpress.android.ui.reader.models.ReaderReadingPreferences
 import org.wordpress.android.ui.reader.tracker.ReaderReadingPreferencesTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTracker.Companion.SOURCE_POST_DETAIL_TOOLBAR
+import org.wordpress.android.ui.reader.tracker.ReaderTrackerType
 import org.wordpress.android.ui.reader.usecases.ReaderGetReadingPreferencesSyncUseCase
 import org.wordpress.android.ui.reader.utils.ReaderUtils
 import org.wordpress.android.ui.reader.utils.ReaderVideoUtils
@@ -237,10 +238,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
      */
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            if (chrome.isCustomViewShowing) {
-                hideCustomView()
-            } else {
-                goBackInPostHistory()
+            when {
+                chrome.isCustomViewShowing -> hideCustomView()
+                !postHistory.isEmpty() -> goBackInPostHistory()
+                else -> postPaneHost?.closePostPane()
             }
             updateBackCallback()
         }
@@ -674,6 +675,9 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         }
     }
 
+    // the Reader's pane beside the feed, when the post is shown there rather than in the post pager
+    private val postPaneHost by lazy { findPostPaneHost() }
+
     private val screenActions = ReaderPostDetailScreenActions(
         onNavigationClick = {
             // the X on a related post closes it, while back can step through its post history
@@ -749,6 +753,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     override fun onResume() {
         super.onResume()
         updateBackCallback()
+        // the pager tracks the time its pages are read; beside the feed, this post does
+        if (postPaneHost != null) readerTracker.start(ReaderTrackerType.PAGED_POST)
         viewModel.onScreenVisibilityChanged(isVisible = true)
         // a subscription may have been made on top of this screen, by the liker profile the likes list opens
         viewModel.refreshFollowState()
@@ -757,11 +763,14 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     override fun onPause() {
         super.onPause()
         updateBackCallback()
+        if (postPaneHost != null) readerTracker.stop(ReaderTrackerType.PAGED_POST)
         viewModel.onScreenVisibilityChanged(isVisible = false)
     }
 
     private fun updateBackCallback() {
-        backCallback.isEnabled = isResumed && (chrome.isCustomViewShowing || !postHistory.isEmpty())
+        // beside the feed, back closes the pane once there's nothing else to go back to
+        backCallback.isEnabled = isResumed &&
+                (chrome.isCustomViewShowing || !postHistory.isEmpty() || postPaneHost != null)
     }
 
     private fun initViewModel(savedInstanceState: Bundle?) {
@@ -783,6 +792,15 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         }
 
         viewModel.postRefreshed.observeEvent(viewLifecycleOwner, ::onPostRefreshed)
+
+        // the feed beside the pane drops the site's posts as it's blocked here, and restores them on undo
+        postPaneHost?.let { host ->
+            var wasBlocked: Boolean? = null
+            viewModel.postBlocked.observe(viewLifecycleOwner) { isBlocked ->
+                if (wasBlocked != null && isBlocked != wasBlocked) host.onPanePostChanged()
+                wasBlocked = isBlocked
+            }
+        }
 
         // the view model only refreshes the post's likes, comments and actions after a card action while this is
         // observed
