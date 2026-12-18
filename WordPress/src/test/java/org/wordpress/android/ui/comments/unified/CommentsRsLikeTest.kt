@@ -6,7 +6,6 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.invocation.InvocationOnMock
 import org.mockito.kotlin.any
-import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
@@ -79,7 +78,8 @@ class CommentsRsLikeTest {
             on { request<Any>(any()) } doSuspendableAnswer { invocation ->
                 // Run the builder lambda so the executor stub above records what was requested.
                 val executor = invocation.getArgument<suspend (UniffiWpComApiClient) -> Any>(0)
-                val unused = executor(uniffiClient)
+                @Suppress("UnusedPrivateProperty")
+                val ignored = executor(uniffiClient)
                 cannedResults.removeFirst()
             }
         }

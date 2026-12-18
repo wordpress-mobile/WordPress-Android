@@ -595,6 +595,33 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
     }
 
     @Test
+    fun `like state falls back to the cache row when the server state cannot be fetched`() = test {
+        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
+            .thenReturn(listOf(CACHED_COMMENT.copy(iLike = true)))
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(null)
+
+        viewModel.start(site, REMOTE_COMMENT_ID)
+
+        assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `a refresh does not revert a like confirmed while it was in flight`() = test {
+        viewModel.start(site, REMOTE_COMMENT_ID)
+        // The like lands after the refresh has already read the (pre-tap) like state, so the state
+        // the refresh is carrying is older than the tap.
+        whenever(commentsRsDataSource.getComment(eq(site), eq(REMOTE_COMMENT_ID), any()))
+            .doSuspendableAnswer {
+                viewModel.onLikeClicked()
+                RS_COMMENT
+            }
+
+        viewModel.onCommentEdited()
+
+        assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
     fun `like state is not fetched on a site that cannot have comment likes`() = test {
         val selfHosted = SiteModel().apply {
             id = LOCAL_SITE_ID
