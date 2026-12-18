@@ -839,14 +839,7 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         )
         trackedPositions.add(position)
 
-        trackPost(idPair.blogId, idPair.postId)
-    }
-
-    /*
-     * perform analytics tracking and bump the page view for the post
-     */
-    private fun trackPost(blogId: Long, postId: Long) {
-        lifecycleScope.launch { postOpenedTracker.trackPostOpened(blogId, postId) }
+        lifecycleScope.launch { postOpenedTracker.trackPostOpened(idPair.blogId, idPair.postId) }
     }
 
     /*

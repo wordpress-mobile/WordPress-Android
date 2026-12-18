@@ -603,7 +603,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
                 ReaderPostListType.TAG_FOLLOWED,
                 ReaderPostListType.TAG_PREVIEW -> {
                     postListViewModel.currentTag?.let { tag ->
-                        openPost(post.blogId, post.postId) {
+                        openPostInPaneOr(post.blogId, post.postId) {
                             ReaderActivityLauncher.showReaderPostPagerForTag(
                                 requireActivity(),
                                 tag,
@@ -616,7 +616,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
                 }
 
                 ReaderPostListType.BLOG_PREVIEW -> {
-                    openPost(post.blogId, post.postId) {
+                    openPostInPaneOr(post.blogId, post.postId) {
                         ReaderActivityLauncher.showReaderPostPagerForBlog(
                             requireActivity(),
                             post.blogId,
@@ -627,7 +627,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
 
                 ReaderPostListType.SEARCH_RESULTS -> {
                     readerTracker.trackPost(AnalyticsTracker.Stat.READER_SEARCH_RESULT_TAPPED, post)
-                    openPost(post.blogId, post.postId) {
+                    openPostInPaneOr(post.blogId, post.postId) {
                         ReaderActivityLauncher.showReaderPostDetail(requireActivity(), post.blogId, post.postId)
                     }
                 }
@@ -661,7 +661,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         post.discoverData?.let { discoverData ->
             if (discoverData.discoverType == ReaderPostDiscoverData.DiscoverType.EDITOR_PICK) {
                 if (discoverData.blogId != 0L && discoverData.postId != 0L) {
-                    openPost(discoverData.blogId, discoverData.postId) {
+                    openPostInPaneOr(discoverData.blogId, discoverData.postId) {
                         ReaderActivityLauncher.showReaderPostDetail(
                             requireActivity(),
                             discoverData.blogId,
@@ -679,19 +679,12 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
     }
 
     private fun handleCrossPostSelected(post: ReaderPost) {
-        openPost(post.xpostBlogId, post.xpostPostId) {
+        openPostInPaneOr(post.xpostBlogId, post.xpostPostId) {
             ReaderActivityLauncher.showReaderPostDetail(
                 requireActivity(),
                 post.xpostBlogId,
                 post.xpostPostId
             )
-        }
-    }
-
-    /** Opens the post in the Reader's pane beside this feed when there's one, else in its own screen */
-    private fun openPost(blogId: Long, postId: Long, launchScreen: () -> Unit) {
-        if (findPostPaneHost()?.openPostInPane(blogId, postId, isFeed = false) != true) {
-            launchScreen()
         }
     }
 

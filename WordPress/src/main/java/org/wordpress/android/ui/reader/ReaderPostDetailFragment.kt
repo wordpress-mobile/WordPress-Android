@@ -411,8 +411,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                         canUseNativeRenderer = isWebViewChosen,
                     ),
                     isRelatedPost = isRelatedPost,
-                    // beside the feed there's nothing to go back to, and back would leave the app
-                    showNavigationIcon = findPostPaneHost() == null,
+                    showNavigationIcon = !isInPostPane,
                     actions = screenActions,
                     body = body,
                     customViewContainer = customViewContainer,
@@ -471,7 +470,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             images = images,
             actions = articleActions,
             showMore = showMore,
-            showNavigationIcon = findPostPaneHost() == null,
+            showNavigationIcon = !isInPostPane,
             listState = listState,
             footer = { Footer(readingPreferences, isLikesEnabled, isSnippetEnabled) },
         )
@@ -676,6 +675,9 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             )
         }
     }
+
+    // beside the Reader's feed, which has no back arrow since the feed is right there
+    private val isInPostPane by lazy { findPostPaneHost() != null }
 
     private val screenActions = ReaderPostDetailScreenActions(
         onNavigationClick = {

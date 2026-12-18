@@ -11,3 +11,8 @@ interface ReaderPostPaneHost {
 /** The pane host this fragment is nested in, if any */
 fun Fragment.findPostPaneHost(): ReaderPostPaneHost? =
     generateSequence(parentFragment) { it.parentFragment }.filterIsInstance<ReaderPostPaneHost>().firstOrNull()
+
+/** Opens the post in the pane beside the feed when there's one, else calls [launchScreen] to open it on its own */
+fun Fragment.openPostInPaneOr(blogId: Long, postId: Long, isFeed: Boolean = false, launchScreen: () -> Unit) {
+    if (findPostPaneHost()?.openPostInPane(blogId, postId, isFeed) != true) launchScreen()
+}

@@ -3,7 +3,9 @@ package org.wordpress.android.ui.reader
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
+import android.os.Parcelable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -40,6 +42,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.os.BundleCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.AndroidFragment
 import androidx.lifecycle.Observer
@@ -48,6 +51,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.parcelize.Parcelize
 import kotlinx.coroutines.launch
 import org.wordpress.android.R
 import org.wordpress.android.models.ReaderTag
@@ -55,6 +59,7 @@ import org.wordpress.android.ui.reader.tracker.ReaderPostOpenedTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTab
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.compose.theme.AppThemeM3
+import org.wordpress.android.ui.compose.unit.Margin
 import org.wordpress.android.ui.main.WPMainActivity.OnActivityBackPressedListener
 import org.wordpress.android.ui.main.WPMainActivity.OnScrollToTopListener
 import org.wordpress.android.ui.main.WPMainNavigationView.PageType.READER
@@ -216,9 +221,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, OnActivityBackPressedL
         super.onCreate(savedInstanceState)
         viewModel = ViewModelProvider(this, viewModelFactory)[ReaderViewModel::class.java]
         isInterestsVisible.value = savedInstanceState?.getBoolean(KEY_IS_INTERESTS_VISIBLE) == true
-        panePost = savedInstanceState?.takeIf { it.containsKey(KEY_PANE_POST_ID) }?.let {
-            PanePost(it.getLong(KEY_PANE_BLOG_ID), it.getLong(KEY_PANE_POST_ID), it.getBoolean(KEY_PANE_IS_FEED))
-        }
+        panePost = savedInstanceState?.let { BundleCompat.getParcelable(it, KEY_PANE_POST, PanePost::class.java) }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
@@ -300,7 +303,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, OnActivityBackPressedL
         val uiState by viewModel.uiState.observeAsState()
         val selectedTag = (uiState as? ContentUiState)?.selectedReaderTag
         val isGalleryLayout by layoutPreference.isGallery.collectAsState()
-        val isTwoPane = LocalConfiguration.current.screenWidthDp >= TWO_PANE_MIN_WIDTH_DP
+        val isTwoPane = LocalConfiguration.current.isTwoPane()
         // a Row either way, so the feed keeps its place in the composition, and its fragment, as the window resizes
         Box {
             Row(Modifier.fillMaxSize()) {
@@ -423,7 +426,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, OnActivityBackPressedL
         Column(
             modifier = Modifier.fillMaxSize().padding(top = PANE_EMPTY_TOP_PADDING),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(Margin.ExtraLarge.value)
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_reader_glasses_white_24dp),
@@ -439,7 +442,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, OnActivityBackPressedL
     }
 
     override fun openPostInPane(blogId: Long, postId: Long, isFeed: Boolean): Boolean {
-        if (!isTwoPane()) return false
+        if (!resources.configuration.isTwoPane()) return false
         val post = PanePost(blogId, postId, isFeed)
         if (post != panePost) {
             panePost = post
@@ -450,14 +453,15 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, OnActivityBackPressedL
 
     // runs after the post's own back handling, so back steps through its history before closing the pane
     override fun onActivityBackPressed(): Boolean {
-        if (panePost == null || !isTwoPane()) return false
+        if (panePost == null || !resources.configuration.isTwoPane()) return false
         panePost = null
         return true
     }
 
-    private fun isTwoPane() = resources.configuration.screenWidthDp >= TWO_PANE_MIN_WIDTH_DP
+    private fun Configuration.isTwoPane() = screenWidthDp >= TWO_PANE_MIN_WIDTH_DP
 
-    private data class PanePost(val blogId: Long, val postId: Long, val isFeed: Boolean)
+    @Parcelize
+    private data class PanePost(val blogId: Long, val postId: Long, val isFeed: Boolean) : Parcelable
 
     private fun onFeedAdded(feed: Fragment) {
         currentFeed = feed
@@ -494,11 +498,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, OnActivityBackPressedL
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_IS_INTERESTS_VISIBLE, isInterestsVisible.value)
-        panePost?.let {
-            outState.putLong(KEY_PANE_BLOG_ID, it.blogId)
-            outState.putLong(KEY_PANE_POST_ID, it.postId)
-            outState.putBoolean(KEY_PANE_IS_FEED, it.isFeed)
-        }
+        outState.putParcelable(KEY_PANE_POST, panePost)
         viewModel.onSaveInstanceState(outState)
     }
 
@@ -623,9 +623,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, OnActivityBackPressedL
     companion object {
         private const val SUBFILTER_BOTTOM_SHEET_TAG = "SUBFILTER_BOTTOM_SHEET_TAG"
         private const val KEY_IS_INTERESTS_VISIBLE = "is_interests_visible"
-        private const val KEY_PANE_BLOG_ID = "pane_blog_id"
-        private const val KEY_PANE_POST_ID = "pane_post_id"
-        private const val KEY_PANE_IS_FEED = "pane_is_feed"
+        private const val KEY_PANE_POST = "pane_post"
         private val TOP_BAR_LIFTED_ELEVATION = 4.dp
 
         // Material's expanded width class, where list-detail layouts show both panes
