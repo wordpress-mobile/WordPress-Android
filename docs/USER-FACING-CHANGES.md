@@ -9,7 +9,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 <!-- Add new entries directly below this line. -->
 
 - **Reader posts with links in their headings open in the native reader**
-  Reader posts whose headings contain links now open in the native post view, with the link tappable. Before, these posts switched to the web view. Headings in the native view also keep their bold, italic and code formatting, which was dropped before.
+  Reader posts whose headings contain links now open in the native post view, with the link tappable. Before, these posts switched to the web view. Headings in the native view also keep their bold and italic formatting, which was dropped before.
   - **Apps:** Both
   - **Type:** Changed
   - **Availability:** Everyone

@@ -80,6 +80,13 @@ class ReaderArticleBlocksTest {
     }
 
     @Test
+    fun `GIVEN coloured heading WHEN parsed THEN its inline colours are dropped`() {
+        val parsed = parse("<h2><span style=\"color:#fff\">Light</span> <font color=\"red\">red</font></h2>")
+
+        assertThat(parsed.blocks).containsExactly(ReaderArticleBlock.Heading("<span>Light</span> red", 2))
+    }
+
+    @Test
     fun `GIVEN file block preview WHEN parsed THEN plugin object`() {
         val html = "<div class=\"wp-block-file\"><object data=\"https://example.com/a.pdf\"></object>" +
             "<a href=\"https://example.com/a.pdf\">a.pdf</a></div>"
