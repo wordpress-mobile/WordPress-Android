@@ -53,6 +53,7 @@ import androidx.lifecycle.ViewModelProvider.Factory
 import androidx.lifecycle.distinctUntilChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.map
+import androidx.lifecycle.withResumed
 import androidx.lifecycle.withStarted
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
@@ -223,10 +224,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     private var isWebViewChosen by mutableStateOf(false)
     // the reader left the page after choosing the web view, so the post is drawn natively on their return
     private var isNativeRenderPending = false
-    // why the post went to the web view, waiting for the reader to see the page before it's tracked
-    private var pendingFallback: Pair<ReaderPost, Set<ReaderArticleFallback>>? = null
-    // the post whose fallback was tracked, so a refresh, a renderer switch or a rotation doesn't count it again
-    private var trackedFallbackKey: String? = null
+    // so a refresh, a renderer switch or a rotation doesn't count the post's web view fallback again
+    private var hasTrackedWebViewFallback = false
 
     private var hasTrackedGlobalRelatedPosts: Boolean = false
     private var hasTrackedLocalRelatedPosts: Boolean = false
@@ -756,7 +755,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         super.onResume()
         updateBackCallback()
         viewModel.onScreenVisibilityChanged(isVisible = true)
-        pendingFallback?.let { (post, fallbacks) -> trackFallback(post, fallbacks) }
         // a subscription may have been made on top of this screen, by the liker profile the likes list opens
         viewModel.refreshFollowState()
     }
@@ -1149,7 +1147,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         outState.putBoolean(ReaderConstants.KEY_ALREADY_UPDATED, hasAlreadyUpdatedPost)
         // for hosts that restore their pages, such as notifications; the reader's pager hands it over instead
         outState.putBoolean(KEY_WEB_VIEW_CHOSEN, isWebViewChosen)
-        outState.putString(KEY_TRACKED_FALLBACK, trackedFallbackKey)
+        outState.putBoolean(KEY_TRACKED_WEB_VIEW_FALLBACK, hasTrackedWebViewFallback)
 
         outState.putBoolean(
             ReaderConstants.KEY_ALREADY_TRACKED_GLOBAL_RELATED_POSTS,
@@ -1180,7 +1178,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             interceptedUri = it.getString(ReaderConstants.ARG_INTERCEPTED_URI)
             hasAlreadyUpdatedPost = it.getBoolean(ReaderConstants.KEY_ALREADY_UPDATED)
             isWebViewChosen = it.getBoolean(KEY_WEB_VIEW_CHOSEN)
-            trackedFallbackKey = it.getString(KEY_TRACKED_FALLBACK)
+            hasTrackedWebViewFallback = it.getBoolean(KEY_TRACKED_WEB_VIEW_FALLBACK)
             hasTrackedGlobalRelatedPosts = it.getBoolean(ReaderConstants.KEY_ALREADY_TRACKED_GLOBAL_RELATED_POSTS)
             hasTrackedLocalRelatedPosts = it.getBoolean(ReaderConstants.KEY_ALREADY_TRACKED_LOCAL_RELATED_POSTS)
             if (it.containsKey(ReaderConstants.ARG_POST_LIST_TYPE)) {
@@ -1243,6 +1241,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         hasAlreadyUpdatedPost = false
         hasTrackedGlobalRelatedPosts = false
         hasTrackedLocalRelatedPosts = false
+        hasTrackedWebViewFallback = false
         isWebViewChosen = false
 
         // hides what's below the body until the new post's state arrives and its body is laid out
@@ -1573,12 +1572,9 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             viewLifecycleOwner.withStarted {
                 if (blocks == null) {
                     // a post the native renderer would show incompletely gets the web view, just this once
-                    trackFallback(post, parsed.fallbacks)
                     articlePost = null
                     renderInWebView(post)
                 } else {
-                    // a refresh can make a post the reader hasn't reached yet renderable after all
-                    pendingFallback = null
                     // the WebView stays out of the screen and never loads the post
                     afterPrivateAtomicCookie(post) {
                         articlePost = post.toArticlePost(blocks)
@@ -1589,23 +1585,15 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                     }
                 }
             }
+            // a page the pager built offscreen isn't resumed, so its post is only counted once the reader moves to
+            // it, which leaves out neighbouring posts they never see
+            if (blocks == null && !hasTrackedWebViewFallback) {
+                viewLifecycleOwner.withResumed {
+                    hasTrackedWebViewFallback = true
+                    readerTracker.trackWebViewFallback(post, parsed.fallbacks)
+                }
+            }
         }
-    }
-
-    /**
-     * Tracks why [post] went to the web view, once per post. A page the pager built offscreen isn't resumed, so
-     * its post waits until the reader moves to it, which leaves out neighbouring posts they never see.
-     */
-    private fun trackFallback(post: ReaderPost, fallbacks: Set<ReaderArticleFallback>) {
-        val key = "${post.blogId}:${post.postId}"
-        if (key == trackedFallbackKey) return
-        if (!isResumed) {
-            pendingFallback = post to fallbacks
-            return
-        }
-        pendingFallback = null
-        trackedFallbackKey = key
-        readerTracker.trackWebViewFallback(post, fallbacks)
     }
 
     /*
@@ -2058,7 +2046,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         private const val KEY_POSITION_SCROLL_FRACTION = "scroll_fraction"
         private const val KEY_POSITION_WEB_VIEW = "web_view"
         private const val KEY_WEB_VIEW_CHOSEN = "web_view_chosen"
-        private const val KEY_TRACKED_FALLBACK = "tracked_fallback"
+        private const val KEY_TRACKED_WEB_VIEW_FALLBACK = "tracked_web_view_fallback"
 
         fun newInstance(blogId: Long, postId: Long): ReaderPostDetailFragment {
             return newInstance(false, blogId, postId, null, 0, false, null, null, null)

@@ -263,8 +263,10 @@ object ReaderArticleBlocks {
                 }
             )
         }
-        if (body.selectFirst(HEADING_LINKS) != null) add(ReaderArticleFallback.HEADING_LINK)
-        if (body.selectFirst("object, embed") != null) add(ReaderArticleFallback.PLUGIN_OBJECT)
+        // one pass for both, since most posts have neither
+        body.select("$HEADING_LINKS, object, embed").forEach {
+            add(if (it.tagName() == "a") ReaderArticleFallback.HEADING_LINK else ReaderArticleFallback.PLUGIN_OBJECT)
+        }
         if (body.select("svg").any { it.closest("a, button") == null }) add(ReaderArticleFallback.SVG)
         val hasMergedCells = body.select(CELLS.joinToString()).any { cell ->
             listOf("colspan", "rowspan").any { (cell.attr(it).trim().toIntOrNull() ?: 1) > 1 }
@@ -306,11 +308,11 @@ object ReaderArticleBlocks {
                 media(it) != null
             }
         }
-        // parsed even when the post already needs the web view, to learn whether it would lose a player too
-        val blocks = parse(body)
+        // a post that already needs the web view is only parsed to learn whether it would lose a player too
+        val blocks = if (unsupported.isNotEmpty() && players == 0) null else parse(body)
         // a player somewhere its block keeps only text or one thing (a list item, a quote, a figure with an
         // image) is lost, so the post needs the web view to show it
-        val isPlayerLost = countPlayers(blocks) < players
+        val isPlayerLost = blocks != null && countPlayers(blocks) < players
         val fallbacks = if (isPlayerLost) unsupported + ReaderArticleFallback.LOST_PLAYER else unsupported
         return if (fallbacks.isEmpty()) ReaderArticleParse(blocks) else ReaderArticleParse(null, fallbacks)
     }
