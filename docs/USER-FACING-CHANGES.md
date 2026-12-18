@@ -16,6 +16,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Log in with WordPress.com; add a self-hosted site; any prompt to authorize an application password
   - **Notes:** Someone whose default browser is not Chrome may see these pages open in Chrome. Devices without Auth Tab support still get the previous Custom Tab.
 
+- **Reader posts with Spotify, SoundCloud, social and other embeds open in the native reader**
+  Reader posts containing embeds such as Spotify, SoundCloud, Bandcamp, maps, audio files, videos from hosts other than YouTube, Vimeo and VideoPress, or posts from X, Instagram, Bluesky and TikTok now open in the native post view, with the embed shown and playable in place. Before, these posts briefly showed the native view's header and then switched to the web view.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → any feed → open a post
+  - **Notes:** An embed stops playing when it's scrolled off-screen or the reader swipes to another post, as native videos already did. A social post shows as a card with its text until the platform has drawn it, and stays a card if it can't be drawn. Posts with audio, video or embedded players served over plain http still open in the web view.
+
 - **The app says when it creates an application password for a site**
   When the app connects to a site by creating an application password for it on its own, My Site now shows a message saying so: "Application password created. Jetpack uses it to connect to <site address>." (or "WordPress" in the WordPress app), with a View button that opens the site's Application Passwords list. From WordPress 7.2 the site emails the user whenever a password is added to their account, and until now nothing in the app explained where that email came from.
   - **Apps:** Both
