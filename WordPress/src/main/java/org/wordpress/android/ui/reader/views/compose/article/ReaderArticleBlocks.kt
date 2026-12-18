@@ -207,7 +207,7 @@ object ReaderArticleBlocks {
 
     /** An inline style that hides the element, as embeds waiting on a script to show them do */
     private val HIDDEN_STYLE =
-        Regex("""(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)""", RegexOption.IGNORE_CASE)
+        Regex("""(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))""", RegexOption.IGNORE_CASE)
 
     /**
      * Images inside blocks that keep only their text. Emoji are left out, since they become text; gallery images
@@ -519,8 +519,8 @@ object ReaderArticleBlocks {
     @Suppress("ReturnCount")
     private fun media(el: Element): ReaderArticleBlock? {
         // hidden frames wait on a script to show them, as a WordPress post embed's does (its quote carries the
-        // link)
-        if (isHidden(el) || el.hasClass("wp-embedded-content")) return null
+        // link), and media inside something hidden (a tracker's or consent frame's wrapper) isn't shown either
+        if (el.hasClass("wp-embedded-content") || isHidden(el) || el.parents().any(::isHidden)) return null
         // zero- and one-pixel frames are trackers, not content: a side that size in the attributes, or both sides
         // in the style. Responsive embeds (Datawrapper's charts) set only a style width that small, with a
         // min-width, and their real width is the page's.
@@ -544,8 +544,7 @@ object ReaderArticleBlocks {
                 if (WIDGET_HOSTS.any { it in frameSrc }) return null
                 val title = el.attr("title").takeIf { it.isNotBlank() }
                 ReaderVideoLinks.parse(frameSrc, width = width, height = height)
-                    // a frame inside something hidden is a tracker or a consent frame, not something to show
-                    ?: if (el.parents().any(::isHidden)) null else playable(frameSrc, title) {
+                    ?: playable(frameSrc, title) {
                         ReaderArticleBlock.Frame(frameSrc, title, width, height, origin(el.baseUri()))
                     }
             }
@@ -574,7 +573,7 @@ object ReaderArticleBlocks {
     /** A size in pixels from the attribute, or else from the inline style (Bandcamp's `width: 350px`) */
     private fun dimension(el: Element, name: String): Int? =
         el.attr(name).trim().toIntOrNull()
-            ?: STYLE_SIZE.findAll(el.attr("style")).firstOrNull { it.groupValues[1] == name }
+            ?: STYLE_SIZE.findAll(el.attr("style")).firstOrNull { it.groupValues[1].equals(name, ignoreCase = true) }
                 ?.groupValues?.get(2)?.toIntOrNull()
 
     @Suppress("ReturnCount")
