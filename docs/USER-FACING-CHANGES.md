@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Reader shows posts beside the feed on tablets and wide screens**
+  When the app's window is at least 840dp wide (tablets, unfolded foldables, and some phones in landscape), the Reader shows the feed in a column on the left and the selected post on the right, instead of opening each post full screen. Until a post is chosen, the right side says "Select a post to read". Switching to another feed clears it.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → Subscriptions, Discover, tag feeds, lists and Saved
+  - **Notes:** Posts opened beside the feed can't be swiped through as they can full screen; tapping another card in the feed opens that post instead. The post has no back arrow there; the system back gesture closes it, after first stepping back through any posts opened from links inside it. Narrower windows, and posts opened from elsewhere (notifications, search, a site's or tag's own feed, related posts), open full screen as before. A post stays open when the window narrows and comes back when it widens again.
+
 - **Reader posts with Spotify, SoundCloud, social and other embeds open in the native reader**
   Reader posts containing embeds such as Spotify, SoundCloud, Bandcamp, maps, audio files, videos from hosts other than YouTube, Vimeo and VideoPress, or posts from X, Instagram, Bluesky and TikTok now open in the native post view, with the embed shown and playable in place. Before, these posts briefly showed the native view's header and then switched to the web view.
   - **Apps:** Both

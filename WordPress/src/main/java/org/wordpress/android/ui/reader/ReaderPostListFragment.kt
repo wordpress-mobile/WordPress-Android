@@ -603,27 +603,33 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
                 ReaderPostListType.TAG_FOLLOWED,
                 ReaderPostListType.TAG_PREVIEW -> {
                     postListViewModel.currentTag?.let { tag ->
-                        ReaderActivityLauncher.showReaderPostPagerForTag(
+                        openPost(post.blogId, post.postId) {
+                            ReaderActivityLauncher.showReaderPostPagerForTag(
+                                requireActivity(),
+                                tag,
+                                type,
+                                post.blogId,
+                                post.postId
+                            )
+                        }
+                    }
+                }
+
+                ReaderPostListType.BLOG_PREVIEW -> {
+                    openPost(post.blogId, post.postId) {
+                        ReaderActivityLauncher.showReaderPostPagerForBlog(
                             requireActivity(),
-                            tag,
-                            type,
                             post.blogId,
                             post.postId
                         )
                     }
                 }
 
-                ReaderPostListType.BLOG_PREVIEW -> {
-                    ReaderActivityLauncher.showReaderPostPagerForBlog(
-                        requireActivity(),
-                        post.blogId,
-                        post.postId
-                    )
-                }
-
                 ReaderPostListType.SEARCH_RESULTS -> {
                     readerTracker.trackPost(AnalyticsTracker.Stat.READER_SEARCH_RESULT_TAPPED, post)
-                    ReaderActivityLauncher.showReaderPostDetail(requireActivity(), post.blogId, post.postId)
+                    openPost(post.blogId, post.postId) {
+                        ReaderActivityLauncher.showReaderPostDetail(requireActivity(), post.blogId, post.postId)
+                    }
                 }
 
                 ReaderPostListType.TAGS_FEED -> {}
@@ -655,11 +661,13 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         post.discoverData?.let { discoverData ->
             if (discoverData.discoverType == ReaderPostDiscoverData.DiscoverType.EDITOR_PICK) {
                 if (discoverData.blogId != 0L && discoverData.postId != 0L) {
-                    ReaderActivityLauncher.showReaderPostDetail(
-                        requireActivity(),
-                        discoverData.blogId,
-                        discoverData.postId
-                    )
+                    openPost(discoverData.blogId, discoverData.postId) {
+                        ReaderActivityLauncher.showReaderPostDetail(
+                            requireActivity(),
+                            discoverData.blogId,
+                            discoverData.postId
+                        )
+                    }
                 } else if (discoverData.hasPermalink()) {
                     postListViewModel.onExternalPostOpened(post)
                     // if we don't have a blogId/postId, we sadly resort to showing the post
@@ -671,11 +679,20 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
     }
 
     private fun handleCrossPostSelected(post: ReaderPost) {
-        ReaderActivityLauncher.showReaderPostDetail(
-            requireActivity(),
-            post.xpostBlogId,
-            post.xpostPostId
-        )
+        openPost(post.xpostBlogId, post.xpostPostId) {
+            ReaderActivityLauncher.showReaderPostDetail(
+                requireActivity(),
+                post.xpostBlogId,
+                post.xpostPostId
+            )
+        }
+    }
+
+    /** Opens the post in the Reader's pane beside this feed when there's one, else in its own screen */
+    private fun openPost(blogId: Long, postId: Long, launchScreen: () -> Unit) {
+        if (findPostPaneHost()?.openPostInPane(blogId, postId, isFeed = false) != true) {
+            launchScreen()
+        }
     }
 
     @Suppress("LongMethod")

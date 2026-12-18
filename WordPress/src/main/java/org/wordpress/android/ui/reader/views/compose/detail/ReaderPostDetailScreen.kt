@@ -183,6 +183,7 @@ fun ReaderPostDetailScreen(
     actions: ReaderPostDetailScreenActions,
     body: View,
     customViewContainer: View,
+    showNavigationIcon: Boolean = true,
 ) {
     val detailsState = uiState as? ReaderPostDetailsUiState
     Box(
@@ -194,7 +195,14 @@ fun ReaderPostDetailScreen(
             scrollConnection = chrome.scrollConnection,
             topBar = {
                 if (!chrome.isCustomViewShowing) {
-                    TopBar(topBarState, detailsState?.moreMenuItems, isRelatedPost, chrome.topInset, actions)
+                    TopBar(
+                        state = topBarState,
+                        moreMenuItems = detailsState?.moreMenuItems,
+                        isRelatedPost = isRelatedPost,
+                        showNavigationIcon = showNavigationIcon,
+                        topInset = chrome.topInset,
+                        actions = actions
+                    )
                 }
             },
             content = {
@@ -267,6 +275,7 @@ private fun TopBar(
     state: ReaderPostDetailTopBarState,
     moreMenuItems: List<ReaderPostCardAction>?,
     isRelatedPost: Boolean,
+    showNavigationIcon: Boolean,
     topInset: Int,
     actions: ReaderPostDetailScreenActions,
 ) {
@@ -284,7 +293,7 @@ private fun TopBar(
             // a related post's X closes it, rather than going back through its post history
             if (isRelatedPost) {
                 TopBarAction(R.drawable.ic_cross_white_24dp, R.string.close, actions.onNavigationClick)
-            } else {
+            } else if (showNavigationIcon) {
                 TopBarAction(R.drawable.ic_arrow_left_white_24dp, R.string.navigate_up_desc, actions.onNavigationClick)
             }
         },

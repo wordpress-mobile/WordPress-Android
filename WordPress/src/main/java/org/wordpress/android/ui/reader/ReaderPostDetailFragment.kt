@@ -411,6 +411,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                         canUseNativeRenderer = isWebViewChosen,
                     ),
                     isRelatedPost = isRelatedPost,
+                    // beside the feed there's nothing to go back to, and back would leave the app
+                    showNavigationIcon = findPostPaneHost() == null,
                     actions = screenActions,
                     body = body,
                     customViewContainer = customViewContainer,
@@ -469,6 +471,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             images = images,
             actions = articleActions,
             showMore = showMore,
+            showNavigationIcon = findPostPaneHost() == null,
             listState = listState,
             footer = { Footer(readingPreferences, isLikesEnabled, isSnippetEnabled) },
         )
@@ -2034,6 +2037,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             return newInstance(false, blogId, postId, null, 0, false, null, null, null)
         }
 
+        /** The arguments for a post shown on its own, as the Reader's post pane shows one */
+        fun argumentsFor(blogId: Long, postId: Long, isFeed: Boolean): Bundle =
+            buildArguments(isFeed, blogId, postId, null, 0, false, null, null, null)
+
         @Suppress("LongParameterList")
         fun newInstance(
             isFeed: Boolean,
@@ -2047,7 +2054,26 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             slugFailureStatus: Int?
         ): ReaderPostDetailFragment {
             AppLog.d(T.READER, "reader post detail > newInstance")
+            return ReaderPostDetailFragment().apply {
+                arguments = buildArguments(
+                    isFeed, blogId, postId, directOperation, commentId, isRelatedPost, interceptedUri, postListType,
+                    slugFailureStatus
+                )
+            }
+        }
 
+        @Suppress("LongParameterList")
+        private fun buildArguments(
+            isFeed: Boolean,
+            blogId: Long,
+            postId: Long,
+            directOperation: DirectOperation?,
+            commentId: Int,
+            isRelatedPost: Boolean,
+            interceptedUri: String?,
+            postListType: ReaderPostListType?,
+            slugFailureStatus: Int?
+        ): Bundle {
             val args = Bundle()
             args.putBoolean(ReaderConstants.ARG_IS_FEED, isFeed)
             args.putLong(ReaderConstants.ARG_BLOG_ID, blogId)
@@ -2060,11 +2086,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 args.putSerializable(ReaderConstants.ARG_POST_LIST_TYPE, postListType)
             }
             slugFailureStatus?.let { args.putInt(ARG_SLUG_FAILURE_STATUS, it) }
-
-            val fragment = ReaderPostDetailFragment()
-            fragment.arguments = args
-
-            return fragment
+            return args
         }
     }
 }

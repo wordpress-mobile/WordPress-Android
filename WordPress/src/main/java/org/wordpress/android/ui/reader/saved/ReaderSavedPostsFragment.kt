@@ -27,6 +27,7 @@ import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.main.WPMainActivity
 import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.reader.ReaderActivityLauncher
+import org.wordpress.android.ui.reader.findPostPaneHost
 import org.wordpress.android.ui.reader.handleCommonReaderNavigationEvent
 import org.wordpress.android.ui.reader.comments.ThreadedCommentsActionSource
 import org.wordpress.android.ui.reader.repository.ReaderPostListRepository
@@ -174,6 +175,8 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
         val context = requireContext()
         val ids = item.postIds()
         if (ids != null) {
+            // beside the feed on a wide window, else in its own screen
+            if (findPostPaneHost()?.openPostInPane(ids.blogId, ids.postId, ids.isFeed) == true) return
             ReaderActivityLauncher.showReaderPostDetail(
                 context = context,
                 isFeed = ids.isFeed,
