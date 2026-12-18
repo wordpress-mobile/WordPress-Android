@@ -239,13 +239,7 @@ object ReaderArticleBlocks {
     private const val INLINE_BLOCK_IMAGES =
         ":is($TEXT_ONLY_BLOCKS) img:not(.wp-smiley):not(.emoji)"
 
-    /**
-     * The content in [body] these blocks can't show yet, which sends the post to the web view instead: cleartext
-     * media (which would only be links), tables with merged cells, plugin objects (a File block's PDF preview),
-     * drawings other than a link's or button's icon, all of which [SKIP] drops, and images in quotes, list items and
-     * table cells, whose blocks keep only text.
-     * Each gap closed here sends fewer posts to the web view.
-     */
+    /** Why [body] can't be shown as blocks yet; checked before [parse] rewrites the tree */
     private fun unsupportedContent(body: Element): Set<ReaderArticleFallback> = buildSet {
         if (body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed }) {
             add(ReaderArticleFallback.CLEARTEXT_MEDIA)
@@ -308,7 +302,7 @@ object ReaderArticleBlocks {
         // image) is lost, so the post needs the web view to show it
         val isPlayerLost = blocks != null && countPlayers(blocks) < players
         val fallbacks = if (isPlayerLost) unsupported + ReaderArticleFallback.LOST_PLAYER else unsupported
-        return if (fallbacks.isEmpty()) ReaderArticleParse(blocks) else ReaderArticleParse(null, fallbacks)
+        return ReaderArticleParse(blocks.takeIf { fallbacks.isEmpty() }, fallbacks)
     }
 
     /** Whether the blocks show [el], which they don't when it's inside something they drop (a <noscript>) */
