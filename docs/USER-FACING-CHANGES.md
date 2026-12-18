@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Self-hosted site approval opens inside the app without Auth Tab**
+  On devices whose browser doesn't support Auth Tab, a self-hosted site's application password approval page now opens on an in-app screen, with the site's address at the top and a close button, instead of in a browser tab.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone whose default browser doesn't support Auth Tab and who doesn't have Chrome 132 or later installed
+  - **Where:** Add a self-hosted site; any prompt to authorize an application password
+  - **Notes:** People sign in to their site on this screen even if they're already signed in to it in their browser. The WordPress.com login is unchanged and still opens in a browser tab on these devices.
+
 - **Login pages open in an Auth Tab**
   The WordPress.com login page and a self-hosted site's application password approval page now open in a Chrome Auth Tab when the default browser supports it, or in Chrome when it doesn't and Chrome is installed, so the result comes straight back to the app that opened the page.
   - **Apps:** Both

@@ -13,7 +13,11 @@ import org.wordpress.android.WordPress
 import org.wordpress.android.analytics.AnalyticsTracker
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.ui.accounts.applicationpassword.ApplicationPasswordAuthTabActivity
+import org.wordpress.android.ui.accounts.applicationpassword.ApplicationPasswordWebViewActivity
 import org.wordpress.android.ui.accounts.login.AuthTab
+import org.wordpress.android.ui.accounts.login.LoginBrowserTracker
+import org.wordpress.android.ui.accounts.login.LoginBrowserTracker.Flow
+import org.wordpress.android.ui.accounts.login.LoginBrowserTracker.Method
 import org.wordpress.android.ui.accounts.login.applicationpassword.ApplicationPasswordDialogActivity
 import org.wordpress.android.ui.accounts.login.applicationpassword.ApplicationPasswordReauthenticateDialogActivity
 import org.wordpress.android.ui.accounts.login.applicationpassword.ApplicationPasswordRequiredDialogActivity
@@ -297,30 +301,14 @@ class ActivityNavigator @Inject constructor(
 
     @Suppress("TooGenericExceptionCaught")
     fun openApplicationPasswordLogin(activity: Activity, url: String) {
+        // A Custom Tab or external browser would deliver the new password through a custom-scheme
+        // intent that any app can claim, so devices without Auth Tab use an in-app WebView instead.
         if (AuthTab.isSupported(activity)) {
+            LoginBrowserTracker.track(Flow.APPLICATION_PASSWORD, Method.AUTH_TAB)
             activity.startActivity(ApplicationPasswordAuthTabActivity.newIntent(activity, url))
-            return
-        }
-        val intent = getCustomTabsIntent(activity)
-        val loginUri = url.toUri()
-        try {
-            intent.launchUrl(activity, loginUri)
-        } catch (e: RuntimeException) {
-            when (e) {
-                is ActivityNotFoundException,
-                is SecurityException -> {
-                    AppLog.e(
-                        AppLog.T.UTILS,
-                        "Error opening login URI in CustomTabsIntent, attempting external browser",
-                        e
-                    )
-                    ActivityLauncher.openUrlExternal(activity, loginUri.toString())
-                }
-
-                else -> {
-                    throw e
-                }
-            }
+        } else {
+            LoginBrowserTracker.track(Flow.APPLICATION_PASSWORD, Method.WEBVIEW)
+            activity.startActivity(ApplicationPasswordWebViewActivity.newIntent(activity, url))
         }
     }
 
