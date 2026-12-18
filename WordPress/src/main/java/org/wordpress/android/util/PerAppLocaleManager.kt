@@ -10,7 +10,6 @@ import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import dagger.Lazy
 import org.wordpress.android.analytics.AnalyticsTracker
-import org.wordpress.android.datasets.ReaderTagTable
 import org.wordpress.android.fluxc.store.AccountStore
 import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.utils.AppLogWrapper
@@ -31,14 +30,7 @@ class PerAppLocaleManager @Inject constructor(
     // lazy since the updater depends on this class
     private val readerTagsAndSitesUpdater: Lazy<ReaderTagsAndSitesUpdater>,
 ) {
-    fun getCurrentLocale(): Locale {
-        val locales = AppCompatDelegate.getApplicationLocales()
-        return if (locales.isEmpty || locales == LocaleListCompat.getEmptyLocaleList()) {
-            Locale.getDefault()
-        } else {
-            locales[0] ?: Locale.getDefault()
-        }
-    }
+    fun getCurrentLocale(): Locale = currentLocale()
 
     fun getCurrentLocaleDisplayName(): String = getCurrentLocale().displayName
 
@@ -78,8 +70,6 @@ class PerAppLocaleManager @Inject constructor(
 
         // Only update if the language is different
         if (languageCode != getCurrentLocaleLanguageCode()) {
-            // Discover's feeds are localized, so they're fetched again in the new language
-            ReaderTagTable.clearInMemoryTagsLastUpdated()
             setCurrentLocaleByLanguageCode(languageCode)
         }
 
@@ -102,5 +92,18 @@ class PerAppLocaleManager @Inject constructor(
     @Suppress("unused")
     fun resetApplicationLocale() {
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+    }
+
+    companion object {
+        /** The app's language, for code that can't have this class injected */
+        @JvmStatic
+        fun currentLocale(): Locale {
+            val locales = AppCompatDelegate.getApplicationLocales()
+            return if (locales.isEmpty || locales == LocaleListCompat.getEmptyLocaleList()) {
+                Locale.getDefault()
+            } else {
+                locales[0] ?: Locale.getDefault()
+            }
+        }
     }
 }

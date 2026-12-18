@@ -15,6 +15,7 @@ import org.wordpress.android.ui.reader.ReaderConstants;
 import org.wordpress.android.util.AppLog;
 import org.wordpress.android.util.AppLog.T;
 import org.wordpress.android.util.DateTimeUtils;
+import org.wordpress.android.util.PerAppLocaleManager;
 import org.wordpress.android.util.SqlUtils;
 
 import java.util.Date;
@@ -27,7 +28,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ReaderTagTable {
     /*
      * When tags with no row in tbl_tags were last updated, such as Discover's in-memory tags, so their
-     * updates are throttled too. Kept for the life of the process.
+     * updates are throttled too. Keyed by the app's language as well, since Discover's feeds are localized.
+     * Kept for the life of the process.
      */
     private static final Map<String, String> IN_MEMORY_TAGS_UPDATED = new ConcurrentHashMap<>();
 
@@ -327,7 +329,7 @@ public class ReaderTagTable {
         if (!TextUtils.isEmpty(updated)) {
             return updated;
         }
-        return IN_MEMORY_TAGS_UPDATED.getOrDefault(tag.getKeyString(), "");
+        return IN_MEMORY_TAGS_UPDATED.getOrDefault(inMemoryTagKey(tag), "");
     }
 
     public static void setTagLastUpdated(ReaderTag tag) {
@@ -339,8 +341,8 @@ public class ReaderTagTable {
     }
 
     /*
-     * Discover's in-memory tags are built from the followed tags and the app's language, so they're updated again
-     * when either changes
+     * Discover's Recommended and Latest are built from the followed tags, so they're updated again when those
+     * change, and when the reader database is reset
      */
     public static void clearInMemoryTagsLastUpdated() {
         IN_MEMORY_TAGS_UPDATED.clear();
@@ -359,13 +361,17 @@ public class ReaderTagTable {
             stmt.bindString(2, tag.getTagSlug());
             stmt.bindLong(3, tag.tagType.toInt());
             if (stmt.executeUpdateDelete() == 0) {
-                IN_MEMORY_TAGS_UPDATED.put(tag.getKeyString(), date);
+                IN_MEMORY_TAGS_UPDATED.put(inMemoryTagKey(tag), date);
             } else {
-                IN_MEMORY_TAGS_UPDATED.remove(tag.getKeyString());
+                IN_MEMORY_TAGS_UPDATED.remove(inMemoryTagKey(tag));
             }
         } finally {
             SqlUtils.closeStatement(stmt);
         }
+    }
+
+    private static String inMemoryTagKey(ReaderTag tag) {
+        return tag.getKeyString() + ":" + PerAppLocaleManager.currentLocale().getLanguage();
     }
 
     /*
