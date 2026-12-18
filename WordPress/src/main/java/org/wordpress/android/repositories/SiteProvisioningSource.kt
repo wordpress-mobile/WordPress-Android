@@ -15,6 +15,7 @@ import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
 import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.utils.AppLogWrapper
 import org.wordpress.android.modules.APPLICATION_SCOPE
+import org.wordpress.android.ui.accounts.applicationpassword.ApplicationPasswordCreatedNotifier
 import org.wordpress.android.ui.accounts.login.ApplicationPasswordLoginHelper
 import org.wordpress.android.ui.accounts.login.ApplicationPasswordReauthNotifier
 import org.wordpress.android.ui.accounts.login.SiteApiRestUrlRecoverer
@@ -82,6 +83,7 @@ class SiteProvisioningSource @Inject constructor(
     private val appLogWrapper: AppLogWrapper,
     private val wpAppNotifierHandler: WpAppNotifierHandler,
     private val applicationPasswordReauthNotifier: ApplicationPasswordReauthNotifier,
+    private val applicationPasswordCreatedNotifier: ApplicationPasswordCreatedNotifier,
     private val analyticsTrackerWrapper: AnalyticsTrackerWrapper,
     @Named(APPLICATION_SCOPE) private val appScope: CoroutineScope,
 ) : WpAppNotifierHandler.NotifierListener {
@@ -232,6 +234,11 @@ class SiteProvisioningSource @Inject constructor(
         escalationPending.clear()
         trackedMintFailures.clear()
         authorizationHeaderBlocked.clear()
+        // The password-created notices are deliberately not dropped here. Everything above is
+        // derived state the next run rebuilds, but a notice is a one-shot signal that is never
+        // regenerated — and this runs on a WP.com sign-out, which removes only the sites reached
+        // over the WP.com REST API. A self-hosted site stays, so its notice must stay too. Ids for
+        // sites that did go are harmless: local ids are never reused, so nothing consumes them.
     }
 
     /**
@@ -561,6 +568,13 @@ class SiteProvisioningSource @Inject constructor(
                 return AuthStage.Stop(SiteAuthState.AuthorizationHeaderBlocked)
             }
             appLogWrapper.d(AppLog.T.MAIN, "A_P: Headless mint succeeded for ${site.url}")
+            if (createResult.isNewlyIssued) {
+                // The site has just emailed the user about a password they never asked for
+                // (WordPress 7.2+). Nothing in the app asked for it either, so an in-app notice is
+                // all there is to explain that email. A password that was only read back from the
+                // store sent no email, so it says nothing.
+                applicationPasswordCreatedNotifier.notifyPasswordCreated(siteLocalId)
+            }
             // A fresh mint replaced the credentials, so a 401 that prompted this run may genuinely be
             // healed by it — this is the one path that marks the heal as having done something.
             return AuthStage.Proceed(HealEvidence.Replaced)

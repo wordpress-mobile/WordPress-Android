@@ -2,6 +2,8 @@ package org.wordpress.android.ui;
 
 import android.app.Activity;
 
+import androidx.annotation.Nullable;
+
 import org.wordpress.android.analytics.AnalyticsTracker;
 import org.wordpress.android.fluxc.model.SiteModel;
 import org.wordpress.android.ui.stats.refresh.utils.StatsLaunchedFrom;
@@ -22,7 +24,7 @@ public class ShortcutsNavigator {
 
     @Inject BuildConfigWrapper mBuildConfigWrapper;
 
-    public void showTargetScreen(String action, Activity activity, SiteModel currentSite) {
+    public void showTargetScreen(String action, Activity activity, @Nullable SiteModel currentSite) {
         Shortcut shortcut = Shortcut.fromActionString(action);
         if (shortcut == null) {
             AppLog.e(AppLog.T.MAIN, String.format("Unknown Android Shortcut action[%s]", action));

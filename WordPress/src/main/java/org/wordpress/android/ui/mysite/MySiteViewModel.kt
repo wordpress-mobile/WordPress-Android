@@ -106,6 +106,9 @@ class MySiteViewModel @Inject constructor(
         dashboardItemsViewModelSlice.onNavigation
     )
 
+    /** Observed on the activity rather than the fragment's view — see the slice's own comment. */
+    val onPasswordCreatedNoticeNavigation = applicationPasswordViewModelSlice.onPasswordCreatedNoticeNavigation
+
     val onMediaUpload = siteInfoHeaderCardViewModelSlice.onMediaUpload
     val onUploadedItem = siteIconUploadHandler.onUploadedItem
 
@@ -196,6 +199,9 @@ class MySiteViewModel @Inject constructor(
 
     fun onResume() {
         isSiteSelected = false
+        // Set before buildDashboardOrSiteItems below, so the buildCard it runs restarts the
+        // application-password collector with the screen already marked as on.
+        applicationPasswordViewModelSlice.onResume()
         checkAndShowJetpackFullPluginInstallOnboarding()
         checkAndShowGutenbergKitAnnouncement()
         selectedSiteRepository.updateSiteSettingsIfNecessary()
@@ -208,6 +214,10 @@ class MySiteViewModel @Inject constructor(
         } ?: run {
             accountDataViewModelSlice.onResume()
         }
+    }
+
+    fun onPause() {
+        applicationPasswordViewModelSlice.onPause()
     }
 
     private fun checkAndShowJetpackFullPluginInstallOnboarding() {
