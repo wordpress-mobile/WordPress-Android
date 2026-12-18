@@ -47,6 +47,7 @@ fladle {
                 load     : "NativeLibraryLoadTest",
                 rehearsal: "LegacyEditorTest",
                 editor   : "LegacyEditorTest",
+                xiaomi   : "LegacyEditorTest",
         ].each { list, test ->
             create("device${list.capitalize()}") {
                 debugApk.set(outputPath("apk/jetpack/deviceTest"))
@@ -66,7 +67,7 @@ fladle {
                 runTimeout.set(onlyDevice ? "10m" : "45m")
                 directoriesToPull.set(["/sdcard/Android/data/com.jetpack.android.prealpha/files/device-test"])
                 // Copied next to the JUnit reports, so Buildkite keeps them. Few of us can open the Google project.
-                filesToDownload.set([/.*\/logcat$/, /.*\.png$/, /.*-missing\.xml$/])
+                filesToDownload.set([/.*\/logcat$/, /.*\.png$/, /.*-(missing|stalled)\.xml$/, /.*\.mp4$/])
                 // Fladle doesn't quote this in the YAML it writes, so a colon here would break the file.
                 resultsHistoryName.set("16 KB device tests (${list})".toString())
             }

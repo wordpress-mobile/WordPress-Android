@@ -1,0 +1,2 @@
+# The only Xiaomi phone in Firebase Test Lab. The editor test can't open the editor on it.
+houji 35

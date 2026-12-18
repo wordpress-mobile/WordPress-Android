@@ -16,6 +16,29 @@ class EditorScreen(private val testName: String) {
     private val device = UiDevice.getInstance(instrumentation)
     private val output = instrumentation.targetContext.getExternalFilesDir("device-test")
 
+    /**
+     * Runs [launch]. If it takes too long, saves what the screen shows while it is still stuck, because a launch
+     * that never returns is ended by the test's time limit, which leaves no screenshot.
+     */
+    fun <T> reportIfStalled(launch: () -> T): T {
+        val watchdog = Thread {
+            try {
+                Thread.sleep(STALL_MS)
+            } catch (_: InterruptedException) {
+                return@Thread
+            }
+            step("stalled")
+            device.dumpWindowHierarchy(File(output, "$testName-stalled.xml"))
+            Log.w(TAG, "STALLED $testName, in front: ${device.currentPackageName}")
+        }
+        watchdog.start()
+        try {
+            return launch()
+        } finally {
+            watchdog.interrupt()
+        }
+    }
+
     fun waitUntilOpen() {
         find(By.desc("block-list"), OPEN_TIMEOUT_MS)
         step("open")
@@ -116,6 +139,7 @@ class EditorScreen(private val testName: String) {
 
     companion object {
         const val TAG = "LegacyEditorTest"
+        private const val STALL_MS = 30_000L
         private const val OPEN_TIMEOUT_MS = 90_000L
         private const val TIMEOUT_MS = 20_000L
         private const val KEYBOARD_TIMEOUT_MS = 5_000L

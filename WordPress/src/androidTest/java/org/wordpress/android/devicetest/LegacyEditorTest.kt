@@ -54,6 +54,9 @@ class LegacyEditorTest {
         assertFalse("The device is locked, so the editor can't be seen", keyguard.isKeyguardLocked)
     }
 
+    private fun launch(title: String = "", content: String = "") =
+        editor.reportIfStalled { launcher.launch(title, content) }
+
     @After
     fun tearDown() {
         device.setOrientationNatural()
@@ -64,7 +67,7 @@ class LegacyEditorTest {
 
     @Test
     fun writesAndSavesAPost() {
-        launcher.launch().use {
+        launch().use {
             editor.waitUntilOpen()
             editor.tap(By.res("post-title"))
             editor.type("Typed title")
@@ -99,7 +102,7 @@ class LegacyEditorTest {
 
     @Test
     fun dragsBlocksAndSurvivesInterruptions() {
-        launcher.launch("Drag", listOf("One", "Two", "Three").joinToString("\n\n", transform = ::paragraph)).use {
+        launch("Drag", listOf("One", "Two", "Three").joinToString("\n\n", transform = ::paragraph)).use {
             editor.waitUntilOpen()
             editor.dragParagraphDown(1, "One")
             editor.expectParagraph(1, "Two")
@@ -122,7 +125,7 @@ class LegacyEditorTest {
         val jpeg = solidImage("photo.jpg", Color.GREEN, Bitmap.CompressFormat.JPEG)
         val webp = solidImage("photo.webp", Color.BLUE, Bitmap.CompressFormat.WEBP)
         val content = listOf(jpeg, webp, animatedGif()).joinToString("\n\n", transform = ::image)
-        launcher.launch("Images", content).use {
+        launch("Images", content).use {
             editor.waitUntilOpen()
             expectColor("JPEG", 1, Color.GREEN)
             expectColor("WebP", 2, Color.BLUE)

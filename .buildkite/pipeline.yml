@@ -84,6 +84,19 @@ steps:
     retry: *retry
     timeout_in_minutes: 30
 
+  # The editor never appears on this phone, with either set of libraries. This run brings back a video and a
+  # screenshot of what it shows instead.
+  - block: ":moneybag: Editor test on the Xiaomi 14 only (at most $1)"
+    key: allow-xiaomi
+    depends_on: access
+    blocked_state: passed
+  - label: ":firebase: Editor test on the Xiaomi 14: build, then add its job"
+    depends_on: allow-xiaomi
+    command: ".buildkite/commands/start-device-test-jobs.sh xiaomi"
+    plugins: *plugins
+    retry: *retry
+    timeout_in_minutes: 30
+
   - block: ":firebase: Editor test rehearsal (3 virtual devices)"
     key: allow-rehearsal
     depends_on: access
