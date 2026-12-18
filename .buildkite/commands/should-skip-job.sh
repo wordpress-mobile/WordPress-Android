@@ -3,7 +3,7 @@
 # Usage: should-skip-job.sh [validation|locale-consistency|gradle|build|library-lint] [diff-base]
 # Prints a skip reason, or false to run. Both exit 0; invalid arguments exit 15.
 # shared-pipeline-vars uses this output for pipeline skip values before jobs get an agent.
-# Webhook PRs and verified trunk push ranges can skip. WORDPRESS_CI_FULL_BUILD=1 forces a full run.
+# Webhook PRs and verified trunk push ranges can skip. CI_FULL_BUILD=1 forces a full run.
 
 run_job() { echo false; exit 0; }
 
