@@ -1,8 +1,10 @@
 package org.wordpress.android.ui.reader.views.compose.article
 
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Comment
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.TextNode
+import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.Locale
@@ -52,15 +54,52 @@ sealed interface ReaderArticleBlock {
         val width: Int? = null,
         val height: Int? = null,
     ) : ReaderArticleBlock {
-        val aspectRatio: Float
-            get() = if (width != null && height != null) width.toFloat() / height else DEFAULT_VIDEO_RATIO
+        val aspectRatio: Float get() = videoRatio(width, height)
     }
 
-    /** Embedded content that can't be shown natively (maps, audio, social posts), as a link */
+    /**
+     * An embed's player (Spotify, SoundCloud, a map, a video host the app doesn't know), loaded live in place.
+     * [width] and [height] are the iframe's declared size in CSS pixels; [baseUrl] is the post's site, so the
+     * player sees the site as the page embedding it.
+     */
+    data class Frame(
+        val url: String,
+        val title: String?,
+        val width: Int?,
+        val height: Int?,
+        val baseUrl: String?,
+    ) : ReaderArticleBlock {
+        /**
+         * The height to use as is: when it's the only size known (as with Spotify's 100%-wide player), or for a
+         * wide strip like Bandcamp's, whose controls don't shrink with it and would be cut off if it were scaled
+         */
+        val fixedHeight: Int? get() = height?.takeIf { width == null || width > it * PLAYER_STRIP_RATIO }
+        val aspectRatio: Float get() = videoRatio(width, height)
+    }
+
+    /** An audio file, played with the browser's controls */
+    data class Audio(val url: String) : ReaderArticleBlock
+
+    /**
+     * A social post embedded as a quote, which the [platform]'s script turns into the post. [html] is the quote,
+     * stripped of scripts and handlers; [text] and [url] show it as a card until then, or if it never renders.
+     */
+    data class Social(
+        val platform: SocialPlatform,
+        val html: String,
+        val text: String,
+        val url: String?,
+    ) : ReaderArticleBlock
+
+    /** Embedded content that can't play in place (cleartext media, an embed WordPress couldn't render), as a link */
     data class Embed(val url: String, val title: String?) : ReaderArticleBlock
 }
 
 private const val DEFAULT_VIDEO_RATIO = 16f / 9f
+private const val PLAYER_STRIP_RATIO = 2.5f
+
+private fun videoRatio(width: Int?, height: Int?) =
+    if (width != null && height != null) width.toFloat() / height else DEFAULT_VIDEO_RATIO
 
 /** [label] is the host's name, or null for a video file, which is labelled with a translated "Video" */
 enum class VideoHost(val label: String?) {
@@ -68,6 +107,14 @@ enum class VideoHost(val label: String?) {
     VIMEO("Vimeo"),
     VIDEOPRESS("VideoPress"),
     FILE(null),
+}
+
+/** [className] marks the platform's quote in a post, and [script] turns it into the post */
+enum class SocialPlatform(val label: String, val className: String, val script: String) {
+    X("X", "twitter-tweet", "https://platform.x.com/widgets.js"),
+    INSTAGRAM("Instagram", "instagram-media", "https://www.instagram.com/embed.js"),
+    BLUESKY("Bluesky", "bluesky-embed", "https://embed.bsky.app/static/embed.js"),
+    TIKTOK("TikTok", "tiktok-embed", "https://www.tiktok.com/embed.js"),
 }
 
 /** Recognises videos from embed, watch and file URLs */
@@ -108,13 +155,16 @@ object ReaderVideoLinks {
 
 /**
  * Splits post HTML into blocks that Compose can lay out natively. Inline markup inside a block stays as HTML for
- * AnnotatedString.fromHtml. Videos become play-in-place blocks, audio and other iframes become links, and scripts
- * and forms are dropped. Ported from WPFolio.
+ * AnnotatedString.fromHtml. Videos become play-in-place blocks, other iframes and audio become live players, and
+ * scripts and forms are dropped. Ported from WPFolio.
  */
 @Suppress("TooManyFunctions")
 object ReaderArticleBlocks {
     private val SKIP = setOf("script", "style", "noscript", "object", "embed", "form", "button", "svg", "input")
-    private const val MEDIA = "iframe, video, audio"
+    /** What a social post's quote is swapped for before parsing, carrying the post's block in its attributes */
+    private const val SOCIAL_TAG = "reader-social"
+    /** Elements that become players, including the social posts [replaceSocialQuotes] leaves */
+    private const val MEDIA = "iframe, video, audio, $SOCIAL_TAG"
     private val CELLS = setOf("td", "th")
 
 
@@ -140,8 +190,24 @@ object ReaderArticleBlocks {
     private const val FOOTNOTE_SCHEME = "footnote:"
 
     /** Social posts embedded as quotes, which only look like the post once the host's script styles them */
-    private const val SOCIAL_EMBEDS =
-        "blockquote.twitter-tweet, blockquote.instagram-media, blockquote.bluesky-embed, blockquote.tiktok-embed"
+    private val SOCIAL_EMBEDS = SocialPlatform.entries.joinToString { "blockquote.${it.className}" }
+
+
+    /** Left out of a social post's quote before its script runs on it */
+    private const val UNSAFE_IN_EMBED =
+        "script, iframe, object, embed, style, link, meta, base, form, noscript, noembed, noframes, " +
+            "animate, set, animateMotion, animateTransform"
+
+    /** URL schemes that run code rather than load something, left out of a social post's quote */
+    private val SCRIPT_SCHEMES = listOf("javascript:", "vbscript:", "data:")
+
+    /** A width or height in pixels in an inline style, where a bare number (`width:0`) is pixels too */
+    private val STYLE_SIZE =
+        Regex("""(?:^|;)\s*(width|height)\s*:\s*(\d+)(?:px)?\s*(?:!important)?\s*(?=;|$)""", RegexOption.IGNORE_CASE)
+
+    /** An inline style that hides the element, as embeds waiting on a script to show them do */
+    private val HIDDEN_STYLE =
+        Regex("""(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))""", RegexOption.IGNORE_CASE)
 
     /**
      * Images inside blocks that keep only their text. Emoji are left out, since they become text; gallery images
@@ -155,15 +221,15 @@ object ReaderArticleBlocks {
 
     /**
      * Whether [body] has content these blocks can't show yet, so the post should open in the web view instead:
-     * audio, embeds that aren't videos (which would only be links), social posts, links in headings, tables with
-     * merged cells, plugin objects (a File block's PDF preview), drawings other than a link's or button's icon,
-     * all of which [SKIP] drops, and images in quotes, list items and table cells, whose blocks keep only text.
+     * cleartext media (which would only be links), links in headings, tables with merged cells, plugin objects (a
+     * File block's PDF preview), drawings other than a link's or button's icon, all of which [SKIP] drops, and
+     * images in quotes, list items and table cells, whose blocks keep only text.
      * Each gap closed here sends fewer posts to the web view.
      */
     private fun hasUnsupportedContent(body: Element): Boolean =
         body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed } ||
             body.select(INLINE_BLOCK_IMAGES).any { it.closest(GALLERY_SELECTOR) == null } ||
-            body.selectFirst("$SOCIAL_EMBEDS, $HEADING_LINKS, object, embed") != null ||
+            body.selectFirst("$HEADING_LINKS, object, embed") != null ||
             body.select("svg").any { it.closest("a, button") == null } ||
             body.select(CELLS.joinToString()).any { cell ->
                 listOf("colspan", "rowspan").any { (cell.attr(it).trim().toIntOrNull() ?: 1) > 1 }
@@ -184,13 +250,48 @@ object ReaderArticleBlocks {
     fun parseIfComplete(html: String, baseUrl: String): List<ReaderArticleBlock>? {
         if (html.isBlank()) return emptyList()
         val body = Jsoup.parseBodyFragment(html, baseUrl).body()
+        // first, since the posts replace their quotes and none of the checks below apply to what's in them
+        replaceSocialQuotes(body)
+        // emoji WordPress drew as images go back to the characters in their alt text, since text can't hold
+        // images; done before the players are counted, so an emoji in an embed's caption isn't taken for an image
+        body.select("img.wp-smiley, img.emoji").forEach { it.replaceWith(TextNode(it.attr("alt"))) }
         // checked before parsing, which rewrites the tree
-        return if (hasUnsupportedContent(body)) null else parse(body)
+        return if (hasUnsupportedContent(body)) {
+            null
+        } else {
+            val players = body.select("$MEDIA, figure.wp-block-embed").filter(::isShown).count {
+                if (it.tagName() == "figure") {
+                    // as block() does: an image it can show wins over the embed's link
+                    it.selectFirst("img")?.let { img -> image(img, caption = null) } == null &&
+                        unrenderedEmbedUrl(it) != null
+                } else {
+                    media(it) != null
+                }
+            }
+            // a player somewhere its block keeps only text or one thing (a list item, a quote, a figure with an
+            // image) is lost, so the post needs the web view to show it
+            parse(body).takeIf { countPlayers(it) >= players }
+        }
+    }
+
+    /** Whether the blocks show [el], which they don't when it's inside something they drop (a <noscript>) */
+    private fun isShown(el: Element) = el.parents().none { it.tagName() in SKIP }
+
+    /** The URL an embed WordPress couldn't render leaves in its wrapper */
+    private fun unrenderedEmbedUrl(figure: Element): String? =
+        figure.takeIf { it.hasClass("wp-block-embed") && it.selectFirst(MEDIA) == null }
+            ?.selectFirst(".wp-block-embed__wrapper")?.text()?.trim()?.takeIf { it.startsWith("http") }
+
+    private fun countPlayers(blocks: List<ReaderArticleBlock>): Int = blocks.sumOf {
+        when (it) {
+            is ReaderArticleBlock.Details -> countPlayers(it.blocks)
+            is ReaderArticleBlock.Video, is ReaderArticleBlock.Frame, is ReaderArticleBlock.Audio,
+            is ReaderArticleBlock.Social, is ReaderArticleBlock.Embed -> 1
+            else -> 0
+        }
     }
 
     private fun parse(body: Element): List<ReaderArticleBlock> {
-        // emoji WordPress drew as images go back to the characters in their alt text, since text can't hold images
-        body.select("img.wp-smiley, img.emoji").forEach { it.replaceWith(TextNode(it.attr("alt"))) }
         // links stay in the text's HTML as written, so they're resolved against the post here: links into the post
         // itself become in-page links, which the footnotes below handle, and relative ones become absolute
         val postUrl = samePageKey(body.baseUri())
@@ -273,7 +374,8 @@ object ReaderArticleBlocks {
             }
             "p" -> {
                 val images = el.select("img").mapNotNull { image(it, caption = null) }
-                val media = el.select(MEDIA).mapNotNull(::media)
+                // not the copies in a <noscript>, which the player count leaves out
+                val media = el.select(MEDIA).filter(::isShown).mapNotNull(::media)
                 el.select("img, $MEDIA").remove()
                 if (el.text().isNotBlank()) out += ReaderArticleBlock.Paragraph(el.html().trim())
                 out += images
@@ -284,7 +386,7 @@ object ReaderArticleBlocks {
             }
             "img" -> image(el, el.attr("alt").takeIf { it.isNotBlank() && it.length < MAX_ALT_CAPTION_LENGTH })
                 ?.let { out += it }
-            "iframe", "video", "audio" -> media(el)?.let { out += it }
+            "iframe", "video", "audio", SOCIAL_TAG -> media(el)?.let { out += it }
             "table" -> table(el, caption = null)?.let { out += it }
             "figure" -> {
                 val caption = el.selectFirst("figcaption")?.text()?.takeIf { it.isNotBlank() }
@@ -293,9 +395,7 @@ object ReaderArticleBlocks {
                     return
                 }
                 val img = el.selectFirst("img")?.let { image(it, caption) }
-                // an embed WordPress couldn't render leaves just its URL in the wrapper
-                val embedUrl = el.takeIf { it.hasClass("wp-block-embed") && it.selectFirst(MEDIA) == null }
-                    ?.selectFirst(".wp-block-embed__wrapper")?.text()?.trim()?.takeIf { it.startsWith("http") }
+                val embedUrl = unrenderedEmbedUrl(el)
                 when {
                     img != null -> out += img
                     embedUrl != null -> out += ReaderVideoLinks.parse(embedUrl)
@@ -346,6 +446,54 @@ object ReaderArticleBlocks {
         out += ReaderArticleBlock.Gallery(images, columns, caption)
     }
 
+    /**
+     * Swaps each social post's quote for a [SOCIAL_TAG] holding what its block needs. Any [SOCIAL_TAG] the post
+     * came with goes first, so only these quotes, cleaned here, reach a player.
+     */
+    private fun replaceSocialQuotes(body: Element) {
+        body.select(SOCIAL_TAG).remove()
+        for (quote in body.select(SOCIAL_EMBEDS)) {
+            val platform = SocialPlatform.entries.firstOrNull { quote.hasClass(it.className) } ?: continue
+            // TikTok cites the post, Instagram links it in an attribute, and the others end with a link to it
+            val url = quote.absUrl("cite").ifEmpty { quote.absUrl("data-instgrm-permalink") }.ifEmpty {
+                quote.select("a[href]").lastOrNull { it.absUrl("href").startsWith("http") }?.absUrl("href").orEmpty()
+            }
+            val text = quote.text()
+            quote.select(UNSAFE_IN_EMBED).remove()
+            // the browser reads a comment's end differently inside some elements than jsoup does, which could
+            // turn text here into markup there
+            quote.allElements.flatMap { it.childNodes() }.filterIsInstance<Comment>().forEach { it.remove() }
+            for (child in quote.allElements) {
+                child.attributes().asList().filter { isScript(it.key, it.value) }.forEach { child.removeAttr(it.key) }
+            }
+            quote.replaceWith(
+                Element(SOCIAL_TAG)
+                    .attr("platform", platform.name)
+                    .attr("html", quote.outerHtml())
+                    .attr("text", text)
+                    .attr("url", url)
+            )
+        }
+    }
+
+    /**
+     * Whether an attribute runs code: an event handler, or a URL with a scheme that does, which browsers read
+     * after dropping whitespace and control characters (so `java&#9;script:` still counts) in any attribute that
+     * takes a URL (`href`, `xlink:href`, an SVG animation's `to`)
+     */
+    private fun isScript(key: String, value: String): Boolean {
+        if (key.startsWith("on", ignoreCase = true)) return true
+        val url = value.filterNot { it.isWhitespace() || it.isISOControl() }
+        return SCRIPT_SCHEMES.any { url.startsWith(it, ignoreCase = true) }
+    }
+
+    private fun social(el: Element) = ReaderArticleBlock.Social(
+        platform = SocialPlatform.valueOf(el.attr("platform")),
+        html = el.attr("html"),
+        text = el.attr("text"),
+        url = el.attr("url").ifEmpty { null },
+    )
+
     private fun buttons(el: Element, out: MutableList<ReaderArticleBlock>) {
         for (link in el.select("a[href]")) {
             val url = link.absUrl("href")
@@ -370,23 +518,63 @@ object ReaderArticleBlocks {
 
     @Suppress("ReturnCount")
     private fun media(el: Element): ReaderArticleBlock? {
-        // zero- and one-pixel frames are trackers, not content
-        if (listOf(el.attr("width"), el.attr("height")).any { it == "0" || it == "1" }) return null
-        val width = el.attr("width").trim().toIntOrNull()?.takeIf { it > 0 }
-        val height = el.attr("height").trim().toIntOrNull()?.takeIf { it > 0 }
+        // hidden frames wait on a script to show them, as a WordPress post embed's does (its quote carries the
+        // link), and media inside something hidden (a tracker's or consent frame's wrapper) isn't shown either
+        if (el.hasClass("wp-embedded-content") || isHidden(el) || el.parents().any(::isHidden)) return null
+        // zero- and one-pixel frames are trackers, not content: a side that size in the attributes, or both sides
+        // in the style. Responsive embeds (Datawrapper's charts) set only a style width that small, with a
+        // min-width, and their real width is the page's.
+        val attributes = listOf("width", "height").map { el.attr(it).trim().toIntOrNull() }
+        val sizes = listOf("width", "height").map { dimension(el, it) }
+        if (attributes.any(::isTrackerSize) || sizes.all(::isTrackerSize)) return null
+        val (width, height) = sizes.map { it?.takeIf { size -> size > 1 } }
         val src = el.absUrl("src").ifEmpty { el.selectFirst("source[src]")?.absUrl("src").orEmpty() }
         return when (el.tagName()) {
-            "audio" -> src.takeIf { it.startsWith("http") }?.let { ReaderArticleBlock.Embed(it, null) }
-            "video" -> ReaderVideoLinks.parse(src, el.absUrl("poster").ifEmpty { null }, width, height)
-                ?: src.takeIf { it.startsWith("http") }?.let { ReaderArticleBlock.Embed(it, null) }
+            SOCIAL_TAG -> social(el)
+            "audio" -> playable(src, title = null) { ReaderArticleBlock.Audio(src) }
+            "video" -> {
+                val poster = el.absUrl("poster").ifEmpty { null }
+                // the tag says it's a video, whatever the file's extension
+                ReaderVideoLinks.parse(src, poster, width, height) ?: playable(src, title = null) {
+                    ReaderArticleBlock.Video(VideoHost.FILE, src, poster, width, height)
+                }
+            }
             else -> {
                 val frameSrc = el.absUrl("src").ifEmpty { el.absUrl("data-src") }
-                if (!frameSrc.startsWith("http") || WIDGET_HOSTS.any { it in frameSrc }) return null
+                if (WIDGET_HOSTS.any { it in frameSrc }) return null
+                val title = el.attr("title").takeIf { it.isNotBlank() }
                 ReaderVideoLinks.parse(frameSrc, width = width, height = height)
-                    ?: ReaderArticleBlock.Embed(frameSrc, el.attr("title").takeIf { it.isNotBlank() })
+                    ?: playable(frameSrc, title) {
+                        ReaderArticleBlock.Frame(frameSrc, title, width, height, origin(el.baseUri()))
+                    }
             }
         }
     }
+
+    /**
+     * [player] for https media. Players load in a page of their own, which can't load cleartext, so http media is
+     * a link, and anything else is dropped.
+     */
+    private fun playable(src: String, title: String?, player: () -> ReaderArticleBlock): ReaderArticleBlock? = when {
+        src.startsWith("https://") -> player()
+        src.startsWith("http") -> ReaderArticleBlock.Embed(src, title)
+        else -> null
+    }
+
+    /** The scheme and host of [url], or null if it has none */
+    private fun origin(url: String): String? = runCatching { URI(url) }.getOrNull()
+        ?.takeIf { it.scheme != null && it.host != null }
+        ?.let { "${it.scheme}://${it.host}" }
+
+    private fun isTrackerSize(size: Int?) = size == 0 || size == 1
+
+    private fun isHidden(el: Element) = el.hasAttr("hidden") || HIDDEN_STYLE.containsMatchIn(el.attr("style"))
+
+    /** A size in pixels from the attribute, or else from the inline style (Bandcamp's `width: 350px`) */
+    private fun dimension(el: Element, name: String): Int? =
+        el.attr(name).trim().toIntOrNull()
+            ?: STYLE_SIZE.findAll(el.attr("style")).firstOrNull { it.groupValues[1].equals(name, ignoreCase = true) }
+                ?.groupValues?.get(2)?.toIntOrNull()
 
     @Suppress("ReturnCount")
     private fun image(img: Element, caption: String?): ReaderArticleBlock.Image? {

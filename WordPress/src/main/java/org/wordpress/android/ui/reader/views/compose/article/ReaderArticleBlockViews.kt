@@ -30,6 +30,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -74,11 +75,18 @@ private const val NOTE_SCALE = 0.94f
 
 /**
  * One block of the post's body, as WPFolio lays it out. [accent] tints rules, quotes and placeholders; [isActive]
- * is false once the post isn't the one on screen, which stops any video playing in it.
+ * is false once the post isn't the one on screen, which stops any video or embed playing in it.
  */
-@Suppress("CyclomaticComplexMethod", "LongMethod")
 @Composable
 internal fun ReaderArticleBlockView(block: ReaderArticleBlock, accent: Color, isActive: Boolean) {
+    // a different block in the same place, as when a refreshed post's blocks shift, starts afresh rather than
+    // keeping the state (or the player) of the one it replaced
+    key(block) { BlockContent(block, accent, isActive) }
+}
+
+@Suppress("CyclomaticComplexMethod", "LongMethod")
+@Composable
+private fun BlockContent(block: ReaderArticleBlock, accent: Color, isActive: Boolean) {
     val colors = articleColors
     val padded = Modifier
         .fillMaxWidth()
@@ -144,6 +152,9 @@ internal fun ReaderArticleBlockView(block: ReaderArticleBlock, accent: Color, is
         )
         is ReaderArticleBlock.Video -> ReaderArticleVideo(block, accent, isActive)
         is ReaderArticleBlock.Embed -> ReaderArticleEmbedCard(block)
+        is ReaderArticleBlock.Frame -> ReaderArticleFrame(block, isActive)
+        is ReaderArticleBlock.Audio -> ReaderArticleAudio(block, isActive)
+        is ReaderArticleBlock.Social -> ReaderArticleSocial(block, isActive)
         ReaderArticleBlock.Rule -> HorizontalDivider(padded.padding(vertical = 12.dp), color = colors.divider)
         is ReaderArticleBlock.Button -> {
             val uriHandler = LocalUriHandler.current
