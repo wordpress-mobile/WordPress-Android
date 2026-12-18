@@ -348,13 +348,13 @@ internal fun PlayerWebView(
     var webView by remember { mutableStateOf<WebView?>(null) }
     val chrome = remember { FullscreenChromeClient() }
 
-    // pause with the app, so audio doesn't carry on in the background
-    DisposableEffect(lifecycle, webView) {
-        val view = webView ?: return@DisposableEffect onDispose {}
+    // pause with the app, so audio doesn't carry on in the background. Not keyed on the WebView: it's set while
+    // the effect is first applied, so a key on it would dispose the effect, blanking the page, as soon as it loads.
+    DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_PAUSE -> view.onPause()
-                Lifecycle.Event.ON_RESUME -> view.onResume()
+                Lifecycle.Event.ON_PAUSE -> webView?.onPause()
+                Lifecycle.Event.ON_RESUME -> webView?.onResume()
                 else -> Unit
             }
         }
@@ -363,7 +363,7 @@ internal fun PlayerWebView(
             lifecycle.removeObserver(observer)
             // a list keeps a scrolled-away item's view to reuse it, only detaching the WebView, which would play
             // on unseen. Its page is never shown again, since a new one is made if the item comes back.
-            view.loadUrl("about:blank")
+            webView?.loadUrl("about:blank")
         }
     }
 
