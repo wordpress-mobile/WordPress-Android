@@ -12,6 +12,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -453,26 +454,29 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         val listState = LazyListState(savedFirstVisibleIndex, savedFirstVisibleOffset).also { listState = it }
         val gridState = LazyStaggeredGridState(savedGridFirstVisibleIndex, savedGridFirstVisibleOffset)
             .also { gridState = it }
+        val paneHost = findPostPaneHost()
         return MeasureOnLayoutComposeView(requireContext(), {
             AppThemeM3 {
                 val uiState by postListViewModel.uiState.collectAsStateWithLifecycle()
                 val isGalleryPreferred by layoutPreference.isGallery.collectAsStateWithLifecycle()
                 val isGallery = supportsGallery() && isGalleryPreferred
                 SideEffect { isGalleryShown = isGallery }
-                if (isGallery) {
-                    ReaderGalleryPostListScreen(
-                        uiState = uiState,
-                        gridState = gridState,
-                        actions = actions,
-                        // not the list type: the Subscriptions site filter is a blog list without a header
-                        isSiteHeaderExpected = postListViewModel.hasSiteHeader
-                    )
-                } else {
-                    ReaderPostListScreen(
-                        uiState = uiState,
-                        listState = listState,
-                        actions = actions
-                    )
+                CompositionLocalProvider(LocalReaderPostPaneHost provides paneHost) {
+                    if (isGallery) {
+                        ReaderGalleryPostListScreen(
+                            uiState = uiState,
+                            gridState = gridState,
+                            actions = actions,
+                            // not the list type: the Subscriptions site filter is a blog list without a header
+                            isSiteHeaderExpected = postListViewModel.hasSiteHeader
+                        )
+                    } else {
+                        ReaderPostListScreen(
+                            uiState = uiState,
+                            listState = listState,
+                            actions = actions
+                        )
+                    }
                 }
             }
         })

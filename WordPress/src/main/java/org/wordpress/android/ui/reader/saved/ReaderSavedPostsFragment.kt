@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,8 @@ import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.main.WPMainActivity
 import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.reader.ReaderActivityLauncher
+import org.wordpress.android.ui.reader.LocalReaderPostPaneHost
+import org.wordpress.android.ui.reader.findPostPaneHost
 import org.wordpress.android.ui.reader.openPostInPaneOr
 import org.wordpress.android.ui.reader.handleCommonReaderNavigationEvent
 import org.wordpress.android.ui.reader.comments.ThreadedCommentsActionSource
@@ -86,20 +89,23 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
             onLoadMore = actions.onLoadMore,
             onEmptyStateButtonClicked = actions.onEmptyStateButtonClicked
         )
+        val paneHost = findPostPaneHost()
         return MeasureOnLayoutComposeView(requireContext(), {
             AppThemeM3 {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                 val isGallery by layoutPreference.isGallery.collectAsStateWithLifecycle()
                 SideEffect { isGalleryShown = isGallery }
-                if (isGallery) {
-                    ReaderGalleryPostListScreen(
-                        uiState = remember(uiState) { uiState.toPostListUiState() },
-                        gridState = gridState,
-                        actions = galleryActions,
-                        canLoadMore = uiState.hasMore
-                    )
-                } else {
-                    ReaderSavedPostsScreen(uiState = uiState, listState = listState, actions = actions)
+                CompositionLocalProvider(LocalReaderPostPaneHost provides paneHost) {
+                    if (isGallery) {
+                        ReaderGalleryPostListScreen(
+                            uiState = remember(uiState) { uiState.toPostListUiState() },
+                            gridState = gridState,
+                            actions = galleryActions,
+                            canLoadMore = uiState.hasMore
+                        )
+                    } else {
+                        ReaderSavedPostsScreen(uiState = uiState, listState = listState, actions = actions)
+                    }
                 }
             }
         })

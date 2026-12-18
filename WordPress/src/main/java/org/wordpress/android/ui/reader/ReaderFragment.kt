@@ -467,6 +467,9 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         replacePanePost(null)
     }
 
+    override fun isOpenInPane(blogId: Long, postId: Long) =
+        panePost?.let { it.blogId == blogId && it.postId == postId } == true && resources.configuration.isTwoPane()
+
     override fun recreatePostPane(readingPosition: Bundle?) {
         paneReadingPosition = readingPosition
         paneGeneration++

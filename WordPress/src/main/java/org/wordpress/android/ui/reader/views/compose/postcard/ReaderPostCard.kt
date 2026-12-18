@@ -54,6 +54,7 @@ import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiSt
 import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiState.CompactBlogSectionData
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
+import org.wordpress.android.ui.reader.isOpenInPane
 import org.wordpress.android.ui.utils.UiString.UiStringText
 import org.wordpress.android.util.image.ImagePlaceholderManager
 import org.wordpress.android.util.image.ImageType
@@ -79,10 +80,16 @@ fun ReaderPostCard(
     onCardClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // tinted while the post is open in the pane beside the feed
+    val background = if (uiState.isOpenInPane()) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(background)
             .clickable(onClick = onCardClick)
             .padding(
                 start = Margin.ExtraMediumLarge.value,
