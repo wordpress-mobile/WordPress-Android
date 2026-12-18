@@ -28,10 +28,31 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ReaderTagTable {
     /*
      * When tags with no row in tbl_tags were last updated, such as Discover's in-memory tags, so their
-     * updates are throttled too. Keyed by the app's language as well, since Discover's feeds are localized.
-     * Kept for the life of the process.
+     * updates are throttled too. Kept for the life of the process.
      */
-    private static final Map<String, String> IN_MEMORY_TAGS_UPDATED = new ConcurrentHashMap<>();
+    private static final Map<String, InMemoryUpdate> IN_MEMORY_TAGS_UPDATED = new ConcurrentHashMap<>();
+
+    /*
+     * Discover's feeds are localized and their posts are saved without a language, so an update in another
+     * language doesn't count
+     */
+    private static final class InMemoryUpdate {
+        private final String mDate;
+        private final String mLanguage;
+
+        InMemoryUpdate(String date) {
+            mDate = date;
+            mLanguage = currentLanguage();
+        }
+
+        String getDateIfCurrentLanguage() {
+            return mLanguage.equals(currentLanguage()) ? mDate : "";
+        }
+
+        private static String currentLanguage() {
+            return PerAppLocaleManager.currentLocale().getLanguage();
+        }
+    }
 
     protected static void createTables(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE tbl_tags ("
@@ -329,7 +350,8 @@ public class ReaderTagTable {
         if (!TextUtils.isEmpty(updated)) {
             return updated;
         }
-        return IN_MEMORY_TAGS_UPDATED.getOrDefault(inMemoryTagKey(tag), "");
+        InMemoryUpdate inMemoryUpdate = IN_MEMORY_TAGS_UPDATED.get(tag.getKeyString());
+        return inMemoryUpdate != null ? inMemoryUpdate.getDateIfCurrentLanguage() : "";
     }
 
     public static void setTagLastUpdated(ReaderTag tag) {
@@ -361,17 +383,13 @@ public class ReaderTagTable {
             stmt.bindString(2, tag.getTagSlug());
             stmt.bindLong(3, tag.tagType.toInt());
             if (stmt.executeUpdateDelete() == 0) {
-                IN_MEMORY_TAGS_UPDATED.put(inMemoryTagKey(tag), date);
+                IN_MEMORY_TAGS_UPDATED.put(tag.getKeyString(), new InMemoryUpdate(date));
             } else {
-                IN_MEMORY_TAGS_UPDATED.remove(inMemoryTagKey(tag));
+                IN_MEMORY_TAGS_UPDATED.remove(tag.getKeyString());
             }
         } finally {
             SqlUtils.closeStatement(stmt);
         }
-    }
-
-    private static String inMemoryTagKey(ReaderTag tag) {
-        return tag.getKeyString() + ":" + PerAppLocaleManager.currentLocale().getLanguage();
     }
 
     /*
