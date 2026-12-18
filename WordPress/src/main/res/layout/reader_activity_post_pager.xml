@@ -25,10 +25,14 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- saveEnabled is off because ReaderPostPagerActivity rebuilds the adapter and drops the restored
+         FragmentStateAdapter state, and that state grows with every page viewed, which can cause a
+         TransactionTooLargeException when the activity stops (Sentry JETPACK-ANDROID-PCC) -->
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/viewpager"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:saveEnabled="false"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 

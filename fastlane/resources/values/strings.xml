@@ -691,21 +691,23 @@
     <string name="site_settings_timezones_error">Unable to load timezones</string>
     <string name="site_settings_amp_title">Accelerated Mobile Pages (AMP)</string>
     <string name="site_settings_amp_summary">Your WordPress.com site supports the use of Accelerated Mobile Pages, a Google-led initiative that dramatically speeds up loading times on mobile devices</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Use Block Editor</string>
+    <string name="site_settings_gutenberg_default_for_new_posts">Use block editor</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Edit new posts and pages with the block editor</string>
-    <string name="site_settings_use_theme_styles">Use Theme Styles</string>
+    <string name="site_settings_use_theme_styles">Use theme styles</string>
     <string name="site_settings_use_theme_styles_summary">Make the block editor look like your theme.</string>
     <string name="site_settings_use_theme_styles_unsupported">Install the Gutenberg Plugin on your site to activate theme style support.</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Your site isn\'t using a block theme. The editor may not match your content. If things don\'t look right, disable this setting.</string>
-    <string name="site_settings_use_third_party_blocks">Use Third-Party Blocks (Beta)</string>
+    <string name="site_settings_use_third_party_blocks">Use third-party blocks (beta)</string>
     <string name="site_settings_use_third_party_blocks_summary">Load third-party blocks from plugins installed on your site.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Your site doesn\'t support loading third-party blocks in the editor.</string>
     <string name="site_connectivity_banner_text">Unable to connect to your site. Some functionality might be limited.</string>
     <string name="site_settings_gutenberg_kit_use_new_editor">Use the new editor</string>
     <string name="site_settings_gutenberg_kit_use_new_editor_summary">Use the next-generation block editor for this site</string>
-    <!-- %1$s is the "Use Block Editor" setting label (site_settings_gutenberg_default_for_new_posts) -->
-    <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Turn on %1$s to change this.</string>
+    <!-- %1$s is the "Use block editor" setting label (site_settings_gutenberg_default_for_new_posts) -->
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">While %1$s is off, this only applies to posts and pages that already contain blocks.</string>
     <string name="site_settings_gutenberg_kit_feedback_dialog_message">Are you willing to share feedback on the new editor?</string>
+    <!-- %1$s is the "Use the new editor" setting label (site_settings_gutenberg_kit_use_new_editor) -->
+    <string name="site_settings_editor_requires_new_editor">Turn on %1$s to change this.</string>
 
     <!-- GutenbergKit default editor notice -->
     <string name="gutenberg_kit_default_notice_title">You\'re on the new editor</string>
@@ -2555,7 +2557,6 @@
     <string name="reader_label_view_original">View original</string>
     <string name="reader_label_subscribers_count">%s subscribers</string>
     <string name="reader_label_subscribers_count_single">1 subscriber</string>
-    <string name="reader_label_gap_marker">Load more posts</string>
     <string name="reader_label_post_search_explainer">What would you like to find?</string>
     <string name="reader_label_local_related_posts">More from %s</string>
     <string name="reader_label_global_related_posts">More on WordPress.com</string>
@@ -4533,6 +4534,8 @@ translators: %s: Select control option value e.g: "Auto, 25%". -->
     <string name="application_password_app_name_jetpack">Jetpack Android App on %s</string>
     <string name="application_password_app_name_wordpress">WordPress Android App on %s</string>
     <string name="application_password_reauthentication_banner">Your site credentials are invalid. Tap to reauthenticate.</string>
+    <string name="application_password_created_notice_jetpack">Application password created. Jetpack uses it to connect to %1$s.</string>
+    <string name="application_password_created_notice_wordpress">Application password created. WordPress uses it to connect to %1$s.</string>
 
     <!-- XML-RPC Disabled -->
     <string name="xmlrpc_disabled_card_text">XML-RPC Disabled\nSome features may be limited</string>

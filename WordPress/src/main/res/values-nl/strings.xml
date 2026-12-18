@@ -1,11 +1,65 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-20 19:31:59+0000
+Translation-Revision-Date: 2026-12-17 07:15:21+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: nl
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Bewerken van VideoPress instellingen wordt nog niet ondersteund in de app. Als je iets wilt wijzigen, bewerk het bericht dan op de site.</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Het laden van plugins is mislukt; de standaardconfiguratie van de editor wordt gebruikt.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Tik hier om de fout details te bekijken</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Het laden van de editor is mislukt. Probeer het nog eens.</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Fout bij het laden van de editor</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Netwerk koppeling verbroken, offline werken</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Werk offline</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Android System WebView updaten om de editor te gebruiken.</string>
+    <string name="application_password_authorization_header_blocked">Je server blokkeert aanmelden met applicatiewachtwoorden. Neem contact op met je hostingprovider voor hulp.</string>
+    <string name="notifications_in_jetpack_button">Ga naar de Jetpack app</string>
+    <string name="notifications_in_jetpack_message">Blijf op de hoogte van reacties, vind-ik-leuks en nieuwe volgers op je sites met de gratis Jetpack app.</string>
+    <string name="notifications_in_jetpack_title">Meldingen staan in de Jetpack app</string>
+    <string name="plugins_empty_list">Geen plugins</string>
+    <string name="reader_tags_feed_manage_tags">Tags beheren</string>
+    <string name="reader_tags_feed_all">Alle</string>
+    <string name="reader_article_use_native_renderer">Natief weergeven</string>
+    <string name="reader_article_use_web_renderer">Weergeven met de webweergave</string>
+    <string name="reader_article_open_original">Open origineel</string>
+    <string name="reader_article_embedded_content">Ingesloten content</string>
+    <string name="reader_article_details">Details</string>
+    <string name="reader_article_video">Video</string>
+    <string name="reader_article_play_video">Video afspelen</string>
+    <string name="reader_share_quote_text">“%1$s”\n%2$s</string>
+    <string name="reader_share_quote">Citaat delen</string>
+    <string name="reader_show_as_list">Weergeven als lijst</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;Nieuw!&lt;/b&gt; Toggle tussen galerijmodus en leesmodus.</string>
+    <string name="reader_gallery_tile_more">Meer weergeven, %s</string>
+    <string name="reader_show_as_gallery">Weergeven als galerij</string>
+    <string name="reader_your_subscriptions">Je abonnementen</string>
+    <string name="reader_suggested_sites">Voorgestelde sites</string>
+    <string name="reader_subscribed_notifications_action">Meldingen inschakelen</string>
+    <string name="reader_unsubscribed_from_blog">Geannuleerd van %1$s</string>
+    <string name="reader_subscribed_to_blog">Geabonneerd op %1$s</string>
+    <string name="reader_menu_block_or_report_submenu">Blok openen en rapportopties</string>
+    <string name="reader_menu_block_or_report">Blokkeren of rapport</string>
+    <string name="error_media_location_not_removed">Kon de locatie niet verwijderen van dit media, dus het werd niet geüpload</string>
+    <string name="stats_post_detail_emails_not_sent_description">Nieuwsbrieven kunnen je helpen om abonnees te bereiken in hun inbox</string>
+    <string name="stats_post_detail_emails_not_sent">Dit bericht is niet verzonden als nieuwsbrief</string>
+    <string name="stats_post_detail_total_opens">Totaal aantal openingen</string>
+    <string name="stats_post_detail_unique_opens">Unieke opens</string>
+    <string name="stats_post_detail_open_rate">Open ratio</string>
+    <string name="stats_post_detail_emails_sent">E-mails verzonden</string>
+    <string name="stats_post_detail_emails">E-mails</string>
+    <string name="post_rs_local_drafts_delete_uploaded">Dit bericht is geüpload naar je site, dus het is niet verwijderd.</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">\"%s\" staat alleen op dit apparaat, dus verwijderen kan niet ongedaan worden gemaakt.</string>
+    <string name="post_rs_local_drafts_empty">Geen content</string>
+    <string name="gutenberg_kit_default_notice_switch_back">Terugschakelen</string>
+    <string name="gutenberg_kit_default_notice_dismiss">Duidelijk</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">De vorige editor wordt in een toekomstige updaten afgeschaft. Om deze tot die tijd te blijven gebruiken, tik je nu op %1$s. %2$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">De vorige editor wordt in een toekomstige updaten afgeschaft. Tot die tijd kun je deze site terugzetten in Site Settings. %1$s</string>
+    <string name="gutenberg_kit_default_notice_body">Deze site gebruikt nu de volgende generatie blok-editor, wat meer nieuwe functies biedt.</string>
+    <string name="gutenberg_kit_default_notice_title">Je zit in de nieuwe editor</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">Ben je bereid om feedback te geven over de nieuwe editor?</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">Gebruik de nieuwe editor</string>
     <string name="ai_support_disclosure">Je chat met AI van %1$s ondersteuning.</string>
     <string name="login_session_expired">Je login sessie is verlopen. Probeer het nog eens.</string>
     <string name="reader_save_posts_synced_dialog_message">Opgeslagen berichten worden gesynchroniseerd met je WordPress.com account, zodat ze op al je apparaten staan.</string>
@@ -229,6 +283,7 @@ Language: nl
     <string name="stats_new_stats_suggestion_message">We hebben een geheel nieuwe statistiekenervaring gebouwd. Wil je deze eens proberen? Je kunt altijd terug naar de oude vanuit het statistieken menu.</string>
     <string name="stats_new_stats_suggestion_title">Een nieuwe statistiekenervaring</string>
     <string name="gutenberg_kit_announcement_learn_more">Lees verder</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Gebruik de blok-editor van de volgende generatie voor deze site</string>
     <string name="site_connectivity_banner_text">Kan niet verbinden met je site. Sommige functionaliteit is mogelijk beperkt.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Je site ondersteunt het laden van blokken van derden in de editor niet.</string>
     <string name="site_settings_use_third_party_blocks_summary">Laad blokken van derden uit plugins geïnstalleerd op je site.</string>

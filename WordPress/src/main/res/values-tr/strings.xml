@@ -1,11 +1,65 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-16 22:50:57+0000
+Translation-Revision-Date: 2026-12-17 10:24:24+0000
 Plural-Forms: nplurals=2; plural=n > 1;
 Generator: GlotPress/4.1.0
 Language: tr
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">VideoPress ayarlarını düzenleme özelliği uygulamada henüz desteklenmemektedir. Değişiklik yapmak için yazıyı web üzerinden düzenleyin.</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Eklenteler yüklenemedi; varsayılan düzenleyici yapılandırması kullanılıyor.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Hata ayrıntılarını görüntülemek için dokunun</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Üzgünüz, düzenleyici yüklenemedi. Lütfen yeniden deneyin.</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Düzenleyici yükleme hatası</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Ağ bağlantısı kesildi, çevrim dışı çalışılıyor</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Çevrim dışı çalışma</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Düzenleyiciyi kullanmak için Android System WebView’i güncelleyin.</string>
+    <string name="application_password_authorization_header_blocked">Sunucunuz, uygulama parolalarıyla giriş yapmayı engelliyor. Yardım için barındırma hizmeti sağlayıcınızla iletişime geçin.</string>
+    <string name="notifications_in_jetpack_button">Jetpack uygulamasına git</string>
+    <string name="notifications_in_jetpack_message">Ücretsiz Jetpack uygulamasıyla sitelerinizdeki yorumları, beğenileri ve yeni takipçileri takip edin.</string>
+    <string name="notifications_in_jetpack_title">Bildirimler Jetpack uygulamasında yer almaktadır</string>
+    <string name="plugins_empty_list">Eklenti yok</string>
+    <string name="reader_tags_feed_manage_tags">Etiketleri yönet</string>
+    <string name="reader_tags_feed_all">Tümü</string>
+    <string name="reader_article_use_native_renderer">Yerel olarak göster</string>
+    <string name="reader_article_use_web_renderer">Web görünümüyle göster</string>
+    <string name="reader_article_open_original">Özgünü aç</string>
+    <string name="reader_article_embedded_content">Gömülü içerik</string>
+    <string name="reader_article_details">Ayrıntılar</string>
+    <string name="reader_article_video">Video</string>
+    <string name="reader_article_play_video">Video oynat</string>
+    <string name="reader_share_quote_text">“%1$s”\n%2$s</string>
+    <string name="reader_share_quote">Alıntıyı paylaş</string>
+    <string name="reader_show_as_list">Liste olarak göster</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;Yeni!&lt;/b&gt; Galeri kipi ile okuma kipi arasında geçiş yapın.</string>
+    <string name="reader_gallery_tile_more">Daha fazlasını göster, %s</string>
+    <string name="reader_show_as_gallery">Galeri olarak göster</string>
+    <string name="reader_your_subscriptions">Abonelikleriniz</string>
+    <string name="reader_suggested_sites">Önerilen siteler</string>
+    <string name="reader_subscribed_notifications_action">Bildirimleri etkinleştir</string>
+    <string name="reader_unsubscribed_from_blog">%1$s aboneliğinden çıkıldı</string>
+    <string name="reader_subscribed_to_blog">Abone olundu: %1$s</string>
+    <string name="reader_menu_block_or_report_submenu">Engelleme ve bildirme seçeneklerini aç</string>
+    <string name="reader_menu_block_or_report">Engelle veya bildir</string>
+    <string name="error_media_location_not_removed">Bu ortamdan konum bilgisi kaldırılamadı, bu yüzden yüklenmedi</string>
+    <string name="stats_post_detail_emails_not_sent_description">Haber bültenleri, abonelerinize gelen kutularından ulaşmanıza yardımcı olabilir</string>
+    <string name="stats_post_detail_emails_not_sent">Bu yazı haber bülteni olarak gönderilmedi</string>
+    <string name="stats_post_detail_total_opens">Toplam açılış sayısı</string>
+    <string name="stats_post_detail_unique_opens">Eşsiz açılmalar</string>
+    <string name="stats_post_detail_open_rate">Açılma oranı</string>
+    <string name="stats_post_detail_emails_sent">E-postalar gönderildi</string>
+    <string name="stats_post_detail_emails">E-postalar</string>
+    <string name="post_rs_local_drafts_delete_uploaded">Bu yazı sitenize yüklendi, bu yüzden silinmedi.</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">\"%s\" yalnızca bu cihazda bulunuyor; bu nedenle silme işlemi geri alınamaz.</string>
+    <string name="post_rs_local_drafts_empty">Herhangi bir içerik yok</string>
+    <string name="gutenberg_kit_default_notice_switch_back">Geri dön</string>
+    <string name="gutenberg_kit_default_notice_dismiss">Anladım</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">Eski düzenleyici, gelecek bir güncellemede kullanımdan kaldırılacaktır. O zamana kadar kullanmaya devam etmek için şimdi %1$s seçeneğine dokunun. %2$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">Eski düzenleyici, gelecek bir güncellemede kullanımdan kaldırılacaktır. O zamana kadar, site ayarlarından bu siteyi eski haline geri döndürebilirsiniz. %1$s</string>
+    <string name="gutenberg_kit_default_notice_body">Bu site artık daha fazla yeni özellik sunan yeni nesil blok düzenleyicisini kullanıyor.</string>
+    <string name="gutenberg_kit_default_notice_title">Şu anda yeni düzenleyicide bulunuyorsunuz</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">Yeni düzenleyici hakkında görüşlerinizi paylaşmak ister misiniz?</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">Yeni düzenleyiciyi kullanın</string>
     <string name="ai_support_disclosure">%1$s Destek yapay zekâsı ile sohbet ediyorsunuz.</string>
     <string name="login_session_expired">Oturum süreniz doldu. Lütfen yeniden deneyin.</string>
     <string name="reader_save_posts_synced_dialog_message">Kaydedilmiş yazılar WordPress.com hesabınızla eşitlenir, böylece tüm cihazlarınızda yer alır.</string>
@@ -229,6 +283,7 @@ Language: tr
     <string name="stats_new_stats_suggestion_message">Yepyeni bir İstatistikler deneyimi oluşturduk. Bu özelliği denemek ister misiniz? İstatistikler menüsünden her zaman eskisine geri dönebilirsiniz.</string>
     <string name="stats_new_stats_suggestion_title">Yeni bir İstatistikler deneyimi</string>
     <string name="gutenberg_kit_announcement_learn_more">Daha fazla bilgi edinin</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Bu sitede gelecek nesil blok düzenleyicisine geçin</string>
     <string name="site_connectivity_banner_text">Sitenize bağlanılamadı. Bazı işlevler sınırlı olabilir.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Siteniz düzenleyiciye üçüncü taraf bloklar yüklemeyi desteklemiyor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Sitenize kurulu eklentilerden üçüncü taraf bloklar yükleyin.</string>
@@ -2087,7 +2142,7 @@ Language: tr
     <string name="gutenberg_native_navigates_to_the_previous_content_sheet" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Önceki içerik sayfasına gider</string>
     <string name="gutenberg_native_navigates_to_customize_the_gradient" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Değişimi özelleştirme bölümüne gider</string>
     <string name="gutenberg_native_navigates_to_custom_color_picker" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Özel renk seçiciye gider</string>
-    <string name="gutenberg_native_gradient_type" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Değişim türü</string>
+    <string name="gutenberg_native_gradient_type" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Gradyan türü</string>
     <string name="gutenberg_native_double_tap_to_select_the_option" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Bir seçenek belirlemek için çift dokunun</string>
     <string name="gutenberg_native_customize_gradient" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Değişimi özelleştir</string>
     <string name="error_media_thumbnail_not_loaded">Ortam küçük görseli yüklenemedi</string>

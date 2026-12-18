@@ -1,11 +1,65 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-13 08:01:38+0000
+Translation-Revision-Date: 2026-12-17 13:42:52+0000
 Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n == 0 || n % 100 >= 2 && n % 100 <= 19) ? 1 : 2);
 Generator: GlotPress/4.1.0
 Language: ro
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Editarea setărilor VideoPress nu este încă acceptată în aplicație. Pentru a face modificări, editează articolul pe web.</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Încărcarea modulelor a eșuat, folosesc configurarea implicită pentru editor.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Atinge pentru a vedea detalii despre eroare</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Regret, încărcarea editorului a eșuat. Te rog să încerci din nou.</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Eroare la încărcarea editorului</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Conexiune la rețea este pierdută, lucrează offline</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Lucrează offline</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Actualizează Android System WebView pentru a folosi editorul.</string>
+    <string name="application_password_authorization_header_blocked">Serverul tău blochează autentificarea cu parole pentru aplicație. Contactează furnizorul de găzduire pentru ajutor.</string>
+    <string name="notifications_in_jetpack_button">Mergi la aplicația Jetpack</string>
+    <string name="notifications_in_jetpack_message">Cu aplicația gratuită Jetpack, ești la curent cu comentariile, aprecierile și urmăritorii noi pe site-urile tale.</string>
+    <string name="notifications_in_jetpack_title">Notificările sunt în aplicația Jetpack</string>
+    <string name="plugins_empty_list">Niciun modul</string>
+    <string name="reader_tags_feed_manage_tags">Administrează etichetele</string>
+    <string name="reader_tags_feed_all">Toate</string>
+    <string name="reader_article_use_native_renderer">Afișează în mod nativ</string>
+    <string name="reader_article_use_web_renderer">Afișează cu vizualizarea web</string>
+    <string name="reader_article_open_original">Deschide originalul</string>
+    <string name="reader_article_embedded_content">Conținut înglobat</string>
+    <string name="reader_article_details">Detalii</string>
+    <string name="reader_article_video">Video</string>
+    <string name="reader_article_play_video">Rulează videoul</string>
+    <string name="reader_share_quote_text">„%1$s”\n%2$s</string>
+    <string name="reader_share_quote">Partajează citatul</string>
+    <string name="reader_show_as_list">Arată ca o listă</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;Nou!&lt;/b&gt; Comuți între modul Galerie și modul Citire.</string>
+    <string name="reader_gallery_tile_more">Arată mai multe, %s</string>
+    <string name="reader_show_as_gallery">Arată ca o galerie</string>
+    <string name="reader_your_subscriptions">Abonamentele tale</string>
+    <string name="reader_suggested_sites">Site-uri sugerate</string>
+    <string name="reader_subscribed_notifications_action">Activează notificările</string>
+    <string name="reader_unsubscribed_from_blog">Te-ai dezabonat de la %1$s</string>
+    <string name="reader_subscribed_to_blog">Ești abonat la %1$s</string>
+    <string name="reader_menu_block_or_report">Blochează sau raportează</string>
+    <string name="reader_menu_block_or_report_submenu">Deschide opțiunile pentru Blochează sau raportează</string>
+    <string name="error_media_location_not_removed">Nu am putut să înlătur locația din acest element Media, deci nu a fost încărcat.</string>
+    <string name="stats_post_detail_emails_not_sent_description">Buletinele de știri te poate ajuta să ajungi la abonați direct, prin emailuri</string>
+    <string name="stats_post_detail_emails_not_sent">Acest articol nu a fost trimis ca un buletin de știri</string>
+    <string name="stats_post_detail_total_opens">Total deschideri</string>
+    <string name="stats_post_detail_unique_opens">Deschideri unice</string>
+    <string name="stats_post_detail_open_rate">Rată de deschideri</string>
+    <string name="stats_post_detail_emails_sent">Emailuri trimise</string>
+    <string name="stats_post_detail_emails">Emailuri</string>
+    <string name="post_rs_local_drafts_delete_uploaded">Acest articol a fost încărcat pe site-ul tău, deci nu a fost șters.</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">„%s” este numai pe acest dispozitiv, deci ștergerea nu poate fi anulată.</string>
+    <string name="post_rs_local_drafts_empty">Fără conținut</string>
+    <string name="gutenberg_kit_default_notice_switch_back">Comută înapoi</string>
+    <string name="gutenberg_kit_default_notice_dismiss">Am înțeles</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">Editorul anterior va fi retras într-o actualizare viitoare. Pentru a-l folosi în continuare până atunci, atinge %1$s acum. %2$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">Editorul anterior va fi retras într-o actualizare viitoare. Până atunci, poți să revii la acest site în Setări site. %1$s</string>
+    <string name="gutenberg_kit_default_notice_body">Acest site folosește acum editorul de blocuri modern care are mai multe funcționalități noi.</string>
+    <string name="gutenberg_kit_default_notice_title">Acum folosești editorul nou</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">Vrei să-ți împărtășești impresiile despre noul editor?</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">Filosește noul editor</string>
     <string name="ai_support_disclosure">Discuți cu o AI de la serviciul pentru suport %1$s.</string>
     <string name="login_session_expired">Sesiunea de autentificare a expirat. Înceracă din nou.</string>
     <string name="reader_save_posts_synced_dialog_message">Articolele salvate se sincronizează cu contul tău WordPress.com, deci sunt pe toate dispozitivele tale.</string>
@@ -229,6 +283,7 @@ Language: ro
     <string name="stats_new_stats_suggestion_message">Am creat o experiență complet nouă pentru Statistici. Vrei să o încerci? Poți oricând să revii la cea veche în meniul Statistici.</string>
     <string name="stats_new_stats_suggestion_title">O experiență nouă pentru Statistici</string>
     <string name="gutenberg_kit_announcement_learn_more">Află mai multe</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Folosește noul editor de blocuri modern pentru acest site</string>
     <string name="site_connectivity_banner_text">Nu am putut să-ți conectăm site-ul. Probabil unele funcționalități vor fi limitate.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Site-ul tău nu acceptă încărcarea unor blocuri terțe în editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Încarcă blocuri terțe din modulele instalate pe site-ul tău.</string>
@@ -1019,8 +1074,8 @@ Language: ro
     <string name="privacy_banner_analytics_description">Ne permit să optimizăm performanța prin colectarea de informații despre modul în care utilizatorii interacționează cu aplicațiile noastre pentru mobil.</string>
     <string name="privacy_banner_analytics">Analytics</string>
     <string name="privacy_banner_title">Administrează confidențialitatea</string>
-    <string name="privacy_banner_description">Confidențialitatea este foarte importantă pentru noi și a fost mereu în centrul atenției noastre. Folosim, stocăm și procesăm datele tale cu caracter personal în mai multe moduri ca să ne optimizăm aplicația (și experiența utilizatorilor). Avem nevoie neapărat de unele dintre datelor tale ca să facem lucrurile să funcționeze, iar alte date le poți personaliza în Setări.</string>
     <string name="tabbar_accessibility_label_me">Pe mine. Administrează informațiile din profilul tău.</string>
+    <string name="privacy_banner_description">Confidențialitatea este foarte importantă pentru noi și a fost mereu în centrul atenției noastre. Folosim, stocăm și procesăm datele tale cu caracter personal în mai multe moduri ca să ne optimizăm aplicația (și experiența utilizatorilor). Avem nevoie neapărat de unele dintre datelor tale ca să facem lucrurile să funcționeze, iar alte date le poți personaliza în Setări.</string>
     <string name="social_item_message_title">Mesaj</string>
     <string name="gutenberg_native_block_ungrouped" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Bloc negrupat</string>
     <string name="gutenberg_native_block_grouped" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Bloc grupat</string>
