@@ -18,11 +18,19 @@ import org.wordpress.android.util.DateTimeUtils;
 import org.wordpress.android.util.SqlUtils;
 
 import java.util.Date;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * tbl_tags stores the list of tags the user subscribed to or has by default
  */
 public class ReaderTagTable {
+    /*
+     * When tags with no row in tbl_tags were last updated, such as Discover's in-memory tags, so their
+     * updates are throttled too. Kept for the life of the process.
+     */
+    private static final Map<String, String> IN_MEMORY_TAGS_UPDATED = new ConcurrentHashMap<>();
+
     protected static void createTables(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE tbl_tags ("
                    + " tag_slug TEXT COLLATE NOCASE,"
@@ -313,9 +321,14 @@ public class ReaderTagTable {
             return "";
         }
         String[] args = {tag.getTagSlug(), Integer.toString(tag.tagType.toInt())};
-        return SqlUtils.stringForQuery(ReaderDatabase.getReadableDb(),
-                                       "SELECT date_updated FROM tbl_tags WHERE tag_slug=? AND tag_type=?",
-                                       args);
+        String updated = SqlUtils.stringForQuery(ReaderDatabase.getReadableDb(),
+                                                 "SELECT date_updated FROM tbl_tags WHERE tag_slug=? AND tag_type=?",
+                                                 args);
+        if (TextUtils.isEmpty(updated)) {
+            String inMemoryUpdated = IN_MEMORY_TAGS_UPDATED.get(inMemoryTagKey(tag));
+            return inMemoryUpdated != null ? inMemoryUpdated : "";
+        }
+        return updated;
     }
 
     public static void setTagLastUpdated(ReaderTag tag) {
@@ -338,10 +351,18 @@ public class ReaderTagTable {
             stmt.bindString(1, date);
             stmt.bindString(2, tag.getTagSlug());
             stmt.bindLong(3, tag.tagType.toInt());
-            stmt.execute();
+            if (stmt.executeUpdateDelete() == 0) {
+                IN_MEMORY_TAGS_UPDATED.put(inMemoryTagKey(tag), date);
+            } else {
+                IN_MEMORY_TAGS_UPDATED.remove(inMemoryTagKey(tag));
+            }
         } finally {
             SqlUtils.closeStatement(stmt);
         }
+    }
+
+    private static String inMemoryTagKey(ReaderTag tag) {
+        return tag.tagType.toInt() + ":" + tag.getTagSlug();
     }
 
     /*
