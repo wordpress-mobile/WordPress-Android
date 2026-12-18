@@ -324,11 +324,10 @@ public class ReaderTagTable {
         String updated = SqlUtils.stringForQuery(ReaderDatabase.getReadableDb(),
                                                  "SELECT date_updated FROM tbl_tags WHERE tag_slug=? AND tag_type=?",
                                                  args);
-        if (TextUtils.isEmpty(updated)) {
-            String inMemoryUpdated = IN_MEMORY_TAGS_UPDATED.get(inMemoryTagKey(tag));
-            return inMemoryUpdated != null ? inMemoryUpdated : "";
+        if (!TextUtils.isEmpty(updated)) {
+            return updated;
         }
-        return updated;
+        return IN_MEMORY_TAGS_UPDATED.getOrDefault(tag.getKeyString(), "");
     }
 
     public static void setTagLastUpdated(ReaderTag tag) {
@@ -352,17 +351,13 @@ public class ReaderTagTable {
             stmt.bindString(2, tag.getTagSlug());
             stmt.bindLong(3, tag.tagType.toInt());
             if (stmt.executeUpdateDelete() == 0) {
-                IN_MEMORY_TAGS_UPDATED.put(inMemoryTagKey(tag), date);
+                IN_MEMORY_TAGS_UPDATED.put(tag.getKeyString(), date);
             } else {
-                IN_MEMORY_TAGS_UPDATED.remove(inMemoryTagKey(tag));
+                IN_MEMORY_TAGS_UPDATED.remove(tag.getKeyString());
             }
         } finally {
             SqlUtils.closeStatement(stmt);
         }
-    }
-
-    private static String inMemoryTagKey(ReaderTag tag) {
-        return tag.tagType.toInt() + ":" + tag.getTagSlug();
     }
 
     /*
