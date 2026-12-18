@@ -2,6 +2,10 @@ package org.wordpress.android.ui.reader.views.compose.article
 
 import android.annotation.SuppressLint
 import android.app.Dialog
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
+import android.os.Build
+import android.util.LruCache
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
@@ -9,6 +13,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -42,6 +48,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
@@ -57,21 +65,37 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
+import com.android.volley.Request
+import com.android.volley.toolbox.JsonObjectRequest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import org.wordpress.android.BuildConfig
 import org.wordpress.android.R
 import org.wordpress.android.WordPress
 import org.wordpress.android.ui.reader.repository.awaitRestRequest
+import org.wordpress.android.util.AppLog
+import org.wordpress.android.util.AppLog.T
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Sent as the referrer for embedded players. YouTube refuses to play in an app's WebView unless the request
  * identifies the app this way.
  */
-private val PLAYER_ORIGIN = "https://${BuildConfig.APPLICATION_ID}"
+internal val PLAYER_ORIGIN = "https://${BuildConfig.APPLICATION_ID}"
 
 private const val POSTER_SCRIM_ALPHA = 0.55f
 private const val PLAY_BUTTON_ALPHA = 0.6f
 private const val HOST_LABEL_ALPHA = 0.9f
+
+/** Posters looked up for embeds and files are fetched at most this wide */
+private const val POSTER_WIDTH = 1280
+private const val FIRST_FRAME_CACHE_BYTES = 16 * 1024 * 1024
+
+/** Tall enough for the browser's audio controls */
+private val AUDIO_HEIGHT = 56.dp
 
 /**
  * A video shown as its poster with a play button. Tapping swaps in the player, so nothing heavy loads until the
@@ -92,7 +116,14 @@ internal fun ReaderArticleVideo(video: ReaderArticleBlock.Video, accent: Color, 
     ) {
         if (isPlaying) {
             // if the WebView's renderer dies, fall back to the poster rather than crash
-            VideoPlayer(video, Modifier.fillMaxSize(), onRendererGone = { isPlaying = false })
+            PlayerWebView(
+                html = playerHtml(video),
+                baseUrl = PLAYER_ORIGIN,
+                background = android.graphics.Color.BLACK,
+                autoplay = true,
+                modifier = Modifier.fillMaxSize(),
+                onRendererGone = { isPlaying = false },
+            )
         } else {
             VideoPoster(video, accent) { isPlaying = true }
         }
@@ -101,9 +132,16 @@ internal fun ReaderArticleVideo(video: ReaderArticleBlock.Video, accent: Color, 
 
 @Composable
 private fun VideoPoster(video: ReaderArticleBlock.Video, accent: Color, onPlay: () -> Unit) {
-    // VideoPress embeds don't include a poster, but WordPress.com's video API does
-    val poster by produceState(video.poster, video) {
-        if (value == null && video.host == VideoHost.VIDEOPRESS) value = fetchVideoPressPoster(video.id)
+    // Vimeo and VideoPress embeds don't include a poster, and video files often don't, so look one up
+    val poster by produceState<Any?>(video.poster, video) {
+        if (value == null) {
+            value = when (video.host) {
+                VideoHost.VIDEOPRESS -> fetchVideoPressPoster(video.id)
+                VideoHost.VIMEO -> fetchVimeoPoster(video.id)
+                VideoHost.FILE -> fetchFirstFrame(video.id)
+                VideoHost.YOUTUBE -> null
+            }
+        }
     }
     Box(
         Modifier
@@ -161,26 +199,172 @@ private suspend fun fetchVideoPressPoster(guid: String): String? = videoPressPos
         WordPress.getRestClientUtilsV1_1().getWithLocale("videos/$guid", listener, errorListener)
     }.response?.optString("poster")?.takeIf { it.startsWith("http") }?.also { videoPressPosters[guid] = it }
 
+private val vimeoPosters = ConcurrentHashMap<String, String>()
+
+/** Vimeo's oEmbed endpoint is public and sizes the thumbnail to the requested width */
+private suspend fun fetchVimeoPoster(id: String): String? = vimeoPosters[id] ?: awaitRestRequest(
+    cancelWithCaller = true
+) { listener, errorListener ->
+    val url = "https://vimeo.com/api/oembed.json?url=https://vimeo.com/$id&width=$POSTER_WIDTH"
+    JsonObjectRequest(Request.Method.GET, url, null, listener, errorListener).also { WordPress.requestQueue?.add(it) }
+}.response?.optString("thumbnail_url")?.takeIf { it.startsWith("http") }?.also { vimeoPosters[id] = it }
+
+// a few frames, which at up to POSTER_WIDTH wide are several MB each
+private val firstFrames = object : LruCache<String, Bitmap>(FIRST_FRAME_CACHE_BYTES) {
+    override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
+}
+
+/**
+ * Frame reads in progress, and ones that failed so they aren't downloaded again. A read can't be interrupted, so
+ * it runs on to fill the cache even if the poster that asked for it has gone, and a later ask waits on it.
+ */
+private val firstFrameReads = ConcurrentHashMap<String, Deferred<Bitmap?>>()
+private val firstFrameScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+/**
+ * A video file's first frame. The retriever reads only as much of the file as it needs, where handing the URL to
+ * Coil would download the whole video first. Android 8.0 can only read a frame at full size (tens of MB for 4K),
+ * so it shows no poster.
+ */
+private suspend fun fetchFirstFrame(url: String): Bitmap? = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
+    null
+} else {
+    firstFrames[url] ?: firstFrameReads.computeIfAbsent(url) {
+        firstFrameScope.async {
+            readFirstFrame(url)?.also {
+                firstFrames.put(url, it)
+                firstFrameReads.remove(url)
+            }
+        }
+    }.await()
+}
+
+@RequiresApi(Build.VERSION_CODES.O_MR1)
+@Suppress("TooGenericExceptionCaught") // the retriever throws several RuntimeException types for unreadable files
+private fun readFirstFrame(url: String): Bitmap? {
+    val retriever = MediaMetadataRetriever()
+    return try {
+        retriever.setDataSource(url, emptyMap())
+        retriever.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, POSTER_WIDTH, POSTER_WIDTH)
+    } catch (e: RuntimeException) {
+        AppLog.w(T.READER, "Video first frame failed: ${e.message}")
+        null
+    } finally {
+        retriever.release()
+    }
+}
+
+/**
+ * An embed's player, loaded live while [isActive] and shown at the iframe's declared size. Scrolling it away or the
+ * post stopping being [isActive] releases it, as with videos.
+ */
+@Composable
+internal fun ReaderArticleFrame(frame: ReaderArticleBlock.Frame, isActive: Boolean) {
+    val size = frame.fixedHeight?.let { Modifier.height(it.dp) } ?: Modifier.aspectRatio(frame.aspectRatio)
+    InlinePlayer(
+        fallback = ReaderArticleBlock.Embed(frame.url, frame.title),
+        html = frameHtml(frame),
+        baseUrl = frame.baseUrl ?: PLAYER_ORIGIN,
+        isActive = isActive,
+        // matches the rounding most players (Spotify's, for one) draw themselves
+        modifier = size
+            .clip(RoundedCornerShape(12.dp))
+            .background(articleColors.divider),
+    )
+}
+
+/** An audio file, with the browser's controls, loaded while [isActive] */
+@Composable
+internal fun ReaderArticleAudio(audio: ReaderArticleBlock.Audio, isActive: Boolean) = InlinePlayer(
+    fallback = ReaderArticleBlock.Embed(audio.url, null),
+    html = audioHtml(audio),
+    baseUrl = PLAYER_ORIGIN,
+    isActive = isActive,
+    modifier = Modifier.height(AUDIO_HEIGHT),
+)
+
+/**
+ * A player page that waits for a tap inside it, shown while [isActive] and on screen, or [fallback] as a link if
+ * its renderer dies. Each block has a composition of its own, keyed by [ReaderArticleBlockView], so its state is its
+ * own.
+ */
+@Composable
+private fun InlinePlayer(
+    fallback: ReaderArticleBlock.Embed,
+    html: String,
+    baseUrl: String,
+    isActive: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    var isRendererGone by remember { mutableStateOf(false) }
+    var isOnScreen by remember { mutableStateOf(false) }
+    if (isRendererGone) {
+        ReaderArticleEmbedCard(fallback)
+        return
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .then(modifier)
+            .onScreenChanged { isOnScreen = it }
+    ) {
+        if (isActive && isOnScreen) {
+            PlayerWebView(
+                html = html,
+                baseUrl = baseUrl,
+                modifier = Modifier.fillMaxSize(),
+                onRendererGone = { isRendererGone = true },
+            )
+        }
+    }
+}
+
+/**
+ * Tells [onChange] whether any of the element is on screen, within the bounds of every parent that scrolls it. Lazy
+ * lists only compose what's near the screen, but a block's own children (a `<details>` section's) all compose.
+ */
+internal fun Modifier.onScreenChanged(onChange: (Boolean) -> Unit) =
+    onGloballyPositioned { onChange(!it.boundsInWindow().isEmpty) }
+
+/**
+ * A WebView holding a single player page. [autoplay] lets the page start playing without a tap of its own, for
+ * a video whose poster was tapped; embeds wait for a tap inside them. [configure] runs before the page loads.
+ */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun VideoPlayer(video: ReaderArticleBlock.Video, modifier: Modifier, onRendererGone: () -> Unit) {
+@Suppress("LongParameterList")
+internal fun PlayerWebView(
+    html: String,
+    baseUrl: String,
+    modifier: Modifier,
+    background: Int = android.graphics.Color.TRANSPARENT,
+    autoplay: Boolean = false,
+    onRendererGone: () -> Unit,
+    configure: (WebView) -> Unit = {},
+) {
     val uriHandler = LocalUriHandler.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var webView by remember { mutableStateOf<WebView?>(null) }
     val chrome = remember { FullscreenChromeClient() }
 
-    // pause with the app, so audio doesn't carry on in the background
-    DisposableEffect(lifecycle, webView) {
-        val view = webView ?: return@DisposableEffect onDispose {}
+    // pause with the app, so audio doesn't carry on in the background. Not keyed on the WebView: it's set while
+    // the effect is first applied, so a key on it would dispose the effect, blanking the page, as soon as it loads.
+    DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_PAUSE -> view.onPause()
-                Lifecycle.Event.ON_RESUME -> view.onResume()
+                Lifecycle.Event.ON_PAUSE -> webView?.onPause()
+                Lifecycle.Event.ON_RESUME -> webView?.onResume()
                 else -> Unit
             }
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            // a list keeps a scrolled-away item's view to reuse it, only detaching the WebView, which would play
+            // on unseen. Its page is never shown again, since a new one is made if the item comes back.
+            webView?.loadUrl("about:blank")
+        }
     }
 
     AndroidView(
@@ -191,15 +375,16 @@ private fun VideoPlayer(video: ReaderArticleBlock.Video, modifier: Modifier, onR
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
-                setBackgroundColor(android.graphics.Color.BLACK)
+                setBackgroundColor(background)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                settings.mediaPlaybackRequiresUserGesture = false
+                settings.mediaPlaybackRequiresUserGesture = !autoplay
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 webChromeClient = chrome
                 webViewClient = PlayerClient(uriHandler, onRendererGone)
-                loadDataWithBaseURL(PLAYER_ORIGIN, playerHtml(video), "text/html", "utf-8", null)
+                configure(this)
+                loadDataWithBaseURL(baseUrl, html, "text/html", "utf-8", null)
                 webView = this
             }
         },
@@ -228,17 +413,36 @@ private fun playerHtml(video: ReaderArticleBlock.Video): String {
             "<video src=\"${video.id.htmlEncode()}\"$poster controls autoplay playsinline></video>"
         }
     }
+    return playerPage(player)
+}
+
+/** A page holding just the embed's iframe; only its address and title are taken from the post */
+private fun frameHtml(frame: ReaderArticleBlock.Frame): String {
+    return playerPage(iframe(frame.url.htmlEncode(), frame.title?.htmlEncode()))
+}
+
+private fun audioHtml(audio: ReaderArticleBlock.Audio): String {
+    val player = "<audio src=\"${audio.url.htmlEncode()}\" controls preload=\"metadata\"></audio>"
+    return playerPage(player, colorScheme = true)
+}
+
+/** [colorScheme] has the browser's own controls follow the app's light or dark theme */
+private fun playerPage(player: String, colorScheme: Boolean = false): String {
+    val scheme = if (colorScheme) "<meta name=\"color-scheme\" content=\"light dark\">" else ""
     return """
-        <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-        <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
-        iframe,video{position:fixed;inset:0;border:0;width:100%;height:100%}</style></head>
+        <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">$scheme
+        <style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+        iframe,video,audio{position:fixed;inset:0;border:0;width:100%;height:100%}</style></head>
         <body>$player</body></html>
     """.trimIndent()
 }
 
-private fun iframe(src: String) =
-    "<iframe src=\"$src\" allow=\"autoplay; fullscreen; encrypted-media; picture-in-picture\" allowfullscreen>" +
-        "</iframe>"
+/** [src] and [title] must already be safe in an attribute */
+private fun iframe(src: String, title: String? = null): String {
+    val titleAttribute = title?.let { " title=\"$it\"" }.orEmpty()
+    return "<iframe src=\"$src\"$titleAttribute " +
+        "allow=\"autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture\" allowfullscreen></iframe>"
+}
 
 /** Keeps the player in place; links out of it (such as "Watch on YouTube") open as the post's links do */
 private class PlayerClient(
@@ -290,7 +494,7 @@ private class FullscreenChromeClient : WebChromeClient() {
     }
 }
 
-/** Embedded content the app can't show natively (audio, maps, social posts), as a card that opens it */
+/** Embedded content that can't play in place (cleartext media, a player that crashed), as a card that opens it */
 @Composable
 internal fun ReaderArticleEmbedCard(embed: ReaderArticleBlock.Embed) {
     val colors = articleColors
