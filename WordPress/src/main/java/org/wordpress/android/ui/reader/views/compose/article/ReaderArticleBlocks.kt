@@ -14,7 +14,8 @@ import java.util.Locale
  */
 sealed interface ReaderArticleBlock {
     data class Paragraph(val html: String) : ReaderArticleBlock
-    data class Heading(val text: String, val level: Int) : ReaderArticleBlock
+    /** [html] is the heading's inline HTML, so its links and emphasis survive */
+    data class Heading(val html: String, val level: Int) : ReaderArticleBlock
 
     /** [width] and [height] come from the HTML, so space can be reserved before the image loads */
     data class Image(
@@ -123,7 +124,6 @@ enum class ReaderArticleFallback {
     IMAGE_IN_QUOTE,
     IMAGE_IN_LIST,
     IMAGE_IN_TABLE,
-    HEADING_LINK,
     PLUGIN_OBJECT,
     SVG,
     MERGED_CELLS,
@@ -239,14 +239,11 @@ object ReaderArticleBlocks {
     private const val INLINE_BLOCK_IMAGES =
         ":is($TEXT_ONLY_BLOCKS) img:not(.wp-smiley):not(.emoji)"
 
-    /** Links in headings, which a heading block drops; in-page links are dropped anyway */
-    private const val HEADING_LINKS = ":is(h1, h2, h3, h4, h5, h6) a[href]:not([href^=#])"
-
     /**
      * The content in [body] these blocks can't show yet, which sends the post to the web view instead: cleartext
-     * media (which would only be links), links in headings, tables with merged cells, plugin objects (a File
-     * block's PDF preview), drawings other than a link's or button's icon, all of which [SKIP] drops, and images in
-     * quotes, list items and table cells, whose blocks keep only text.
+     * media (which would only be links), tables with merged cells, plugin objects (a File block's PDF preview),
+     * drawings other than a link's or button's icon, all of which [SKIP] drops, and images in quotes, list items and
+     * table cells, whose blocks keep only text.
      * Each gap closed here sends fewer posts to the web view.
      */
     private fun unsupportedContent(body: Element): Set<ReaderArticleFallback> = buildSet {
@@ -263,10 +260,7 @@ object ReaderArticleBlocks {
                 }
             )
         }
-        // one pass for both, since most posts have neither
-        body.select("$HEADING_LINKS, object, embed").forEach {
-            add(if (it.tagName() == "a") ReaderArticleFallback.HEADING_LINK else ReaderArticleFallback.PLUGIN_OBJECT)
-        }
+        if (body.selectFirst("object, embed") != null) add(ReaderArticleFallback.PLUGIN_OBJECT)
         if (body.select("svg").any { it.closest("a, button") == null }) add(ReaderArticleFallback.SVG)
         val hasMergedCells = body.select(CELLS.joinToString()).any { cell ->
             listOf("colspan", "rowspan").any { (cell.attr(it).trim().toIntOrNull() ?: 1) > 1 }
@@ -424,8 +418,10 @@ object ReaderArticleBlocks {
                 out += images
                 out += media
             }
-            "h1", "h2", "h3", "h4", "h5", "h6" -> el.text().takeIf { it.isNotBlank() }?.let {
-                out += ReaderArticleBlock.Heading(it, el.tagName()[1].digitToInt())
+            "h1", "h2", "h3", "h4", "h5", "h6" -> if (el.text().isNotBlank()) {
+                // text can't hold images or players, which a heading drops as it always has
+                el.select("img, $MEDIA").remove()
+                out += ReaderArticleBlock.Heading(el.html().trim(), el.tagName()[1].digitToInt())
             }
             "img" -> image(el, el.attr("alt").takeIf { it.isNotBlank() && it.length < MAX_ALT_CAPTION_LENGTH })
                 ?.let { out += it }

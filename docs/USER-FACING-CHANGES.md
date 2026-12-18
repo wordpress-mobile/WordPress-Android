@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Reader posts with links in their headings open in the native reader**
+  Reader posts whose headings contain links now open in the native post view, with the link tappable. Before, these posts switched to the web view. Headings in the native view also keep their bold, italic and code formatting, which was dropped before.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → any feed → open a post
+  - **Notes:** An image inside a heading is still left out, as it was before for headings without links.
+
 - **Reader posts with Spotify, SoundCloud, social and other embeds open in the native reader**
   Reader posts containing embeds such as Spotify, SoundCloud, Bandcamp, maps, audio files, videos from hosts other than YouTube, Vimeo and VideoPress, or posts from X, Instagram, Bluesky and TikTok now open in the native post view, with the embed shown and playable in place. Before, these posts briefly showed the native view's header and then switched to the web view.
   - **Apps:** Both

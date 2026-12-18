@@ -3,7 +3,6 @@ package org.wordpress.android.ui.reader.views.compose.article
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleFallback.CLEARTEXT_MEDIA
-import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleFallback.HEADING_LINK
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleFallback.IMAGE_IN_LIST
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleFallback.IMAGE_IN_QUOTE
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleFallback.IMAGE_IN_TABLE
@@ -71,13 +70,13 @@ class ReaderArticleBlocksTest {
     }
 
     @Test
-    fun `GIVEN link in a heading WHEN parsed THEN heading link`() {
-        assertFallbacks("<h2><a href=\"https://example.com\">Title</a></h2>", HEADING_LINK)
-    }
+    fun `GIVEN link in a heading WHEN parsed THEN heading keeps the link`() {
+        val parsed = parse("<h2>See <a href=\"https://example.com/more\">more</a></h2>")
 
-    @Test
-    fun `GIVEN in-page link in a heading WHEN parsed THEN no fallback`() {
-        assertThat(parse("<h2><a href=\"#section\">Title</a></h2>").fallbacks).isEmpty()
+        assertThat(parsed.fallbacks).isEmpty()
+        assertThat(parsed.blocks).containsExactly(
+            ReaderArticleBlock.Heading("See <a href=\"https://example.com/more\">more</a>", 2)
+        )
     }
 
     @Test
@@ -116,12 +115,12 @@ class ReaderArticleBlocksTest {
 
     @Test
     fun `GIVEN several gaps WHEN parsed THEN every reason is reported`() {
-        val html = "<h2><a href=\"https://example.com\">Title</a></h2>" +
+        val html = "<p><svg></svg></p>" +
             "<ul><li>Text <img src=\"$IMAGE\"></li></ul>" +
             "<table><tr><td rowspan=\"2\">a</td><td>b</td></tr><tr><td>c</td></tr></table>" +
             "<blockquote>Watch <iframe src=\"https://www.youtube.com/embed/abc123\"></iframe></blockquote>"
 
-        assertFallbacks(html, HEADING_LINK, IMAGE_IN_LIST, MERGED_CELLS, LOST_PLAYER)
+        assertFallbacks(html, SVG, IMAGE_IN_LIST, MERGED_CELLS, LOST_PLAYER)
     }
 
     private fun parse(html: String) = ReaderArticleBlocks.parseIfComplete(html, BASE_URL)
