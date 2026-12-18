@@ -101,7 +101,7 @@ class LegacyEditorTest {
     fun dragsBlocksAndSurvivesInterruptions() {
         launcher.launch("Drag", listOf("One", "Two", "Three").joinToString("\n\n", transform = ::paragraph)).use {
             editor.waitUntilOpen()
-            editor.dragBelow(editor.block("Paragraph", 1), editor.block("Paragraph", 2))
+            editor.dragParagraphDown(1, "One")
             editor.expectParagraph(1, "Two")
             editor.expectParagraph(2, "One")
             editor.step("dragged")

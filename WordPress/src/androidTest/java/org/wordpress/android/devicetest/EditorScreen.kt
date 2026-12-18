@@ -48,7 +48,22 @@ class EditorScreen(private val testName: String) {
         find(By.desc("Paragraph Block. Row $row. $text"))
     }
 
-    fun dragBelow(dragged: UiObject2, target: UiObject2) {
+    /**
+     * Drags the paragraph at [row] below the next one. A device that is still busy opening the editor can miss the
+     * long press, so a missed drag is logged and tried once more.
+     */
+    fun dragParagraphDown(row: Int, text: String) {
+        repeat(DRAG_ATTEMPTS) { attempt ->
+            dragBelow(block("Paragraph", row), block("Paragraph", row + 1))
+            val moved = By.desc("Paragraph Block. Row ${row + 1}. $text")
+            if (device.wait(Until.hasObject(moved), DRAG_TIMEOUT_MS)) return
+            step("drag-missed-${attempt + 1}")
+            // A missed long press leaves the paragraph in editing mode, where it can't be dragged.
+            hideKeyboard()
+        }
+    }
+
+    private fun dragBelow(dragged: UiObject2, target: UiObject2) {
         val bounds = target.visibleBounds
         // Just past the target's edge. Further down, large text would put the drop below the next block.
         val justBelow = (DROP_OFFSET_DP * instrumentation.targetContext.resources.displayMetrics.density).toInt()
@@ -75,9 +90,9 @@ class EditorScreen(private val testName: String) {
         find(By.desc("block-list"))
     }
 
-    /** In landscape, many keyboards cover the whole editor. */
+    /** In landscape, many keyboards cover the whole editor. The keyboard can open a moment after a drop. */
     private fun hideKeyboard() {
-        device.findObject(By.desc("Hide keyboard"))?.click() ?: return
+        device.wait(Until.findObject(By.desc("Hide keyboard")), KEYBOARD_TIMEOUT_MS)?.click() ?: return
         check(device.wait(Until.gone(By.desc("Hide keyboard")), TIMEOUT_MS)) { "The keyboard stayed open" }
     }
 
@@ -103,6 +118,9 @@ class EditorScreen(private val testName: String) {
         const val TAG = "LegacyEditorTest"
         private const val OPEN_TIMEOUT_MS = 90_000L
         private const val TIMEOUT_MS = 20_000L
+        private const val KEYBOARD_TIMEOUT_MS = 5_000L
+        private const val DRAG_TIMEOUT_MS = 10_000L
+        private const val DRAG_ATTEMPTS = 2
         private const val DRAG_SPEED = 600
         private const val DROP_OFFSET_DP = 8
     }
