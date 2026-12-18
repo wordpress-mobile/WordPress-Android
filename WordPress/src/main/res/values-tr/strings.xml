@@ -59,7 +59,6 @@ Language: tr
     <string name="gutenberg_kit_default_notice_body">Bu site artık daha fazla yeni özellik sunan yeni nesil blok düzenleyicisini kullanıyor.</string>
     <string name="gutenberg_kit_default_notice_title">Şu anda yeni düzenleyicide bulunuyorsunuz</string>
     <string name="site_settings_gutenberg_kit_feedback_dialog_message">Yeni düzenleyici hakkında görüşlerinizi paylaşmak ister misiniz?</string>
-    <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Bunu değiştirmek için %1$s ayarını etkinleştirin.</string>
     <string name="site_settings_gutenberg_kit_use_new_editor">Yeni düzenleyiciyi kullanın</string>
     <string name="ai_support_disclosure">%1$s Destek yapay zekâsı ile sohbet ediyorsunuz.</string>
     <string name="login_session_expired">Oturum süreniz doldu. Lütfen yeniden deneyin.</string>
@@ -3679,7 +3678,6 @@ Language: tr
     <string name="page_published">Sayfa yayınlandı</string>
     <string name="post_published">Yazı yayınlandı</string>
     <string name="theme_no_search_result_found">Kusura bakmayın. Tema bulunamadı.</string>
-    <string name="reader_label_gap_marker">Diğer yazıları yükle</string>
     <string name="notifications_no_search_results">\'%s\' hiçbir siteyle eşleşmedi</string>
     <string name="search_sites">Sitelerde ara</string>
     <string name="notifications_empty_view_reader">Okuyucuya git</string>

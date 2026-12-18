@@ -3483,7 +3483,6 @@ Language: pl
     <string name="post_published">Wpis został opublikowany</string>
     <string name="post_updated">Zaktualizowano wpis</string>
     <string name="theme_no_search_result_found">Przepraszamy, nie znaleziono motywów.</string>
-    <string name="reader_label_gap_marker">Wczytaj więcej wpisów</string>
     <string name="notifications_no_search_results">\'%s\' nie pasuje do żadnej witryny</string>
     <string name="search_sites">Szukaj witryn</string>
     <string name="notifications_empty_view_reader">Przejdź do Czytnika</string>

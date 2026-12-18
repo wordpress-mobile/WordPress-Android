@@ -59,7 +59,6 @@ Language: es
     <string name="gutenberg_kit_default_notice_body">Este sitio ahora usa el editor de bloques de nueva generación, que trae más funciones nuevas.</string>
     <string name="gutenberg_kit_default_notice_title">Estás usando el nuevo editor</string>
     <string name="site_settings_gutenberg_kit_feedback_dialog_message">¿Te apetece darnos tu opinión sobre el nuevo editor?</string>
-    <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Activa %1$s para cambiar esto.</string>
     <string name="site_settings_gutenberg_kit_use_new_editor">Usar el nuevo editor</string>
     <string name="ai_support_disclosure">Estás chateando con la IA del equipo de soporte de %1$s.</string>
     <string name="login_session_expired">Tu acceso ha caducado. Por favor, inténtalo de nuevo.</string>
@@ -3679,7 +3678,6 @@ Language: es
     <string name="page_published">Página publicada</string>
     <string name="post_published">Entrada publicada</string>
     <string name="theme_no_search_result_found">Lo sentimos, no se han encontrados temas.</string>
-    <string name="reader_label_gap_marker">Cargar más entradas</string>
     <string name="notifications_no_search_results">Ningún sitio coincide con «%s»</string>
     <string name="search_sites">Buscar sitios</string>
     <string name="notifications_empty_view_reader">Ir al Lector</string>

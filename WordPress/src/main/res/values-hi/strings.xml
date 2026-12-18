@@ -1118,7 +1118,6 @@ Language: hi_IN
     <string name="current_theme">वर्तमान थीम</string>
     <string name="post_published">पोस्ट प्रकाशित किया गया</string>
     <string name="post_updated">पोस्ट अपडेट किया गया</string>
-    <string name="reader_label_gap_marker">अधिक लेख लोड करे </string>
     <string name="notifications_no_search_results">\'%s\' से किसी साइट का मेल नहीं हुआ </string>
     <string name="search_sites">साइट्स खोजें</string>
     <string name="reader_short_comment_count_multi">%s टिप्पणियाँ</string>

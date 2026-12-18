@@ -59,7 +59,6 @@ Language: nl
     <string name="gutenberg_kit_default_notice_body">Deze site gebruikt nu de volgende generatie blok-editor, wat meer nieuwe functies biedt.</string>
     <string name="gutenberg_kit_default_notice_title">Je zit in de nieuwe editor</string>
     <string name="site_settings_gutenberg_kit_feedback_dialog_message">Ben je bereid om feedback te geven over de nieuwe editor?</string>
-    <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Schakel %1$s in om dit te wijzigen.</string>
     <string name="site_settings_gutenberg_kit_use_new_editor">Gebruik de nieuwe editor</string>
     <string name="ai_support_disclosure">Je chat met AI van %1$s ondersteuning.</string>
     <string name="login_session_expired">Je login sessie is verlopen. Probeer het nog eens.</string>
@@ -3679,7 +3678,6 @@ Language: nl
     <string name="page_published">Pagina gepubliceerd</string>
     <string name="post_published">Bericht gepubliceerd</string>
     <string name="theme_no_search_result_found">Geen thema\'s gevonden.</string>
-    <string name="reader_label_gap_marker">Meer berichten laden</string>
     <string name="notifications_no_search_results">Geen sites overeengekomen met \'%s\'</string>
     <string name="search_sites">Sites zoeken</string>
     <string name="notifications_empty_view_reader">Ga naar Reader</string>

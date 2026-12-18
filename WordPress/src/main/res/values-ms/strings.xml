@@ -519,7 +519,6 @@ Language: ms
     <string name="post_updated">Kiriman dikemas kini</string>
     <string name="page_updated">Halaman dikemas kini</string>
     <string name="theme_no_search_result_found">Maaf, tiada tema ditemui</string>
-    <string name="reader_label_gap_marker">Muatkan lebih banyak kiriman</string>
     <string name="notifications_no_search_results">Tiada laman sepadan dengan \'%s\'</string>
     <string name="search_sites">Cari laman</string>
     <string name="reader_short_comment_count_multi">%s Ulasan</string>

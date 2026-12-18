@@ -59,7 +59,6 @@ Language: en_GB
     <string name="gutenberg_kit_default_notice_body">This site now uses the next-generation block editor, which brings more new features.</string>
     <string name="gutenberg_kit_default_notice_title">You\'re on the new editor</string>
     <string name="site_settings_gutenberg_kit_feedback_dialog_message">Are you willing to share feedback on the new editor?</string>
-    <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Turn on %1$s to change this.</string>
     <string name="site_settings_gutenberg_kit_use_new_editor">Use the new editor</string>
     <string name="ai_support_disclosure">You\'re chatting with AI from %1$s Support.</string>
     <string name="login_session_expired">Your login session has expired. Please try again.</string>
@@ -3679,7 +3678,6 @@ Language: en_GB
     <string name="page_published">Page published</string>
     <string name="post_published">Post published</string>
     <string name="theme_no_search_result_found">Sorry, no themes found.</string>
-    <string name="reader_label_gap_marker">Load more posts</string>
     <string name="notifications_no_search_results">No sites matched \'%s\'</string>
     <string name="search_sites">Search sites</string>
     <string name="notifications_empty_view_reader">Go to Reader</string>

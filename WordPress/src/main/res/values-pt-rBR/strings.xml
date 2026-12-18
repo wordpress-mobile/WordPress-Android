@@ -3421,7 +3421,6 @@ Language: pt_BR
     <string name="page_published">Página publicada</string>
     <string name="post_published">Post publicado</string>
     <string name="theme_no_search_result_found">Desculpe, nenhum tema encontrado.</string>
-    <string name="reader_label_gap_marker">Carregar mais posts</string>
     <string name="notifications_no_search_results">Nenhum site corresponde a \'%s\'</string>
     <string name="search_sites">Pesquisar sites</string>
     <string name="notifications_empty_view_reader">Ir para o Leitor</string>

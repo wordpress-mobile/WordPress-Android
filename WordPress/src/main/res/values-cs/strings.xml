@@ -59,7 +59,6 @@ Language: cs_CZ
     <string name="gutenberg_kit_default_notice_body">Tento web nyní využívá blokový editor nové generace, který přináší řadu nových funkcí.</string>
     <string name="gutenberg_kit_default_notice_title">Jste v novém editoru</string>
     <string name="site_settings_gutenberg_kit_feedback_dialog_message">Jste ochotni sdílet své připomínky k novému editoru?</string>
-    <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Chcete-li to změnit, zapněte %1$s.</string>
     <string name="site_settings_gutenberg_kit_use_new_editor">Použijte nový editor</string>
     <string name="ai_support_disclosure">Právě chatujete s umělou inteligencí z podpory %1$s.</string>
     <string name="login_session_expired">Vaše přihlašovací relace vypršela. Zkuste to prosím znovu.</string>
@@ -3679,7 +3678,6 @@ Language: cs_CZ
     <string name="post_updated">Příspěvek aktualizován</string>
     <string name="page_updated">Stránka aktualizována</string>
     <string name="theme_no_search_result_found">Promiňte, šablona nebyla nalezena.</string>
-    <string name="reader_label_gap_marker">Načíst více příspěvků</string>
     <string name="notifications_no_search_results">Žádné webové stránky se neshodují s \'%s\'</string>
     <string name="search_sites">Hledat webové stránky</string>
     <string name="notifications_empty_view_reader">Zobrazit čtečku</string>

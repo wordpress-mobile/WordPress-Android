@@ -59,7 +59,6 @@ Language: de
     <string name="gutenberg_kit_default_notice_body">Diese Website verwendet jetzt den Blockeditor der nächsten Generation, der weitere neue Funktionen mitbringt.</string>
     <string name="gutenberg_kit_default_notice_title">Du verwendest den neuen Editor</string>
     <string name="site_settings_gutenberg_kit_feedback_dialog_message">Möchtest du uns dein Feedback zum neuen Editor mitteilen?</string>
-    <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Aktiviere %1$s, um dies zu ändern.</string>
     <string name="site_settings_gutenberg_kit_use_new_editor">Neuen Editor verwenden</string>
     <string name="ai_support_disclosure">Du chattest mit der Support-KI von %1$s.</string>
     <string name="login_session_expired">Deine Anmeldesitzung ist abgelaufen. Bitte versuche es erneut.</string>
@@ -3679,7 +3678,6 @@ Language: de
     <string name="page_published">Seite veröffentlicht</string>
     <string name="post_published">Beitrag veröffentlicht</string>
     <string name="theme_no_search_result_found">Es wurden leider keine Themes gefunden.</string>
-    <string name="reader_label_gap_marker">Weitere Beiträge laden</string>
     <string name="notifications_no_search_results">Keine Websites entsprechen „%s“</string>
     <string name="search_sites">Websites durchsuchen</string>
     <string name="notifications_empty_view_reader">Reader anzeigen</string>

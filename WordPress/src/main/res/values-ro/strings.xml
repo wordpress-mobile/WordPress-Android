@@ -59,7 +59,6 @@ Language: ro
     <string name="gutenberg_kit_default_notice_body">Acest site folosește acum editorul de blocuri modern care are mai multe funcționalități noi.</string>
     <string name="gutenberg_kit_default_notice_title">Acum folosești editorul nou</string>
     <string name="site_settings_gutenberg_kit_feedback_dialog_message">Vrei să-ți împărtășești impresiile despre noul editor?</string>
-    <string name="site_settings_gutenberg_kit_use_new_editor_unsupported">Activează %1$s pentru a schimba asta.</string>
     <string name="site_settings_gutenberg_kit_use_new_editor">Filosește noul editor</string>
     <string name="ai_support_disclosure">Discuți cu o AI de la serviciul pentru suport %1$s.</string>
     <string name="login_session_expired">Sesiunea de autentificare a expirat. Înceracă din nou.</string>
@@ -3679,7 +3678,6 @@ Language: ro
     <string name="post_published">Am publicat articolul</string>
     <string name="page_published">Am publicat pagina</string>
     <string name="theme_no_search_result_found">Regret, nu am găsit nicio temă.</string>
-    <string name="reader_label_gap_marker">Încarcă mai multe articole</string>
     <string name="notifications_no_search_results">Niciun site nu se potrivește cu „%s”</string>
     <string name="search_sites">Caută site-uri</string>
     <string name="notifications_empty_view_reader">Du-te la Cititor</string>

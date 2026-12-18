@@ -3497,7 +3497,6 @@ Language: fr
     <string name="page_published">Page publiée</string>
     <string name="post_published">Article publié</string>
     <string name="theme_no_search_result_found">Désolé, pas de thème trouvé.</string>
-    <string name="reader_label_gap_marker">Charger plus d\'artilces</string>
     <string name="notifications_no_search_results">Aucun site ne correspond à \'%s\'</string>
     <string name="search_sites">Rechercher les sites</string>
     <string name="notifications_empty_view_reader">Ouvrir le Lecteur</string>

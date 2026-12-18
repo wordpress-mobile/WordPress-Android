@@ -98,7 +98,6 @@ Language: th
     <string name="post_updated">อัปเดตเรื่องแล้ว</string>
     <string name="page_updated">อัปเดตหน้าแล้ว</string>
     <string name="theme_no_search_result_found">ขอโทษครับ  ไม่พบธีม</string>
-    <string name="reader_label_gap_marker">โหลดเรื่องเพิ่มเติม</string>
     <string name="notifications_no_search_results">ไม่มีเว็บใดตรงกับ \'%s\'</string>
     <string name="search_sites">ค้นหาเว็บ</string>
     <string name="reader_short_comment_count_multi">%s ความคิดเห็น</string>

@@ -3620,7 +3620,6 @@ Language: id
     <string name="page_published">Laman dipublikasikan</string>
     <string name="post_published">Pos dipublikasikan</string>
     <string name="theme_no_search_result_found">Maaf, tema tidak ditemukan.</string>
-    <string name="reader_label_gap_marker">Muat pos lainnya</string>
     <string name="notifications_no_search_results">Tidak ada situs yang cocok dengan \'%s\'</string>
     <string name="search_sites">Cari situs</string>
     <string name="notifications_empty_view_reader">Buka Pembaca</string>

@@ -3606,7 +3606,6 @@ Language: zh_TW
     <string name="page_published">頁面已發表</string>
     <string name="post_published">文章已發表</string>
     <string name="theme_no_search_result_found">很抱歉，找不到佈景主題。</string>
-    <string name="reader_label_gap_marker">載入更多文章</string>
     <string name="notifications_no_search_results">沒有網站符合「%s」</string>
     <string name="search_sites">搜尋網站</string>
     <string name="notifications_empty_view_reader">前往讀取器</string>
