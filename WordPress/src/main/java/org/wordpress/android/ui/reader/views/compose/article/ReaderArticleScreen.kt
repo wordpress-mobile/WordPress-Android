@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -143,8 +142,6 @@ fun ReaderArticleScreen(
     actions: ReaderArticleScreenActions,
     // hidden for a blocked post, as the web view's top bar hides it
     showMore: Boolean = true,
-    // hidden beside the Reader's feed, where there's nothing to go back to
-    showNavigationIcon: Boolean = true,
     // a related post replacing this one in place starts at its top
     listState: LazyListState = remember(post?.blogId, post?.postId) { LazyListState() },
     footer: @Composable () -> Unit,
@@ -223,7 +220,7 @@ fun ReaderArticleScreen(
             }
         }
         ProgressBar(listState, heroHeight, topInset, accent)
-        TopButtons(topInset, detailsState, showMore, showNavigationIcon, actions)
+        TopButtons(topInset, detailsState, showMore, actions)
         AnimatedVisibility(
             visible = pill.isVisible && detailsState != null,
             enter = slideInVertically { it } + fadeIn(),
@@ -465,7 +462,6 @@ private fun TopButtons(
     topInset: Dp,
     detailsState: ReaderPostDetailsUiState?,
     showMore: Boolean,
-    showNavigationIcon: Boolean,
     actions: ReaderArticleScreenActions,
 ) {
     Row(
@@ -474,16 +470,11 @@ private fun TopButtons(
             .fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        if (showNavigationIcon) {
-            ReaderOverlayButton(
-                Icons.AutoMirrored.Rounded.ArrowBack,
-                stringResource(R.string.navigate_up_desc),
-                onClick = actions.screen.onNavigationClick
-            )
-        } else {
-            // keeps More at the end
-            Spacer(Modifier)
-        }
+        ReaderOverlayButton(
+            Icons.AutoMirrored.Rounded.ArrowBack,
+            stringResource(R.string.navigate_up_desc),
+            onClick = actions.screen.onNavigationClick
+        )
         // not until the post's state lands, which the menu is built from
         if (showMore && detailsState != null) Box {
             ReaderOverlayButton(
