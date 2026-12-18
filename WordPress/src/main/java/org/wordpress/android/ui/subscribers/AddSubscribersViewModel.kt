@@ -17,6 +17,7 @@ import org.wordpress.android.viewmodel.ScopedViewModel
 import rs.wordpress.api.kotlin.WpComApiClient
 import rs.wordpress.api.kotlin.WpRequestResult
 import uniffi.wp_api.AddSubscribersParams
+import uniffi.wp_api.SubscriberEmails
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -61,8 +62,12 @@ class AddSubscribersViewModel @Inject constructor(
 
     private suspend fun addSubscribers(emails: List<String>): Result<Boolean> = runCatching {
         withContext(ioDispatcher) {
+            // The endpoint rejects a request with no addresses, which the params type now spells
+            // out as a head plus the rest, so an empty list never reaches the network.
+            val firstEmail = emails.firstOrNull()
+                ?: return@withContext Result.failure(Exception("No subscribers to add"))
             val params = AddSubscribersParams(
-                emails = emails
+                emails = SubscriberEmails(first = firstEmail, rest = emails.drop(1))
             )
 
             _showProgress.value = true

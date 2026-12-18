@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Comment like state and like errors come from the server**
+  Opening a comment now reads from WordPress.com whether you have liked it, so a comment you liked or unliked on the web or in another app shows the right state. When liking or unliking fails, the message now comes from the server when it gives one, instead of always reading "An error occurred".
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Sites added with an Application Password; WordPress.com sites behind `Flag: android_wp_rs_wpcom`
+  - **Where:** My Site → Comments → a comment → Like under the comment body; Notifications → a comment notification → the opened comment
+  - **Notes:** Only sites reached over the WordPress.com REST API show the Like control at all, so self-hosted sites signed in with an application password are unaffected. Before, the state came from whatever the app had last saved for that comment, so re-opening a comment could show "Like" on one you had already liked; a comment opened for the first time was already correct. If the state can't be fetched, the screen falls back to the notification it was opened from, then to the state it had saved, before showing it as not liked.
+
 - **Reader posts with Spotify, SoundCloud, social and other embeds open in the native reader**
   Reader posts containing embeds such as Spotify, SoundCloud, Bandcamp, maps, audio files, videos from hosts other than YouTube, Vimeo and VideoPress, or posts from X, Instagram, Bluesky and TikTok now open in the native post view, with the embed shown and playable in place. Before, these posts briefly showed the native view's header and then switched to the web view.
   - **Apps:** Both
