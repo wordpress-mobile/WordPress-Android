@@ -24,7 +24,8 @@ summarize() {
     fi
     mkdir -p "$RESULTS/summary"
     printf '%s\t%s\t%s\t%s\n' "$MODEL" "$API" "$state" \
-        "$(grep -r -h -o --include=logcat 'RESULT .*' "$RESULTS" 2>/dev/null | head -1 || true)" \
+        "$(grep -r -h -o --include=logcat 'NativeLibraryLoadTest: RESULT .*' "$RESULTS" 2>/dev/null \
+            | head -1 | cut -d ' ' -f 2- || true)" \
         > "$RESULTS/summary/$MODEL-$API.txt"
 }
 trap summarize EXIT
