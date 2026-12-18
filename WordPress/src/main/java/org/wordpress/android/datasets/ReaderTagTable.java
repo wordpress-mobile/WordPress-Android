@@ -338,6 +338,14 @@ public class ReaderTagTable {
         updateTagLastUpdated(tag, new Date(0));
     }
 
+    /*
+     * Discover's in-memory tags are built from the followed tags and the app's language, so they're updated again
+     * when either changes
+     */
+    public static void clearInMemoryTagsLastUpdated() {
+        IN_MEMORY_TAGS_UPDATED.clear();
+    }
+
     private static void updateTagLastUpdated(ReaderTag tag, Date newDate) {
         if (tag == null) {
             return;

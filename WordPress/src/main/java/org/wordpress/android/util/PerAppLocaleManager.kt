@@ -10,6 +10,7 @@ import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import dagger.Lazy
 import org.wordpress.android.analytics.AnalyticsTracker
+import org.wordpress.android.datasets.ReaderTagTable
 import org.wordpress.android.fluxc.store.AccountStore
 import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.utils.AppLogWrapper
@@ -77,6 +78,8 @@ class PerAppLocaleManager @Inject constructor(
 
         // Only update if the language is different
         if (languageCode != getCurrentLocaleLanguageCode()) {
+            // Discover's feeds are localized, so they're fetched again in the new language
+            ReaderTagTable.clearInMemoryTagsLastUpdated()
             setCurrentLocaleByLanguageCode(languageCode)
         }
 

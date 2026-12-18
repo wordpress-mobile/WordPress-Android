@@ -14,7 +14,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Type:** Fixed
   - **Availability:** Everyone
   - **Where:** Reader → Discover → Freshly Pressed, Recommended, Latest
-  - **Notes:** Pull-to-refresh still fetches right away. The 10 minutes start again whenever the app is restarted, so the first visit after a restart always fetches.
+  - **Notes:** Pull-to-refresh still fetches right away. The 10 minutes start again whenever the app is restarted, the followed tags change, or the app language changes, so the feeds always fetch on the next visit after any of those.
 
 - **Reader posts with Spotify, SoundCloud, social and other embeds open in the native reader**
   Reader posts containing embeds such as Spotify, SoundCloud, Bandcamp, maps, audio files, videos from hosts other than YouTube, Vimeo and VideoPress, or posts from X, Instagram, Bluesky and TikTok now open in the native post view, with the embed shown and playable in place. Before, these posts briefly showed the native view's header and then switched to the web view.
