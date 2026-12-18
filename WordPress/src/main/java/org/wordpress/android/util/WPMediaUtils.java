@@ -737,7 +737,7 @@ public class WPMediaUtils {
         try {
             // Do not download the file in async task. See
             // https://github.com/wordpress-mobile/WordPress-Android/issues/5818
-            return MediaUtils.downloadExternalMedia(context, mediaUri);
+            return ExternalMediaCopier.copyToCache(context, mediaUri);
         } catch (IllegalStateException e) {
             // Ref: https://github.com/wordpress-mobile/WordPress-Android/issues/5823
             AppLog.e(AppLog.T.UTILS, "Can't download the media at: " + mediaUri + " See issue #5823", e);
@@ -755,7 +755,7 @@ public class WPMediaUtils {
 
     /**
      * A file:// URI is already a local copy, so downloading it again only duplicates it. Worse, the copy loses the
-     * file name: {@link MediaUtils#downloadExternalMedia} reads the name from {@code OpenableColumns.DISPLAY_NAME},
+     * file name: {@link ExternalMediaCopier#copyToCache} reads the name from {@code OpenableColumns.DISPLAY_NAME},
      * and querying the content resolver for a file:// URI resolves no provider and returns null, which sends the name
      * to the {@code wp-<timestamp>} fallback. That is what renamed media shared into the app, since
      * {@link org.wordpress.android.ui.ShareIntentReceiverActivity} hands over the copy it already made.
