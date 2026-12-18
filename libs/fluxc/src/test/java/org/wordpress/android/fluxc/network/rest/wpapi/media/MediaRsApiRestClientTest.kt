@@ -884,7 +884,8 @@ class MediaRsApiRestClientTest {
             commentStatus = PostCommentStatus.Open,
             pingStatus = PostPingStatus.Open,
             template = "",
-            missingImageSizes = emptyList()
+            missingImageSizes = emptyList(),
+            additionalFields = null
         )
     }
 
