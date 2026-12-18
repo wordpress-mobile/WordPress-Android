@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Reader posts with links in their headings open in the native reader**
+  Reader posts whose headings contain links now open in the native post view, with the link tappable. Before, these posts switched to the web view. Headings in the native view also keep their bold and italic formatting, which was dropped before.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → any feed → open a post
+  - **Notes:** An image inside a heading is still left out, as it was before for headings without links.
+
 - **Discover feeds no longer refresh every time a post is closed**
   Going back to a Discover feed (Freshly Pressed, Recommended or Latest) from a post no longer shows the refresh spinner and fetches posts each time. Like other Reader feeds, it checks for new posts on return at most once every 10 minutes. Before, Recommended could also replace its posts and jump back to the top.
   - **Apps:** Both

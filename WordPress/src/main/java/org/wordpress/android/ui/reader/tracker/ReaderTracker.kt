@@ -10,10 +10,12 @@ import org.wordpress.android.ui.prefs.AppPrefsWrapper
 import org.wordpress.android.ui.reader.ReaderTypes.ReaderPostListType
 import org.wordpress.android.ui.reader.models.ReaderReadingPreferences
 import org.wordpress.android.ui.reader.utils.DateProvider
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleFallback
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.DateTimeUtils
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 import org.wordpress.android.util.analytics.AnalyticsUtilsWrapper
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -381,6 +383,21 @@ class ReaderTracker @Inject constructor(
         )
     }
 
+    /**
+     * The native post detail sent [post] to the web view for [fallbacks], all of them, so the counts show how many
+     * posts would open natively once a gap is closed; `reader_article_opened` is the denominator
+     */
+    fun trackWebViewFallback(post: ReaderPost, fallbacks: Set<ReaderArticleFallback>) {
+        trackPost(
+            AnalyticsTracker.Stat.READER_ARTICLE_WEB_VIEW_FALLBACK,
+            post,
+            mutableMapOf<String, Any>(
+                REASONS_KEY to fallbacks.map { it.name.lowercase(Locale.ROOT) }.sorted().joinToString(","),
+                REASON_COUNT_KEY to fallbacks.size
+            )
+        )
+    }
+
     fun trackQuery(
         stat: AnalyticsTracker.Stat,
         query: String
@@ -472,6 +489,8 @@ class ReaderTracker @Inject constructor(
         private const val LAYOUT_KEY = "layout"
         private const val LAYOUT_GALLERY = "gallery"
         private const val LAYOUT_LIST = "list"
+        private const val REASONS_KEY = "reasons"
+        private const val REASON_COUNT_KEY = "reason_count"
         private const val READING_PREFERENCES_KEYS_PREFIX = "reading_preferences"
 
         private const val SOURCE_KEY = "source"
