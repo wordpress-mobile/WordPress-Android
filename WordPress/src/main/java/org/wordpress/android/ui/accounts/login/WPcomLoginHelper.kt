@@ -38,6 +38,10 @@ class WPcomLoginHelper @Inject constructor(
     // [startLogin], which adds a fresh `state`.
     private val customTabsServiceConnection = ServiceConnection(loginClient.loginUri(appSecrets.redirectUri))
 
+    /** Scheme of the OAuth redirect URI, i.e. `wordpress` or `jetpack`. */
+    val redirectScheme: String
+        get() = appSecrets.redirectUri.substringBefore("://")
+
     /**
      * Returns the WP.com login URL to open, with a new random `state`. The state is saved so the
      * OAuth callback can be matched to this login, even if the app process is killed meanwhile.

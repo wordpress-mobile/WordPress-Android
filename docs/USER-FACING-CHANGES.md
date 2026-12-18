@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Login pages open in an Auth Tab**
+  The WordPress.com login page and a self-hosted site's application password approval page now open in a Chrome Auth Tab when the default browser supports it, or in Chrome when it doesn't and Chrome is installed, so the result comes straight back to the app that opened the page.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone whose default browser supports Auth Tab, or who has Chrome 132 or later installed
+  - **Where:** Log in with WordPress.com; add a self-hosted site; any prompt to authorize an application password
+  - **Notes:** Someone whose default browser is not Chrome may see these pages open in Chrome. Devices without Auth Tab support still get the previous Custom Tab.
+
 - **Discover feeds no longer refresh every time a post is closed**
   Going back to a Discover feed (Freshly Pressed, Recommended or Latest) from a post no longer shows the refresh spinner and fetches posts each time. Like other Reader feeds, it checks for new posts on return at most once every 10 minutes. Before, Recommended could also replace its posts and jump back to the top.
   - **Apps:** Both

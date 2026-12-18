@@ -12,6 +12,8 @@ import org.wordpress.android.R
 import org.wordpress.android.WordPress
 import org.wordpress.android.analytics.AnalyticsTracker
 import org.wordpress.android.fluxc.model.SiteModel
+import org.wordpress.android.ui.accounts.applicationpassword.ApplicationPasswordAuthTabActivity
+import org.wordpress.android.ui.accounts.login.AuthTab
 import org.wordpress.android.ui.accounts.login.applicationpassword.ApplicationPasswordDialogActivity
 import org.wordpress.android.ui.accounts.login.applicationpassword.ApplicationPasswordReauthenticateDialogActivity
 import org.wordpress.android.ui.accounts.login.applicationpassword.ApplicationPasswordRequiredDialogActivity
@@ -295,6 +297,10 @@ class ActivityNavigator @Inject constructor(
 
     @Suppress("TooGenericExceptionCaught")
     fun openApplicationPasswordLogin(activity: Activity, url: String) {
+        if (AuthTab.isSupported(activity)) {
+            activity.startActivity(ApplicationPasswordAuthTabActivity.newIntent(activity, url))
+            return
+        }
         val intent = getCustomTabsIntent(activity)
         val loginUri = url.toUri()
         try {
