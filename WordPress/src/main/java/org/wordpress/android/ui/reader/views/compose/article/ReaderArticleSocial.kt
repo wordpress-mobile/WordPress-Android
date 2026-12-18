@@ -37,6 +37,12 @@ private const val MAX_CARD_LINES = 8
 private const val MAX_REMEMBERED_HEIGHTS = 64
 
 /**
+ * Taller than any real post, but within what a layout can measure: the quote can carry its own styles, so a page
+ * could otherwise report a height that crashes the measure
+ */
+private const val MAX_RENDERED_HEIGHT = 3000
+
+/**
  * The heights social posts rendered at, keyed by [heightKey], so one that scrolls back into view (which reloads it)
  * takes its space straight away rather than pushing the text around again
  */
@@ -102,7 +108,7 @@ private fun listenForHeight(webView: WebView, onHeight: (Int) -> Unit) {
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
     // only the page itself gets the object, not the platform's frames inside it
     WebViewCompat.addWebMessageListener(webView, HEIGHT_BRIDGE, setOf(PLAYER_ORIGIN)) { _, message, _, isMain, _ ->
-        if (isMain) message.data?.toIntOrNull()?.takeIf { it > 0 }?.let(onHeight)
+        if (isMain) message.data?.toIntOrNull()?.takeIf { it > 0 }?.coerceAtMost(MAX_RENDERED_HEIGHT)?.let(onHeight)
     }
 }
 

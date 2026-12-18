@@ -1,6 +1,7 @@
 package org.wordpress.android.ui.reader.views.compose.article
 
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Comment
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.TextNode
 import java.net.URI
@@ -194,13 +195,15 @@ object ReaderArticleBlocks {
 
     /** Left out of a social post's quote before its script runs on it */
     private const val UNSAFE_IN_EMBED =
-        "script, iframe, object, embed, style, link, meta, base, form, animate, set, animateMotion, animateTransform"
+        "script, iframe, object, embed, style, link, meta, base, form, noscript, noembed, noframes, " +
+            "animate, set, animateMotion, animateTransform"
 
     /** URL schemes that run code rather than load something, left out of a social post's quote */
     private val SCRIPT_SCHEMES = listOf("javascript:", "vbscript:", "data:")
 
     /** A width or height in pixels in an inline style, where a bare number (`width:0`) is pixels too */
-    private val STYLE_SIZE = Regex("""(?:^|;)\s*(width|height)\s*:\s*(\d+)(?:px)?\s*(?=;|$)""")
+    private val STYLE_SIZE =
+        Regex("""(?:^|;)\s*(width|height)\s*:\s*(\d+)(?:px)?\s*(?:!important)?\s*(?=;|$)""", RegexOption.IGNORE_CASE)
 
     /** An inline style that hides the element, as embeds waiting on a script to show them do */
     private val HIDDEN_STYLE =
@@ -249,13 +252,18 @@ object ReaderArticleBlocks {
         val body = Jsoup.parseBodyFragment(html, baseUrl).body()
         // first, since the posts replace their quotes and none of the checks below apply to what's in them
         replaceSocialQuotes(body)
+        // emoji WordPress drew as images go back to the characters in their alt text, since text can't hold
+        // images; done before the players are counted, so an emoji in an embed's caption isn't taken for an image
+        body.select("img.wp-smiley, img.emoji").forEach { it.replaceWith(TextNode(it.attr("alt"))) }
         // checked before parsing, which rewrites the tree
         return if (hasUnsupportedContent(body)) {
             null
         } else {
             val players = body.select("$MEDIA, figure.wp-block-embed").filter(::isShown).count {
                 if (it.tagName() == "figure") {
-                    it.selectFirst("img") == null && unrenderedEmbedUrl(it) != null
+                    // as block() does: an image it can show wins over the embed's link
+                    it.selectFirst("img")?.let { img -> image(img, caption = null) } == null &&
+                        unrenderedEmbedUrl(it) != null
                 } else {
                     media(it) != null
                 }
@@ -284,8 +292,6 @@ object ReaderArticleBlocks {
     }
 
     private fun parse(body: Element): List<ReaderArticleBlock> {
-        // emoji WordPress drew as images go back to the characters in their alt text, since text can't hold images
-        body.select("img.wp-smiley, img.emoji").forEach { it.replaceWith(TextNode(it.attr("alt"))) }
         // links stay in the text's HTML as written, so they're resolved against the post here: links into the post
         // itself become in-page links, which the footnotes below handle, and relative ones become absolute
         val postUrl = samePageKey(body.baseUri())
@@ -454,6 +460,9 @@ object ReaderArticleBlocks {
             }
             val text = quote.text()
             quote.select(UNSAFE_IN_EMBED).remove()
+            // the browser reads a comment's end differently inside some elements than jsoup does, which could
+            // turn text here into markup there
+            quote.allElements.flatMap { it.childNodes() }.filterIsInstance<Comment>().forEach { it.remove() }
             for (child in quote.allElements) {
                 child.attributes().asList().filter { isScript(it.key, it.value) }.forEach { child.removeAttr(it.key) }
             }
@@ -511,8 +520,7 @@ object ReaderArticleBlocks {
     private fun media(el: Element): ReaderArticleBlock? {
         // hidden frames wait on a script to show them, as a WordPress post embed's does (its quote carries the
         // link)
-        if (el.hasAttr("hidden") || el.hasClass("wp-embedded-content")) return null
-        if (HIDDEN_STYLE.containsMatchIn(el.attr("style"))) return null
+        if (isHidden(el) || el.hasClass("wp-embedded-content")) return null
         // zero- and one-pixel frames are trackers, not content: a side that size in the attributes, or both sides
         // in the style. Responsive embeds (Datawrapper's charts) set only a style width that small, with a
         // min-width, and their real width is the page's.
@@ -536,7 +544,8 @@ object ReaderArticleBlocks {
                 if (WIDGET_HOSTS.any { it in frameSrc }) return null
                 val title = el.attr("title").takeIf { it.isNotBlank() }
                 ReaderVideoLinks.parse(frameSrc, width = width, height = height)
-                    ?: playable(frameSrc, title) {
+                    // a frame inside something hidden is a tracker or a consent frame, not something to show
+                    ?: if (el.parents().any(::isHidden)) null else playable(frameSrc, title) {
                         ReaderArticleBlock.Frame(frameSrc, title, width, height, origin(el.baseUri()))
                     }
             }
@@ -559,6 +568,8 @@ object ReaderArticleBlocks {
         ?.let { "${it.scheme}://${it.host}" }
 
     private fun isTrackerSize(size: Int?) = size == 0 || size == 1
+
+    private fun isHidden(el: Element) = el.hasAttr("hidden") || HIDDEN_STYLE.containsMatchIn(el.attr("style"))
 
     /** A size in pixels from the attribute, or else from the inline style (Bandcamp's `width: 350px`) */
     private fun dimension(el: Element, name: String): Int? =

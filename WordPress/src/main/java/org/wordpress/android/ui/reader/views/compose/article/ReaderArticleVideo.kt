@@ -359,7 +359,12 @@ internal fun PlayerWebView(
             }
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            // a list keeps a scrolled-away item's view to reuse it, only detaching the WebView, which would play
+            // on unseen. Its page is never shown again, since a new one is made if the item comes back.
+            view.loadUrl("about:blank")
+        }
     }
 
     AndroidView(
