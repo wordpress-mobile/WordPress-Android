@@ -47,8 +47,6 @@ class DemoModeEnabler {
 
     private fun waitForCompletion(descriptor: ParcelFileDescriptor) {
         val reader = BufferedReader(InputStreamReader(AutoCloseInputStream(descriptor)))
-        reader.use {
-            it.readText()
-        }
+        reader.forEachLine { }
     }
 }

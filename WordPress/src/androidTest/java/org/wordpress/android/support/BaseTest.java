@@ -28,6 +28,7 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 import dagger.hilt.android.testing.HiltAndroidRule;
+import kotlin.coroutines.EmptyCoroutineContext;
 
 import static androidx.compose.ui.test.junit4.AndroidComposeTestRule_androidKt.createComposeRule;
 import static com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResultUtils.matchesTypes;
@@ -46,7 +47,7 @@ public class BaseTest {
     public InitializationRule mInitializationRule = new InitializationRule();
 
     @Rule(order = 2)
-    public ComposeTestRule mComposeTestRule = createComposeRule();
+    public ComposeTestRule mComposeTestRule = createComposeRule(EmptyCoroutineContext.INSTANCE);
 
     @Rule(order = 3)
     public ActivityScenarioRule<WPLaunchActivity> mActivityScenarioRule

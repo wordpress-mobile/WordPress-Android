@@ -41,6 +41,38 @@ fladle {
             instrumentationApk.set(testPathForVariant(app))
             smartFlankGcsPath.set(pathForSmartFlankGcsPath(app))
         }
+        // Device tests for the 16 KB rebuilds of the legacy editor's native libraries.
+        [
+                access   : "NativeLibraryLoadTest",
+                load     : "NativeLibraryLoadTest",
+                rehearsal: "LegacyEditorTest",
+                editor   : "LegacyEditorTest",
+                xiaomi   : "LegacyEditorTest",
+        ].each { list, test ->
+            create("device${list.capitalize()}") {
+                debugApk.set(outputPath("apk/jetpack/deviceTest"))
+                instrumentationApk.set(outputPath("apk/androidTest/jetpack/deviceTest"))
+                testTargets.set(["class org.wordpress.android.devicetest.${test}".toString()])
+                // CI gives each device of a long list its own job, so one busy phone can't hold up the rest.
+                def onlyDevice = providers.gradleProperty("deviceTestDevice").orNull
+                devices.set(onlyDevice ? [deviceFrom(onlyDevice)] : devicesFrom(list))
+                // Every device runs the whole test once. A retry would hide a failure that we want to see.
+                disableSharding.set(true)
+                flakyTestAttempts.set(0)
+                recordVideo.set(test == "LegacyEditorTest")
+                performanceMetrics.set(false)
+                // Caps the cost if devices hang. On a phone, the editor test takes about 30 seconds.
+                // The Xiaomi run opens the app's first screen before each test, which adds about a minute to each.
+                testTimeout.set(list == "xiaomi" ? "8m" : test == "LegacyEditorTest" ? "5m" : "2m")
+                // Test Lab has only one or two of some models, and waiting for them can outlast the CI job.
+                runTimeout.set(onlyDevice ? "15m" : "45m")
+                directoriesToPull.set(["/sdcard/Android/data/com.jetpack.android.prealpha/files/device-test"])
+                // Copied next to the JUnit reports, so Buildkite keeps them. Few of us can open the Google project.
+                filesToDownload.set([/.*\/logcat$/, /.*\.png$/, /.*-(missing|stalled)\.xml$/, /.*\.mp4$/])
+                // Fladle doesn't quote this in the YAML it writes, so a colon here would break the file.
+                resultsHistoryName.set("16 KB device tests (${list})".toString())
+            }
+        }
     }
     serviceAccountCredentials = new File(gradle.ext.a8cSecretsDir, "firebase.secrets.json")
     devices = [
@@ -60,6 +92,22 @@ String appPathForVariant(String app) {
 String testPathForVariant(String app) {
     String path = "outputs/apk/androidTest/${app}/debug"
     return new File(layout.buildDirectory.dir(path).get().asFile, '*.apk').absolutePath
+}
+
+String outputPath(String path) {
+    return new File(layout.buildDirectory.dir("outputs/${path}").get().asFile, '*.apk').absolutePath
+}
+
+List<Map<String, String>> devicesFrom(String list) {
+    return file("${rootDir}/config/device-tests/${list}.txt").readLines()
+            .findAll { it && !it.startsWith("#") }
+            .collect { deviceFrom(it) }
+}
+
+/** Reads a device written as its Test Lab model ID and API level, such as "a12 31". */
+Map<String, String> deviceFrom(String line) {
+    def (model, version) = line.split(" ")
+    return [model: model, version: version]
 }
 
 static String pathForSmartFlankGcsPath(String app) {
@@ -88,7 +136,7 @@ sentry {
     so we can save build times. Sending events will still work in debug builds
     (if enabled in WPCrashLoggingDataProvider).
     */
-    ignoredBuildTypes = ["debug"]
+    ignoredBuildTypes = ["debug", "deviceTest"]
     telemetry = false
 }
 
@@ -278,6 +326,26 @@ android {
             minifyEnabled false
             pseudoLocalesEnabled true
         }
+
+        // For tests on physical devices. Dependencies resolve to their release builds, because React Native and
+        // Hermes publish different native libraries for debug and release, and only the release ones ship.
+        deviceTest {
+            initWith release
+            matchingFallbacks = ["release"]
+            applicationIdSuffix ".prealpha"
+            // Obfuscation would hide the classes the tests use. It doesn't change native libraries.
+            minifyEnabled false
+            // Keeps crashes on test devices out of the production Sentry projects.
+            buildConfigField "String", "SENTRY_DSN", '""'
+        }
+    }
+    testBuildType "deviceTest"
+
+    sourceSets {
+        deviceTest {
+            java.srcDirs = ["src/release/java"]
+            kotlin.srcDirs = ["src/release/java"]
+        }
     }
 
     signingConfigs {
@@ -299,6 +367,7 @@ android {
                 storeFile debugKeystore
             }
         }
+        android.buildTypes.deviceTest.signingConfig = android.signingConfigs.debug
     }
 
     testOptions {
