@@ -162,8 +162,9 @@ public class PostUtils {
                     AnalyticsUtils.trackWithSiteDetails(AnalyticsTracker.Stat.EDITOR_UPDATED_POST, site, properties);
                 } else {
                     properties.put("word_count", AnalyticsUtils.getWordCount(post.getContent()));
+                    // Matches EditorLauncher, which routes every saved post by its content.
                     properties.put("editor_source", (shouldShowGutenbergEditor(
-                            post.isLocalDraft(), post.getContent(), site) ? SiteUtils.GB_EDITOR_NAME
+                            false, post.getContent(), site) ? SiteUtils.GB_EDITOR_NAME
                             : SiteUtils.AZTEC_EDITOR_NAME));
                     properties.put(AnalyticsUtils.HAS_GUTENBERG_BLOCKS_KEY,
                             PostUtils.contentContainsGutenbergBlocks(post.getContent()));
