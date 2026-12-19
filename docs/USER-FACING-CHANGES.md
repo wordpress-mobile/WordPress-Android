@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Unsynced drafts open in the editor that matches their content**
+  A draft that has never uploaded now opens in the same editor as an uploaded post with the same content. A draft with blocks opens in the new editor, even when "Use block editor" is off; before, it opened in the previous block editor. A draft without blocks, such as a duplicated classic post, opens in the classic editor; before, it opened in the new editor whenever "Use block editor" was on.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** Posts or Pages → open a draft that hasn't uploaded yet, or … → Duplicate
+  - **Notes:** Only applies when "Use the new editor" is on (Site Settings → Editor). Empty drafts still open in the editor "Use block editor" picks.
+
 - **Discover feeds no longer refresh every time a post is closed**
   Going back to a Discover feed (Freshly Pressed, Recommended or Latest) from a post no longer shows the refresh spinner and fetches posts each time. Like other Reader feeds, it checks for new posts on return at most once every 10 minutes. Before, Recommended could also replace its posts and jump back to the top.
   - **Apps:** Both
