@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -470,11 +471,16 @@ private fun TopButtons(
             .fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        ReaderOverlayButton(
-            Icons.AutoMirrored.Rounded.ArrowBack,
-            stringResource(R.string.navigate_up_desc),
-            onClick = actions.screen.onNavigationClick
-        )
+        if (actions.screen.onNavigationClick != null) {
+            ReaderOverlayButton(
+                Icons.AutoMirrored.Rounded.ArrowBack,
+                stringResource(R.string.navigate_up_desc),
+                onClick = actions.screen.onNavigationClick
+            )
+        } else {
+            // keeps More at the end
+            Spacer(Modifier)
+        }
         // not until the post's state lands, which the menu is built from
         if (showMore && detailsState != null) Box {
             ReaderOverlayButton(

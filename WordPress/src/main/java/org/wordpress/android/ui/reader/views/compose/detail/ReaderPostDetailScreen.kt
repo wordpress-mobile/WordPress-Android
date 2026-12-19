@@ -157,7 +157,8 @@ class ReaderPostDetailChromeState(canScroll: () -> Boolean) {
 
 @Suppress("LongParameterList")
 class ReaderPostDetailScreenActions(
-    val onNavigationClick: () -> Unit,
+    // null hides the navigation icon
+    val onNavigationClick: (() -> Unit)?,
     val onReadingPreferencesClick: () -> Unit,
     val onBrowseClick: () -> Unit,
     val onShareClick: () -> Unit,
@@ -282,10 +283,12 @@ private fun TopBar(
         },
         navigationIcon = {
             // a related post's X closes it, rather than going back through its post history
-            if (isRelatedPost) {
-                TopBarAction(R.drawable.ic_cross_white_24dp, R.string.close, actions.onNavigationClick)
-            } else {
-                TopBarAction(R.drawable.ic_arrow_left_white_24dp, R.string.navigate_up_desc, actions.onNavigationClick)
+            actions.onNavigationClick?.let { onClick ->
+                if (isRelatedPost) {
+                    TopBarAction(R.drawable.ic_cross_white_24dp, R.string.close, onClick)
+                } else {
+                    TopBarAction(R.drawable.ic_arrow_left_white_24dp, R.string.navigate_up_desc, onClick)
+                }
             }
         },
         actions = {

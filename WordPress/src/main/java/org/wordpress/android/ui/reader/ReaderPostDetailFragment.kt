@@ -678,40 +678,45 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     // the Reader's pane beside the feed, when the post is shown there rather than in the post pager
     private val postPaneHost by lazy { findPostPaneHost() }
 
-    private val screenActions = ReaderPostDetailScreenActions(
-        onNavigationClick = {
-            // the X on a related post closes it, while back can step through its post history
-            if (isRelatedPost) {
-                requireActivity().finish()
-            } else {
-                requireActivity().onBackPressedDispatcher.onBackPressed()
-            }
-        },
-        onReadingPreferencesClick = {
-            ReaderReadingPreferencesDialogFragment.show(
-                childFragmentManager,
-                ReaderReadingPreferencesTracker.Source.POST_DETAIL_TOOLBAR,
-            )
-        },
-        onBrowseClick = ::onBrowseClicked,
-        onShareClick = ::onShareClicked,
-        onMoreClick = {
-            readerTracker.track(AnalyticsTracker.Stat.READER_ARTICLE_DETAIL_MORE_TAPPED)
-            viewModel.onMoreButtonClicked()
-        },
-        // lambdas rather than bound references, which would read the view model before the fragment is attached
-        onMoreDismiss = { viewModel.onMoreMenuDismissed() },
-        onMoreItemClick = { type -> viewModel.onMoreMenuItemClicked(type) },
-        onSignInClick = ::signIn,
-        onUseNativeRenderer = { switchRenderer(useWebView = false) },
-        onOpenInBrowserClick = {
-            viewModel.interceptedUri?.let { uri ->
-                readerTracker.trackUri(AnalyticsTracker.Stat.DEEP_LINKED_FALLBACK, uri)
-                ReaderActivityLauncher.openUrl(requireActivity(), uri, OpenUrlType.EXTERNAL)
-                requireActivity().finish()
-            }
-        },
-    )
+    // lazy, since whether the post is beside the feed is only known once the fragment is attached
+    private val screenActions by lazy {
+        ReaderPostDetailScreenActions(
+            // no back arrow beside the feed, which is right there; back still closes the pane
+            onNavigationClick = if (postPaneHost != null) null else ::onNavigationClicked,
+            onReadingPreferencesClick = {
+                ReaderReadingPreferencesDialogFragment.show(
+                    childFragmentManager,
+                    ReaderReadingPreferencesTracker.Source.POST_DETAIL_TOOLBAR,
+                )
+            },
+            onBrowseClick = ::onBrowseClicked,
+            onShareClick = ::onShareClicked,
+            onMoreClick = {
+                readerTracker.track(AnalyticsTracker.Stat.READER_ARTICLE_DETAIL_MORE_TAPPED)
+                viewModel.onMoreButtonClicked()
+            },
+            onMoreDismiss = viewModel::onMoreMenuDismissed,
+            onMoreItemClick = viewModel::onMoreMenuItemClicked,
+            onSignInClick = ::signIn,
+            onUseNativeRenderer = { switchRenderer(useWebView = false) },
+            onOpenInBrowserClick = {
+                viewModel.interceptedUri?.let { uri ->
+                    readerTracker.trackUri(AnalyticsTracker.Stat.DEEP_LINKED_FALLBACK, uri)
+                    ReaderActivityLauncher.openUrl(requireActivity(), uri, OpenUrlType.EXTERNAL)
+                    requireActivity().finish()
+                }
+            },
+        )
+    }
+
+    private fun onNavigationClicked() {
+        // the X on a related post closes it, while back can step through its post history
+        if (isRelatedPost) {
+            requireActivity().finish()
+        } else {
+            requireActivity().onBackPressedDispatcher.onBackPressed()
+        }
+    }
 
     private val footerActions = ReaderPostDetailFooterActions(
         onExcerptFooterClick = { link -> viewModel.onVisitPostExcerptFooterClicked(postLink = link) },
