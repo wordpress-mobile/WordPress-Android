@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -431,14 +430,12 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         }
     }
 
-    // top aligned rather than centred: main_activity's RelativeLayout measures this twice, which makes centred
-    // Compose content jump
     @Composable
     private fun PostPaneEmptyState() {
         Column(
-            modifier = Modifier.fillMaxSize().padding(top = PANE_EMPTY_TOP_PADDING),
+            modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Margin.ExtraLarge.value)
+            verticalArrangement = Arrangement.spacedBy(Margin.ExtraLarge.value, Alignment.CenterVertically)
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_reader_glasses_white_24dp),
@@ -661,6 +658,5 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         // Material's expanded width class, where list-detail layouts show both panes
         private const val TWO_PANE_MIN_WIDTH_DP = 840
         private val FEED_PANE_WIDTH = 400.dp
-        private val PANE_EMPTY_TOP_PADDING = 120.dp
     }
 }
