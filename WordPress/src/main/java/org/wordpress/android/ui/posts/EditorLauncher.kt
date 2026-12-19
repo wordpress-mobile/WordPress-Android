@@ -173,7 +173,9 @@ class EditorLauncher @Inject constructor(
 
     private fun determineEditorForSite(params: EditorLauncherParams, site: SiteModel): EditorChoice {
         val post = getPostFromParams(params)
-        val isNewPost = post == null || post.isLocalDraft
+        // A saved local draft is routed by its content like any existing post, as EditPostActivity does, so a
+        // draft with blocks reaches the new editor and a classic one (e.g., a duplicate) reaches Aztec.
+        val isNewPost = post == null
         val postContent = post?.content ?: ""
         val shouldUseGutenberg = PostUtils.shouldShowGutenbergEditor(isNewPost, postContent, site)
 

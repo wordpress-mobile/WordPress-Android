@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Unsynced drafts open in the editor that matches their content**
+  A draft that has never uploaded now opens in the same editor as an uploaded post with the same content. A draft with blocks opens in the new editor, even when "Use block editor" is off; before, it opened in the previous block editor. A draft without blocks, such as a duplicated classic post, opens in the classic editor; before, it opened in the new editor whenever "Use block editor" was on.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** Posts or Pages → open a draft that hasn't uploaded yet, or … → Duplicate
+  - **Notes:** Only applies when "Use the new editor" is on (Site Settings → Editor). Empty drafts still open in the editor "Use block editor" picks.
+
 - **New block editor loads on WordPress.com sites that used to have hosting features**
   On a WordPress.com site that once had hosting features (Atomic) and was later moved back, the new block editor could fail to open with "Failed to load editor — Unknown error with status code: 404". It now loads.
   - **Apps:** Both
