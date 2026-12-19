@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-17 01:51:25+0000
+Translation-Revision-Date: 2026-12-18 15:13:10+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: sv_SE
@@ -488,7 +488,7 @@ Language: sv_SE
     <string name="modern_support_description">Aktivera den nya moderna supportupplevelsen</string>
     <string name="modern_support">Modern support</string>
     <string name="site_settings_use_theme_styles_summary">Få blockredigeraren att se ut som ditt tema.</string>
-    <string name="site_settings_use_theme_styles">Använd temastilar</string>
+    <string name="site_settings_use_theme_styles">Använd temats stilar</string>
     <string name="error_deleting_term">Ett fel uppstod vid borttagningen av termen</string>
     <string name="error_saving_term">Ett fel uppstod när termen skulle sparas</string>
     <string name="add_term">Lägg till term</string>

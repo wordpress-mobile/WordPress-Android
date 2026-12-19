@@ -232,7 +232,6 @@ Language: zh_TW
     <string name="site_connectivity_banner_text">無法連結至你的網站。 部分功能可能會受到限制。</string>
     <string name="site_settings_use_third_party_blocks_unsupported">你的網站不支援在編輯器中載入第三方區塊。</string>
     <string name="site_settings_use_third_party_blocks_summary">從網站上安裝的外掛程式載入第三方區塊。</string>
-    <string name="site_settings_use_third_party_blocks">使用第三方區塊 (測試版)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">你的網站未使用區塊佈景主題。 此編輯器可能不符合你的內容。 如果編輯器無法正常運作，請停用此設定。</string>
     <string name="site_settings_use_theme_styles_unsupported">在網站上安裝 Gutenberg 外掛程式，以啟用佈景主題樣式支援。</string>
     <string name="new_stats_intro_footer">你可以從「統計」畫面的溢位選單關閉新版統計資料功能。</string>
@@ -486,7 +485,6 @@ Language: zh_TW
     <string name="modern_support_description">啟用全新現代支援體驗</string>
     <string name="modern_support">現代支援服務</string>
     <string name="site_settings_use_theme_styles_summary">將區塊編輯器變為你的佈景主題樣式。</string>
-    <string name="site_settings_use_theme_styles">使用佈景主題樣式</string>
     <string name="error_deleting_term">刪除字詞時發生錯誤</string>
     <string name="error_saving_term">儲存字詞時發生錯誤</string>
     <string name="add_term">新增字詞</string>
@@ -2591,7 +2589,6 @@ Language: zh_TW
     <string name="stats_loading_block_error">載入資料時發生問題，請重新整理網頁並重試。</string>
     <string name="stats_loading_error">未載入資料</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">使用區塊編輯器編輯新文章和網頁</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">使用區塊編輯器</string>
     <string name="exit">結束</string>
     <string name="notification_channel_reminder_title">提醒</string>
     <string name="stats_select_next_period_description">選取下個期間</string>

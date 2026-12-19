@@ -1,11 +1,65 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-26 09:54:44+0000
+Translation-Revision-Date: 2026-12-18 00:51:53+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: gl_ES
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">A edición dos axustes de VideoPress aínda non é compatible coa aplicación. Para facer cambios, edita a entrada na web.</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Produciuse un erro ao cargar os plugins; úsase a configuración do editor por defecto.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Toca para ver os detalles do erro</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Síntoo, produciuse un erro ao cargar o editor. Téntao de novo.</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Erro ao cargar o editor</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Conexión de rede perdida, traballando sen conexión</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Traballo sen conexión</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Actualiza Android System WebView para usar o editor.</string>
+    <string name="application_password_authorization_header_blocked">O teu servidor está bloqueando o inicio de sesión con contrasinais de aplicación. Contacta co teu provedor de aloxamento para obter axuda.</string>
+    <string name="notifications_in_jetpack_button">Ir á aplicación de Jetpack</string>
+    <string name="notifications_in_jetpack_message">Mantente ao día dos comentarios, os Gústame e os novos seguidores dos teus sitios coa aplicación gratuíta de Jetpack.</string>
+    <string name="notifications_in_jetpack_title">Os avisos están na aplicación de Jetpack</string>
+    <string name="plugins_empty_list">Non hai plugins</string>
+    <string name="reader_tags_feed_manage_tags">Xestionar etiquetas</string>
+    <string name="reader_tags_feed_all">Todas</string>
+    <string name="reader_article_use_native_renderer">Amosar de forma nativa</string>
+    <string name="reader_article_use_web_renderer">Amosar coa vista web</string>
+    <string name="reader_article_open_original">Abrir o orixinal</string>
+    <string name="reader_article_embedded_content">Contido incrustado</string>
+    <string name="reader_article_details">Detalles</string>
+    <string name="reader_article_video">Vídeo</string>
+    <string name="reader_article_play_video">Reproducir vídeo</string>
+    <string name="reader_share_quote_text">“%1$s”\n%2$s</string>
+    <string name="reader_share_quote">Compartir cita</string>
+    <string name="reader_show_as_list">Amosar como lista</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;Novidade!&lt;/b&gt; Alterna entre o modo Galería e o modo Lectura.</string>
+    <string name="reader_gallery_tile_more">Amosar máis, %s</string>
+    <string name="reader_show_as_gallery">Amosar como galería</string>
+    <string name="reader_your_subscriptions">As túas subscricións</string>
+    <string name="reader_suggested_sites">Sitios suxeridos</string>
+    <string name="reader_subscribed_notifications_action">Activar avisos</string>
+    <string name="reader_unsubscribed_from_blog">Subscrición cancelada en %1$s</string>
+    <string name="reader_subscribed_to_blog">Subscrito a %1$s</string>
+    <string name="reader_menu_block_or_report_submenu">Abrir as opcións de bloqueo e informe</string>
+    <string name="reader_menu_block_or_report">Bloquear ou informar</string>
+    <string name="error_media_location_not_removed">Non se puido retirar a localización deste arquivo multimedia, así que non se subiu</string>
+    <string name="stats_post_detail_emails_not_sent_description">Os boletíns poden axudarche a chegar aos subscritores na súa caixa de entrada</string>
+    <string name="stats_post_detail_emails_not_sent">Esta entrada non se enviou como boletín</string>
+    <string name="stats_post_detail_total_opens">Total de aperturas</string>
+    <string name="stats_post_detail_unique_opens">Aperturas únicas</string>
+    <string name="stats_post_detail_open_rate">Taxa de apertura</string>
+    <string name="stats_post_detail_emails_sent">Correos electrónicos enviados</string>
+    <string name="stats_post_detail_emails">Correos electrónicos</string>
+    <string name="post_rs_local_drafts_delete_uploaded">Esta entrada subiuse ao teu sitio, así que non se eliminou.</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">«%s» só está neste dispositivo, así que ao eliminala non se poderá desfacer.</string>
+    <string name="post_rs_local_drafts_empty">Sen contido</string>
+    <string name="gutenberg_kit_default_notice_switch_back">Volver</string>
+    <string name="gutenberg_kit_default_notice_dismiss">Entendido</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">O editor anterior retirarase nunha actualización futura. Para seguir usándoo ata entón, toca %1$s agora. %2$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">O editor anterior retirarase nunha actualización futura. Ata entón, podes volver a este sitio nos Axustes do sitio. %1$s</string>
+    <string name="gutenberg_kit_default_notice_body">Este sitio usa agora o editor de bloques de nova xeración, que ofrece máis características novas.</string>
+    <string name="gutenberg_kit_default_notice_title">Estás no novo editor</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">Estarías disposto a compartir comentarios sobre o novo editor?</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">Usar o novo editor</string>
     <string name="ai_support_disclosure">Estás a chatear cunha IA do soporte de %1$s.</string>
     <string name="login_session_expired">A túa sesión de acceso caducou. Téntao de novo.</string>
     <string name="reader_save_posts_synced_dialog_message">As entradas gardadas sincronízanse coa túa conta de WordPress.com, así que están en todos os teus dispositivos.</string>
@@ -229,10 +283,10 @@ Language: gl_ES
     <string name="stats_new_stats_suggestion_message">Creamos unha experiencia de Estatísticas totalmente nova. Queres probala? Sempre podes volver á anterior desde o menú de Estatísticas.</string>
     <string name="stats_new_stats_suggestion_title">Unha nova experiencia de Estatísticas</string>
     <string name="gutenberg_kit_announcement_learn_more">Máis información</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Usa o editor de bloques de nova xeración para este sitio</string>
     <string name="site_connectivity_banner_text">Non se puido conectar co teu sitio. Algunhas funcionalidades poden estar limitadas.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">O teu sitio non permite cargar bloques de terceiros no editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Carga bloques de terceiros dos plugins instalados no teu sitio.</string>
-    <string name="site_settings_use_third_party_blocks">Usar bloques de terceiros (beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">O teu sitio non usa un tema de bloques. O editor pode non coincidir co teu contido. Se algo non se ve ben, desactiva este axuste.</string>
     <string name="site_settings_use_theme_styles_unsupported">Instala o plugin Gutenberg no teu sitio para activar a compatibilidade cos estilos do tema.</string>
     <string name="new_stats_intro_footer">Podes desactivar as Novas estatísticas desde o menú de opcións da pantalla de Estatísticas.</string>
@@ -487,7 +541,6 @@ Language: gl_ES
     <string name="modern_support_description">Activa a nova experiencia de soporte moderna</string>
     <string name="modern_support">Soporte moderno</string>
     <string name="site_settings_use_theme_styles_summary">Fai que o editor de bloques se pareza ao teu tema.</string>
-    <string name="site_settings_use_theme_styles">Usar estilos do tema</string>
     <string name="error_deleting_term">Produciuse un erro ao eliminar o termo</string>
     <string name="error_saving_term">Produciuse un erro ao gardar o termo</string>
     <string name="add_term">Engadir termo</string>
@@ -2603,7 +2656,6 @@ Language: gl_ES
     <string name="stats_loading_block_error">Houbo un problema ao cargar os teus datos, recarga a páxina e inténtao de novo.</string>
     <string name="stats_loading_error">Datos non cargados</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Edita as novas entradas e páxinas co editor de bloques</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Usar editor de bloques</string>
     <string name="exit">saír</string>
     <string name="notification_channel_reminder_title">Recordatorio</string>
     <string name="stats_select_next_period_description">Elixe o seguinte período</string>

@@ -331,7 +331,6 @@ Language: sq_AL
     <string name="modern_support_description">Aktivizoni funksionimin e ri, modern të asistencës</string>
     <string name="modern_support">Asistencë Moderne</string>
     <string name="site_settings_use_theme_styles_summary">Bëjeni përpunuesin me blloqe të duket si tema juaj.</string>
-    <string name="site_settings_use_theme_styles">Përdorni Stile Teme</string>
     <string name="error_deleting_term">Pati një gabim gjatë fshirjes së termit</string>
     <string name="error_saving_term">Pati një gabim gjatë ruajtjes së termit</string>
     <string name="add_term">Shtoni term</string>
@@ -2438,7 +2437,6 @@ Language: sq_AL
     <string name="stats_loading_block_error">Pati një problem në ngarkimin e të dhënave tuaja, rifreskoni faqen dhe riprovoni.</string>
     <string name="stats_loading_error">S’u ngarkuan të dhëna</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Përpunoni postime dhe faqe të reja me përpunuesin me blloqe</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Përdorni Përpunuesin Me Blloqe</string>
     <string name="exit">dalje</string>
     <string name="notification_channel_reminder_title">Kujtues</string>
     <string name="stats_select_next_period_description">Përzgjidhni periudhën pasuese</string>

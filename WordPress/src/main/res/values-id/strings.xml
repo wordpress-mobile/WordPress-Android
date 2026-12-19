@@ -232,7 +232,6 @@ Language: id
     <string name="site_connectivity_banner_text">Tidak dapat terhubung ke situs Anda. Beberapa fitur mungkin terbatas.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Situs Anda tidak mendukung pemuatan blok pihak ketiga di editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Muat blok pihak ketiga dari plugin yang terinstal di situs Anda.</string>
-    <string name="site_settings_use_third_party_blocks">Gunakan Blok Pihak Ketiga (Beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Situs Anda tidak menggunakan tema blok. Editor mungkin tidak sepenuhnya sesuai dengan konten Anda. Jika ada yang salah, nonaktifkan pengaturan ini.</string>
     <string name="site_settings_use_theme_styles_unsupported">Instal Plugin Gutenberg di situs Anda untuk mengaktifkan dukungan gaya tema.</string>
     <string name="new_stats_intro_footer">Anda dapat menonaktifkan Statistik Baru dari menu overflow di layar Statistik.</string>
@@ -486,7 +485,6 @@ Language: id
     <string name="modern_support_description">Aktifkan pengalaman dukungan modern yang baru</string>
     <string name="modern_support">Dukungan Modern</string>
     <string name="site_settings_use_theme_styles_summary">Jadikan editor blok terlihat seperti tema Anda.</string>
-    <string name="site_settings_use_theme_styles">Gunakan Gaya Tema</string>
     <string name="error_deleting_term">Terjadi error saat menghapus istilah</string>
     <string name="error_saving_term">Terjadi error saat menyimpan istilah</string>
     <string name="add_term">Tambahkan istilah</string>
@@ -2601,7 +2599,6 @@ Language: id
     <string name="stats_loading_block_error">Terjadi masalah saat memuat data Anda, segarkan halaman untuk mencoba lagi.</string>
     <string name="stats_loading_error">Data tidak dimuat</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Sunting pos dan halaman baru dengan penyunting blok</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Gunakan Penyunting Blok</string>
     <string name="exit">keluar</string>
     <string name="notification_channel_reminder_title">Pengingat</string>
     <string name="stats_select_next_period_description">Pilih periode selanjutnya</string>

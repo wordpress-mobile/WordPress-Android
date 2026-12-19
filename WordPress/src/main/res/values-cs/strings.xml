@@ -287,7 +287,6 @@ Language: cs_CZ
     <string name="site_connectivity_banner_text">Nelze se připojit k vašemu webu. Některé funkce mohou být omezené.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Vaše stránka nepodporuje načítání bloků třetích stran v editoru.</string>
     <string name="site_settings_use_third_party_blocks_summary">Načíst bloky třetích stran z pluginů nainstalovaných na vašem webu.</string>
-    <string name="site_settings_use_third_party_blocks">Použít bloky třetích stran (beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Váš web nepoužívá blokové šablony. Editor nemusí odpovídat vašemu obsahu. Pokud se vám vzhled nelíbí, deaktivujte toto nastavení.</string>
     <string name="site_settings_use_theme_styles_unsupported">Nainstalujte si na svůj web plugin Gutenberg, abyste aktivovali podporu stylů šablony.</string>
     <string name="new_stats_intro_trends_desc">Každý ukazatel zobrazuje, jak se vyvíjí ve srovnání s předchozím obdobím, takže vždy víte, zda rostete.</string>
@@ -541,7 +540,6 @@ Language: cs_CZ
     <string name="support_screen_title">Podpora</string>
     <string name="modern_support_description">Povolit nové moderní prostředí podpory</string>
     <string name="modern_support">Moderní podpora</string>
-    <string name="site_settings_use_theme_styles">Použít styly motivu</string>
     <string name="site_settings_use_theme_styles_summary">Upravte vzhled blokového editoru tak, aby odpovídal vašemu šabloně.</string>
     <string name="error_deleting_term">Při mazání výrazu došlo k chybě</string>
     <string name="error_saving_term">Při ukládání výrazu došlo k chybě</string>
@@ -2654,7 +2652,6 @@ Language: cs_CZ
     <string name="stats_insights_posting_activity">Aktivita publikování</string>
     <string name="stats_site_not_loaded_yet">Stránka dosud nenačtena</string>
     <string name="new_site_creation_preview_back_pressed_warning">Můžete ztratit svůj pokrok. Opravdu chcete skončit?</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Použijte Editor bloků</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Upravujte nové příspěvky a stránky pomocí editoru bloků.</string>
     <string name="stats_loading_error">Data nebyla načtena</string>
     <string name="stats_loading_block_error">Při načítání dat došlo k potížím. Obnovte stránku a zkuste to znovu.</string>

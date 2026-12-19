@@ -231,7 +231,6 @@ Language: zh_CN
     <string name="site_connectivity_banner_text">无法连接到您的站点。 某些功能可能会受到限制。</string>
     <string name="site_settings_use_third_party_blocks_unsupported">您的站点不支持在编辑器中加载第三方区块。</string>
     <string name="site_settings_use_third_party_blocks_summary">请从您站点上安装的插件加载第三方区块。</string>
-    <string name="site_settings_use_third_party_blocks">使用第三方区块（测试版）</string>
     <string name="site_settings_use_theme_styles_not_block_theme">您的站点未使用区块主题。 该编辑器可能与您的内容不匹配。 如果显示效果不理想，请禁用此设置。</string>
     <string name="site_settings_use_theme_styles_unsupported">在您的站点上安装古腾堡插件，以激活主题样式支持。</string>
     <string name="new_stats_intro_footer">您可以从“统计信息”屏幕的溢出菜单中关闭“新统计信息”。</string>
@@ -484,7 +483,6 @@ Language: zh_CN
     <string name="modern_support_description">启用全新现代支持体验</string>
     <string name="modern_support">现代支持</string>
     <string name="site_settings_use_theme_styles_summary">让区块编辑器的外观与您的主题风格保持一致。</string>
-    <string name="site_settings_use_theme_styles">使用主题样式</string>
     <string name="error_deleting_term">删除此项目时出错</string>
     <string name="error_saving_term">保存此项目时出错</string>
     <string name="add_term">添加项目</string>
@@ -2597,7 +2595,6 @@ Language: zh_CN
     <string name="stats_loading_block_error">加载数据时出现问题，请刷新页面以重试。</string>
     <string name="stats_loading_error">无法加载数据</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">使用区块编辑器编辑新的文章和页面</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">使用区块编辑器</string>
     <string name="exit">退出</string>
     <string name="notification_channel_reminder_title">提示</string>
     <string name="stats_select_next_period_description">选择下一时间段</string>

@@ -232,7 +232,6 @@ Language: it
     <string name="site_connectivity_banner_text">Impossibile connettersi al tuo sito. Alcune funzionalità potrebbero essere limitate.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Il tuo sito non supporta il caricamento di blocchi di terze parti nell\'editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Carica blocchi di terze parti dai plugin installati sul tuo sito.</string>
-    <string name="site_settings_use_third_party_blocks">Usa blocchi di terze parti (Beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Il tuo sito non usa un tema a blocchi. L\'editor potrebbe non corrispondere ai contenuti. Se qualcosa non va, disattiva questa impostazione.</string>
     <string name="site_settings_use_theme_styles_unsupported">Installa il plugin Gutenberg sul tuo sito per attivare il supporto degli stili del tema.</string>
     <string name="new_stats_intro_footer">Puoi disattivare le Nuove statistiche dal menu di overflow nella schermata Statistiche.</string>
@@ -487,7 +486,6 @@ Language: it
     <string name="modern_support_description">Attiva la nuova esperienza di supporto moderna</string>
     <string name="modern_support">Supporto moderno</string>
     <string name="site_settings_use_theme_styles_summary">Rendi l\'editor a blocchi simile al tuo tema.</string>
-    <string name="site_settings_use_theme_styles">Usa gli stili del tema</string>
     <string name="error_deleting_term">Si è verificato un errore durante l\'eliminazione del termine</string>
     <string name="error_saving_term">Si è verificato un errore durante il salvataggio del termine</string>
     <string name="add_term">Aggiungi termine</string>
@@ -2602,7 +2600,6 @@ Language: it
     <string name="stats_loading_block_error">Si è verificato un problema con il caricamento dei dati. Aggiorna la pagina per riprovare.</string>
     <string name="stats_loading_error">Dati non caricati</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Modifica i nuovi articoli e pagine con l’editor a blocchi</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Usa editor a blocchi</string>
     <string name="exit">esci</string>
     <string name="notification_channel_reminder_title">Promemoria</string>
     <string name="stats_select_next_period_description">Seleziona periodo successivo</string>

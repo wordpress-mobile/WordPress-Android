@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-17 07:15:21+0000
+Translation-Revision-Date: 2026-12-18 11:57:31+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: nl
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">Applicatiewachtwoord gemaakt. WordPress gebruikt dit om te koppelen met %1$s.</string>
+    <string name="application_password_created_notice_jetpack">Applicatiewachtwoord gemaakt. Jetpack gebruikt dit om te koppelen met %1$s.</string>
+    <string name="site_settings_editor_requires_new_editor">Schakel %1$s in om dit te wijzigen.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">Zolang %1$s is uitgeschakeld, geldt dit alleen voor berichten en pagina\'s die al blokken bevatten.</string>
     <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Bewerken van VideoPress instellingen wordt nog niet ondersteund in de app. Als je iets wilt wijzigen, bewerk het bericht dan op de site.</string>
     <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Het laden van plugins is mislukt; de standaardconfiguratie van de editor wordt gebruikt.</string>
     <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Tik hier om de fout details te bekijken</string>
