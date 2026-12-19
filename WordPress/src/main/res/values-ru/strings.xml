@@ -232,7 +232,6 @@ Language: ru
     <string name="site_connectivity_banner_text">Не удалось подключиться к вашему сайту. Некоторые функции могут быть ограничены.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Ваш сайт не поддерживает загрузку сторонних блоков в редактор.</string>
     <string name="site_settings_use_third_party_blocks_summary">Загружайте сторонние блоки из плагинов, установленных на вашем сайте.</string>
-    <string name="site_settings_use_third_party_blocks">Использовать сторонние блоки (бета-версия)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">На вашем сайте не установлена блочная тема. Редактор может не соответствовать типу вашего контента. Если что-то выглядит не так, отключите эту настройку.</string>
     <string name="site_settings_use_theme_styles_unsupported">Установите плагин Gutenberg на свой сайт, чтобы активировать поддержку стилей темы.</string>
     <string name="new_stats_intro_footer">Вы можете отключить новую статистику в дополнительном меню на экране статистики.</string>
@@ -487,7 +486,6 @@ Language: ru
     <string name="modern_support_description">Активировать новый современный формат поддержки</string>
     <string name="modern_support">Современный формат поддержки</string>
     <string name="site_settings_use_theme_styles_summary">.Стилизуйте редактор блоков в соответствии с вашей темой.</string>
-    <string name="site_settings_use_theme_styles">Применить стили темы</string>
     <string name="error_deleting_term">Произошла ошибка при удалении термина</string>
     <string name="error_saving_term">Произошла ошибка при сохранении термина</string>
     <string name="add_term">Добавить термин</string>
@@ -2603,7 +2601,6 @@ Language: ru
     <string name="stats_loading_block_error">Возникла проблема загрузки данных, обновите страницу, чтобы попробовать снова.</string>
     <string name="stats_loading_error">Данные не загружены</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Редактировать новые записи и страницы в редакторе блоков</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Использовать редактор блоков</string>
     <string name="exit">выход</string>
     <string name="notification_channel_reminder_title">Напоминание</string>
     <string name="stats_select_next_period_description">Выбор следующего периода</string>

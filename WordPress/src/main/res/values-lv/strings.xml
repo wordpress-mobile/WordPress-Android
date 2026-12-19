@@ -2002,7 +2002,6 @@ Language: lv
     <string name="stats_insights_posting_activity">Sūtīšanas aktivitāte</string>
     <string name="editor_post_converted_back_to_draft">Ziņa ir pārveidota atpakaļ melnrakstā</string>
     <string name="new_site_creation_preview_back_pressed_warning">Jūs varat zaudēt sasniegto. Vai esat pārliecināts, ka vēlaties iziet?</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Izmantojiet bloku redaktoru</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Rediģējiet jaunas ziņas un lapas, izmantojot bloku redaktoru</string>
     <string name="stats_loading_error">Dati nav ielādēti</string>
     <string name="stats_loading_block_error">Ielādējot datus, radās problēma. Atsvaidziniet lapu, lai mēģinātu vēlreiz.</string>

@@ -117,7 +117,6 @@ Language: fr
     <string name="site_connectivity_banner_text">Impossible de se connecter à votre site. Certaines fonctionnalités peuvent être limitées.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Votre site ne prend pas en charge le chargement de blocs tiers dans l’éditeur.</string>
     <string name="site_settings_use_third_party_blocks_summary">Chargez des blocs tiers à partir d’extensions installées sur votre site.</string>
-    <string name="site_settings_use_third_party_blocks">Utiliser des blocs tiers (bêta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Votre site n’utilise pas de thème basé sur des blocs. L’éditeur peut ne pas correspondre à votre contenu. Si les choses ne semblent pas correctes, désactivez ce réglage.</string>
     <string name="site_settings_use_theme_styles_unsupported">Installez l’extension Gutenberg sur votre site pour activer la prise en charge du style de thème.</string>
     <string name="new_stats_intro_footer">Vous pouvez désactiver les nouvelles statistiques à partir du menu d’options de l’écran Statistiques.</string>
@@ -369,7 +368,6 @@ Language: fr
     <string name="modern_support_description">Activer la nouvelle expérience d’assistance moderne</string>
     <string name="modern_support">Assistance moderne</string>
     <string name="site_settings_use_theme_styles_summary">Donnez l’apparence de votre thème à l’éditeur de blocs.</string>
-    <string name="site_settings_use_theme_styles">Utiliser les styles de thème</string>
     <string name="error_deleting_term">Une erreur est survenue lors de la suppression du terme</string>
     <string name="error_saving_term">Une erreur s’est produite lors de l’enregistrement du terme</string>
     <string name="add_term">Ajouter un terme</string>
@@ -2477,7 +2475,6 @@ Language: fr
     <string name="stats_loading_block_error">Un problème est survenu lors du chargement de vos données. Rechargez la page pour réessayer.</string>
     <string name="stats_loading_error">Données non chargées</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Modifier les nouvelles publications et pages avec l’éditeur de blocs</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Utiliser l’éditeur de blocs</string>
     <string name="exit">sortir</string>
     <string name="notification_channel_reminder_title">Rappel</string>
     <string name="stats_select_next_period_description">Sélectionner la période suivante</string>

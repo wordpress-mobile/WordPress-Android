@@ -232,7 +232,6 @@ Language: he_IL
     <string name="site_connectivity_banner_text">לא ניתן היה להתחבר לאתר שלך. ייתכן שפונקציונליות מסוימת מוגבלת.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">האתר שלך אינו תומך בטעינת בלוקים של צד שלישי בעורך.</string>
     <string name="site_settings_use_third_party_blocks_summary">תכונה זו מאפשרת טעינת בלוקים של צד שלישי מהתוספים שמותקנים באתר שלך.</string>
-    <string name="site_settings_use_third_party_blocks">שימוש בבלוקים של צד שלישי (בטא)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">האתר שלך אינו משתמש בערכת עיצוב מבוססת בלוקים. ייתכן שהעורך לא יתאים לתוכן שלך. אם דברים אינם נראים כשורה, יש להשבית הגדרה זו.</string>
     <string name="site_settings_use_theme_styles_unsupported">יש להתקין את התוסף של Gutenberg באתר כדי להפעיל תמיכה בסגנונות ערכת עיצוב.</string>
     <string name="new_stats_intro_footer">ניתן לכבות את \'נתונים סטטיסטיים חדשים\' מהתפריט הצף במסך \'נתונים סטטיסטיים\'.</string>
@@ -484,7 +483,6 @@ Language: he_IL
     <string name="modern_support_description">להפעיל את חוויית התמיכה המודרנית החדשה</string>
     <string name="modern_support">תמיכה מודרנית</string>
     <string name="site_settings_use_theme_styles_summary">ניתן להתאים את עורך הבלוקים לסגנון של ערכת העיצוב שלך.</string>
-    <string name="site_settings_use_theme_styles">להשתמש בסגנונות של התבנית</string>
     <string name="error_deleting_term">אירעה שגיאה בעת מחיקת המונח</string>
     <string name="error_saving_term">אירעה שגיאה בעת שמירת המונח</string>
     <string name="add_term">להוסיף מונח</string>
@@ -2590,7 +2588,6 @@ Language: he_IL
     <string name="stats_loading_block_error">הייתה בעיה בטעינת הנתונים שלך, יש לרענן את העמוד ולנסות שוב.</string>
     <string name="stats_loading_error">הנתונים לא נטענו</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">לעריכת פוסטים ועמודים חדשים עם עורך הבלוקים</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">שימוש בעורך הבלוקים</string>
     <string name="exit">יציאה</string>
     <string name="notification_channel_reminder_title">תזכורת</string>
     <string name="stats_select_next_period_description">בחירת התקופה הבאה</string>

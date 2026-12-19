@@ -94,7 +94,6 @@ Language: pl
     <string name="site_connectivity_banner_text">Nie można połączyć się z twoją witryną. Niektóre funkcje mogą być ograniczone.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Twoja witryna nie obsługuje wczytywania bloków innych dostawców w edytorze.</string>
     <string name="site_settings_use_third_party_blocks_summary">Wczytuj bloki innych dostawców z wtyczek zainstalowanych w twojej witrynie.</string>
-    <string name="site_settings_use_third_party_blocks">Używaj bloków innych dostawców (Beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Twoja witryna nie używa motywu blokowego. Edytor może nie odpowiadać wyglądowi twoich treści. Jeśli coś wygląda nie tak, wyłącz to ustawienie.</string>
     <string name="site_settings_use_theme_styles_unsupported">Zainstaluj w swojej witrynie wtyczkę Gutenberg, aby włączyć obsługę stylów motywu.</string>
     <string name="new_stats_intro_trends_desc">Każdy wskaźnik pokazuje, jak wygląda tendencja w porównaniu z poprzednim okresem, dzięki czemu zawsze wiesz, czy odnotowujesz wzrost.</string>
@@ -344,7 +343,6 @@ Language: pl
     <string name="support_screen_how_can_we_help_title">Jak możemy pomóc?</string>
     <string name="support_screen_login_button">Zaloguj się do WordPress.com</string>
     <string name="support_screen_title">Pomoc techniczna</string>
-    <string name="site_settings_use_theme_styles">Użyj stylów motywu</string>
     <string name="support_screen_help_center_description">Dokumentacja i poradniki, które pomogą ci zacząć</string>
     <string name="support_screen_help_center_title">Centrum pomocy</string>
     <string name="modern_support_description">Włącz nową, nowoczesną obsługę</string>
@@ -2464,7 +2462,6 @@ Language: pl
     <string name="stats_loading_block_error">Wystąpił problem podczas wczytywania twoich danych, odśwież stronę i spróbuj ponownie.</string>
     <string name="stats_loading_error">Dane nie wczytane</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Edytuj nowe wpisy i strony przy pomocy edytora blokowego</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Użyj edytora blokowego</string>
     <string name="exit">wyjdź</string>
     <string name="notification_channel_reminder_title">Przypomnienie</string>
     <string name="stats_select_next_period_description">Wybierz kolejny okres</string>

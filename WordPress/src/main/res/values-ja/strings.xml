@@ -232,7 +232,6 @@ Language: ja_JP
     <string name="site_connectivity_banner_text">サイトに接続できません。 一部の機能には制限がある場合があります。</string>
     <string name="site_settings_use_third_party_blocks_unsupported">サイトがエディターでのサードパーティ製ブロックの読み込みに対応していません。</string>
     <string name="site_settings_use_third_party_blocks_summary">サイトにインストールされているプラグインからサードパーティ製ブロックを読み込みます。</string>
-    <string name="site_settings_use_third_party_blocks">サードパーティ製ブロックを使用 (ベータ版)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">サイトでブロックテーマが使用されていません。 エディターがコンテンツと一致しない可能性があります。 問題がある場合は、この設定を無効にしてください。</string>
     <string name="site_settings_use_theme_styles_unsupported">テーマスタイルのサポートを有効化するには、サイトに Gutenberg プラグインをインストールしてください。</string>
     <string name="new_stats_intro_footer">統計画面のオーバーフローメニューから新しい統計情報をオフにできます。</string>
@@ -485,7 +484,6 @@ Language: ja_JP
     <string name="modern_support_description">新しいモダンサポート体験を有効にする</string>
     <string name="modern_support">モダンサポート</string>
     <string name="site_settings_use_theme_styles_summary">ブロックエディターをテーマのように見せましょう。</string>
-    <string name="site_settings_use_theme_styles">テーマスタイルを使用</string>
     <string name="error_deleting_term">項目を削除中にエラーが発生しました</string>
     <string name="error_saving_term">項目を保存中にエラーが発生しました</string>
     <string name="add_term">項目を追加</string>
@@ -2588,7 +2586,6 @@ Language: ja_JP
     <string name="stats_loading_block_error">データの読み込み中に問題が発生しました。ページを更新してもう一度お試しください。</string>
     <string name="stats_loading_error">データは読み込まれていません</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">ブロックエディターで新しい投稿やページを編集</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">ブロックエディターを使用</string>
     <string name="exit">終了</string>
     <string name="notification_channel_reminder_title">リマインダー</string>
     <string name="stats_select_next_period_description">次の期間を選択</string>

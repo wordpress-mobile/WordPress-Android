@@ -287,7 +287,6 @@ Language: ro
     <string name="site_connectivity_banner_text">Nu am putut să-ți conectăm site-ul. Probabil unele funcționalități vor fi limitate.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Site-ul tău nu acceptă încărcarea unor blocuri terțe în editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Încarcă blocuri terțe din modulele instalate pe site-ul tău.</string>
-    <string name="site_settings_use_third_party_blocks">Folosește blocuri terțe (Beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Site-ul tău nu folosește o temă cu blocuri. Probabil editorul nu se potrivește cu conținutul tău. Dacă aspectul nu pare a fi în regulă, dezactivează această setare.</string>
     <string name="site_settings_use_theme_styles_unsupported">Instalează modulul Gutenberg pe site-ul tău pentru a activa suportul pentru stiluri temă.</string>
     <string name="new_stats_intro_trends_desc">Fiecare valoare metrică arată tendința în comparație cu perioada anterioară, astfel știi întotdeauna dacă te dezvolți.</string>
@@ -541,7 +540,6 @@ Language: ro
     <string name="support_screen_title">Suport</string>
     <string name="modern_support_description">Activează noua experiență modernă pentru suport</string>
     <string name="modern_support">Suport modern</string>
-    <string name="site_settings_use_theme_styles">Folosește stilurile temei</string>
     <string name="site_settings_use_theme_styles_summary">Îți faci editorul de blocuri să arate ca tema ta.</string>
     <string name="error_deleting_term">A fost o eroare la ștergerea termenului</string>
     <string name="error_saving_term">A fost o eroare la salvarea termenului</string>
@@ -2658,7 +2656,6 @@ Language: ro
     <string name="stats_loading_block_error">A fost o problemă la încărcarea datelor, reîncarcă pagina pentru a încerca din nou.</string>
     <string name="stats_loading_error">Datele nu au fost încărcate</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Editează articolele și paginile noi cu editorul de blocuri</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Folosește editorul de blocuri</string>
     <string name="exit">ieșire</string>
     <string name="notification_channel_reminder_title">Reamintire</string>
     <string name="stats_insights_popular">Cea mai populară oră</string>

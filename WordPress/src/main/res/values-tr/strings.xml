@@ -287,7 +287,6 @@ Language: tr
     <string name="site_connectivity_banner_text">Sitenize bağlanılamadı. Bazı işlevler sınırlı olabilir.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Siteniz düzenleyiciye üçüncü taraf bloklar yüklemeyi desteklemiyor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Sitenize kurulu eklentilerden üçüncü taraf bloklar yükleyin.</string>
-    <string name="site_settings_use_third_party_blocks">Üçüncü Taraf Blokları Kullanın (Beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Siteniz bir blok teması kullanmıyor. Düzenleyici içeriğinizle eşleşmeyebilir. İşler doğru görünmüyorsa bu ayarı devre dışı bırakın.</string>
     <string name="site_settings_use_theme_styles_unsupported">Tema stili desteğini etkinleştirmek için sitenize Gutenberg Eklentisini yükleyin.</string>
     <string name="new_stats_intro_footer">Yeni İstatistikleri İstatistikler ekranındaki taşma menüsünden kapatabilirsiniz.</string>
@@ -542,7 +541,6 @@ Language: tr
     <string name="modern_support_description">Yeni modern destek deneyimini etkinleştirin</string>
     <string name="modern_support">Modern Destek</string>
     <string name="site_settings_use_theme_styles_summary">Blok düzenleyicinin temanız gibi gözükmesini sağlayın.</string>
-    <string name="site_settings_use_theme_styles">Tema Stillerini Kullan</string>
     <string name="error_deleting_term">Terim silinirken bir hata oluştu</string>
     <string name="error_saving_term">Terim kaydedilirken bir hata oluştu</string>
     <string name="add_term">Terim ekle</string>
@@ -2658,7 +2656,6 @@ Language: tr
     <string name="stats_loading_block_error">Verileriniz yüklenirken bir sorun çıktı. Sayfanızı yenileyip yeniden deneyin.</string>
     <string name="stats_loading_error">Veriler yüklenmedi</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Blog düzenleyicisi ile yeni yazıları ve sayfaları düzenleyin</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Blok düzenleyiciyi kullan</string>
     <string name="exit">çıkış</string>
     <string name="notification_channel_reminder_title">Hatırlatıcı</string>
     <string name="stats_select_next_period_description">Sonraki dönemi seç</string>
