@@ -225,6 +225,8 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         viewModel = ViewModelProvider(this, viewModelFactory)[ReaderViewModel::class.java]
         isInterestsVisible.value = savedInstanceState?.getBoolean(KEY_IS_INTERESTS_VISIBLE) == true
         panePost = savedInstanceState?.let { BundleCompat.getParcelable(it, KEY_PANE_POST, PanePost::class.java) }
+        // part of the pane's key, so the restored post fragment is matched to its container again
+        paneGeneration = savedInstanceState?.getInt(KEY_PANE_GENERATION) ?: 0
         // a post restored into a window too narrow for the pane would never be shown, nor removed when it closes
         if (!resources.configuration.isTwoPane()) {
             val stalePosts = childFragmentManager.fragments.filterIsInstance<ReaderPostDetailFragment>()
@@ -475,9 +477,12 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
     override fun onPanePostChanged() {
         val feed = currentFeed ?: return
         // Discover and Tags host their lists as child fragments
-        (listOf(feed) + feed.childFragmentManager.fragments)
-            .filterIsInstance<ReaderPostListFragment>()
-            .forEach { it.onPostPaneChanged() }
+        (listOf(feed) + feed.childFragmentManager.fragments).forEach {
+            when (it) {
+                is ReaderPostListFragment -> it.onPostPaneChanged()
+                is ReaderSavedPostsFragment -> it.onPostPaneChanged()
+            }
+        }
     }
 
     // the feed catches up with what the post it's leaving changed, as it does when the post screen closes
@@ -528,6 +533,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_IS_INTERESTS_VISIBLE, isInterestsVisible.value)
         outState.putParcelable(KEY_PANE_POST, panePost)
+        outState.putInt(KEY_PANE_GENERATION, paneGeneration)
         viewModel.onSaveInstanceState(outState)
     }
 
@@ -653,6 +659,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         private const val SUBFILTER_BOTTOM_SHEET_TAG = "SUBFILTER_BOTTOM_SHEET_TAG"
         private const val KEY_IS_INTERESTS_VISIBLE = "is_interests_visible"
         private const val KEY_PANE_POST = "pane_post"
+        private const val KEY_PANE_GENERATION = "pane_generation"
         private val TOP_BAR_LIFTED_ELEVATION = 4.dp
 
         // Material's expanded width class, where list-detail layouts show both panes

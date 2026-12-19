@@ -183,7 +183,7 @@ fun ReaderPostDetailScreen(
     isRelatedPost: Boolean,
     actions: ReaderPostDetailScreenActions,
     body: View,
-    customViewContainer: View,
+    customViewContainer: View?,
 ) {
     val detailsState = uiState as? ReaderPostDetailsUiState
     Box(
@@ -234,7 +234,7 @@ fun ReaderPostDetailScreen(
             )
         }
         // only composed while video is showing, since it would otherwise take every touch meant for the post
-        if (chrome.isCustomViewShowing) {
+        if (chrome.isCustomViewShowing && customViewContainer != null) {
             AndroidView(factory = { customViewContainer }, modifier = Modifier.fillMaxSize())
         }
     }

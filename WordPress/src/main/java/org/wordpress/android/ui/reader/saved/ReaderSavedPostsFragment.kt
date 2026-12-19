@@ -138,6 +138,11 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
         viewModel.onResume()
     }
 
+    /** Catches up with a post shown in the Reader's pane beside this list, which doesn't pause the list */
+    fun onPostPaneChanged() {
+        if (isResumed) viewModel.onResume()
+    }
+
     override fun onScrollToTop() {
         if (isGalleryShown) gridState.requestScrollToItem(0) else listState.requestScrollToItem(0)
     }

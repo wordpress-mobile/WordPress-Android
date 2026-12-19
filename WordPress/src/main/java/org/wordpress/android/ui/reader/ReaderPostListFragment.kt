@@ -379,7 +379,8 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
      * the pane doesn't pause the list, so a site blocked or unsubscribed from there would otherwise stay in it
      */
     fun onPostPaneChanged() {
-        if (isAdded) postListViewModel.onResumeAfterPause(getSiteIfBlogPreview())
+        // a list paused off screen, such as a Discover tab beside the current one, catches up when it's resumed
+        if (isResumed) postListViewModel.onResumeAfterPause(getSiteIfBlogPreview())
     }
 
     private fun getSiteIfBlogPreview(): SubfilterListItem.Site? {

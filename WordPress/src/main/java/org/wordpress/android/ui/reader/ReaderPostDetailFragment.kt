@@ -414,7 +414,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                     isRelatedPost = isRelatedPost,
                     actions = screenActions,
                     body = body,
-                    customViewContainer = customViewContainer,
+                    // beside the feed, full screen video covers the whole window rather than just the pane
+                    customViewContainer = customViewContainer.takeIf { postPaneHost == null },
                 )
             }
         }
@@ -757,6 +758,12 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     override fun onResume() {
         super.onResume()
+        if (postPaneHost != null) {
+            // WPMainActivity re-adds its own callback above this one when it restarts, and on ChromeOS that callback
+            // swallows back rather than passing it down, so this one goes back on top
+            backCallback.remove()
+            requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backCallback)
+        }
         updateBackCallback()
         // the pager tracks the time its pages are read; beside the feed, this post does
         if (postPaneHost != null) readerTracker.start(ReaderTrackerType.PAGED_POST)
@@ -798,19 +805,11 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
         viewModel.postRefreshed.observeEvent(viewLifecycleOwner, ::onPostRefreshed)
 
-        // the feed beside the pane drops the site's posts as it's blocked here, and restores them on undo
-        postPaneHost?.let { host ->
-            var wasBlocked: Boolean? = null
-            viewModel.postBlocked.observe(viewLifecycleOwner) { isBlocked ->
-                if (wasBlocked != null && isBlocked != wasBlocked) host.onPanePostChanged()
-                wasBlocked = isBlocked
-            }
-        }
-
         // the view model only refreshes the post's likes, comments and actions after a card action while this is
-        // observed
+        // observed. Beside the feed, the feed catches up with the action too, such as dropping a blocked site's or
+        // user's posts
         viewModel.refreshPost.observeEvent(viewLifecycleOwner) {
-            // Do nothing
+            postPaneHost?.onPanePostChanged()
         }
 
         viewModel.snackbarEvents.observeEvent(viewLifecycleOwner) { it.showSnackbar() }
@@ -1810,6 +1809,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         // full screen video has just been shown, which hides the top and bottom bars
         readerTracker.track(AnalyticsTracker.Stat.READER_ARTICLE_CUSTOM_VIEW_SHOWN)
         chrome.isCustomViewShowing = true
+        if (postPaneHost != null) {
+            requireActivity().findViewById<ViewGroup>(android.R.id.content)
+                .addView(customViewContainer, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
         updateBackCallback()
     }
 
@@ -1817,6 +1820,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         // user returned from full screen video, so show the bars again - including if scrolling had hidden them
         readerTracker.track(AnalyticsTracker.Stat.READER_ARTICLE_CUSTOM_VIEW_HIDDEN)
         chrome.isCustomViewShowing = false
+        if (postPaneHost != null) (customViewContainer.parent as? ViewGroup)?.removeView(customViewContainer)
         chrome.scrollConnection.reset()
         updateBackCallback()
     }
