@@ -12,6 +12,7 @@ import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.model.PostModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.ui.posts.GutenbergKitFeatureChecker
+import org.wordpress.android.util.SiteUtils
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 
 @RunWith(MockitoJUnitRunner.Silent::class)
@@ -57,6 +58,36 @@ class PostUploadAnalyticsTrackerTest {
             setContent("<p>Classic content</p>")
             setIsLocalDraft(false)
         }
+
+        assertThat(tracker.getEditorTrackingValue(post, site)).isEqualTo("classic")
+    }
+
+    @Test
+    fun `editor is gutenberg_kit for a local draft with blocks when the block editor setting is off`() {
+        whenever(featureChecker.isGutenbergKitEnabled(site)).thenReturn(true)
+        site.mobileEditor = SiteUtils.AZTEC_EDITOR_NAME
+        val post = blockPost().apply { setIsLocalDraft(true) }
+
+        assertThat(tracker.getEditorTrackingValue(post, site)).isEqualTo("gutenberg_kit")
+    }
+
+    @Test
+    fun `editor is classic for a local draft without blocks when the block editor setting is on`() {
+        whenever(featureChecker.isGutenbergKitEnabled(site)).thenReturn(true)
+        site.mobileEditor = SiteUtils.GB_EDITOR_NAME
+        val post = PostModel().apply {
+            setContent("<p>Classic content</p>")
+            setIsLocalDraft(true)
+        }
+
+        assertThat(tracker.getEditorTrackingValue(post, site)).isEqualTo("classic")
+    }
+
+    @Test
+    fun `editor follows the block editor setting for an empty local draft`() {
+        whenever(featureChecker.isGutenbergKitEnabled(site)).thenReturn(true)
+        site.mobileEditor = SiteUtils.AZTEC_EDITOR_NAME
+        val post = PostModel().apply { setIsLocalDraft(true) }
 
         assertThat(tracker.getEditorTrackingValue(post, site)).isEqualTo("classic")
     }
