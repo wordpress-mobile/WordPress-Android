@@ -2,6 +2,7 @@ package org.wordpress.android.ui.comments.viewmodels
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
@@ -581,15 +582,35 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
     }
 
     @Test
-    fun `like state falls back to the note when the server state cannot be fetched`() = test {
+    fun `like state falls back to the note when there is no cache row to read`() = test {
         val note = mock<Note>()
         whenever(note.hasLikedComment()).thenReturn(true)
         whenever(notificationsTableWrapper.getNoteById(NOTE_ID)).thenReturn(note)
+        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
+            .thenReturn(emptyList())
+        // With no cache row the load resolves the post title the way the rs list does.
+        whenever(commentsRsDataSource.fetchPostTitles(site, listOf(REMOTE_POST_ID))).thenReturn(emptyMap())
         whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(null)
 
         viewModel.start(site, REMOTE_COMMENT_ID, NOTE_ID)
 
         assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `like state prefers the cache row over the note when the server cannot be asked`() = test {
+        // The cache row carries the like this app confirmed; the note carries whatever the last
+        // successful note download said, and a failed download is indistinguishable from "not
+        // liked" — so a note that never caught up must not outrank the row. In note mode with a
+        // row to read, the note is therefore never asked at all.
+        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
+            .thenReturn(listOf(CACHED_COMMENT.copy(iLike = true)))
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(null)
+
+        viewModel.start(site, REMOTE_COMMENT_ID, NOTE_ID)
+
+        assertThat(uiStates.last().isLiked).isTrue
+        verify(notificationsTableWrapper, never()).getNoteById(NOTE_ID)
     }
 
     @Test
@@ -600,6 +621,28 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
 
         viewModel.start(site, REMOTE_COMMENT_ID)
 
+        assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `a slow like state does not hold back the comment body`() = test {
+        // Far longer than the bound the load puts on it, and than every other call in the load, so
+        // the comment is ready while this one is still outstanding. It would also answer the
+        // opposite of the cache row, so whose answer got rendered is unambiguous.
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).doSuspendableAnswer {
+            delay(LIKE_STATE_STALL_MS)
+            false
+        }
+        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
+            .thenReturn(listOf(CACHED_COMMENT.copy(iLike = true)))
+
+        viewModel.start(site, REMOTE_COMMENT_ID)
+        // Past the bound, but nowhere near the stalled request.
+        advanceTimeBy(LIKE_STATE_STALL_MS / 2)
+
+        // The body is up, carrying the cache row's answer rather than the server's.
+        assertThat(uiStates.last().contentVisible).isTrue
+        assertThat(uiStates.last().showProgress).isFalse
         assertThat(uiStates.last().isLiked).isTrue
     }
 
@@ -1109,6 +1152,9 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         private const val REMOTE_COMMENT_ID = 4321L
         private const val REMOTE_POST_ID = 99L
         private const val LOAD_DELAY_MS = 1000L
+
+        /** Comfortably past the load's own like-state bound. */
+        private const val LIKE_STATE_STALL_MS = 60_000L
         private const val STALE_REPLY_COUNT = 5
         private const val FRESH_REPLY_COUNT = 2
         private const val PARENT_COMMENT_ID = 777L

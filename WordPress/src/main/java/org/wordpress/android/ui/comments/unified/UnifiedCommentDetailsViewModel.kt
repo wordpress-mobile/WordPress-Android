@@ -9,6 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.wordpress.android.R
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.datasets.wrappers.NotificationsTableWrapper
@@ -60,8 +61,9 @@ import javax.inject.Named
  *    change into the local comment cache and poke [LocalCommentCacheUpdateHandler] so the (still
  *    FluxC) list reflects it. The cache row is also where the post title comes from.
  *
- * Likes don't take part in that sync: the rs write doesn't touch the FluxC cache, and the list
- * doesn't render like state anyway.
+ * Likes take only half of that sync: [mirrorLikeToCache] writes the confirmed like into the cache
+ * row (nothing else does, now that FluxC's like call is out of the path), but it skips the
+ * [LocalCommentCacheUpdateHandler] poke because the list doesn't render like state anyway.
  *
  * **Note mode**: when [start] receives a `noteId` the comment was opened from a notification.
  * Every successful write then also refreshes the note DB (so the notifications list stays fresh)
@@ -257,8 +259,16 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
                 local to fallbackTitle
             }
             loadedComment = rs
+            // Bounded, because the comment is already in hand and nothing below it needs the like
+            // state: past the bound the local fallbacks answer, exactly as a failed fetch does.
+            val serverLikeState = withTimeoutOrNull(LIKE_STATE_TIMEOUT_MS) { likeState.await() }
+            // A no-op once it has answered. Past the bound it drops a request that would otherwise
+            // keep running for the rest of the rs read timeout.
+            likeState.cancel()
+            val isLiked = resolveIsLiked(serverLikeState, cached)
+            // Read after the await above, not before: the author sheet may have written its extras
+            // while this load was suspended there, and restoring an older copy would lose them.
             val previous = _uiState.value
-            val isLiked = resolveIsLiked(likeState.await(), cached)
             val state = rs.toUiState(cached, fallbackPostTitle, isLiked)
             // A refresh keeps the current parent strip and reply count until the new ones land,
             // rather than flashing the strip away. It also keeps the author sheet's extras, which the
@@ -325,9 +335,10 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
      * The like state to render, resolving [fromServer] against the answers available locally.
      *
      * A server that couldn't be asked is not the same as a comment that isn't liked, so a null
-     * falls through to the note and then the cache row. Both are kept current after every like,
-     * by [refreshNote] and [mirrorLikeToCache]; the note comes first only because it is the
-     * answer for the screen this comment was opened from.
+     * falls through to the cache row and then the note. The cache row comes first because
+     * [mirrorLikeToCache] writes the like this app confirmed, whereas [refreshNote] only
+     * re-downloads whatever the note says — and cannot report that the download failed, so a note
+     * that never caught up is indistinguishable from one that says the comment isn't liked.
      *
      * A like the user confirmed while the load was in flight ([likeTappedSinceLoadStart]) beats all
      * of them. The state read at the top of a load predates that tap, and applying it would revert
@@ -340,8 +351,8 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
         _uiState.value?.isLiked ?: false
     } else {
         fromServer
-            ?: withContext(bgDispatcher) { noteIsLiked() }
             ?: cached?.iLike
+            ?: withContext(bgDispatcher) { noteIsLiked() }
             ?: false
     }
 
@@ -759,6 +770,13 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
     companion object {
         /** Where a restore can land: core returns a comment to its pre-spam/pre-bin status. */
         private val RESTORED_STATUSES = setOf(APPROVED, UNAPPROVED)
+
+        /**
+         * How long a load waits for the server's like state before falling back to the local
+         * answers. The rs client bounds only connect (30s) and read (60s), which is far longer
+         * than a comment body should wait on a value it doesn't need.
+         */
+        private const val LIKE_STATE_TIMEOUT_MS = 3_000L
     }
 }
 

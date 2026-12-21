@@ -398,7 +398,6 @@ class CommentsRsDataSource @Inject constructor(
     suspend fun setCommentLiked(site: SiteModel, commentId: Long, liked: Boolean): RsResult =
         safe(errorValue = RsResult.Error(null)) {
             val siteId = site.siteId.toULong()
-            // The response owns its handle, so read `data` out before the lambda returns.
             val result = wpComApiClient.request {
                 val likes = it.readerLikes()
                 if (liked) likes.likeComment(siteId, commentId).data else likes.unlikeComment(siteId, commentId).data
