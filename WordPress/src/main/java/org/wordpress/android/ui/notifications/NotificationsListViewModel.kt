@@ -13,7 +13,6 @@ import org.wordpress.android.datasets.wrappers.NotificationsTableWrapper
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.store.AccountStore
-import org.wordpress.android.fluxc.store.CommentsStore
 import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.utils.AppLogWrapper
 import org.wordpress.android.models.Note
@@ -21,6 +20,8 @@ import org.wordpress.android.models.Notification.PostLike
 import org.wordpress.android.modules.BG_THREAD
 import org.wordpress.android.modules.UI_THREAD
 import org.wordpress.android.push.GCMMessageHandler
+import org.wordpress.android.ui.comments.unified.CommentsRsDataSource
+import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsResult
 import org.wordpress.android.ui.notifications.NotificationEvents.NotificationsChanged
 import org.wordpress.android.ui.notifications.NotificationEvents.OnNoteCommentLikeChanged
 import org.wordpress.android.ui.notifications.utils.NotificationsActionsWrapper
@@ -50,7 +51,7 @@ class NotificationsListViewModel @Inject constructor(
     private val appReviewsManagerWrapper: AppReviewsManagerWrapper,
     private val appLogWrapper: AppLogWrapper,
     private val siteStore: SiteStore,
-    private val commentStore: CommentsStore,
+    private val commentsRsDataSource: CommentsRsDataSource,
     private val readerPostTableWrapper: ReaderPostTableWrapper,
     private val readerPostRepository: ReaderPostRepository,
     private val notificationsTableWrapper: NotificationsTableWrapper,
@@ -117,8 +118,10 @@ class NotificationsListViewModel @Inject constructor(
         _updatedNote.postValue(note)
         // for updating the UI in other tabs
         eventBusWrapper.postSticky(OnNoteCommentLikeChanged(note, liked))
-        val result = commentStore.likeComment(site, note.commentId, null, liked)
-        if (result.isError.not()) {
+        // Comment likes are a WordPress.com-only endpoint, so this goes through the same
+        // wordpress-rs action the comment detail screen uses rather than FluxC. See CMM-2939.
+        val result = commentsRsDataSource.setCommentLiked(site, note.commentId, liked)
+        if (result is RsResult.Success) {
             notificationsTableWrapper.saveNote(note)
         }
     }

@@ -113,8 +113,9 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
     private var loadedComment: RsComment? = null
     private var isLikeInProgress = false
 
-    // Set on every like/unlike tap and cleared when a load starts. A load reads the like state
-    // before it finishes, so this tells it whether the user has since said something newer.
+    // Set on every like/unlike tap and cleared when a load starts, unless a like is still in
+    // flight. A load reads the like state before it finishes, so this tells it whether the user
+    // has since said something newer.
     private var likeTappedSinceLoadStart = false
     private var isModerationInProgress = false
 
@@ -218,10 +219,12 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
             if (!isRefresh) {
                 _uiState.value = CommentDetailsUiState(showProgress = true)
             }
+            // A like still in flight is newer than anything this load can read, so it has to
+            // survive the reset: the load would otherwise apply a like state read before the tap.
+            likeTappedSinceLoadStart = isLikeInProgress
             // Needs nothing from the comment payload, so it runs alongside the comment fetch and is
             // usually settled by the time the comment is — the reaction row renders with the body
             // rather than flipping to "Liked" a moment later.
-            likeTappedSinceLoadStart = false
             val likeState = async(bgDispatcher) { fetchServerLikeState() }
             val rs = withContext(bgDispatcher) { commentsRsDataSource.getComment(site, remoteCommentId) }
             if (rs == null) {
@@ -322,9 +325,9 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
      * The like state to render, resolving [fromServer] against the answers available locally.
      *
      * A server that couldn't be asked is not the same as a comment that isn't liked, so a null
-     * falls through to the note and then the cache row. The note comes first of those two:
-     * [refreshNote] keeps it current after every like, whereas the cache row is only as fresh as
-     * the last `fetchComment` — which this load runs when there was no row, but never otherwise.
+     * falls through to the note and then the cache row. Both are kept current after every like,
+     * by [refreshNote] and [mirrorLikeToCache]; the note comes first only because it is the
+     * answer for the screen this comment was opened from.
      *
      * A like the user confirmed while the load was in flight ([likeTappedSinceLoadStart]) beats all
      * of them. The state read at the top of a load predates that tap, and applying it would revert
@@ -394,7 +397,10 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
                 showError(result.message, R.string.error_generic)
             } else {
                 trackCommentAction(if (isLike) Stat.COMMENT_LIKED else Stat.COMMENT_UNLIKED)
-                withContext(bgDispatcher) { refreshNote() }
+                withContext(bgDispatcher) {
+                    mirrorLikeToCache(isLike)
+                    refreshNote()
+                }
             }
             isLikeInProgress = false
         }
@@ -600,6 +606,19 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
             refreshNote()
         }
         return result
+    }
+
+    /**
+     * Mirrors a confirmed like into the FluxC cache, as [mirrorStatusToCache] does for status.
+     *
+     * [resolveIsLiked] reads that row when the server can't be asked, and FluxC's own like call —
+     * which used to write `iLike` — is gone since CMM-2939. Without this the fallback would answer
+     * from a row frozen at the last `fetchComment`, showing a liked comment as unliked.
+     */
+    private suspend fun mirrorLikeToCache(isLiked: Boolean) {
+        val cached = commentsStore.getCommentByLocalSiteAndRemoteId(site.id, remoteCommentId)
+            .firstOrNull() ?: return
+        commentsStore.updateComment(false, cached.id, cached.copy(iLike = isLiked))
     }
 
     /** Mirrors a server-decided status into the FluxC cache, as [moderate] does for its own writes. */

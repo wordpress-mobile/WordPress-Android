@@ -620,6 +620,35 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
     }
 
     @Test
+    fun `a refresh started while a like is in flight does not revert it`() = test {
+        whenever(commentsRsDataSource.setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any()))
+            .doSuspendableAnswer {
+                delay(LOAD_DELAY_MS)
+                RsResult.Success
+            }
+        viewModel.start(site, REMOTE_COMMENT_ID)
+
+        viewModel.onLikeClicked()
+        // The refresh starts while the like is still in flight, so the like state it reads predates
+        // the tap. Applying it would show a comment the server has liked as unliked.
+        viewModel.onCommentEdited()
+        advanceUntilIdle()
+
+        assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `a confirmed like is mirrored into the comment cache`() = test {
+        viewModel.start(site, REMOTE_COMMENT_ID)
+
+        viewModel.onLikeClicked()
+
+        // The cache row is what [resolveIsLiked] falls back to when the server can't be asked, and
+        // nothing else writes iLike now that liking has moved off FluxC.
+        verify(commentsStore).updateComment(false, CACHED_COMMENT.id, CACHED_COMMENT.copy(iLike = true))
+    }
+
+    @Test
     fun `like state is not fetched on a site that cannot have comment likes`() = test {
         val selfHosted = SiteModel().apply {
             id = LOCAL_SITE_ID
