@@ -224,9 +224,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     private var isWebViewChosen by mutableStateOf(false)
     // the reader left the page after choosing the web view, so the post is drawn natively on their return
     private var isNativeRenderPending = false
-    // the page's own post's web view fallback was tracked, so a refresh, a renderer switch, a rotation or a return
-    // from a related post doesn't count it again
-    private var hasTrackedWebViewFallback = false
 
     private var hasTrackedGlobalRelatedPosts: Boolean = false
     private var hasTrackedLocalRelatedPosts: Boolean = false
@@ -293,11 +290,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         (requireActivity().application as WordPress).component().inject(this)
         if (savedInstanceState != null) {
             postHistory.restoreInstance(savedInstanceState)
-        }
-        // a page the pager rebuilt after a recreate, whose post was already counted. Read here rather than in
-        // setArguments, since the pager adds the reading position to the arguments after creating the page.
-        if (arguments?.getBundle(ARG_READING_POSITION)?.getBoolean(KEY_POSITION_TRACKED_FALLBACK) == true) {
-            hasTrackedWebViewFallback = true
         }
         conversationViewModel =
             ViewModelProvider(this, viewModelFactory)[ConversationNotificationsViewModel::class.java]
@@ -511,7 +503,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         }
         val post = viewModel.post
         // not drawn yet after a recreate: the position this page was handed, so a second recreate keeps it
-        val handed = if (current != null && post != null) {
+        return if (current != null && post != null) {
             current.apply {
                 putLong(KEY_POSITION_BLOG_ID, post.blogId)
                 putLong(KEY_POSITION_POST_ID, post.postId)
@@ -519,12 +511,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             }
         } else {
             arguments?.getBundle(ARG_READING_POSITION)
-        }
-        // whichever post is showing, since only the page's own is tracked
-        return if (hasTrackedWebViewFallback) {
-            (handed ?: Bundle()).apply { putBoolean(KEY_POSITION_TRACKED_FALLBACK, true) }
-        } else {
-            handed
         }
     }
 
@@ -1159,7 +1145,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         outState.putBoolean(ReaderConstants.KEY_ALREADY_UPDATED, hasAlreadyUpdatedPost)
         // for hosts that restore their pages, such as notifications; the reader's pager hands it over instead
         outState.putBoolean(KEY_WEB_VIEW_CHOSEN, isWebViewChosen)
-        outState.putBoolean(KEY_TRACKED_WEB_VIEW_FALLBACK, hasTrackedWebViewFallback)
 
         outState.putBoolean(
             ReaderConstants.KEY_ALREADY_TRACKED_GLOBAL_RELATED_POSTS,
@@ -1190,7 +1175,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             interceptedUri = it.getString(ReaderConstants.ARG_INTERCEPTED_URI)
             hasAlreadyUpdatedPost = it.getBoolean(ReaderConstants.KEY_ALREADY_UPDATED)
             isWebViewChosen = it.getBoolean(KEY_WEB_VIEW_CHOSEN)
-            hasTrackedWebViewFallback = it.getBoolean(KEY_TRACKED_WEB_VIEW_FALLBACK)
             hasTrackedGlobalRelatedPosts = it.getBoolean(ReaderConstants.KEY_ALREADY_TRACKED_GLOBAL_RELATED_POSTS)
             hasTrackedLocalRelatedPosts = it.getBoolean(ReaderConstants.KEY_ALREADY_TRACKED_LOCAL_RELATED_POSTS)
             if (it.containsKey(ReaderConstants.ARG_POST_LIST_TYPE)) {
@@ -1596,23 +1580,19 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                     }
                 }
             }
-            // a page the pager built offscreen isn't resumed, so its post is only counted once the reader moves to
-            // it, which leaves out neighbouring posts they never see
-            if (blocks == null && !hasTrackedWebViewFallback && isCountedPage()) {
+            // only the pager's own posts are counted, as `reader_article_opened` (the fallback rate's denominator)
+            // is: not a related post shown in the page's place, nor a post opened from a notification. A page the
+            // pager built offscreen isn't resumed, so its post is only counted once the reader moves to it.
+            val pager = activity as? ReaderPostPagerActivity
+            if (blocks == null && pager != null && postHistory.isEmpty()) {
                 viewLifecycleOwner.withResumed {
-                    hasTrackedWebViewFallback = true
-                    readerTracker.trackWebViewFallback(post, parsed.fallbacks)
+                    if (pager.markFallbackTracked(post.blogId, post.postId)) {
+                        readerTracker.trackWebViewFallback(post, parsed.fallbacks)
+                    }
                 }
             }
         }
     }
-
-    /**
-     * Whether this page's post is one the Reader pager counts as opened (`reader_article_opened`, the fallback
-     * rate's denominator): the page's own post in the pager, rather than a related post shown in its place or a post
-     * opened from a notification
-     */
-    private fun isCountedPage() = activity is ReaderPostPagerActivity && postHistory.isEmpty()
 
     /*
      * A private Atomic post's media needs the site's access cookie - the web view reads it from the CookieManager, and
@@ -2063,9 +2043,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         private const val KEY_POSITION_OFFSET = "offset"
         private const val KEY_POSITION_SCROLL_FRACTION = "scroll_fraction"
         private const val KEY_POSITION_WEB_VIEW = "web_view"
-        private const val KEY_POSITION_TRACKED_FALLBACK = "tracked_web_view_fallback"
         private const val KEY_WEB_VIEW_CHOSEN = "web_view_chosen"
-        private const val KEY_TRACKED_WEB_VIEW_FALLBACK = "tracked_web_view_fallback"
 
         fun newInstance(blogId: Long, postId: Long): ReaderPostDetailFragment {
             return newInstance(false, blogId, postId, null, 0, false, null, null, null)

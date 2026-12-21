@@ -104,6 +104,24 @@ class ReaderArticleBlocksTest {
     }
 
     @Test
+    fun `GIVEN linked image in a heading WHEN parsed THEN the image follows the heading`() {
+        val parsed = parse("<h1><a href=\"https://example.com/\">Site <img src=\"$IMAGE\"></a></h1>")
+
+        assertThat(parsed.fallbacks).isEmpty()
+        assertThat(parsed.blocks).containsExactly(
+            ReaderArticleBlock.Heading("<a href=\"https://example.com/\">Site </a>", 1),
+            ReaderArticleBlock.Image(IMAGE, caption = null),
+        )
+    }
+
+    @Test
+    fun `GIVEN heading whose text is in a button WHEN parsed THEN the heading keeps it`() {
+        val parsed = parse("<h3><button><span>Question</span></button></h3>")
+
+        assertThat(parsed.blocks).containsExactly(ReaderArticleBlock.Heading("<span>Question</span>", 3))
+    }
+
+    @Test
     fun `GIVEN file block preview WHEN parsed THEN plugin object`() {
         val html = "<div class=\"wp-block-file\"><object data=\"https://example.com/a.pdf\"></object>" +
             "<a href=\"https://example.com/a.pdf\">a.pdf</a></div>"

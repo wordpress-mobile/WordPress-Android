@@ -413,9 +413,13 @@ object ReaderArticleBlocks {
                 out += media
             }
             "h1", "h2", "h3", "h4", "h5", "h6" -> {
-                // text can't hold images or players, which a heading drops as it always has, nor what [SKIP] drops
-                // elsewhere (a script's code would show as text); its colours come from the reading theme rather than
-                // inline styles picked for the site's own background
+                // text can't hold images, so a heading's (a site's banner, often linked) follow it as blocks of their
+                // own, as a paragraph's do
+                val images = el.select("img").mapNotNull { image(it, caption = null) }
+                // a button keeps its label (an accordion's question); players and the rest of what [SKIP] drops
+                // elsewhere go (a script's code would show as text), and colours come from the reading theme rather
+                // than inline styles picked for the site's own background
+                el.select("button").unwrap()
                 el.select("img, $MEDIA, ${SKIP.joinToString()}").remove()
                 el.select("[style]").removeAttr("style")
                 el.select("font").unwrap()
@@ -423,6 +427,7 @@ object ReaderArticleBlocks {
                 if (el.text().isNotBlank()) {
                     out += ReaderArticleBlock.Heading(el.html().trim(), el.tagName()[1].digitToInt())
                 }
+                out += images
             }
             "img" -> image(el, el.attr("alt").takeIf { it.isNotBlank() && it.length < MAX_ALT_CAPTION_LENGTH })
                 ?.let { out += it }
