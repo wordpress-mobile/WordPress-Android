@@ -54,12 +54,7 @@ class PostUploadAnalyticsTrackerTest {
     @Test
     fun `editor is classic for an existing post without blocks`() {
         whenever(featureChecker.isGutenbergKitEnabled(site)).thenReturn(true)
-        val post = PostModel().apply {
-            setContent("<p>Classic content</p>")
-            setIsLocalDraft(false)
-        }
-
-        assertThat(tracker.getEditorTrackingValue(post, site)).isEqualTo("classic")
+        assertThat(tracker.getEditorTrackingValue(classicPost(), site)).isEqualTo("classic")
     }
 
     @Test
@@ -75,10 +70,7 @@ class PostUploadAnalyticsTrackerTest {
     fun `editor is classic for a local draft without blocks when the block editor setting is on`() {
         whenever(featureChecker.isGutenbergKitEnabled(site)).thenReturn(true)
         site.mobileEditor = SiteUtils.GB_EDITOR_NAME
-        val post = PostModel().apply {
-            setContent("<p>Classic content</p>")
-            setIsLocalDraft(true)
-        }
+        val post = classicPost().apply { setIsLocalDraft(true) }
 
         assertThat(tracker.getEditorTrackingValue(post, site)).isEqualTo("classic")
     }
@@ -131,6 +123,11 @@ class PostUploadAnalyticsTrackerTest {
                 "error_type" to "generic_error",
             )
         )
+    }
+
+    private fun classicPost() = PostModel().apply {
+        setContent("<p>Classic content</p>")
+        setIsLocalDraft(false)
     }
 
     private fun blockPost() = PostModel().apply {

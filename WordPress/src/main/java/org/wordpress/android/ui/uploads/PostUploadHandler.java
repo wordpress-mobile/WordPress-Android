@@ -46,7 +46,6 @@ import org.wordpress.android.util.AppLog;
 import org.wordpress.android.util.AppLog.T;
 import org.wordpress.android.util.FluxCUtils;
 import org.wordpress.android.util.MediaUtils;
-import org.wordpress.android.util.SiteUtils;
 import org.wordpress.android.util.SqlUtils;
 import org.wordpress.android.util.analytics.AnalyticsUtils;
 import org.wordpress.android.util.helpers.MediaFile;
@@ -342,10 +341,7 @@ public class PostUploadHandler implements UploadHandler<PostModel>, OnAutoSavePo
                     // If saved site exist, then add info
                     if (selectedSite != null) {
                         sCurrentUploadingPostAnalyticsProperties.put("editor_source",
-                                // Matches EditorLauncher, which routes every saved post by its content.
-                                PostUtils.shouldShowGutenbergEditor(
-                                                    false, mPost.getContent(), selectedSite
-                                                ) ? SiteUtils.GB_EDITOR_NAME : SiteUtils.AZTEC_EDITOR_NAME);
+                                PostUtils.getEditorSourceForContent(mPost.getContent(), selectedSite));
                     }
                 }
                 if (hasGallery()) {
