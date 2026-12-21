@@ -16,6 +16,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Reader → Subscriptions, Discover, tag feeds, lists and Saved
   - **Notes:** Posts opened beside the feed can't be swiped through as they can full screen; tapping another card in the feed opens that post instead. The post has no back arrow there; back closes it (or first leaves a fullscreen video). Narrower windows, and posts opened from elsewhere (notifications, search, a site's or tag's own feed, related posts), open full screen as before. A post stays open when the window narrows and comes back when it widens again.
 
+- **Reader posts with links in their headings open in the native reader**
+  Reader posts whose headings contain links now open in the native post view, with the link tappable. Before, these posts switched to the web view. Headings in the native view also keep their bold and italic formatting, which was dropped before.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → any feed → open a post
+  - **Notes:** An image inside a heading, such as a linked site banner, now shows below the heading. Before, it was left out of headings without links.
+
 - **Discover feeds no longer refresh every time a post is closed**
   Going back to a Discover feed (Freshly Pressed, Recommended or Latest) from a post no longer shows the refresh spinner and fetches posts each time. Like other Reader feeds, it checks for new posts on return at most once every 10 minutes. Before, Recommended could also replace its posts and jump back to the top.
   - **Apps:** Both

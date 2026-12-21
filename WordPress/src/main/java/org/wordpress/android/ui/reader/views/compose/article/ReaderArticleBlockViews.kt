@@ -99,7 +99,7 @@ private fun BlockContent(block: ReaderArticleBlock, accent: Color, isActive: Boo
             modifier = padded,
         )
         is ReaderArticleBlock.Heading -> Text(
-            block.text,
+            rememberHtml(block.html),
             style = ui(
                 bodySize() * if (block.level <= 2) MAJOR_HEADING_SCALE else MINOR_HEADING_SCALE,
                 weight = 600,
