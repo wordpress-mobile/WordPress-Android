@@ -8,6 +8,21 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **"Send" no longer breaks across two lines in a support ticket reply**
+  In languages whose title is longer than the English one — Spanish, for example, where "Add more info" reads "Añadir más información" — the reply sheet's header squeezed the "Send" action until it wrapped onto two lines. The title now sits on its own line above Cancel and Send, so it has the full width of the sheet: it is no longer cut off — in German it used to lose a word — and both actions stay on one line. A long author name on a ticket message can no longer push that message's timestamp onto a second line either.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: new_mobile_support_flow
+  - **Where:** Me → Help & Support → Get help → a ticket → Add more info (or Reply)
+
+- **Reader posts with links in their headings open in the native reader**
+  Reader posts whose headings contain links now open in the native post view, with the link tappable. Before, these posts switched to the web view. Headings in the native view also keep their bold and italic formatting, which was dropped before.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → any feed → open a post
+  - **Notes:** An image inside a heading, such as a linked site banner, now shows below the heading. Before, it was left out of headings without links.
+
 - **Discover feeds no longer refresh every time a post is closed**
   Going back to a Discover feed (Freshly Pressed, Recommended or Latest) from a post no longer shows the refresh spinner and fetches posts each time. Like other Reader feeds, it checks for new posts on return at most once every 10 minutes. Before, Recommended could also replace its posts and jump back to the top.
   - **Apps:** Both
