@@ -78,7 +78,7 @@ object ExternalMediaCopier {
      */
     @VisibleForTesting
     internal fun uniqueFileIn(dir: File, name: String): File? {
-        val base = name.substringBefore('.')
+        val base = name.substringBeforeLast('.')
         val extension = name.substring(base.length)
         var file = File(dir, name)
         var copy = 1

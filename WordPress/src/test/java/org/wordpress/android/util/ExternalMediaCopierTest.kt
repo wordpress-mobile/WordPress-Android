@@ -37,6 +37,15 @@ class ExternalMediaCopierTest {
     }
 
     @Test
+    fun `uniqueFileIn numbers the copy before the last extension`() {
+        val dir = temporaryFolder.newFolder()
+        File(dir, "Screenshot at 10.30.45.png").createNewFile()
+
+        assertThat(ExternalMediaCopier.uniqueFileIn(dir, "Screenshot at 10.30.45.png")?.name)
+            .isEqualTo("Screenshot at 10.30.45-1.png")
+    }
+
+    @Test
     fun `uniqueFileIn refuses a name that resolves outside the directory`() {
         val dir = temporaryFolder.newFolder()
 
