@@ -235,7 +235,7 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
             // Independent of the cache lookups below, so it runs alongside them, and the comment is
             // shown without waiting for it.
             val extras = async(bgDispatcher) { fetchParentAndReplyCount(rs) }
-            val loaded = withContext(bgDispatcher) {
+            val (cached, fallbackPostTitle) = withContext(bgDispatcher) {
                 var local = commentsStore.getCommentByLocalSiteAndRemoteId(site.id, remoteCommentId).firstOrNull()
                 // Opened from the rs list the FluxC cache may not have this comment at all (the
                 // legacy list guaranteed a row before the detail could open). Fetch it for the post
@@ -254,12 +254,12 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
                 } else {
                     ""
                 }
-                CommentLoadResult(local, fallbackTitle)
+                local to fallbackTitle
             }
             loadedComment = rs
             val previous = _uiState.value
-            val isLiked = resolveIsLiked(likeState.await(), loaded.cached)
-            val state = rs.toUiState(loaded.cached, loaded.fallbackPostTitle, isLiked)
+            val isLiked = resolveIsLiked(likeState.await(), cached)
+            val state = rs.toUiState(cached, fallbackPostTitle, isLiked)
             // A refresh keeps the current parent strip and reply count until the new ones land,
             // rather than flashing the strip away. It also keeps the author sheet's extras, which the
             // view-context load lacks and the sheet may have fetched while the refresh was in flight.
@@ -616,9 +616,7 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
      * from a row frozen at the last `fetchComment`, showing a liked comment as unliked.
      */
     private suspend fun mirrorLikeToCache(isLiked: Boolean) {
-        val cached = commentsStore.getCommentByLocalSiteAndRemoteId(site.id, remoteCommentId)
-            .firstOrNull() ?: return
-        commentsStore.updateComment(false, cached.id, cached.copy(iLike = isLiked))
+        commentsStore.likeCommentLocally(site, remoteCommentId, isLiked)
     }
 
     /** Mirrors a server-decided status into the FluxC cache, as [moderate] does for its own writes. */
@@ -719,11 +717,6 @@ class UnifiedCommentDetailsViewModel @Inject constructor(
         isLiked = isLiked,
         canModerate = canModerate,
         customStatusLabel = if (status == CommentStatus.ALL) rawStatus else ""
-    )
-
-    private data class CommentLoadResult(
-        val cached: CommentEntity?,
-        val fallbackPostTitle: String
     )
 
     data class CommentDetailsUiState(

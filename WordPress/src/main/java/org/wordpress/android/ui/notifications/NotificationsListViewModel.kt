@@ -125,23 +125,10 @@ class NotificationsListViewModel @Inject constructor(
         val result = commentsRsDataSource.setCommentLiked(site, note.commentId, liked)
         if (result is RsResult.Success) {
             notificationsTableWrapper.saveNote(note)
-            mirrorLikeToCache(site, note.commentId, liked)
+            // The rs call writes nothing locally, unlike the FluxC one it replaced, and the legacy
+            // comment detail still renders the cached `iLike`. See CMM-2939.
+            commentsStore.likeCommentLocally(site, note.commentId, liked)
         }
-    }
-
-    /**
-     * Mirrors a confirmed like into the FluxC cache, as the old `CommentsStore.likeComment` did on
-     * its way through. The rs call writes nothing locally, and the legacy comment detail still
-     * renders the cached `iLike`, so without this it shows a liked comment as unliked. See
-     * CMM-2939.
-     *
-     * A no-op when the comment isn't cached, including for the fabricated site above, whose local
-     * id matches no row.
-     */
-    private suspend fun mirrorLikeToCache(site: SiteModel, remoteCommentId: Long, liked: Boolean) {
-        val cached = commentsStore.getCommentByLocalSiteAndRemoteId(site.id, remoteCommentId)
-            .firstOrNull() ?: return
-        commentsStore.updateComment(false, cached.id, cached.copy(iLike = liked))
     }
 
     fun openNote(

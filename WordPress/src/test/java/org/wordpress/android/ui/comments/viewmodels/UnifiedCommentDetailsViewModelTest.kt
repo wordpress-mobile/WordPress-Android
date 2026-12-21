@@ -645,7 +645,7 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
 
         // The cache row is what [resolveIsLiked] falls back to when the server can't be asked, and
         // nothing else writes iLike now that liking has moved off FluxC.
-        verify(commentsStore).updateComment(false, CACHED_COMMENT.id, CACHED_COMMENT.copy(iLike = true))
+        verify(commentsStore).likeCommentLocally(site, REMOTE_COMMENT_ID, true)
     }
 
     @Test
