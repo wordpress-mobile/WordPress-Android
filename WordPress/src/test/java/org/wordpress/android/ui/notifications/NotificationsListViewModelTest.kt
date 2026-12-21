@@ -17,7 +17,9 @@ import org.wordpress.android.datasets.wrappers.NotificationsTableWrapper
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
 import org.wordpress.android.fluxc.model.AccountModel
 import org.wordpress.android.fluxc.model.SiteModel
+import org.wordpress.android.fluxc.persistence.comments.CommentsDao.CommentEntity
 import org.wordpress.android.fluxc.store.AccountStore
+import org.wordpress.android.fluxc.store.CommentsStore
 import org.wordpress.android.fluxc.store.NotificationStore
 import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.utils.AppLogWrapper
@@ -75,6 +77,9 @@ class NotificationsListViewModelTest : BaseUnitTest() {
     private lateinit var commentsRsDataSource: CommentsRsDataSource
 
     @Mock
+    private lateinit var commentsStore: CommentsStore
+
+    @Mock
     private lateinit var accountStore: AccountStore
 
     @Mock
@@ -89,7 +94,9 @@ class NotificationsListViewModelTest : BaseUnitTest() {
     private lateinit var viewModel: NotificationsListViewModel
 
     @Before
-    fun setup() {
+    fun setup() = test {
+        // Not cached unless a test says so; mirroring a like is then a no-op.
+        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(any(), any())).thenReturn(emptyList())
         viewModel = NotificationsListViewModel(
             testDispatcher(),
             testDispatcher(),
@@ -102,6 +109,7 @@ class NotificationsListViewModelTest : BaseUnitTest() {
             appLogWrapper,
             siteStore,
             commentsRsDataSource,
+            commentsStore,
             readerPostTableWrapper,
             readerPostRepository,
             notificationsTableWrapper,
@@ -279,7 +287,51 @@ class NotificationsListViewModelTest : BaseUnitTest() {
         verify(note, times(1)).setLikedComment(true)
         verify(commentsRsDataSource, times(1)).setCommentLiked(site, commentId, true)
         verify(notificationsTableWrapper, times(0)).saveNote(note)
+        verify(commentsStore, times(0)).updateComment(any(), any(), any())
         verify(eventBusWrapper, times(1)).postSticky(any<NotificationEvents.OnNoteCommentLikeChanged>())
+    }
+
+    @Test
+    fun `WHEN liking a comment THEN the like is mirrored into the comment cache`() = test {
+        // Given
+        val siteId = 1L
+        val localSiteId = 2
+        val commentId = 3L
+        val note = mock<Note>()
+        val site = mock<SiteModel>()
+        whenever(note.siteId).thenReturn(siteId.toInt())
+        whenever(site.id).thenReturn(localSiteId)
+        whenever(siteStore.getSiteBySiteId(siteId)).thenReturn(site)
+        whenever(note.commentId).thenReturn(commentId)
+        whenever(commentsRsDataSource.setCommentLiked(site, commentId, true)).thenReturn(RsResult.Success)
+        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(localSiteId, commentId))
+            .thenReturn(listOf(CACHED_COMMENT))
+
+        // When
+        viewModel.likeComment(note, true)
+
+        // Then the legacy comment detail, which renders the cached `iLike`, sees the like too
+        verify(commentsStore, times(1)).updateComment(false, CACHED_COMMENT.id, CACHED_COMMENT.copy(iLike = true))
+    }
+
+    @Test
+    fun `WHEN liking a comment that is not cached THEN no cache write is attempted`() = test {
+        // Given
+        val siteId = 1L
+        val commentId = 3L
+        val note = mock<Note>()
+        val site = mock<SiteModel>()
+        whenever(note.siteId).thenReturn(siteId.toInt())
+        whenever(siteStore.getSiteBySiteId(siteId)).thenReturn(site)
+        whenever(note.commentId).thenReturn(commentId)
+        whenever(commentsRsDataSource.setCommentLiked(site, commentId, true)).thenReturn(RsResult.Success)
+
+        // When
+        viewModel.likeComment(note, true)
+
+        // Then
+        verify(notificationsTableWrapper, times(1)).saveNote(note)
+        verify(commentsStore, times(0)).updateComment(any(), any(), any())
     }
 
     @Test
@@ -487,5 +539,29 @@ class NotificationsListViewModelTest : BaseUnitTest() {
         fun openInTheReader(siteId: Long, postId: Long, commentId: Long)
 
         fun openDetailView()
+    }
+
+    companion object {
+        private val CACHED_COMMENT = CommentEntity(
+            id = 10,
+            remoteCommentId = 3,
+            remotePostId = 20,
+            authorId = 4,
+            localSiteId = 2,
+            remoteSiteId = 1,
+            authorUrl = null,
+            authorName = "authorName",
+            authorEmail = null,
+            authorProfileImageUrl = null,
+            postTitle = "postTitle",
+            status = "approved",
+            datePublished = null,
+            publishedTimestamp = 0,
+            content = "content",
+            url = null,
+            hasParent = false,
+            parentId = 0,
+            iLike = false
+        )
     }
 }

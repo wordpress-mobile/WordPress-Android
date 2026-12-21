@@ -12,8 +12,8 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   Opening a comment now reads from WordPress.com whether you have liked it, so a comment you liked or unliked on the web or in another app shows the right state. When liking or unliking fails, the message now comes from the server when it gives one, instead of always reading "An error occurred".
   - **Apps:** Both
   - **Type:** Fixed
-  - **Availability:** Sites added with an Application Password; WordPress.com sites behind `Flag: android_wp_rs_wpcom`
-  - **Where:** My Site → Comments → a comment → Like under the comment body; Notifications → a comment notification → the opened comment
+  - **Availability:** Everyone, for liking from the notifications list; on the comment screen, sites reached over the WordPress.com REST API that open the new comment screen — added with an Application Password, or behind `Flag: android_wp_rs_wpcom`
+  - **Where:** My Site → Comments → a comment → Like under the comment body; Notifications → the Like star on a comment notification; Notifications → a comment notification → the opened comment
   - **Notes:** Only sites reached over the WordPress.com REST API show the Like control at all, so self-hosted sites signed in with an application password are unaffected. Before, the state came from whatever the app had last saved for that comment, so re-opening a comment could show "Like" on one you had already liked; a comment opened for the first time was already correct. If the state can't be fetched, the screen falls back to the notification it was opened from, then to the state it had saved, before showing it as not liked. A like also survives a refresh that begins before it lands: previously, editing a comment moments after liking it could leave the comment showing as not liked while the server had the like.
 
 - **Reader posts with links in their headings open in the native reader**

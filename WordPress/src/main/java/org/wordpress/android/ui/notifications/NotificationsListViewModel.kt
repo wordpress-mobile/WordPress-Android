@@ -13,6 +13,7 @@ import org.wordpress.android.datasets.wrappers.NotificationsTableWrapper
 import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.store.AccountStore
+import org.wordpress.android.fluxc.store.CommentsStore
 import org.wordpress.android.fluxc.store.SiteStore
 import org.wordpress.android.fluxc.utils.AppLogWrapper
 import org.wordpress.android.models.Note
@@ -52,6 +53,7 @@ class NotificationsListViewModel @Inject constructor(
     private val appLogWrapper: AppLogWrapper,
     private val siteStore: SiteStore,
     private val commentsRsDataSource: CommentsRsDataSource,
+    private val commentsStore: CommentsStore,
     private val readerPostTableWrapper: ReaderPostTableWrapper,
     private val readerPostRepository: ReaderPostRepository,
     private val notificationsTableWrapper: NotificationsTableWrapper,
@@ -123,7 +125,23 @@ class NotificationsListViewModel @Inject constructor(
         val result = commentsRsDataSource.setCommentLiked(site, note.commentId, liked)
         if (result is RsResult.Success) {
             notificationsTableWrapper.saveNote(note)
+            mirrorLikeToCache(site, note.commentId, liked)
         }
+    }
+
+    /**
+     * Mirrors a confirmed like into the FluxC cache, as the old `CommentsStore.likeComment` did on
+     * its way through. The rs call writes nothing locally, and the legacy comment detail still
+     * renders the cached `iLike`, so without this it shows a liked comment as unliked. See
+     * CMM-2939.
+     *
+     * A no-op when the comment isn't cached, including for the fabricated site above, whose local
+     * id matches no row.
+     */
+    private suspend fun mirrorLikeToCache(site: SiteModel, remoteCommentId: Long, liked: Boolean) {
+        val cached = commentsStore.getCommentByLocalSiteAndRemoteId(site.id, remoteCommentId)
+            .firstOrNull() ?: return
+        commentsStore.updateComment(false, cached.id, cached.copy(iLike = liked))
     }
 
     fun openNote(
