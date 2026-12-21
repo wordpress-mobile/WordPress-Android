@@ -53,6 +53,7 @@ import androidx.lifecycle.ViewModelProvider.Factory
 import androidx.lifecycle.distinctUntilChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.map
+import androidx.lifecycle.withResumed
 import androidx.lifecycle.withStarted
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
@@ -117,7 +118,9 @@ import org.wordpress.android.ui.reader.views.ReaderWebView.ReaderWebViewPageFini
 import org.wordpress.android.ui.reader.views.ReaderWebView.ReaderWebViewUrlClickListener
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleBlock
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleBlocks
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleFallback
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleImages
+import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleParse
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticlePost
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleScreen
 import org.wordpress.android.ui.reader.views.compose.article.ReaderArticleScreenActions
@@ -1553,12 +1556,13 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         nativeParseJob = viewLifecycleOwner.lifecycleScope.launch {
             // the excerpt rather than the body when the site asks for it, as the web view's renderer does
             val html = if (post.shouldShowExcerpt()) post.excerpt else post.text
-            val blocks = withContext(Dispatchers.Default) {
+            val parsed = withContext(Dispatchers.Default) {
                 // a parser failure on unexpected HTML takes the web view fallback rather than crashing
                 runCatching { ReaderArticleBlocks.parseIfComplete(html.orEmpty(), post.url.orEmpty()) }
                     .onFailure { AppLog.e(T.READER, "Couldn't parse post for native rendering", it) }
-                    .getOrNull()
+                    .getOrElse { ReaderArticleParse(null, setOf(ReaderArticleFallback.PARSE_ERROR)) }
             }
+            val blocks = parsed.blocks
             // the render can show the cookie dialog, which mustn't happen once the state is saved
             viewLifecycleOwner.withStarted {
                 if (blocks == null) {
@@ -1573,6 +1577,17 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                         chrome.hasWebViewContent = true
                         readerProgressBar.visibility = View.GONE
                         onPostRendered()
+                    }
+                }
+            }
+            // only the pager's own posts are counted, as `reader_article_opened` (the fallback rate's denominator)
+            // is: not a related post shown in the page's place, nor a post opened from a notification. A page the
+            // pager built offscreen isn't resumed, so its post is only counted once the reader moves to it.
+            val pager = activity as? ReaderPostPagerActivity
+            if (blocks == null && pager != null && postHistory.isEmpty()) {
+                viewLifecycleOwner.withResumed {
+                    if (pager.markFallbackTracked(post.blogId, post.postId)) {
+                        readerTracker.trackWebViewFallback(post, parsed.fallbacks)
                     }
                 }
             }

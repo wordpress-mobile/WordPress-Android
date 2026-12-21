@@ -153,6 +153,9 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
     private var backFromLogin = false
 
     private val trackedPositions = HashSet<Int>()
+    // posts whose web view fallback was tracked; kept here rather than in the pages, which are rebuilt rather than
+    // restored after a recreate or a reading preferences change
+    private val trackedFallbacks = HashSet<ReaderBlogIdPostId>()
     private var pagerGeneration = 0L
 
     @Inject
@@ -281,6 +284,11 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
                     trackedPositions.addAll(positions as HashSet<Int>)
                 }
             }
+            BundleCompat.getSerializable(savedInstanceState, KEY_TRACKED_FALLBACKS, HashSet::class.java)
+                ?.let { posts ->
+                    @Suppress("UNCHECKED_CAST")
+                    trackedFallbacks.addAll(posts as HashSet<ReaderBlogIdPostId>)
+                }
             pagerGeneration =
                 savedInstanceState.getLong(KEY_PAGER_GENERATION)
         } else {
@@ -816,6 +824,7 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         }
 
         outState.putLong(KEY_PAGER_GENERATION, pagerGeneration)
+        if (trackedFallbacks.isNotEmpty()) outState.putSerializable(KEY_TRACKED_FALLBACKS, trackedFallbacks)
 
         super.onSaveInstanceState(outState)
     }
@@ -830,6 +839,9 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
      * perform analytics tracking and bump the page view for the post at the passed position
      * if it hasn't already been done
      */
+    /** Records that [blogId]/[postId]'s web view fallback is tracked; false if it already was, once per post */
+    fun markFallbackTracked(blogId: Long, postId: Long) = trackedFallbacks.add(ReaderBlogIdPostId(blogId, postId))
+
     private fun trackPostAtPositionIfNeeded(position: Int) {
         // a page whose post slug couldn't be looked up has no post to track
         if (!hasPagerAdapter() || trackedPositions.contains(position) || pagerAdapter?.slugFailureStatus != null) {
@@ -1235,5 +1247,6 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         private const val GENERATION_OFFSET = 100_000L
         private const val KEY_PAGER_GENERATION = "pager_generation"
         private const val KEY_READING_POSITION = "reading_position"
+        private const val KEY_TRACKED_FALLBACKS = "tracked_fallbacks"
     }
 }
