@@ -16,6 +16,13 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** My Site → Comments → a comment → Like under the comment body; Notifications → the Like star on a comment notification; Notifications → a comment notification → the opened comment
   - **Notes:** Only sites reached over the WordPress.com REST API show the Like control at all, so self-hosted sites signed in with an application password are unaffected. Before, the state came from whatever the app had last saved for that comment, so re-opening a comment could show "Like" on one you had already liked; a comment opened for the first time was already correct. If the state can't be fetched, the screen falls back to the notification it was opened from, then to the state it had saved, before showing it as not liked. A like also survives a refresh that begins before it lands: previously, editing a comment moments after liking it could leave the comment showing as not liked while the server had the like.
 
+- **"Send" no longer breaks across two lines in a support ticket reply**
+  In languages whose title is longer than the English one — Spanish, for example, where "Add more info" reads "Añadir más información" — the reply sheet's header squeezed the "Send" action until it wrapped onto two lines. The title now sits on its own line above Cancel and Send, so it has the full width of the sheet: it is no longer cut off — in German it used to lose a word — and both actions stay on one line. A long author name on a ticket message can no longer push that message's timestamp onto a second line either.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: new_mobile_support_flow
+  - **Where:** Me → Help & Support → Get help → a ticket → Add more info (or Reply)
+
 - **Reader posts with links in their headings open in the native reader**
   Reader posts whose headings contain links now open in the native post view, with the link tappable. Before, these posts switched to the web view. Headings in the native view also keep their bold and italic formatting, which was dropped before.
   - **Apps:** Both
