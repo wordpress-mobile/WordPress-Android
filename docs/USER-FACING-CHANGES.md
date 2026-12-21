@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **New block editor loads on WordPress.com sites that used to have hosting features**
+  On a WordPress.com site that once had hosting features (Atomic) and was later moved back, the new block editor could fail to open with "Failed to load editor — Unknown error with status code: 404". It now loads.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit (or experimental_block_editor while gutenberg_kit is off)
+  - **Where:** My Site → Create → Blog post (or open any post or page)
+  - **Notes:** Only affects sites where the app created an application password while hosting features were on.
+
 - **"Send" no longer breaks across two lines in a support ticket reply**
   In languages whose title is longer than the English one — Spanish, for example, where "Add more info" reads "Añadir más información" — the reply sheet's header squeezed the "Send" action until it wrapped onto two lines. The title now sits on its own line above Cancel and Send, so it has the full width of the sheet: it is no longer cut off — in German it used to lose a word — and both actions stay on one line. A long author name on a ticket message can no longer push that message's timestamp onto a second line either.
   - **Apps:** Both
