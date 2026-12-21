@@ -87,6 +87,23 @@ class ReaderArticleBlocksTest {
     }
 
     @Test
+    fun `GIVEN script or style in a heading WHEN parsed THEN only the heading's text is kept`() {
+        val parsed = parse("<h2><style>h2{color:red}</style><script>var x = 1;</script>Title</h2>")
+
+        assertThat(parsed.blocks).containsExactly(ReaderArticleBlock.Heading("Title", 2))
+    }
+
+    @Test
+    fun `GIVEN heading whose only text is in a hidden player WHEN parsed THEN no empty heading`() {
+        val parsed = parse(
+            "<h2><video style=\"display:none\" src=\"https://example.com/a.mp4\">Can't play this</video></h2>" +
+                "<p>Text</p>"
+        )
+
+        assertThat(parsed.blocks).containsExactly(ReaderArticleBlock.Paragraph("Text"))
+    }
+
+    @Test
     fun `GIVEN file block preview WHEN parsed THEN plugin object`() {
         val html = "<div class=\"wp-block-file\"><object data=\"https://example.com/a.pdf\"></object>" +
             "<a href=\"https://example.com/a.pdf\">a.pdf</a></div>"

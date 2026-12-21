@@ -412,13 +412,17 @@ object ReaderArticleBlocks {
                 out += images
                 out += media
             }
-            "h1", "h2", "h3", "h4", "h5", "h6" -> if (el.text().isNotBlank()) {
-                // text can't hold images or players, which a heading drops as it always has, and its colours come from
-                // the reading theme rather than inline styles picked for the site's own background
-                el.select("img, $MEDIA").remove()
+            "h1", "h2", "h3", "h4", "h5", "h6" -> {
+                // text can't hold images or players, which a heading drops as it always has, nor what [SKIP] drops
+                // elsewhere (a script's code would show as text); its colours come from the reading theme rather than
+                // inline styles picked for the site's own background
+                el.select("img, $MEDIA, ${SKIP.joinToString()}").remove()
                 el.select("[style]").removeAttr("style")
                 el.select("font").unwrap()
-                out += ReaderArticleBlock.Heading(el.html().trim(), el.tagName()[1].digitToInt())
+                // checked after the removals, so a heading whose only text was in a dropped player isn't left empty
+                if (el.text().isNotBlank()) {
+                    out += ReaderArticleBlock.Heading(el.html().trim(), el.tagName()[1].digitToInt())
+                }
             }
             "img" -> image(el, el.attr("alt").takeIf { it.isNotBlank() && it.length < MAX_ALT_CAPTION_LENGTH })
                 ?.let { out += it }

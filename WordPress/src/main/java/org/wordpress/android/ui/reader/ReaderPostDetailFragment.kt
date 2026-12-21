@@ -294,6 +294,11 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         if (savedInstanceState != null) {
             postHistory.restoreInstance(savedInstanceState)
         }
+        // a page the pager rebuilt after a recreate, whose post was already counted. Read here rather than in
+        // setArguments, since the pager adds the reading position to the arguments after creating the page.
+        if (arguments?.getBundle(ARG_READING_POSITION)?.getBoolean(KEY_POSITION_TRACKED_FALLBACK) == true) {
+            hasTrackedWebViewFallback = true
+        }
         conversationViewModel =
             ViewModelProvider(this, viewModelFactory)[ConversationNotificationsViewModel::class.java]
     }
@@ -313,10 +318,6 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 )
             }
             if (args.containsKey(ARG_SLUG_FAILURE_STATUS)) slugFailureStatus = args.getInt(ARG_SLUG_FAILURE_STATUS)
-            // a page the pager rebuilt after a recreate, whose post was already counted
-            if (args.getBundle(ARG_READING_POSITION)?.getBoolean(KEY_POSITION_TRACKED_FALLBACK) == true) {
-                hasTrackedWebViewFallback = true
-            }
         }
     }
 
