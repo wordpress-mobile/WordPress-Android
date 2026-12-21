@@ -9,7 +9,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 <!-- Add new entries directly below this line. -->
 
 - **"Send" no longer breaks across two lines in a support ticket reply**
-  In languages whose title is longer than the English one — Spanish, for example, where "Add more info" reads "Añadir más información" — the reply sheet's header squeezed the "Send" action until it wrapped onto two lines. The title now wraps instead, and Cancel and Send each stay on one line. A long author name on a ticket message can no longer push that message's timestamp onto a second line either.
+  In languages whose title is longer than the English one — Spanish, for example, where "Add more info" reads "Añadir más información" — the reply sheet's header squeezed the "Send" action until it wrapped onto two lines. The title now sits on its own line above Cancel and Send, so it has the full width of the sheet: it is no longer cut off — in German it used to lose a word — and both actions stay on one line. A long author name on a ticket message can no longer push that message's timestamp onto a second line either.
   - **Apps:** Both
   - **Type:** Fixed
   - **Availability:** Flag: new_mobile_support_flow

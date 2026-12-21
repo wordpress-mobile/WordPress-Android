@@ -617,6 +617,22 @@ private fun UnifiedReplyBottomSheet(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp)
         ) {
+            // The title gets a row of its own. Sharing one with both actions left it only the
+            // width they did not use — about 130dp on a 360dp phone — which is narrower than a
+            // single word of the German title ("Weitere Informationen hinzufügen"), so it was
+            // cut mid-word. At full width it wraps intact in every locale, and the actions are
+            // no longer squeezed.
+            Text(
+                text = stringResource(titleRes),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .semantics { heading() }
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -633,22 +649,6 @@ private fun UnifiedReplyBottomSheet(
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
-
-                // The title takes whatever space the two actions leave, so a long translated
-                // title (e.g. "Añadir más información") wraps instead of squeezing "Send"
-                // onto two lines.
-                Text(
-                    text = stringResource(titleRes),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp)
-                        .semantics { heading() }
-                )
 
                 TextButton(
                     onClick = { onSend(messageText, includeAppLogs) },
