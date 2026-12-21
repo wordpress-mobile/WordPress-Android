@@ -14,7 +14,8 @@ import java.util.Locale
  */
 sealed interface ReaderArticleBlock {
     data class Paragraph(val html: String) : ReaderArticleBlock
-    data class Heading(val text: String, val level: Int) : ReaderArticleBlock
+    /** [html] is the heading's inline HTML, so its links and emphasis survive */
+    data class Heading(val html: String, val level: Int) : ReaderArticleBlock
 
     /** [width] and [height] come from the HTML, so space can be reserved before the image loads */
     data class Image(
@@ -117,6 +118,25 @@ enum class SocialPlatform(val label: String, val className: String, val script: 
     TIKTOK("TikTok", "tiktok-embed", "https://www.tiktok.com/embed.js"),
 }
 
+/** Why a post opened in the web view rather than as native blocks; each is a gap the blocks could close */
+enum class ReaderArticleFallback {
+    CLEARTEXT_MEDIA,
+    IMAGE_IN_QUOTE,
+    IMAGE_IN_LIST,
+    IMAGE_IN_TABLE,
+    PLUGIN_OBJECT,
+    SVG,
+    MERGED_CELLS,
+    LOST_PLAYER,
+    PARSE_ERROR,
+}
+
+/** A post's [blocks], or null with every reason in [fallbacks] if it should open in the web view */
+data class ReaderArticleParse(
+    val blocks: List<ReaderArticleBlock>?,
+    val fallbacks: Set<ReaderArticleFallback> = emptySet(),
+)
+
 /** Recognises videos from embed, watch and file URLs */
 object ReaderVideoLinks {
     private val YOUTUBE = Regex(
@@ -209,31 +229,38 @@ object ReaderArticleBlocks {
     private val HIDDEN_STYLE =
         Regex("""(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))""", RegexOption.IGNORE_CASE)
 
+    /** Blocks that keep only their text, so they lose any image inside them */
+    private const val TEXT_ONLY_BLOCKS = "blockquote, li, td, th"
+
     /**
      * Images inside blocks that keep only their text. Emoji are left out, since they become text; gallery images
      * are left out by the caller, since galleries (some laid out as lists) are blocks of their own.
      */
     private const val INLINE_BLOCK_IMAGES =
-        ":is(blockquote, li, td, th) img:not(.wp-smiley):not(.emoji)"
+        ":is($TEXT_ONLY_BLOCKS) img:not(.wp-smiley):not(.emoji)"
 
-    /** Links in headings, which a heading block drops; in-page links are dropped anyway */
-    private const val HEADING_LINKS = ":is(h1, h2, h3, h4, h5, h6) a[href]:not([href^=#])"
-
-    /**
-     * Whether [body] has content these blocks can't show yet, so the post should open in the web view instead:
-     * cleartext media (which would only be links), links in headings, tables with merged cells, plugin objects (a
-     * File block's PDF preview), drawings other than a link's or button's icon, all of which [SKIP] drops, and
-     * images in quotes, list items and table cells, whose blocks keep only text.
-     * Each gap closed here sends fewer posts to the web view.
-     */
-    private fun hasUnsupportedContent(body: Element): Boolean =
-        body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed } ||
-            body.select(INLINE_BLOCK_IMAGES).any { it.closest(GALLERY_SELECTOR) == null } ||
-            body.selectFirst("$HEADING_LINKS, object, embed") != null ||
-            body.select("svg").any { it.closest("a, button") == null } ||
-            body.select(CELLS.joinToString()).any { cell ->
-                listOf("colspan", "rowspan").any { (cell.attr(it).trim().toIntOrNull() ?: 1) > 1 }
-            }
+    /** Why [body] can't be shown as blocks yet; checked before [parse] rewrites the tree */
+    private fun unsupportedContent(body: Element): Set<ReaderArticleFallback> = buildSet {
+        if (body.select(MEDIA).any { media(it) is ReaderArticleBlock.Embed }) {
+            add(ReaderArticleFallback.CLEARTEXT_MEDIA)
+        }
+        body.select(INLINE_BLOCK_IMAGES).filter { it.closest(GALLERY_SELECTOR) == null }.forEach { img ->
+            // the nearest block decides, so an image in a quote inside a list item counts for the quote
+            add(
+                when (img.closest(TEXT_ONLY_BLOCKS)?.tagName()) {
+                    "blockquote" -> ReaderArticleFallback.IMAGE_IN_QUOTE
+                    "li" -> ReaderArticleFallback.IMAGE_IN_LIST
+                    else -> ReaderArticleFallback.IMAGE_IN_TABLE
+                }
+            )
+        }
+        if (body.selectFirst("object, embed") != null) add(ReaderArticleFallback.PLUGIN_OBJECT)
+        if (body.select("svg").any { it.closest("a, button") == null }) add(ReaderArticleFallback.SVG)
+        val hasMergedCells = body.select(CELLS.joinToString()).any { cell ->
+            listOf("colspan", "rowspan").any { (cell.attr(it).trim().toIntOrNull() ?: 1) > 1 }
+        }
+        if (hasMergedCells) add(ReaderArticleFallback.MERGED_CELLS)
+    }
 
 
     /**
@@ -246,9 +273,12 @@ object ReaderArticleBlocks {
         null
     }
 
-    /** The post's blocks, or null if it has content they can't show yet and it should use the web view */
-    fun parseIfComplete(html: String, baseUrl: String): List<ReaderArticleBlock>? {
-        if (html.isBlank()) return emptyList()
+    /**
+     * The post's blocks, or null blocks with the reasons if it has content they can't show yet and it should use
+     * the web view. Every reason is collected, not just the first, so a post that needs several gaps closed says so.
+     */
+    fun parseIfComplete(html: String, baseUrl: String): ReaderArticleParse {
+        if (html.isBlank()) return ReaderArticleParse(emptyList())
         val body = Jsoup.parseBodyFragment(html, baseUrl).body()
         // first, since the posts replace their quotes and none of the checks below apply to what's in them
         replaceSocialQuotes(body)
@@ -256,22 +286,23 @@ object ReaderArticleBlocks {
         // images; done before the players are counted, so an emoji in an embed's caption isn't taken for an image
         body.select("img.wp-smiley, img.emoji").forEach { it.replaceWith(TextNode(it.attr("alt"))) }
         // checked before parsing, which rewrites the tree
-        return if (hasUnsupportedContent(body)) {
-            null
-        } else {
-            val players = body.select("$MEDIA, figure.wp-block-embed").filter(::isShown).count {
-                if (it.tagName() == "figure") {
-                    // as block() does: an image it can show wins over the embed's link
-                    it.selectFirst("img")?.let { img -> image(img, caption = null) } == null &&
-                        unrenderedEmbedUrl(it) != null
-                } else {
-                    media(it) != null
-                }
+        val unsupported = unsupportedContent(body)
+        val players = body.select("$MEDIA, figure.wp-block-embed").filter(::isShown).count {
+            if (it.tagName() == "figure") {
+                // as block() does: an image it can show wins over the embed's link
+                it.selectFirst("img")?.let { img -> image(img, caption = null) } == null &&
+                    unrenderedEmbedUrl(it) != null
+            } else {
+                media(it) != null
             }
-            // a player somewhere its block keeps only text or one thing (a list item, a quote, a figure with an
-            // image) is lost, so the post needs the web view to show it
-            parse(body).takeIf { countPlayers(it) >= players }
         }
+        // a post that already needs the web view is only parsed to learn whether it would lose a player too
+        val blocks = if (unsupported.isNotEmpty() && players == 0) null else parse(body)
+        // a player somewhere its block keeps only text or one thing (a list item, a quote, a figure with an
+        // image) is lost, so the post needs the web view to show it
+        val isPlayerLost = blocks != null && countPlayers(blocks) < players
+        val fallbacks = if (isPlayerLost) unsupported + ReaderArticleFallback.LOST_PLAYER else unsupported
+        return ReaderArticleParse(blocks.takeIf { fallbacks.isEmpty() }, fallbacks)
     }
 
     /** Whether the blocks show [el], which they don't when it's inside something they drop (a <noscript>) */
@@ -381,8 +412,22 @@ object ReaderArticleBlocks {
                 out += images
                 out += media
             }
-            "h1", "h2", "h3", "h4", "h5", "h6" -> el.text().takeIf { it.isNotBlank() }?.let {
-                out += ReaderArticleBlock.Heading(it, el.tagName()[1].digitToInt())
+            "h1", "h2", "h3", "h4", "h5", "h6" -> {
+                // text can't hold images, so a heading's (a site's banner, often linked) follow it as blocks of their
+                // own, as a paragraph's do
+                val images = el.select("img").mapNotNull { image(it, caption = null) }
+                // a button keeps its label (an accordion's question); players and the rest of what [SKIP] drops
+                // elsewhere go (a script's code would show as text), and colours come from the reading theme rather
+                // than inline styles picked for the site's own background
+                el.select("button").unwrap()
+                el.select("img, $MEDIA, ${SKIP.joinToString()}").remove()
+                el.select("[style]").removeAttr("style")
+                el.select("font").unwrap()
+                // checked after the removals, so a heading whose only text was in a dropped player isn't left empty
+                if (el.text().isNotBlank()) {
+                    out += ReaderArticleBlock.Heading(el.html().trim(), el.tagName()[1].digitToInt())
+                }
+                out += images
             }
             "img" -> image(el, el.attr("alt").takeIf { it.isNotBlank() && it.length < MAX_ALT_CAPTION_LENGTH })
                 ?.let { out += it }

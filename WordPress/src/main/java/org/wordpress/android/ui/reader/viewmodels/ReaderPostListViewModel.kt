@@ -742,8 +742,10 @@ class ReaderPostListViewModel @Inject constructor(
 
     private fun onFollowedTagsFetched(didChange: Boolean) = launch {
         val target = currentTarget() ?: return@launch
-        // Discover's Latest is built from the followed tags, so its posts are replaced when they change
-        if (didChange && currentTag?.isLatestStream() == true) {
+        // Discover's Latest and Recommended are built from the followed tags, so their posts are replaced when they
+        // change
+        val isBuiltFromFollowedTags = currentTag?.let { it.isLatestStream() || it.isDiscoverStream() } == true
+        if (didChange && isBuiltFromFollowedTags) {
             isLatestStale = true
             refreshStaleLatest()
             return@launch
@@ -757,10 +759,10 @@ class ReaderPostListViewModel @Inject constructor(
     }
 
     /*
-     * Replaces Latest's posts once its followed tags have changed. It waits while the list is paused, so several
-     * changes in Manage tags make one refresh on return; while another update runs, since that update was built from
-     * the old tags and could land after the refresh; while offline, so the refresh isn't forgotten; and while the
-     * posts are being read away from the top, since the refresh would replace them.
+     * Replaces Latest's or Recommended's posts once the followed tags have changed. It waits while the list is
+     * paused, so several changes in Manage tags make one refresh on return; while another update runs, since that
+     * update was built from the old tags and could land after the refresh; while offline, so the refresh isn't
+     * forgotten; and while the posts are being read away from the top, since the refresh would replace them.
      */
     private fun refreshStaleLatest() {
         val tag = currentTag?.takeIf { isLatestStale && canReplacePosts(it) } ?: return
