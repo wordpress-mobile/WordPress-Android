@@ -634,11 +634,20 @@ private fun UnifiedReplyBottomSheet(
                     )
                 }
 
+                // The title takes whatever space the two actions leave, so a long translated
+                // title (e.g. "Añadir más información") wraps instead of squeezing "Send"
+                // onto two lines.
                 Text(
                     text = stringResource(titleRes),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.semantics { heading() }
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp)
+                        .semantics { heading() }
                 )
 
                 TextButton(
@@ -884,6 +893,7 @@ private fun UnifiedMessageItem(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // A long author name must not push the timestamp onto a second line.
                 Text(
                     text = authorName,
                     style = MaterialTheme.typography.bodyMedium,
@@ -892,13 +902,17 @@ private fun UnifiedMessageItem(
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
 
                 Text(
                     text = timestamp,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp)
                 )
             }
 
