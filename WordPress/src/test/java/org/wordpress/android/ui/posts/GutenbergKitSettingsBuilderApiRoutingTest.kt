@@ -144,6 +144,29 @@ class GutenbergKitSettingsBuilderApiRoutingTest {
         assertThat(config.authHeader).startsWith("Bearer ")
     }
 
+    /**
+     * A site reverted from Atomic to Simple keeps the password and root minted while it was Atomic,
+     * because site syncs don't write those columns. Simple sites serve no REST API on their own
+     * domain, so the editor must ignore both and stay on the WP.com proxy.
+     */
+    @Test
+    fun `simple site with a stored app password still uses the WPCom proxy`() {
+        val site = atomicSiteWithAppPassword(storedRoot = "https://mysite.com/wp-json/").apply {
+            setIsWPComAtomic(false)
+        }
+
+        val config = builder.buildPostConfiguration(
+            site = site,
+            accessToken = "wpcom_token",
+            cookies = emptyMap(),
+            isNetworkLoggingEnabled = false,
+        )
+
+        assertThat(config.siteApiRoot).isEqualTo("https://public-api.wordpress.com/")
+        assertThat(config.siteApiNamespace).contains("sites/123/")
+        assertThat(config.authHeader).isEqualTo("Bearer wpcom_token")
+    }
+
     private fun atomicSiteWithAppPassword(storedRoot: String?) = SiteModel().apply {
         url = "https://mysite.com"
         siteId = 123L
