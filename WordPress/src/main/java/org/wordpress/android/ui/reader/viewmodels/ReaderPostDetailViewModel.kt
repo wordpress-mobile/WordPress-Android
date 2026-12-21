@@ -284,9 +284,10 @@ class ReaderPostDetailViewModel @Inject constructor(
                     )
                 }
             }
+            if (data.isChangeFinal) _refreshPost.value = Event(Unit)
         }
 
-        _refreshPost.addSource(readerPostCardActionsHandler.refreshPosts) {
+        _refreshPost.addSource(readerPostCardActionsHandler.refreshPosts) { event ->
             val currentUiState: ReaderPostDetailsUiState? = (_uiState.value as? ReaderPostDetailsUiState)
             currentUiState?.let {
                 findPost(currentUiState.postId, currentUiState.blogId)?.let { post ->
@@ -302,6 +303,7 @@ class ReaderPostDetailViewModel @Inject constructor(
                     updatePostActions(post)
                 }
             }
+            _refreshPost.value = event
         }
 
         _snackbarEvents.addSource(readerPostCardActionsHandler.snackbarEvents) { event ->

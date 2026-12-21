@@ -21,6 +21,12 @@ interface ReaderPostPaneHost {
 
     /** Tells the feed that the pane's post changed something it shows, such as blocking the post's site */
     fun onPanePostChanged()
+
+    /**
+     * Returns true the first time it's called for the post opened in the pane, so its web view fallback is counted
+     * once per open, as the open is
+     */
+    fun markFallbackTracked(): Boolean
 }
 
 /** The pane host this fragment is nested in, if any */

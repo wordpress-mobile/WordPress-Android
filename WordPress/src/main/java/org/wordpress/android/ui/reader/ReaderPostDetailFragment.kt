@@ -809,8 +809,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         viewModel.postRefreshed.observeEvent(viewLifecycleOwner, ::onPostRefreshed)
 
         // the view model only refreshes the post's likes, comments and actions after a card action while this is
-        // observed. Beside the feed, the feed catches up with the action too, such as dropping a blocked site's or
-        // user's posts
+        // observed. It emits after the action and after a follow; beside the feed, the feed catches up then too, such
+        // as dropping a blocked site's or user's posts
         viewModel.refreshPost.observeEvent(viewLifecycleOwner) {
             postPaneHost?.onPanePostChanged()
         }
@@ -1103,6 +1103,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     override fun onDestroyView() {
         super.onDestroyView()
+        // beside the feed, full screen video sits over the whole activity, which outlives this view
+        if (postPaneHost != null) hideCustomView()
         removeWebViewLayoutListener()
         readerWebView?.destroy()
         readerWebView = null
@@ -1602,17 +1604,23 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                     }
                 }
             }
-            // only the pager's own posts are counted, as `reader_article_opened` (the fallback rate's denominator)
-            // is: not a related post shown in the page's place, nor a post opened from a notification. A page the
-            // pager built offscreen isn't resumed, so its post is only counted once the reader moves to it.
-            val pager = activity as? ReaderPostPagerActivity
-            if (blocks == null && pager != null && postHistory.isEmpty()) {
-                viewLifecycleOwner.withResumed {
-                    if (pager.markFallbackTracked(post.blogId, post.postId)) {
-                        readerTracker.trackWebViewFallback(post, parsed.fallbacks)
-                    }
-                }
-            }
+            if (blocks == null) trackWebViewFallback(post, parsed.fallbacks)
+        }
+    }
+
+    /**
+     * Only the pager's and the pane's own posts are counted, as `reader_article_opened` (the fallback rate's
+     * denominator) is: not a related post shown in the page's place, nor a post opened from a notification. A page
+     * the pager built offscreen isn't resumed, so its post is only counted once the reader moves to it.
+     */
+    private suspend fun trackWebViewFallback(post: ReaderPost, fallbacks: Set<ReaderArticleFallback>) {
+        if (!postHistory.isEmpty()) return
+        val pager = activity as? ReaderPostPagerActivity
+        val paneHost = postPaneHost
+        if (pager == null && paneHost == null) return
+        viewLifecycleOwner.withResumed {
+            val isFirst = pager?.markFallbackTracked(post.blogId, post.postId) ?: paneHost?.markFallbackTracked()
+            if (isFirst == true) readerTracker.trackWebViewFallback(post, fallbacks)
         }
     }
 

@@ -133,6 +133,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
     // bumped to rebuild the pane's post in place, with the reading position it's handed
     private var paneGeneration by mutableIntStateOf(0)
     private var paneReadingPosition: Bundle? = null
+    private var isPaneFallbackTracked = false
 
     private val topBarScrollConnection = ReaderTopBarScrollConnection(
         canScroll = { feedListState()?.let { it.canScrollForward || it.canScrollBackward } ?: true }
@@ -457,6 +458,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         val post = PanePost(blogId, postId, isFeed)
         if (post != panePost) {
             replacePanePost(post)
+            isPaneFallbackTracked = false
             viewLifecycleOwner.lifecycleScope.launch { postOpenedTracker.trackPostOpened(blogId, postId) }
         }
         return true
@@ -472,6 +474,12 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
     override fun recreatePostPane(readingPosition: Bundle?) {
         paneReadingPosition = readingPosition
         paneGeneration++
+    }
+
+    override fun markFallbackTracked(): Boolean {
+        if (isPaneFallbackTracked) return false
+        isPaneFallbackTracked = true
+        return true
     }
 
     override fun onPanePostChanged() {
