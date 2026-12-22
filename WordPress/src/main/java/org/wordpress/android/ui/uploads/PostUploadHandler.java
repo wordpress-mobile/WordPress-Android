@@ -46,7 +46,6 @@ import org.wordpress.android.util.AppLog;
 import org.wordpress.android.util.AppLog.T;
 import org.wordpress.android.util.FluxCUtils;
 import org.wordpress.android.util.MediaUtils;
-import org.wordpress.android.util.SiteUtils;
 import org.wordpress.android.util.SqlUtils;
 import org.wordpress.android.util.analytics.AnalyticsUtils;
 import org.wordpress.android.util.helpers.MediaFile;
@@ -342,17 +341,7 @@ public class PostUploadHandler implements UploadHandler<PostModel>, OnAutoSavePo
                     // If saved site exist, then add info
                     if (selectedSite != null) {
                         sCurrentUploadingPostAnalyticsProperties.put("editor_source",
-                                // making sure to reuse the same logic for both showing Gutenberg and tracking.
-                                // Note that mIsNewPost is not available as a flag-logic per se outside of
-                                // EditPostActivity, but the check will pass anyway as long as Gutenberg is enabled
-                                // and the PostModel contains Gutenberg blocks.
-                                // As a proxy to mIsNewPost, we're using postModel.isLocalDraft(). The choice is
-                                // loosely made knowing the other check ("contains blocks") is in place.
-                                // NOTE: added now first check if this post contains a WP Story and mark it created
-                                // like so.
-                                PostUtils.shouldShowGutenbergEditor(
-                                                    mPost.isLocalDraft(), mPost.getContent(), selectedSite
-                                                ) ? SiteUtils.GB_EDITOR_NAME : SiteUtils.AZTEC_EDITOR_NAME);
+                                PostUtils.getEditorSourceForContent(mPost.getContent(), selectedSite));
                     }
                 }
                 if (hasGallery()) {

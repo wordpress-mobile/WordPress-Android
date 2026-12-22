@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Unsynced drafts open in the editor that matches their content**
+  A draft that has never uploaded now opens in the same editor as an uploaded post with the same content. A draft with blocks opens in the new editor, even when "Use block editor" is off; before, it opened in the previous block editor. A draft without blocks, such as a duplicated classic post, opens in the classic editor; before, it opened in the new editor whenever "Use block editor" was on.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** Posts or Pages → open a draft that hasn't uploaded yet, or … → Duplicate
+  - **Notes:** Only applies when "Use the new editor" is on (Site Settings → Editor). Empty drafts still open in the editor "Use block editor" picks.
+
 - **Liking a comment from the notifications list now works on Jetpack sites added over XML-RPC**
   On a Jetpack site that was added to the app with its own site address rather than through WordPress.com, tapping the Like star on a comment notification lit it up but never sent anything, so the star went back to unliked on the next refresh. The like now registers.
   - **Apps:** Both

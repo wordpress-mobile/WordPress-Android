@@ -173,9 +173,8 @@ class EditorLauncher @Inject constructor(
 
     private fun determineEditorForSite(params: EditorLauncherParams, site: SiteModel): EditorChoice {
         val post = getPostFromParams(params)
-        val isNewPost = post == null || post.isLocalDraft
         val postContent = post?.content ?: ""
-        val shouldUseGutenberg = PostUtils.shouldShowGutenbergEditor(isNewPost, postContent, site)
+        val shouldUseGutenberg = PostUtils.shouldShowGutenbergEditorForContent(postContent, site)
 
         if (shouldUseGutenberg && gutenbergKitFeatureChecker.shouldFallBackForMissingApplicationPassword(site)) {
             AppLog.d(
@@ -184,7 +183,7 @@ class EditorLauncher @Inject constructor(
             )
             return EditorChoice(useGutenbergKit = false, fallbackReason = FALLBACK_NO_APPLICATION_PASSWORD)
         }
-        logEditorDecision(shouldUseGutenberg, isNewPost, postContent, post, site)
+        logEditorDecision(shouldUseGutenberg, postContent, post, site)
         return EditorChoice(shouldUseGutenberg)
     }
 
@@ -218,7 +217,6 @@ class EditorLauncher @Inject constructor(
 
     private fun logEditorDecision(
         shouldUseGutenberg: Boolean,
-        isNewPost: Boolean,
         postContent: String,
         post: PostModel?,
         site: SiteModel
@@ -237,20 +235,14 @@ class EditorLauncher @Inject constructor(
         val siteInfo = "site_id: ${site.id}, site_url: ${site.url}, " +
                 "block_editor_default_for_new_posts: $isBlockEditorDefaultForNewPosts"
 
-        val reason = if (shouldUseGutenberg) {
-            when {
-                isNewPost -> "GutenbergKit feature is enabled and this is a new post with block editor as site default"
-                hasGutenbergBlocks -> "GutenbergKit feature is enabled and the existing post contains Gutenberg blocks"
-                else -> "GutenbergKit feature is enabled and PostUtils.shouldShowGutenbergEditor returned true"
-            }
-        } else {
-            when {
-                !isNewPost && !hasGutenbergBlocks -> 
-                    "GutenbergKit feature is enabled but this existing post has no Gutenberg blocks"
-                isNewPost && !isBlockEditorDefaultForNewPosts -> 
-                    "GutenbergKit feature is enabled but site doesn't default to block editor for new posts"
-                else -> "GutenbergKit feature is enabled but PostUtils.shouldShowGutenbergEditor returned false"
-            }
+        // Empty content (including a new post) follows the site default; anything else follows its blocks.
+        val reason = when {
+            postContent.isEmpty() && shouldUseGutenberg ->
+                "GutenbergKit feature is enabled and the post is empty, with block editor as site default"
+            postContent.isEmpty() ->
+                "GutenbergKit feature is enabled but the post is empty and site doesn't default to block editor"
+            shouldUseGutenberg -> "GutenbergKit feature is enabled and the post contains Gutenberg blocks"
+            else -> "GutenbergKit feature is enabled but the post has no Gutenberg blocks"
         }
 
         val action = if (shouldUseGutenberg) "is being used" else "is NOT being used"

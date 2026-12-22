@@ -162,9 +162,7 @@ public class PostUtils {
                     AnalyticsUtils.trackWithSiteDetails(AnalyticsTracker.Stat.EDITOR_UPDATED_POST, site, properties);
                 } else {
                     properties.put("word_count", AnalyticsUtils.getWordCount(post.getContent()));
-                    properties.put("editor_source", (shouldShowGutenbergEditor(
-                            post.isLocalDraft(), post.getContent(), site) ? SiteUtils.GB_EDITOR_NAME
-                            : SiteUtils.AZTEC_EDITOR_NAME));
+                    properties.put("editor_source", getEditorSourceForContent(post.getContent(), site));
                     properties.put(AnalyticsUtils.HAS_GUTENBERG_BLOCKS_KEY,
                             PostUtils.contentContainsGutenbergBlocks(post.getContent()));
                     AnalyticsUtils.trackWithSiteDetails(AnalyticsTracker.Stat.EDITOR_SCHEDULED_POST, site,
@@ -423,6 +421,22 @@ public class PostUtils {
             // for already existing (and non-empty) posts, open Gutenberg only if the post contains blocks
             return contentContainsGutenbergBlocks(postContent);
         }
+    }
+
+    /**
+     * How EditorLauncher picks the editor: by the content, or by the site's "Use block editor" setting when the
+     * content is empty, as it is for a new post. Saved posts, local drafts included, follow this rule.
+     */
+    public static boolean shouldShowGutenbergEditorForContent(String postContent, SiteModel site) {
+        return shouldShowGutenbergEditor(false, postContent, site);
+    }
+
+    /**
+     * The `editor_source` analytics value for a post with this content.
+     */
+    public static String getEditorSourceForContent(String postContent, SiteModel site) {
+        return shouldShowGutenbergEditorForContent(postContent, site)
+                ? SiteUtils.GB_EDITOR_NAME : SiteUtils.AZTEC_EDITOR_NAME;
     }
 
     public static String replaceMediaFileWithUrlInGutenbergPost(@NonNull String postContent,
