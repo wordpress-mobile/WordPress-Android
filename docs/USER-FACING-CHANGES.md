@@ -14,7 +14,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Type:** Fixed
   - **Availability:** Everyone
   - **Where:** Reader → Gallery mode → a tile's ⋯ button or long press; Reader → open a post → floating action bar
-  - **Notes:** As in List view, Reblog doesn't show for private posts, when signed out, or in Saved posts.
+  - **Notes:** As in List view, Reblog doesn't show for private posts or when signed out.
 
 - **Reader shows posts beside the feed on tablets and wide screens**
   When the app's window is at least 840dp wide (tablets, unfolded foldables, and some phones in landscape), the Reader shows the feed in a column on the left and the selected post on the right, instead of opening each post full screen. Until a post is chosen, the right side says "Select a post to read". Switching to another feed clears it.
