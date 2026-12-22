@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Reblog is back in Reader Gallery mode and the native post view**
+  Gallery mode and the native post view had no way to reblog a post, so it took switching to List view or "Show with the web view" to reblog. A gallery tile's menu now offers Reblog alongside Save and Like, and the floating action bar on a post opened natively has a Reblog button.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Reader → Gallery mode → a tile's ⋯ button or long press; Reader → open a post → floating action bar
+  - **Notes:** As in List view, Reblog doesn't show for private posts, when signed out, or in Saved posts.
+
 - **Unsynced drafts open in the editor that matches their content**
   A draft that has never uploaded now opens in the same editor as an uploaded post with the same content. A draft with blocks opens in the new editor, even when "Use block editor" is off; before, it opened in the previous block editor. A draft without blocks, such as a duplicated classic post, opens in the classic editor; before, it opened in the new editor whenever "Use block editor" was on.
   - **Apps:** Both

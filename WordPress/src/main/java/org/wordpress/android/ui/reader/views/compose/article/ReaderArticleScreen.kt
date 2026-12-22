@@ -9,6 +9,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -69,6 +71,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
@@ -517,7 +520,7 @@ internal fun ReaderOverlayButton(icon: ImageVector, label: String, onClick: () -
     }
 }
 
-/** Save, like, comments and share, floating over the post */
+/** Save, like, reblog, comments and share, floating over the post */
 @Composable
 private fun ActionPill(state: ReaderPostDetailsUiState, onShare: () -> Unit) {
     val colors = articleColors
@@ -530,14 +533,22 @@ private fun ActionPill(state: ReaderPostDetailsUiState, onShare: () -> Unit) {
     Row(
         Modifier
             .navigationBarsPadding()
-            .padding(bottom = 16.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
             .clip(CircleShape)
             .background(colors.pill)
+            // scrolls only when it's wider than the screen: large font scale with big counts on a narrow phone
+            .horizontalScroll(rememberScrollState())
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         PillAction(state, postActions.bookmarkAction, countFormat, Icons.Rounded.BookmarkBorder, Icons.Rounded.Bookmark)
         PillAction(state, postActions.likeAction, countFormat, Icons.Rounded.FavoriteBorder, Icons.Rounded.Favorite)
+        PillAction(
+            state,
+            postActions.reblogAction,
+            countFormat,
+            ImageVector.vectorResource(R.drawable.ic_reblog_new_24dp)
+        )
         PillAction(state, postActions.commentsAction, countFormat, Icons.AutoMirrored.Rounded.Comment)
         PillButton(Icons.Rounded.Share, stringResource(R.string.share_desc), countText = null, onClick = onShare)
     }
