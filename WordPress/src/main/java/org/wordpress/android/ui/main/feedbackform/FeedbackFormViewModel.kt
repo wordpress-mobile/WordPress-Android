@@ -64,6 +64,10 @@ class FeedbackFormViewModel @Inject constructor(
 
     var feedbackPrefix: String? = null
 
+    // The site the contact-support link carries over, so the legacy Help screen tags its Zendesk
+    // ticket with the same site this form would have used.
+    fun getSelectedSite() = selectedSiteRepository.getSelectedSite()
+
     fun updateMessageText(message: String) {
         if (message != _messageText.value) {
             _messageText.value = message

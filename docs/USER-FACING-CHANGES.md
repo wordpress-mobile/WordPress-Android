@@ -8,6 +8,24 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Feedback form's support link opens the new support screen**
+  The support link in the app's feedback form sent you to the old Help & Support screen even when
+  the new support experience was enabled everywhere else in the app, so the same session could show
+  two different support screens. The link now opens whichever support screen the rest of the app is
+  using.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** `Flag: new_mobile_support_flow`
+  - **Where:** Post editor → ⋮ → Send feedback → the link at the end of the note above the message
+    box ("Contact Support screen." on Jetpack, "community forums." on WordPress). The same form,
+    with the same link, also appears after switching away from the new Stats screen and after
+    turning off the experimental block editor.
+  - **Notes:** Only affects users on the new support flow; with the flag off the link still opens the
+    old Help & Support screen, exactly as before. For those users the link also no longer opens a
+    Zendesk ticket path that the new flow cannot show replies for. The link on WordPress is labelled
+    "community forums." but has always opened Help & Support rather than the forums; that is
+    unchanged here.
+
 - **Liking a comment from the notifications list now works on Jetpack sites added over XML-RPC**
   On a Jetpack site that was added to the app with its own site address rather than through WordPress.com, tapping the Like star on a comment notification lit it up but never sent anything, so the star went back to unliked on the next refresh. The like now registers.
   - **Apps:** Both
