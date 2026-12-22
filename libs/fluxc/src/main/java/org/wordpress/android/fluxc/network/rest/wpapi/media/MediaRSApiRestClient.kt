@@ -546,7 +546,9 @@ class MediaRSApiRestClient @Inject constructor(
                 thumbnailUrl = parsedType.v1.sizes?.get("thumbnail")?.sourceUrl
                 fileUrlMediumSize = parsedType.v1.sizes?.get("medium")?.sourceUrl
                 fileUrlLargeSize = parsedType.v1.sizes?.get("large")?.sourceUrl
-                fileSize = parsedType.v1.fileSize.toLong()
+                // Images are the one media type whose `filesize` the REST response may omit;
+                // 0 is the MediaModel default for an unknown size.
+                fileSize = parsedType.v1.fileSize?.toLong() ?: 0
             }
             is MediaDetailsPayload.Video -> {
                 width = parsedType.v1.width.toInt()

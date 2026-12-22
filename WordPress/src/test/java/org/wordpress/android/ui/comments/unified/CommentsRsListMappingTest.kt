@@ -75,7 +75,7 @@ class CommentsRsListMappingTest {
 
     @Test
     fun `firstPageParams requests newest comments with the given status and search`() {
-        val dataSource = CommentsRsDataSource(mock())
+        val dataSource = CommentsRsDataSource(mock(), mock())
 
         val params = dataSource.firstPageParams(WpApiParamCommentsStatus.Spam, search = "query")
 

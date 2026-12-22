@@ -16,6 +16,38 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Where:** Reader → Subscriptions, Discover, tag feeds, lists and Saved
   - **Notes:** Posts opened beside the feed can't be swiped through as they can full screen; tapping another card in the feed opens that post instead. The post has no back arrow there; back closes it (or first leaves a fullscreen video). Narrower windows, and posts opened from elsewhere (notifications, search, a site's or tag's own feed, related posts), open full screen as before. A post stays open when the window narrows and comes back when it widens again.
 
+- **Unsynced drafts open in the editor that matches their content**
+  A draft that has never uploaded now opens in the same editor as an uploaded post with the same content. A draft with blocks opens in the new editor, even when "Use block editor" is off; before, it opened in the previous block editor. A draft without blocks, such as a duplicated classic post, opens in the classic editor; before, it opened in the new editor whenever "Use block editor" was on.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit
+  - **Where:** Posts or Pages → open a draft that hasn't uploaded yet, or … → Duplicate
+  - **Notes:** Only applies when "Use the new editor" is on (Site Settings → Editor). Empty drafts still open in the editor "Use block editor" picks.
+
+- **Liking a comment from the notifications list now works on Jetpack sites added over XML-RPC**
+  On a Jetpack site that was added to the app with its own site address rather than through WordPress.com, tapping the Like star on a comment notification lit it up but never sent anything, so the star went back to unliked on the next refresh. The like now registers.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Notifications → the Like star on a comment notification
+  - **Notes:** Sites added through WordPress.com were never affected. The like had always been sent for a comment on a blog that is not in your own site list, so this only closes the gap for sites you do have.
+
+- **Comment like state and like errors come from the server**
+  Opening a comment now reads from WordPress.com whether you have liked it, so a comment you liked or unliked on the web or in another app shows the right state. When liking or unliking fails, the message now comes from the server when it gives one, instead of always reading "An error occurred".
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** `Flag: android_wp_rs_wpcom`
+  - **Where:** My Site → Comments → a comment → Like under the comment body; Notifications → a comment notification → the opened comment
+  - **Notes:** This is the new comment screen only. A site reached over the WordPress.com REST API also opens it when it was added with an Application Password, with no flag involved. Only sites reached over the WordPress.com REST API show the Like control at all, so self-hosted sites signed in with an application password are unaffected. Liking from the notifications list keeps showing what the app last stored, and a failure there is still silent. Before, the state came from whatever the app had last saved for that comment, so re-opening a comment could show "Like" on one you had already liked; a comment opened for the first time was already correct. If the state can't be fetched, the screen falls back to the state it had saved, then to the notification it was opened from, before showing it as not liked. A like also survives a refresh that begins before it lands: previously, editing a comment moments after liking it could leave the comment showing as not liked while the server had the like.
+
+- **New block editor loads on WordPress.com sites that used to have hosting features**
+  On a WordPress.com site that once had hosting features (Atomic) and was later moved back, the new block editor could fail to open with "Failed to load editor — Unknown error with status code: 404". It now loads.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Flag: gutenberg_kit (or experimental_block_editor while gutenberg_kit is off)
+  - **Where:** My Site → Create → Blog post (or open any post or page)
+  - **Notes:** Only affects sites where the app created an application password while hosting features were on.
+
 - **"Send" no longer breaks across two lines in a support ticket reply**
   In languages whose title is longer than the English one — Spanish, for example, where "Add more info" reads "Añadir más información" — the reply sheet's header squeezed the "Send" action until it wrapped onto two lines. The title now sits on its own line above Cancel and Send, so it has the full width of the sheet: it is no longer cut off — in German it used to lose a word — and both actions stay on one line. A long author name on a ticket message can no longer push that message's timestamp onto a second line either.
   - **Apps:** Both

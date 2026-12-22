@@ -58,7 +58,7 @@ class MediaUtilsWrapper @Inject constructor(private val appContext: Context) {
         MediaUtils.isInMediaStore(mediaUri)
 
     fun copyFileToAppStorage(imageUri: Uri, headers: Map<String, String>? = null): Uri? =
-        MediaUtils.downloadExternalMedia(appContext, imageUri, headers)
+        ExternalMediaCopier.copyToCache(appContext, imageUri, headers)
 
     fun getMimeType(uri: Uri): String? = appContext.contentResolver.getType(uri)
 

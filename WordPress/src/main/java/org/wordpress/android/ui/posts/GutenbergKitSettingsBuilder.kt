@@ -82,14 +82,19 @@ class GutenbergKitSettingsBuilder @Inject constructor(
         val authHeader: String,
     )
 
+    /**
+     * A stored application password moves Atomic and Jetpack sites onto their own host, but never a
+     * Simple site: it has no REST API on its own domain. A Simple site can still hold a password
+     * minted while it was Atomic, because site syncs don't touch the credential columns.
+     */
     private fun resolveApiTransport(
         site: SiteModel,
         accessToken: String?,
         source: ConfigSource
     ): ApiTransport {
         val applicationPassword = site.apiRestPasswordPlain
-        val shouldUseWPComRestApi =
-            applicationPassword.isNullOrEmpty() && site.isUsingWpComRestApi
+        val shouldUseWPComRestApi = site.isUsingWpComRestApi &&
+            (site.isWPComSimpleSite || applicationPassword.isNullOrEmpty())
 
         val siteApiRoot = if (shouldUseWPComRestApi) {
             WPComApiProxy.ROOT
