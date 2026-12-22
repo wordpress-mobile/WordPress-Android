@@ -42,9 +42,12 @@ internal fun ScrollableState.endsBelow(hiddenHeight: Float): Boolean {
 
 /**
  * Hides the Reader's top bar as the content scrolls down and shows it again as soon as it scrolls up, as
- * AppBarLayout's `scroll|enterAlways` did. [canScroll] keeps the bar in place when the content can't scroll.
+ * AppBarLayout's `scroll|enterAlways` did. [canScroll] keeps the bar in place when the content can't scroll; it's
+ * passed the height the shown bar pushes below the screen, as content reaching into that strip can be scrolled to.
  */
-class ReaderTopBarScrollConnection(private val canScroll: () -> Boolean) : NestedScrollConnection {
+class ReaderTopBarScrollConnection(
+    private val canScroll: (hiddenHeight: Float) -> Boolean
+) : NestedScrollConnection {
     /** How far the top bar is pushed up, from 0 (shown) to -its height (hidden) */
     var offset by mutableFloatStateOf(0f)
         private set
@@ -74,7 +77,7 @@ class ReaderTopBarScrollConnection(private val canScroll: () -> Boolean) : Neste
     }
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        if (offset == 0f && !canScroll()) return Offset.Zero
+        if (offset == 0f && !canScroll(topBarHeight)) return Offset.Zero
         val newOffset = (offset + available.y).coerceIn(-topBarHeight, 0f)
         val consumed = newOffset - offset
         offset = newOffset

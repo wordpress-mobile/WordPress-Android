@@ -135,11 +135,9 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
     private var paneReadingPosition: Bundle? = null
     private var isPaneFallbackTracked = false
 
-    private val topBarScrollConnection: ReaderTopBarScrollConnection = ReaderTopBarScrollConnection(
-        canScroll = {
-            feedListState()?.let {
-                it.canScrollForward || it.canScrollBackward || it.endsBelow(topBarScrollConnection.topBarHeight)
-            } ?: true
+    private val topBarScrollConnection = ReaderTopBarScrollConnection(
+        canScroll = { hiddenHeight ->
+            feedListState()?.let { it.canScrollForward || it.canScrollBackward || it.endsBelow(hiddenHeight) } ?: true
         }
     )
 
