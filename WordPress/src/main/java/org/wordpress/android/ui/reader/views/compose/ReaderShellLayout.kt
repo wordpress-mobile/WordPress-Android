@@ -2,6 +2,8 @@ package org.wordpress.android.ui.reader.views.compose
 
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -22,6 +24,20 @@ import kotlin.math.roundToInt
 interface ReaderScrollingFeed {
     /** The list the feed is showing, if any; reads of it are observable */
     val feedListState: ScrollableState?
+}
+
+/** Whether the list's last item ends in the bottom [hiddenHeight] px of its viewport, below the screen */
+internal fun ScrollableState.endsBelow(hiddenHeight: Float): Boolean {
+    val (itemsEnd, viewportEnd) = when (this) {
+        is LazyListState -> layoutInfo.run {
+            visibleItemsInfo.maxOfOrNull { it.offset + it.size } to viewportEndOffset
+        }
+        is LazyStaggeredGridState -> layoutInfo.run {
+            visibleItemsInfo.maxOfOrNull { it.offset.y + it.size.height } to viewportEndOffset
+        }
+        else -> return false
+    }
+    return itemsEnd != null && itemsEnd > viewportEnd - hiddenHeight
 }
 
 /**

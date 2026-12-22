@@ -88,6 +88,7 @@ import org.wordpress.android.ui.reader.views.compose.ReaderTopAppBar
 import org.wordpress.android.ui.reader.views.compose.ReaderTopBarScrollConnection
 import org.wordpress.android.ui.reader.views.compose.RetainedComposeView
 import org.wordpress.android.ui.reader.views.compose.enableNestedScrollInterop
+import org.wordpress.android.ui.reader.views.compose.endsBelow
 import org.wordpress.android.ui.reader.views.compose.filter.ReaderFilterType
 import org.wordpress.android.ui.utils.UiHelpers
 import org.wordpress.android.util.SnackbarSequencer
@@ -134,8 +135,12 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
     private var paneReadingPosition: Bundle? = null
     private var isPaneFallbackTracked = false
 
-    private val topBarScrollConnection = ReaderTopBarScrollConnection(
-        canScroll = { feedListState()?.let { it.canScrollForward || it.canScrollBackward } ?: true }
+    private val topBarScrollConnection: ReaderTopBarScrollConnection = ReaderTopBarScrollConnection(
+        canScroll = {
+            feedListState()?.let {
+                it.canScrollForward || it.canScrollBackward || it.endsBelow(topBarScrollConnection.topBarHeight)
+            } ?: true
+        }
     )
 
     private val contentView = RetainedComposeView(this) {
