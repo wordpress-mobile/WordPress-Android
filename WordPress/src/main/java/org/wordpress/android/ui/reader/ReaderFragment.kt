@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Parcelable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -11,32 +12,54 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.os.BundleCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.commitNow
 import androidx.fragment.compose.AndroidFragment
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.parcelize.Parcelize
+import kotlinx.coroutines.launch
+import org.wordpress.android.R
 import org.wordpress.android.models.ReaderTag
+import org.wordpress.android.ui.reader.tracker.ReaderPostOpenedTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTab
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.compose.theme.AppThemeM3
+import org.wordpress.android.ui.compose.unit.Margin
 import org.wordpress.android.ui.main.WPMainActivity.OnScrollToTopListener
 import org.wordpress.android.ui.main.WPMainNavigationView.PageType.READER
 import org.wordpress.android.ui.mysite.jetpackbadge.JetpackPoweredBottomSheetFragment
@@ -74,7 +97,7 @@ import org.wordpress.android.viewmodel.observeEvent
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProvider {
+class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProvider, ReaderPostPaneHost {
     @Inject
     lateinit var layoutPreference: ReaderLayoutPreference
 
@@ -93,12 +116,23 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
     @Inject
     lateinit var savedPostsRepository: ReaderSavedPostsRepository
 
+    @Inject
+    lateinit var postOpenedTracker: ReaderPostOpenedTracker
+
     private lateinit var viewModel: ReaderViewModel
 
     private val isInterestsVisible = mutableStateOf(false)
 
     // the fragment showing the selected feed, set as AndroidFragment adds it
     private var currentFeed by mutableStateOf<Fragment?>(null)
+
+    // the post showing in the pane beside the feed, on a window wide enough for one
+    private var panePost by mutableStateOf<PanePost?>(null)
+
+    // bumped to rebuild the pane's post in place, with the reading position it's handed
+    private var paneGeneration by mutableIntStateOf(0)
+    private var paneReadingPosition: Bundle? = null
+    private var isPaneFallbackTracked = false
 
     private val topBarScrollConnection = ReaderTopBarScrollConnection(
         canScroll = { feedListState()?.let { it.canScrollForward || it.canScrollBackward } ?: true }
@@ -190,6 +224,17 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         super.onCreate(savedInstanceState)
         viewModel = ViewModelProvider(this, viewModelFactory)[ReaderViewModel::class.java]
         isInterestsVisible.value = savedInstanceState?.getBoolean(KEY_IS_INTERESTS_VISIBLE) == true
+        panePost = savedInstanceState?.let { BundleCompat.getParcelable(it, KEY_PANE_POST, PanePost::class.java) }
+        // part of the pane's key, so the restored post fragment is matched to its container again
+        paneGeneration = savedInstanceState?.getInt(KEY_PANE_GENERATION) ?: 0
+        // a post rebuilt rather than restored, such as after the window was too narrow for the pane, starts here
+        paneReadingPosition = savedInstanceState?.getBundle(KEY_PANE_READING_POSITION)
+        isPaneFallbackTracked = savedInstanceState?.getBoolean(KEY_PANE_FALLBACK_TRACKED) == true
+        // a post restored into a window too narrow for the pane would never be shown, nor removed when it closes
+        if (!resources.configuration.isTwoPane()) {
+            val stalePosts = childFragmentManager.fragments.filterIsInstance<ReaderPostDetailFragment>()
+            if (stalePosts.isNotEmpty()) childFragmentManager.commitNow { stalePosts.forEach(::remove) }
+        }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
@@ -271,42 +316,52 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         val uiState by viewModel.uiState.observeAsState()
         val selectedTag = (uiState as? ContentUiState)?.selectedReaderTag
         val isGalleryLayout by layoutPreference.isGallery.collectAsState()
+        val isTwoPane = LocalConfiguration.current.isTwoPane()
+        // a Row either way, so the feed keeps its place in the composition, and its fragment, as the window resizes
         Box {
-            ReaderShellLayout(
-                scrollConnection = topBarScrollConnection,
-                topBar = {
-                    topBarState?.let { state ->
-                        // lifted while the feed's list is scrolled, as AppBarLayout's liftOnScroll did
-                        val isLifted = feedListState()?.canScrollBackward == true
-                        val elevation by animateDpAsState(
-                            if (isLifted) TOP_BAR_LIFTED_ELEVATION else 0.dp,
-                            label = "topBarElevation"
-                        )
-                        Surface(shadowElevation = elevation) {
-                            ReaderTopAppBar(
-                                topBarUiState = state,
-                                onMenuItemClick = viewModel::onTopBarMenuItemClick,
-                                onFilterClick = ::tryOpenFilterList,
-                                onClearFilterClick = ::clearFilter,
-                                isSearchVisible = state.isSearchActionVisible,
-                                onSearchClick = viewModel::onSearchActionClicked,
-                                isGalleryLayout = isGalleryLayout.takeIf { selectedTag?.hasGalleryLayout() == true },
-                                onLayoutToggleClick = { selectedTag?.let(::onLayoutToggleClicked) },
-                            )
+            Row(Modifier.fillMaxSize()) {
+                ReaderShellLayout(
+                    modifier = if (isTwoPane) Modifier.width(FEED_PANE_WIDTH) else Modifier.weight(1f),
+                    scrollConnection = topBarScrollConnection,
+                    topBar = { topBarState?.let { TopBar(it, selectedTag, isGalleryLayout) } },
+                    content = {
+                        selectedTag?.let { tag ->
+                            key(tag.tagSlug) {
+                                ReaderFeed(tag)
+                            }
                         }
                     }
-                },
-                content = {
-                    selectedTag?.let { tag ->
-                        key(tag.tagSlug) {
-                            ReaderFeed(tag)
-                        }
-                    }
+                )
+                if (isTwoPane) {
+                    VerticalDivider()
+                    PostPane(Modifier.weight(1f).fillMaxHeight())
                 }
-            )
+            }
             if (isInterestsVisible.value) {
                 AndroidFragment<ReaderInterestsFragment>(modifier = Modifier.fillMaxSize())
             }
+        }
+    }
+
+    @Composable
+    private fun TopBar(state: ReaderViewModel.TopBarUiState, selectedTag: ReaderTag?, isGalleryLayout: Boolean) {
+        // lifted while the feed's list is scrolled, as AppBarLayout's liftOnScroll did
+        val isLifted = feedListState()?.canScrollBackward == true
+        val elevation by animateDpAsState(
+            if (isLifted) TOP_BAR_LIFTED_ELEVATION else 0.dp,
+            label = "topBarElevation"
+        )
+        Surface(shadowElevation = elevation) {
+            ReaderTopAppBar(
+                topBarUiState = state,
+                onMenuItemClick = viewModel::onTopBarMenuItemClick,
+                onFilterClick = ::tryOpenFilterList,
+                onClearFilterClick = ::clearFilter,
+                isSearchVisible = state.isSearchActionVisible,
+                onSearchClick = viewModel::onSearchActionClicked,
+                isGalleryLayout = isGalleryLayout.takeIf { selectedTag?.hasGalleryLayout() == true },
+                onLayoutToggleClick = { selectedTag?.let(::onLayoutToggleClicked) },
+            )
         }
     }
 
@@ -326,6 +381,8 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
             if (!hasReportedTag) {
                 hasReportedTag = true
                 viewModel.onTagChanged(tag)
+                // a post from the previous feed doesn't belong beside this one
+                panePost = null
             }
         }
         val modifier = Modifier.fillMaxSize()
@@ -355,6 +412,99 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
             )
         }
     }
+
+    @Composable
+    private fun PostPane(modifier: Modifier) {
+        Box(modifier) {
+            val post = panePost
+            if (post == null) {
+                PostPaneEmptyState()
+            } else {
+                key(post, paneGeneration) {
+                    AndroidFragment<ReaderPostDetailFragment>(
+                        modifier = Modifier.fillMaxSize(),
+                        arguments = remember {
+                            ReaderPostDetailFragment.argumentsFor(post.blogId, post.postId, post.isFeed).apply {
+                                putBundle(ReaderPostDetailFragment.ARG_READING_POSITION, paneReadingPosition)
+                                paneReadingPosition = null
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun PostPaneEmptyState() {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Margin.ExtraLarge.value, Alignment.CenterVertically)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_reader_glasses_white_24dp),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = stringResource(R.string.reader_post_pane_empty),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    override fun openPostInPane(blogId: Long, postId: Long, isFeed: Boolean): Boolean {
+        if (!resources.configuration.isTwoPane()) return false
+        val post = PanePost(blogId, postId, isFeed)
+        if (post != panePost) {
+            replacePanePost(post)
+            isPaneFallbackTracked = false
+            viewLifecycleOwner.lifecycleScope.launch { postOpenedTracker.trackPostOpened(blogId, postId) }
+        }
+        return true
+    }
+
+    override fun closePostPane() {
+        replacePanePost(null)
+    }
+
+    override fun isOpenInPane(blogId: Long, postId: Long) =
+        panePost?.let { it.blogId == blogId && it.postId == postId } == true && resources.configuration.isTwoPane()
+
+    override fun recreatePostPane(readingPosition: Bundle?) {
+        paneReadingPosition = readingPosition
+        paneGeneration++
+    }
+
+    override fun markFallbackTracked(): Boolean {
+        if (isPaneFallbackTracked) return false
+        isPaneFallbackTracked = true
+        return true
+    }
+
+    override fun onPanePostChanged() {
+        val feed = currentFeed ?: return
+        // Discover and Tags host their lists as child fragments
+        (listOf(feed) + feed.childFragmentManager.fragments).forEach {
+            when (it) {
+                is ReaderPostListFragment -> it.onPostPaneChanged()
+                is ReaderSavedPostsFragment -> it.onPostPaneChanged()
+            }
+        }
+    }
+
+    // the feed catches up with what the post it's leaving changed, as it does when the post screen closes
+    private fun replacePanePost(post: PanePost?) {
+        val hadPost = panePost != null
+        panePost = post
+        if (hadPost) onPanePostChanged()
+    }
+
+
+    @Parcelize
+    private data class PanePost(val blogId: Long, val postId: Long, val isFeed: Boolean) : Parcelable
 
     private fun onFeedAdded(feed: Fragment) {
         currentFeed = feed
@@ -391,6 +541,14 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_IS_INTERESTS_VISIBLE, isInterestsVisible.value)
+        outState.putParcelable(KEY_PANE_POST, panePost)
+        outState.putInt(KEY_PANE_GENERATION, paneGeneration)
+        // as the pager does: where the reader is in the post, or still the position it was handed if it isn't shown
+        val panePostFragment = childFragmentManager.fragments
+            .filterIsInstance<ReaderPostDetailFragment>()
+            .firstOrNull { it.view != null }
+        outState.putBundle(KEY_PANE_READING_POSITION, panePostFragment?.readingPosition() ?: paneReadingPosition)
+        outState.putBoolean(KEY_PANE_FALLBACK_TRACKED, isPaneFallbackTracked)
         viewModel.onSaveInstanceState(outState)
     }
 
@@ -515,6 +673,10 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
     companion object {
         private const val SUBFILTER_BOTTOM_SHEET_TAG = "SUBFILTER_BOTTOM_SHEET_TAG"
         private const val KEY_IS_INTERESTS_VISIBLE = "is_interests_visible"
+        private const val KEY_PANE_POST = "pane_post"
+        private const val KEY_PANE_GENERATION = "pane_generation"
+        private const val KEY_PANE_READING_POSITION = "pane_reading_position"
+        private const val KEY_PANE_FALLBACK_TRACKED = "pane_fallback_tracked"
         private val TOP_BAR_LIFTED_ELEVATION = 4.dp
     }
 }

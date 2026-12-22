@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Reader shows posts beside the feed on tablets and wide screens**
+  When the app's window is at least 840dp wide (tablets, unfolded foldables, and some phones in landscape), the Reader shows the feed in a column on the left and the selected post on the right, instead of opening each post full screen. Until a post is chosen, the right side says "Select a post to read". Switching to another feed clears it.
+  - **Apps:** Both
+  - **Type:** Changed
+  - **Availability:** Everyone
+  - **Where:** Reader → Subscriptions, Discover, tag feeds, lists and Saved
+  - **Notes:** Posts opened beside the feed can't be swiped through as they can full screen; tapping another card in the feed opens that post instead. The post has no back arrow there; back closes it (or first leaves a fullscreen video). Narrower windows, and posts opened from elsewhere (notifications, search, a site's or tag's own feed, related posts), open full screen as before. A post stays open when the window narrows and comes back when it widens again.
+
 - **Unsynced drafts open in the editor that matches their content**
   A draft that has never uploaded now opens in the same editor as an uploaded post with the same content. A draft with blocks opens in the new editor, even when "Use block editor" is off; before, it opened in the previous block editor. A draft without blocks, such as a duplicated classic post, opens in the classic editor; before, it opened in the new editor whenever "Use block editor" was on.
   - **Apps:** Both

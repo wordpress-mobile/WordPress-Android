@@ -12,6 +12,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,7 +69,6 @@ import org.wordpress.android.ui.reader.views.compose.postlist.ReaderGalleryPostL
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderPostListActions
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderPostListScreen
 import org.wordpress.android.util.AppLog
-import org.wordpress.android.util.DisplayUtils
 import org.wordpress.android.util.NetworkUtils
 import org.wordpress.android.util.SnackbarItem
 import org.wordpress.android.util.SnackbarSequencer
@@ -154,8 +154,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
             readerViewModel = ViewModelProvider(readerFragment, viewModelFactory)[ReaderViewModel::class.java]
         }
 
-        val photonWidth = DisplayUtils.getWindowPixelWidth(requireContext()) -
-                resources.getDimensionPixelSize(R.dimen.reader_card_margin) * 2
+        val photonWidth = feedImageWidth()
         postListViewModel.start(
             args = buildArgs(arguments, savedInstanceState),
             readerViewModel = readerViewModel,
@@ -373,6 +372,15 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         )
     }
 
+    /**
+     * Catches up with a post shown in the Reader's pane beside this list, as [onResume] does after the post screen:
+     * the pane doesn't pause the list, so a site blocked or unsubscribed from there would otherwise stay in it
+     */
+    fun onPostPaneChanged() {
+        // a list paused off screen, such as a Discover tab beside the current one, catches up when it's resumed
+        if (isResumed) postListViewModel.onPanePostChanged(getSiteIfBlogPreview())
+    }
+
     private fun getSiteIfBlogPreview(): SubfilterListItem.Site? {
         if (isFilterableScreen && (postListViewModel.listType == ReaderPostListType.BLOG_PREVIEW)) {
             return subFilterViewModel!!.getCurrentSubfilterValue() as? SubfilterListItem.Site
@@ -445,26 +453,29 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         val listState = LazyListState(savedFirstVisibleIndex, savedFirstVisibleOffset).also { listState = it }
         val gridState = LazyStaggeredGridState(savedGridFirstVisibleIndex, savedGridFirstVisibleOffset)
             .also { gridState = it }
+        val paneHost = findPostPaneHost()
         return MeasureOnLayoutComposeView(requireContext(), {
             AppThemeM3 {
                 val uiState by postListViewModel.uiState.collectAsStateWithLifecycle()
                 val isGalleryPreferred by layoutPreference.isGallery.collectAsStateWithLifecycle()
                 val isGallery = supportsGallery() && isGalleryPreferred
                 SideEffect { isGalleryShown = isGallery }
-                if (isGallery) {
-                    ReaderGalleryPostListScreen(
-                        uiState = uiState,
-                        gridState = gridState,
-                        actions = actions,
-                        // not the list type: the Subscriptions site filter is a blog list without a header
-                        isSiteHeaderExpected = postListViewModel.hasSiteHeader
-                    )
-                } else {
-                    ReaderPostListScreen(
-                        uiState = uiState,
-                        listState = listState,
-                        actions = actions
-                    )
+                CompositionLocalProvider(LocalReaderPostPaneHost provides paneHost) {
+                    if (isGallery) {
+                        ReaderGalleryPostListScreen(
+                            uiState = uiState,
+                            gridState = gridState,
+                            actions = actions,
+                            // not the list type: the Subscriptions site filter is a blog list without a header
+                            isSiteHeaderExpected = postListViewModel.hasSiteHeader
+                        )
+                    } else {
+                        ReaderPostListScreen(
+                            uiState = uiState,
+                            listState = listState,
+                            actions = actions
+                        )
+                    }
                 }
             }
         })
@@ -603,27 +614,33 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
                 ReaderPostListType.TAG_FOLLOWED,
                 ReaderPostListType.TAG_PREVIEW -> {
                     postListViewModel.currentTag?.let { tag ->
-                        ReaderActivityLauncher.showReaderPostPagerForTag(
+                        openPostInPaneOr(post.blogId, post.postId) {
+                            ReaderActivityLauncher.showReaderPostPagerForTag(
+                                requireActivity(),
+                                tag,
+                                type,
+                                post.blogId,
+                                post.postId
+                            )
+                        }
+                    }
+                }
+
+                ReaderPostListType.BLOG_PREVIEW -> {
+                    openPostInPaneOr(post.blogId, post.postId) {
+                        ReaderActivityLauncher.showReaderPostPagerForBlog(
                             requireActivity(),
-                            tag,
-                            type,
                             post.blogId,
                             post.postId
                         )
                     }
                 }
 
-                ReaderPostListType.BLOG_PREVIEW -> {
-                    ReaderActivityLauncher.showReaderPostPagerForBlog(
-                        requireActivity(),
-                        post.blogId,
-                        post.postId
-                    )
-                }
-
                 ReaderPostListType.SEARCH_RESULTS -> {
                     readerTracker.trackPost(AnalyticsTracker.Stat.READER_SEARCH_RESULT_TAPPED, post)
-                    ReaderActivityLauncher.showReaderPostDetail(requireActivity(), post.blogId, post.postId)
+                    openPostInPaneOr(post.blogId, post.postId) {
+                        ReaderActivityLauncher.showReaderPostDetail(requireActivity(), post.blogId, post.postId)
+                    }
                 }
 
                 ReaderPostListType.TAGS_FEED -> {}
@@ -655,11 +672,13 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
         post.discoverData?.let { discoverData ->
             if (discoverData.discoverType == ReaderPostDiscoverData.DiscoverType.EDITOR_PICK) {
                 if (discoverData.blogId != 0L && discoverData.postId != 0L) {
-                    ReaderActivityLauncher.showReaderPostDetail(
-                        requireActivity(),
-                        discoverData.blogId,
-                        discoverData.postId
-                    )
+                    openPostInPaneOr(discoverData.blogId, discoverData.postId) {
+                        ReaderActivityLauncher.showReaderPostDetail(
+                            requireActivity(),
+                            discoverData.blogId,
+                            discoverData.postId
+                        )
+                    }
                 } else if (discoverData.hasPermalink()) {
                     postListViewModel.onExternalPostOpened(post)
                     // if we don't have a blogId/postId, we sadly resort to showing the post
@@ -671,11 +690,13 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
     }
 
     private fun handleCrossPostSelected(post: ReaderPost) {
-        ReaderActivityLauncher.showReaderPostDetail(
-            requireActivity(),
-            post.xpostBlogId,
-            post.xpostPostId
-        )
+        openPostInPaneOr(post.xpostBlogId, post.xpostPostId) {
+            ReaderActivityLauncher.showReaderPostDetail(
+                requireActivity(),
+                post.xpostBlogId,
+                post.xpostPostId
+            )
+        }
     }
 
     @Suppress("LongMethod")

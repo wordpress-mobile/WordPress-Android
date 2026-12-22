@@ -13,8 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.dimensionResource
 import org.wordpress.android.R
+import org.wordpress.android.ui.reader.readerCardMargin
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostCard
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderPostListEmptyState
@@ -39,7 +39,7 @@ fun ReaderSavedPostsScreen(
             .background(colorResource(R.color.reader_post_list_background))
     ) {
         val posts = uiState.posts
-        val margin = dimensionResource(R.dimen.reader_card_margin)
+        val margin = readerCardMargin()
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
             itemsIndexed(items = posts, key = { _, post -> post.item.key.stableKey() }) { index, post ->
                 Column(modifier = Modifier.padding(horizontal = margin)) {

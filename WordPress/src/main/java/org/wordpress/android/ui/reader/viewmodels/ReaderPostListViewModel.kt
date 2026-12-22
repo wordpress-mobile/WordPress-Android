@@ -340,6 +340,18 @@ class ReaderPostListViewModel @Inject constructor(
     fun onResumeAfterPause(siteSubfilter: SubfilterListItem.Site?) {
         isPaused = false
         updateTagPostsHold()
+        catchUp(siteSubfilter, canUpdate = true)
+    }
+
+    /**
+     * Called when the post open in the pane beside this list changes, or changes something, such as blocking its
+     * site. The list catches up as it does on resume, but doesn't update its posts: they'd change under the reader.
+     */
+    fun onPanePostChanged(siteSubfilter: SubfilterListItem.Site?) {
+        catchUp(siteSubfilter, canUpdate = false)
+    }
+
+    private fun catchUp(siteSubfilter: SubfilterListItem.Site?, canUpdate: Boolean) {
         // a site may have been blocked or unsubscribed from elsewhere, such as the post detail screen
         reloadSubfilters()
         when {
@@ -350,7 +362,11 @@ class ReaderPostListViewModel @Inject constructor(
                     sendUiEvent(ReaderPostListUiEvent.SetDefaultSubfilter)
                 } else {
                     reload()
-                    if (isLatestStale || isUpdatePendingUntilTop) requestDeferredUpdate() else updateCurrentTagIfTime()
+                    when {
+                        !canUpdate -> Unit
+                        isLatestStale || isUpdatePendingUntilTop -> requestDeferredUpdate()
+                        else -> updateCurrentTagIfTime()
+                    }
                 }
             }
 
@@ -365,7 +381,7 @@ class ReaderPostListViewModel @Inject constructor(
             else -> {
                 reload()
                 // such as a tag preview, whose update may have been deferred while one of its posts was open
-                requestDeferredUpdate()
+                if (canUpdate) requestDeferredUpdate()
             }
         }
     }

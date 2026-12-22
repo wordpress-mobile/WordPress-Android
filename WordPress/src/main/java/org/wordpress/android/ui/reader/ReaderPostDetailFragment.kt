@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.viewModels
@@ -105,6 +106,7 @@ import org.wordpress.android.ui.reader.models.ReaderReadingPreferences
 import org.wordpress.android.ui.reader.tracker.ReaderReadingPreferencesTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTracker.Companion.SOURCE_POST_DETAIL_TOOLBAR
+import org.wordpress.android.ui.reader.tracker.ReaderTrackerType
 import org.wordpress.android.ui.reader.usecases.ReaderGetReadingPreferencesSyncUseCase
 import org.wordpress.android.ui.reader.utils.ReaderUtils
 import org.wordpress.android.ui.reader.utils.ReaderVideoUtils
@@ -240,10 +242,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
      */
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            if (chrome.isCustomViewShowing) {
-                hideCustomView()
-            } else {
-                goBackInPostHistory()
+            when {
+                chrome.isCustomViewShowing -> hideCustomView()
+                !postHistory.isEmpty() -> goBackInPostHistory()
+                else -> postPaneHost?.closePostPane()
             }
             updateBackCallback()
         }
@@ -416,7 +418,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                     isRelatedPost = isRelatedPost,
                     actions = screenActions,
                     body = body,
-                    customViewContainer = customViewContainer,
+                    // beside the feed, full screen video covers the whole window rather than just the pane
+                    customViewContainer = customViewContainer.takeIf { postPaneHost == null },
                 )
             }
         }
@@ -677,40 +680,48 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         }
     }
 
-    private val screenActions = ReaderPostDetailScreenActions(
-        onNavigationClick = {
-            // the X on a related post closes it, while back can step through its post history
-            if (isRelatedPost) {
-                requireActivity().finish()
-            } else {
-                requireActivity().onBackPressedDispatcher.onBackPressed()
-            }
-        },
-        onReadingPreferencesClick = {
-            ReaderReadingPreferencesDialogFragment.show(
-                childFragmentManager,
-                ReaderReadingPreferencesTracker.Source.POST_DETAIL_TOOLBAR,
-            )
-        },
-        onBrowseClick = ::onBrowseClicked,
-        onShareClick = ::onShareClicked,
-        onMoreClick = {
-            readerTracker.track(AnalyticsTracker.Stat.READER_ARTICLE_DETAIL_MORE_TAPPED)
-            viewModel.onMoreButtonClicked()
-        },
-        // lambdas rather than bound references, which would read the view model before the fragment is attached
-        onMoreDismiss = { viewModel.onMoreMenuDismissed() },
-        onMoreItemClick = { type -> viewModel.onMoreMenuItemClicked(type) },
-        onSignInClick = ::signIn,
-        onUseNativeRenderer = { switchRenderer(useWebView = false) },
-        onOpenInBrowserClick = {
-            viewModel.interceptedUri?.let { uri ->
-                readerTracker.trackUri(AnalyticsTracker.Stat.DEEP_LINKED_FALLBACK, uri)
-                ReaderActivityLauncher.openUrl(requireActivity(), uri, OpenUrlType.EXTERNAL)
-                requireActivity().finish()
-            }
-        },
-    )
+    // the Reader's pane beside the feed, when the post is shown there rather than in the post pager
+    private val postPaneHost by lazy { findPostPaneHost() }
+
+    // lazy, since whether the post is beside the feed is only known once the fragment is attached
+    private val screenActions by lazy {
+        ReaderPostDetailScreenActions(
+            // no back arrow beside the feed, which is right there; back still closes the pane
+            onNavigationClick = if (postPaneHost != null) null else ::onNavigationClicked,
+            onReadingPreferencesClick = {
+                ReaderReadingPreferencesDialogFragment.show(
+                    childFragmentManager,
+                    ReaderReadingPreferencesTracker.Source.POST_DETAIL_TOOLBAR,
+                )
+            },
+            onBrowseClick = ::onBrowseClicked,
+            onShareClick = ::onShareClicked,
+            onMoreClick = {
+                readerTracker.track(AnalyticsTracker.Stat.READER_ARTICLE_DETAIL_MORE_TAPPED)
+                viewModel.onMoreButtonClicked()
+            },
+            onMoreDismiss = viewModel::onMoreMenuDismissed,
+            onMoreItemClick = viewModel::onMoreMenuItemClicked,
+            onSignInClick = ::signIn,
+            onUseNativeRenderer = { switchRenderer(useWebView = false) },
+            onOpenInBrowserClick = {
+                viewModel.interceptedUri?.let { uri ->
+                    readerTracker.trackUri(AnalyticsTracker.Stat.DEEP_LINKED_FALLBACK, uri)
+                    ReaderActivityLauncher.openUrl(requireActivity(), uri, OpenUrlType.EXTERNAL)
+                    requireActivity().finish()
+                }
+            },
+        )
+    }
+
+    private fun onNavigationClicked() {
+        // the X on a related post closes it, while back can step through its post history
+        if (isRelatedPost) {
+            requireActivity().finish()
+        } else {
+            requireActivity().onBackPressedDispatcher.onBackPressed()
+        }
+    }
 
     private val footerActions = ReaderPostDetailFooterActions(
         onExcerptFooterClick = { link -> viewModel.onVisitPostExcerptFooterClicked(postLink = link) },
@@ -751,7 +762,15 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     override fun onResume() {
         super.onResume()
+        if (postPaneHost != null) {
+            // WPMainActivity re-adds its own callback above this one when it restarts, and on ChromeOS that callback
+            // swallows back rather than passing it down, so this one goes back on top
+            backCallback.remove()
+            requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backCallback)
+        }
         updateBackCallback()
+        // the pager tracks the time its pages are read; beside the feed, this post does
+        if (postPaneHost != null) readerTracker.start(ReaderTrackerType.PAGED_POST)
         viewModel.onScreenVisibilityChanged(isVisible = true)
         // a subscription may have been made on top of this screen, by the liker profile the likes list opens
         viewModel.refreshFollowState()
@@ -760,11 +779,14 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
     override fun onPause() {
         super.onPause()
         updateBackCallback()
+        if (postPaneHost != null) readerTracker.stop(ReaderTrackerType.PAGED_POST)
         viewModel.onScreenVisibilityChanged(isVisible = false)
     }
 
     private fun updateBackCallback() {
-        backCallback.isEnabled = isResumed && (chrome.isCustomViewShowing || !postHistory.isEmpty())
+        // beside the feed, back closes the pane once there's nothing else to go back to
+        backCallback.isEnabled = isResumed &&
+                (chrome.isCustomViewShowing || !postHistory.isEmpty() || postPaneHost != null)
     }
 
     private fun initViewModel(savedInstanceState: Bundle?) {
@@ -788,9 +810,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         viewModel.postRefreshed.observeEvent(viewLifecycleOwner, ::onPostRefreshed)
 
         // the view model only refreshes the post's likes, comments and actions after a card action while this is
-        // observed
+        // observed. It emits after the action and after a follow; beside the feed, the feed catches up then too, such
+        // as dropping a blocked site's or user's posts
         viewModel.refreshPost.observeEvent(viewLifecycleOwner) {
-            // Do nothing
+            postPaneHost?.onPanePostChanged()
         }
 
         viewModel.snackbarEvents.observeEvent(viewLifecycleOwner) { it.showSnackbar() }
@@ -1081,6 +1104,8 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
 
     override fun onDestroyView() {
         super.onDestroyView()
+        // beside the feed, full screen video sits over the whole activity, which outlives this view
+        if (postPaneHost != null) hideCustomView()
         removeWebViewLayoutListener()
         readerWebView?.destroy()
         readerWebView = null
@@ -1580,17 +1605,23 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                     }
                 }
             }
-            // only the pager's own posts are counted, as `reader_article_opened` (the fallback rate's denominator)
-            // is: not a related post shown in the page's place, nor a post opened from a notification. A page the
-            // pager built offscreen isn't resumed, so its post is only counted once the reader moves to it.
-            val pager = activity as? ReaderPostPagerActivity
-            if (blocks == null && pager != null && postHistory.isEmpty()) {
-                viewLifecycleOwner.withResumed {
-                    if (pager.markFallbackTracked(post.blogId, post.postId)) {
-                        readerTracker.trackWebViewFallback(post, parsed.fallbacks)
-                    }
-                }
-            }
+            if (blocks == null) trackWebViewFallback(post, parsed.fallbacks)
+        }
+    }
+
+    /**
+     * Only the pager's and the pane's own posts are counted, as `reader_article_opened` (the fallback rate's
+     * denominator) is: not a related post shown in the page's place, nor a post opened from a notification. A page
+     * the pager built offscreen isn't resumed, so its post is only counted once the reader moves to it.
+     */
+    private suspend fun trackWebViewFallback(post: ReaderPost, fallbacks: Set<ReaderArticleFallback>) {
+        if (!postHistory.isEmpty()) return
+        val pager = activity as? ReaderPostPagerActivity
+        val paneHost = postPaneHost
+        if (pager == null && paneHost == null) return
+        viewLifecycleOwner.withResumed {
+            val isFirst = pager?.markFallbackTracked(post.blogId, post.postId) ?: paneHost?.markFallbackTracked()
+            if (isFirst == true) readerTracker.trackWebViewFallback(post, fallbacks)
         }
     }
 
@@ -1802,6 +1833,16 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         // full screen video has just been shown, which hides the top and bottom bars
         readerTracker.track(AnalyticsTracker.Stat.READER_ARTICLE_CUSTOM_VIEW_SHOWN)
         chrome.isCustomViewShowing = true
+        if (postPaneHost != null) {
+            requireActivity().findViewById<ViewGroup>(android.R.id.content)
+                .addView(customViewContainer, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            // the pager hides the system bars for good, but the main screen keeps them, and on Android 15+ pads its
+            // content by them, so the video only covers them once they're hidden
+            systemBarsController()?.apply {
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(WindowInsetsCompat.Type.systemBars())
+            }
+        }
         updateBackCallback()
     }
 
@@ -1809,9 +1850,15 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         // user returned from full screen video, so show the bars again - including if scrolling had hidden them
         readerTracker.track(AnalyticsTracker.Stat.READER_ARTICLE_CUSTOM_VIEW_HIDDEN)
         chrome.isCustomViewShowing = false
+        if (postPaneHost != null) {
+            (customViewContainer.parent as? ViewGroup)?.removeView(customViewContainer)
+            systemBarsController()?.show(WindowInsetsCompat.Type.systemBars())
+        }
         chrome.scrollConnection.reset()
         updateBackCallback()
     }
+
+    private fun systemBarsController() = activity?.window?.let { WindowInsetsControllerCompat(it, it.decorView) }
 
     private fun hideCustomView() {
         readerWebView?.hideCustomView()
@@ -2049,6 +2096,10 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             return newInstance(false, blogId, postId, null, 0, false, null, null, null)
         }
 
+        /** The arguments for a post shown on its own, as the Reader's post pane shows one */
+        fun argumentsFor(blogId: Long, postId: Long, isFeed: Boolean): Bundle =
+            buildArguments(isFeed, blogId, postId, null, 0, false, null, null, null)
+
         @Suppress("LongParameterList")
         fun newInstance(
             isFeed: Boolean,
@@ -2062,7 +2113,26 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
             slugFailureStatus: Int?
         ): ReaderPostDetailFragment {
             AppLog.d(T.READER, "reader post detail > newInstance")
+            return ReaderPostDetailFragment().apply {
+                arguments = buildArguments(
+                    isFeed, blogId, postId, directOperation, commentId, isRelatedPost, interceptedUri, postListType,
+                    slugFailureStatus
+                )
+            }
+        }
 
+        @Suppress("LongParameterList")
+        private fun buildArguments(
+            isFeed: Boolean,
+            blogId: Long,
+            postId: Long,
+            directOperation: DirectOperation?,
+            commentId: Int,
+            isRelatedPost: Boolean,
+            interceptedUri: String?,
+            postListType: ReaderPostListType?,
+            slugFailureStatus: Int?
+        ): Bundle {
             val args = Bundle()
             args.putBoolean(ReaderConstants.ARG_IS_FEED, isFeed)
             args.putLong(ReaderConstants.ARG_BLOG_ID, blogId)
@@ -2075,11 +2145,7 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
                 args.putSerializable(ReaderConstants.ARG_POST_LIST_TYPE, postListType)
             }
             slugFailureStatus?.let { args.putInt(ARG_SLUG_FAILURE_STATUS, it) }
-
-            val fragment = ReaderPostDetailFragment()
-            fragment.arguments = args
-
-            return fragment
+            return args
         }
     }
 }
