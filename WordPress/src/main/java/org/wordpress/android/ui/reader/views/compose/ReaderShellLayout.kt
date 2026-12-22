@@ -26,14 +26,19 @@ interface ReaderScrollingFeed {
     val feedListState: ScrollableState?
 }
 
+/** Key of a Reader feed's empty state item, which fills the viewport and so is never cut off by the top bar */
+const val READER_EMPTY_STATE_KEY = "empty"
+
 /** Whether the list's last item ends in the bottom [hiddenHeight] px of its viewport, below the screen */
 internal fun ScrollableState.endsBelow(hiddenHeight: Float): Boolean {
     val (itemsEnd, viewportEnd) = when (this) {
         is LazyListState -> layoutInfo.run {
-            visibleItemsInfo.maxOfOrNull { it.offset + it.size } to viewportEndOffset
+            visibleItemsInfo.filterNot { it.key == READER_EMPTY_STATE_KEY }
+                .maxOfOrNull { it.offset + it.size } to viewportEndOffset
         }
         is LazyStaggeredGridState -> layoutInfo.run {
-            visibleItemsInfo.maxOfOrNull { it.offset.y + it.size.height } to viewportEndOffset
+            visibleItemsInfo.filterNot { it.key == READER_EMPTY_STATE_KEY }
+                .maxOfOrNull { it.offset.y + it.size.height } to viewportEndOffset
         }
         else -> return false
     }
