@@ -64,8 +64,6 @@ class FeedbackFormActivity : BaseAppCompatActivity() {
     }
 
     private fun navigateToHelpScreen() {
-        // Goes through ActivityLauncher so this link honours the same new/legacy support decision
-        // as every other route into Help & Support.
         ActivityLauncher.viewHelp(
             this,
             HelpActivity.Origin.FEEDBACK_FORM,
