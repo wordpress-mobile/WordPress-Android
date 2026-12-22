@@ -566,8 +566,8 @@ private class TileScope(
 )
 
 /**
- * Taps open the post. The tile's "⋯" button, or a long press, opens a short menu: save, like (with its count),
- * reblog and share, so a tile needs no action row of its own. Screen readers get save, like and reblog directly.
+ * Taps open the post. The tile's "⋯" button, or a long press, opens a short menu: the card's primary actions and
+ * share, so a tile needs no action row of its own. Screen readers get the primary actions directly.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -625,7 +625,7 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
     }
 }
 
-/** Save, like and reblog, from the card's action row, with the like count */
+/** The card's primary actions, with their counts */
 @Composable
 private fun TileMenuActions(
     uiState: ReaderPostUiState,
@@ -658,7 +658,7 @@ private fun TileMenuActions(
     }
 }
 
-/** The card's actions a tile offers, save, like and reblog, when they can be used */
+/** The card's primary actions a tile offers, when they can be used */
 private fun ReaderPostUiState.tilePrimaryActions(): List<PrimaryAction> =
     listOf(bookmarkAction, likeAction, reblogAction).filter { it.isEnabled && it.onClicked != null }
 

@@ -526,7 +526,7 @@ internal fun ReaderOverlayButton(icon: ImageVector, label: String, onClick: () -
     }
 }
 
-/** Save, like, reblog, comments and share, floating over the post */
+/** The post's actions and share, floating over the post */
 @Composable
 private fun ActionPill(state: ReaderPostDetailsUiState, onShare: () -> Unit) {
     val colors = articleColors
