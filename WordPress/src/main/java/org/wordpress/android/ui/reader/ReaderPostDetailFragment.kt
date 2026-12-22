@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.viewModels
@@ -1835,6 +1836,12 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         if (postPaneHost != null) {
             requireActivity().findViewById<ViewGroup>(android.R.id.content)
                 .addView(customViewContainer, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            // the pager hides the system bars for good, but the main screen keeps them, and on Android 15+ pads its
+            // content by them, so the video only covers them once they're hidden
+            systemBarsController()?.apply {
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(WindowInsetsCompat.Type.systemBars())
+            }
         }
         updateBackCallback()
     }
@@ -1843,10 +1850,15 @@ class ReaderPostDetailFragment : ViewPagerFragment(),
         // user returned from full screen video, so show the bars again - including if scrolling had hidden them
         readerTracker.track(AnalyticsTracker.Stat.READER_ARTICLE_CUSTOM_VIEW_HIDDEN)
         chrome.isCustomViewShowing = false
-        if (postPaneHost != null) (customViewContainer.parent as? ViewGroup)?.removeView(customViewContainer)
+        if (postPaneHost != null) {
+            (customViewContainer.parent as? ViewGroup)?.removeView(customViewContainer)
+            systemBarsController()?.show(WindowInsetsCompat.Type.systemBars())
+        }
         chrome.scrollConnection.reset()
         updateBackCallback()
     }
+
+    private fun systemBarsController() = activity?.window?.let { WindowInsetsControllerCompat(it, it.decorView) }
 
     private fun hideCustomView() {
         readerWebView?.hideCustomView()

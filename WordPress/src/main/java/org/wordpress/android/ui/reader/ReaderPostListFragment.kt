@@ -69,7 +69,6 @@ import org.wordpress.android.ui.reader.views.compose.postlist.ReaderGalleryPostL
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderPostListActions
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderPostListScreen
 import org.wordpress.android.util.AppLog
-import org.wordpress.android.util.DisplayUtils
 import org.wordpress.android.util.NetworkUtils
 import org.wordpress.android.util.SnackbarItem
 import org.wordpress.android.util.SnackbarSequencer
@@ -155,8 +154,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
             readerViewModel = ViewModelProvider(readerFragment, viewModelFactory)[ReaderViewModel::class.java]
         }
 
-        val photonWidth = DisplayUtils.getWindowPixelWidth(requireContext()) -
-                resources.getDimensionPixelSize(R.dimen.reader_card_margin) * 2
+        val photonWidth = feedImageWidth()
         postListViewModel.start(
             args = buildArgs(arguments, savedInstanceState),
             readerViewModel = readerViewModel,
@@ -380,7 +378,7 @@ class ReaderPostListFragment : Fragment(), OnActivityBackPressedListener, OnScro
      */
     fun onPostPaneChanged() {
         // a list paused off screen, such as a Discover tab beside the current one, catches up when it's resumed
-        if (isResumed) postListViewModel.onResumeAfterPause(getSiteIfBlogPreview())
+        if (isResumed) postListViewModel.onPanePostChanged(getSiteIfBlogPreview())
     }
 
     private fun getSiteIfBlogPreview(): SubfilterListItem.Site? {

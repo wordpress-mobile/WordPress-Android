@@ -62,8 +62,13 @@ class ReaderSavedPostCardBuilder @Inject constructor(
             onClicked = card.blogSection.onClicked.takeIf { post.blogId != 0L || post.feedId != 0L },
         )
         // a page saved by URL has no post to act on, so it can only be removed
-        val hasPost = item.postIds() != null
+        val ids = item.postIds()
+        val hasPost = ids != null
         return card.copy(
+            // the IDs the post opens under, so the card shows when it's open beside the feed: a feed's post opens
+            // under its feed, which isn't the site its card shows
+            blogId = ids?.blogId ?: card.blogId,
+            postId = ids?.postId ?: card.postId,
             blogSection = blogSection,
             moreMenuVisibility = card.moreMenuVisibility && hasPost,
             likeAction = if (hasPost) card.likeAction else card.likeAction.copy(isEnabled = false, count = 0),

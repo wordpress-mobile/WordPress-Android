@@ -3,7 +3,6 @@ package org.wordpress.android.ui.reader
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Parcelable
 import android.view.LayoutInflater
@@ -228,6 +227,9 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         panePost = savedInstanceState?.let { BundleCompat.getParcelable(it, KEY_PANE_POST, PanePost::class.java) }
         // part of the pane's key, so the restored post fragment is matched to its container again
         paneGeneration = savedInstanceState?.getInt(KEY_PANE_GENERATION) ?: 0
+        // a post rebuilt rather than restored, such as after the window was too narrow for the pane, starts here
+        paneReadingPosition = savedInstanceState?.getBundle(KEY_PANE_READING_POSITION)
+        isPaneFallbackTracked = savedInstanceState?.getBoolean(KEY_PANE_FALLBACK_TRACKED) == true
         // a post restored into a window too narrow for the pane would never be shown, nor removed when it closes
         if (!resources.configuration.isTwoPane()) {
             val stalePosts = childFragmentManager.fragments.filterIsInstance<ReaderPostDetailFragment>()
@@ -500,7 +502,6 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         if (hadPost) onPanePostChanged()
     }
 
-    private fun Configuration.isTwoPane() = screenWidthDp >= TWO_PANE_MIN_WIDTH_DP
 
     @Parcelize
     private data class PanePost(val blogId: Long, val postId: Long, val isFeed: Boolean) : Parcelable
@@ -542,6 +543,12 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         outState.putBoolean(KEY_IS_INTERESTS_VISIBLE, isInterestsVisible.value)
         outState.putParcelable(KEY_PANE_POST, panePost)
         outState.putInt(KEY_PANE_GENERATION, paneGeneration)
+        // as the pager does: where the reader is in the post, or still the position it was handed if it isn't shown
+        val panePostFragment = childFragmentManager.fragments
+            .filterIsInstance<ReaderPostDetailFragment>()
+            .firstOrNull { it.view != null }
+        outState.putBundle(KEY_PANE_READING_POSITION, panePostFragment?.readingPosition() ?: paneReadingPosition)
+        outState.putBoolean(KEY_PANE_FALLBACK_TRACKED, isPaneFallbackTracked)
         viewModel.onSaveInstanceState(outState)
     }
 
@@ -668,10 +675,8 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         private const val KEY_IS_INTERESTS_VISIBLE = "is_interests_visible"
         private const val KEY_PANE_POST = "pane_post"
         private const val KEY_PANE_GENERATION = "pane_generation"
+        private const val KEY_PANE_READING_POSITION = "pane_reading_position"
+        private const val KEY_PANE_FALLBACK_TRACKED = "pane_fallback_tracked"
         private val TOP_BAR_LIFTED_ELEVATION = 4.dp
-
-        // Material's expanded width class, where list-detail layouts show both panes
-        private const val TWO_PANE_MIN_WIDTH_DP = 840
-        private val FEED_PANE_WIDTH = 400.dp
     }
 }

@@ -29,6 +29,7 @@ import org.wordpress.android.ui.main.WPMainActivity
 import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.reader.ReaderActivityLauncher
 import org.wordpress.android.ui.reader.LocalReaderPostPaneHost
+import org.wordpress.android.ui.reader.feedImageWidth
 import org.wordpress.android.ui.reader.findPostPaneHost
 import org.wordpress.android.ui.reader.openPostInPaneOr
 import org.wordpress.android.ui.reader.handleCommonReaderNavigationEvent
@@ -45,7 +46,6 @@ import org.wordpress.android.ui.reader.views.compose.ReaderScrollingFeed
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderGalleryPostListScreen
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderPostListActions
 import org.wordpress.android.ui.utils.UiString.UiStringRes
-import org.wordpress.android.util.DisplayUtils
 import org.wordpress.android.util.SnackbarItem
 import org.wordpress.android.util.SnackbarSequencer
 import uniffi.wp_api.ReaderSavedKey
@@ -128,8 +128,7 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
             event.applyIfNotHandled { showSnackbar(this) }
         }
         // the images are sized as in the Reader's other post lists
-        val photonWidth = DisplayUtils.getWindowPixelWidth(requireContext()) -
-            resources.getDimensionPixelSize(R.dimen.reader_card_margin) * 2
+        val photonWidth = feedImageWidth()
         viewModel.start(photonWidth, (photonWidth / FEATURED_IMAGE_ASPECT_RATIO).toInt())
     }
 
