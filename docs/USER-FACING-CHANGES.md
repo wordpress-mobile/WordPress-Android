@@ -8,6 +8,22 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Liking a comment from the notifications list now works on Jetpack sites added over XML-RPC**
+  On a Jetpack site that was added to the app with its own site address rather than through WordPress.com, tapping the Like star on a comment notification lit it up but never sent anything, so the star went back to unliked on the next refresh. The like now registers.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Notifications → the Like star on a comment notification
+  - **Notes:** Sites added through WordPress.com were never affected. The like had always been sent for a comment on a blog that is not in your own site list, so this only closes the gap for sites you do have.
+
+- **Comment like state and like errors come from the server**
+  Opening a comment now reads from WordPress.com whether you have liked it, so a comment you liked or unliked on the web or in another app shows the right state. When liking or unliking fails, the message now comes from the server when it gives one, instead of always reading "An error occurred".
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** `Flag: android_wp_rs_wpcom`
+  - **Where:** My Site → Comments → a comment → Like under the comment body; Notifications → a comment notification → the opened comment
+  - **Notes:** This is the new comment screen only. A site reached over the WordPress.com REST API also opens it when it was added with an Application Password, with no flag involved. Only sites reached over the WordPress.com REST API show the Like control at all, so self-hosted sites signed in with an application password are unaffected. Liking from the notifications list keeps showing what the app last stored, and a failure there is still silent. Before, the state came from whatever the app had last saved for that comment, so re-opening a comment could show "Like" on one you had already liked; a comment opened for the first time was already correct. If the state can't be fetched, the screen falls back to the state it had saved, then to the notification it was opened from, before showing it as not liked. A like also survives a refresh that begins before it lands: previously, editing a comment moments after liking it could leave the comment showing as not liked while the server had the like.
+
 - **New block editor loads on WordPress.com sites that used to have hosting features**
   On a WordPress.com site that once had hosting features (Atomic) and was later moved back, the new block editor could fail to open with "Failed to load editor — Unknown error with status code: 404". It now loads.
   - **Apps:** Both
