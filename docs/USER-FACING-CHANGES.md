@@ -20,11 +20,13 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
     box ("Contact Support screen." on Jetpack, "community forums." on WordPress). The same form,
     with the same link, also appears after switching away from the new Stats screen and after
     turning off the experimental block editor.
-  - **Notes:** Only affects users on the new support flow; with the flag off the link still opens the
-    old Help & Support screen, exactly as before. For those users the link also no longer opens a
-    Zendesk ticket path that the new flow cannot show replies for. The link on WordPress is labelled
-    "community forums." but has always opened Help & Support rather than the forums; that is
-    unchanged here.
+  - **Notes:** Users on the new support flow also stop being sent down a Zendesk ticket path that
+    the new flow cannot show replies for. With the flag off the link still opens the old Help & Support
+    screen; what it does there is unchanged, though the ticket it opens now records that you came
+    from the feedback form and which site you had selected. The link on WordPress is labelled
+    "community forums." but has never opened the forums directly, only the screen they are listed
+    on — and on the new support screen there is no forum entry at all, so for WordPress users on the
+    new flow the forums are no longer one tap away.
 
 - **Liking a comment from the notifications list now works on Jetpack sites added over XML-RPC**
   On a Jetpack site that was added to the app with its own site address rather than through WordPress.com, tapping the Like star on a comment notification lit it up but never sent anything, so the star went back to unliked on the next refresh. The like now registers.
