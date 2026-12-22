@@ -8,13 +8,13 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
-- **Reblog is back in Reader Gallery mode and the native post view**
-  Gallery mode and the native post view had no way to reblog a post, so it took switching to List view or "Show with the web view" to reblog. A gallery tile's menu now offers Reblog alongside Save and Like, and the floating action bar on a post opened natively has a Reblog button.
+- **Reblog is back in Reader Gallery mode, the native post view and Saved**
+  Gallery mode, the native post view and the Saved list had no way to reblog a post, so it took switching to List view or "Show with the web view" to reblog. A gallery tile's menu now offers Reblog alongside Save and Like, the floating action bar on a post opened natively has a Reblog button, and saved posts have Reblog again.
   - **Apps:** Both
   - **Type:** Fixed
   - **Availability:** Everyone
-  - **Where:** Reader → Gallery mode → a tile's ⋯ button or long press; Reader → open a post → floating action bar
-  - **Notes:** As in List view, Reblog doesn't show for private posts or when signed out.
+  - **Where:** Reader → Gallery mode → a tile's ⋯ button or long press; Reader → open a post → floating action bar; Reader → Saved
+  - **Notes:** As in List view, Reblog doesn't show for private posts or when signed out, nor for a page saved by its address.
 
 - **Reader shows posts beside the feed on tablets and wide screens**
   When the app's window is at least 840dp wide (tablets, unfolded foldables, and some phones in landscape), the Reader shows the feed in a column on the left and the selected post on the right, instead of opening each post full screen. Until a post is chosen, the right side says "Select a post to read". Switching to another feed clears it.

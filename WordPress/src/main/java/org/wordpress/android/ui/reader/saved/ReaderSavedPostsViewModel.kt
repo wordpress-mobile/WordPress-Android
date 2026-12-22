@@ -29,6 +29,7 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SubmenuActi
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionsHandler
 import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuilder
+import org.wordpress.android.ui.reader.reblog.ReblogUseCase
 import org.wordpress.android.ui.reader.repository.FetchPostResult
 import org.wordpress.android.ui.reader.repository.ReaderPostRepository
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository.WriteResult
@@ -63,6 +64,7 @@ class ReaderSavedPostsViewModel @Inject constructor(
     private val moreMenuBuilder: ReaderPostMoreButtonUiStateBuilder,
     private val readerPostRepository: ReaderPostRepository,
     private val readerBlogTableWrapper: ReaderBlogTableWrapper,
+    private val reblogUseCase: ReblogUseCase,
     @Named(IO_THREAD) private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     /** A saved item and the card that shows it. */
@@ -88,6 +90,10 @@ class ReaderSavedPostsViewModel @Inject constructor(
         /** Undoing an unsave went past the account's limit of saved posts. */
         data object TooManySaves : Event()
         data object LoadMoreFailed : Event()
+
+        /** Where reblogging a post goes once a site is picked for it */
+        data class Reblog(val target: ReaderNavigationEvents) : Event()
+        data object ReblogFailed : Event()
 
         /** Shows the item at [index], such as a post an undo restored, which comes back as the newest. */
         data class ScrollTo(val index: Int) : Event()
@@ -123,6 +129,9 @@ class ReaderSavedPostsViewModel @Inject constructor(
 
     // the next reload rebuilds liked posts' cards, rather than a reload already under way putting them back
     private var areLikedCardsStale = false
+
+    // the post being reblogged while the site picker is open
+    private var pendingReblogPost: ReaderPost? = null
 
     // the post whose more menu is open, and the menu's items
     private var moreMenu: Pair<ReaderSavedKey, List<ReaderPostCardAction>>? = null
@@ -270,7 +279,17 @@ class ReaderSavedPostsViewModel @Inject constructor(
         if (type == ReaderPostCardActionType.LIKE && likedItems.put(item.key, item) != item) {
             matchCardLikes(item, post)
         }
+        if (type == ReaderPostCardActionType.REBLOG) pendingReblogPost = post
         actionsHandler.onAction(post, type, isBookmarkList = true, source = ReaderTracker.SOURCE_SAVED)
+    }
+
+    fun onReblogSiteSelected(siteLocalId: Int) {
+        viewModelScope.launch {
+            val state = reblogUseCase.onReblogSiteSelected(siteLocalId, pendingReblogPost)
+            pendingReblogPost = null
+            val target = reblogUseCase.convertReblogStateToNavigationEvent(state)
+            _events.trySend(if (target != null) Event.Reblog(target) else Event.ReblogFailed)
+        }
     }
 
     private fun onMoreClicked(item: ReaderSavedListItem) {

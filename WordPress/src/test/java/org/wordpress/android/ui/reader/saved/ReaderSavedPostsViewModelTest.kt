@@ -24,6 +24,7 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryActi
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionsHandler
 import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuilder
+import org.wordpress.android.ui.reader.reblog.ReblogUseCase
 import org.wordpress.android.ui.reader.repository.ReaderPostRepository
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository.WriteResult
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsViewModel.Event
@@ -70,6 +71,9 @@ class ReaderSavedPostsViewModelTest : BaseUnitTest() {
     @Mock
     lateinit var readerBlogTableWrapper: ReaderBlogTableWrapper
 
+    @Mock
+    lateinit var reblogUseCase: ReblogUseCase
+
     private lateinit var viewModel: ReaderSavedPostsViewModel
 
     @Before
@@ -85,6 +89,7 @@ class ReaderSavedPostsViewModelTest : BaseUnitTest() {
             moreMenuBuilder,
             readerPostRepository,
             readerBlogTableWrapper,
+            reblogUseCase,
             testDispatcher()
         )
     }
