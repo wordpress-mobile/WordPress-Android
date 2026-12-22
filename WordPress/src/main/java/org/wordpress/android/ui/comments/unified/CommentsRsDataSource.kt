@@ -5,6 +5,7 @@ import org.wordpress.android.fluxc.model.CommentStatus
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
 import org.wordpress.android.util.AppLog
+import rs.wordpress.api.kotlin.WpComApiClient
 import rs.wordpress.api.kotlin.WpRequestResult
 import uniffi.wp_api.CommentCreateParams
 import uniffi.wp_api.CommentDeleteParams
@@ -35,12 +36,15 @@ import uniffi.wp_api.CommentStatus as RsCommentStatus
  * unified comment detail and rs comment list screens. Works on WP.com and self-hosted
  * application-password sites — the same sites the postsrs/pagesrs screens support.
  *
- * Liking is intentionally NOT here: wordpress-rs has no comment like action, so the detail screen
- * keeps using FluxC for likes (and for keeping the FluxC-backed comment list cache in sync).
+ * Liking is the exception to that reach: comment likes have no `wp/v2` equivalent, so
+ * [setCommentLiked] and [fetchLikeState] go through the WordPress.com `reader_likes` endpoints
+ * (keyed by WP.com site id) via [wpComApiClient] instead, and only work on a site reached over the
+ * WP.com REST API. The detail screen hides the like control on the rest.
  */
 @Singleton
 class CommentsRsDataSource @Inject constructor(
-    private val wpApiClientProvider: WpApiClientProvider
+    private val wpApiClientProvider: WpApiClientProvider,
+    private val wpComApiClient: WpComApiClient
 ) {
     // Keyed by (local site id, post id): post ids are only unique per site, and this is a
     // singleton shared across site switches. An empty value is a negative-cache entry for ids
@@ -381,6 +385,46 @@ class CommentsRsDataSource @Inject constructor(
                 else -> RsRestoreResult.Error(null)
             }
         }
+
+    /**
+     * Likes or unlikes a comment on a WordPress.com-reached site. [RsResult.Success] means the
+     * comment ended up in the asked-for state, so the caller's optimistic flip stands.
+     *
+     * These are `/rest/v1.1` WP.com routes rather than `wp/v2` ones, so unlike the rest of this
+     * class they need a WP.com site id and don't work on a self-hosted application-password site.
+     * They are not Reader-scoped despite living under `reader_likes` upstream: both take a site and
+     * a comment id, so the moderation screens can use them too.
+     */
+    suspend fun setCommentLiked(site: SiteModel, commentId: Long, liked: Boolean): RsResult =
+        safe(errorValue = RsResult.Error(null)) {
+            val siteId = site.siteId.toULong()
+            val result = wpComApiClient.request {
+                val likes = it.readerLikes()
+                if (liked) likes.likeComment(siteId, commentId).data else likes.unlikeComment(siteId, commentId).data
+            }
+            when (result) {
+                // The endpoint can answer 200 with `success: false`, so what counts is whether the
+                // comment ended up in the asked-for state: it reports failure for an unlike of a
+                // comment that wasn't liked, which leaves the comment exactly as the tap intended.
+                is WpRequestResult.Success ->
+                    if (result.response.iLike == liked) RsResult.Success else RsResult.Error(null)
+                is WpRequestResult.WpError -> RsResult.Error(result.errorMessage)
+                else -> RsResult.Error(null)
+            }
+        }
+
+    /**
+     * Whether the current user has liked [commentId], or null when it couldn't be determined.
+     *
+     * Like [setCommentLiked] this only means anything on a WP.com-reached site; the caller is what
+     * keeps it off the others, so a site reached any other way just reads as null here.
+     */
+    suspend fun fetchLikeState(site: SiteModel, commentId: Long): Boolean? = safe(errorValue = null) {
+        val result = wpComApiClient.request {
+            it.readerLikes().getCommentLikeState(site.siteId.toULong(), commentId).data
+        }
+        (result as? WpRequestResult.Success)?.response?.iLike
+    }
 
     /**
      * How many replies a comment has, or null when the count could not be determined.

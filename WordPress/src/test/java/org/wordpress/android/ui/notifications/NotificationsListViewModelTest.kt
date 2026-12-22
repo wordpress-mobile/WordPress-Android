@@ -18,7 +18,6 @@ import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
 import org.wordpress.android.fluxc.model.AccountModel
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.store.AccountStore
-import org.wordpress.android.fluxc.store.CommentStore
 import org.wordpress.android.fluxc.store.CommentsStore
 import org.wordpress.android.fluxc.store.NotificationStore
 import org.wordpress.android.fluxc.store.SiteStore
@@ -26,6 +25,8 @@ import org.wordpress.android.fluxc.utils.AppLogWrapper
 import org.wordpress.android.models.Note
 import org.wordpress.android.models.ReaderPost
 import org.wordpress.android.push.GCMMessageHandler
+import org.wordpress.android.ui.comments.unified.CommentsRsDataSource
+import org.wordpress.android.ui.comments.unified.CommentsRsDataSource.RsResult
 import org.wordpress.android.ui.notifications.utils.NotificationsActionsWrapper
 import org.wordpress.android.ui.notifications.utils.NotificationsUtilsWrapper
 import org.wordpress.android.ui.prefs.AppPrefsWrapper
@@ -72,7 +73,10 @@ class NotificationsListViewModelTest : BaseUnitTest() {
     private lateinit var siteStore: SiteStore
 
     @Mock
-    private lateinit var commentStore: CommentsStore
+    private lateinit var commentsRsDataSource: CommentsRsDataSource
+
+    @Mock
+    private lateinit var commentsStore: CommentsStore
 
     @Mock
     private lateinit var accountStore: AccountStore
@@ -101,7 +105,8 @@ class NotificationsListViewModelTest : BaseUnitTest() {
             appReviewsManagerWrapper,
             appLogWrapper,
             siteStore,
-            commentStore,
+            commentsRsDataSource,
+            commentsStore,
             readerPostTableWrapper,
             readerPostRepository,
             notificationsTableWrapper,
@@ -226,18 +231,14 @@ class NotificationsListViewModelTest : BaseUnitTest() {
         whenever(note.siteId).thenReturn(siteId.toInt())
         whenever(siteStore.getSiteBySiteId(siteId)).thenReturn(site)
         whenever(note.commentId).thenReturn(commentId)
-        whenever(commentStore.likeComment(site, commentId, null, true)).thenReturn(
-            CommentsStore.CommentsActionPayload(
-                CommentsStore.CommentsData.CommentsActionData(emptyList(), 0)
-            )
-        )
+        whenever(commentsRsDataSource.setCommentLiked(site, commentId, true)).thenReturn(RsResult.Success)
 
         // When
         viewModel.likeComment(note, true)
 
         // Then
         verify(note, times(1)).setLikedComment(true)
-        verify(commentStore, times(1)).likeComment(site, commentId, null, true)
+        verify(commentsRsDataSource, times(1)).setCommentLiked(site, commentId, true)
         verify(notificationsTableWrapper, times(1)).saveNote(note)
         verify(eventBusWrapper, times(1)).postSticky(any<NotificationEvents.OnNoteCommentLikeChanged>())
     }
@@ -252,18 +253,14 @@ class NotificationsListViewModelTest : BaseUnitTest() {
         whenever(note.siteId).thenReturn(siteId.toInt())
         whenever(siteStore.getSiteBySiteId(siteId)).thenReturn(site)
         whenever(note.commentId).thenReturn(commentId)
-        whenever(commentStore.likeComment(site, commentId, null, false)).thenReturn(
-            CommentsStore.CommentsActionPayload(
-                CommentsStore.CommentsData.CommentsActionData(emptyList(), 0)
-            )
-        )
+        whenever(commentsRsDataSource.setCommentLiked(site, commentId, false)).thenReturn(RsResult.Success)
 
         // When
         viewModel.likeComment(note, false)
 
         // Then
         verify(note, times(1)).setLikedComment(false)
-        verify(commentStore, times(1)).likeComment(site, commentId, null, false)
+        verify(commentsRsDataSource, times(1)).setCommentLiked(site, commentId, false)
         verify(notificationsTableWrapper, times(1)).saveNote(note)
         verify(eventBusWrapper, times(1)).postSticky(any<NotificationEvents.OnNoteCommentLikeChanged>())
     }
@@ -278,20 +275,36 @@ class NotificationsListViewModelTest : BaseUnitTest() {
         whenever(note.siteId).thenReturn(siteId.toInt())
         whenever(siteStore.getSiteBySiteId(siteId)).thenReturn(site)
         whenever(note.commentId).thenReturn(commentId)
-        whenever(commentStore.likeComment(site, commentId, null, true)).thenReturn(
-            CommentsStore.CommentsActionPayload(
-                CommentStore.CommentError(CommentStore.CommentErrorType.GENERIC_ERROR, "error"), null
-            )
-        )
+        whenever(commentsRsDataSource.setCommentLiked(site, commentId, true)).thenReturn(RsResult.Error("error"))
 
         // When
         viewModel.likeComment(note, true)
 
         // Then
         verify(note, times(1)).setLikedComment(true)
-        verify(commentStore, times(1)).likeComment(site, commentId, null, true)
+        verify(commentsRsDataSource, times(1)).setCommentLiked(site, commentId, true)
         verify(notificationsTableWrapper, times(0)).saveNote(note)
+        verify(commentsStore, times(0)).likeCommentLocally(any(), any(), any())
         verify(eventBusWrapper, times(1)).postSticky(any<NotificationEvents.OnNoteCommentLikeChanged>())
+    }
+
+    @Test
+    fun `WHEN liking a comment THEN the like is mirrored into the comment cache`() = test {
+        // Given
+        val siteId = 1L
+        val commentId = 3L
+        val note = mock<Note>()
+        val site = mock<SiteModel>()
+        whenever(note.siteId).thenReturn(siteId.toInt())
+        whenever(siteStore.getSiteBySiteId(siteId)).thenReturn(site)
+        whenever(note.commentId).thenReturn(commentId)
+        whenever(commentsRsDataSource.setCommentLiked(site, commentId, true)).thenReturn(RsResult.Success)
+
+        // When
+        viewModel.likeComment(note, true)
+
+        // Then the legacy comment detail, which renders the cached `iLike`, sees the like too
+        verify(commentsStore, times(1)).likeCommentLocally(site, commentId, true)
     }
 
     @Test

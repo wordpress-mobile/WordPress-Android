@@ -25,8 +25,10 @@ import javax.inject.Singleton
  * own screens used wordpress-rs. See CMM-2933.
  *
  * Only Reply is here, because it is the only comment quick action a notification actually offers:
- * Approve is never added to the notification (disabled pending #17026) and Like has no wordpress-rs
- * action — it is a WP.com-only endpoint that FluxC already serves over WP.com REST. See CMM-2939.
+ * Approve is never added to the notification (disabled pending #17026), and Like, while it does now
+ * have a wordpress-rs action (see [CommentsRsDataSource.setCommentLiked]) that CMM-2939 moved the
+ * detail screen and the notifications list onto, stays on FluxC here: the push quick action runs on
+ * the old Java stack and is tracked separately in CMM-3057.
  */
 @Singleton
 class RsCommentQuickActions @Inject constructor(

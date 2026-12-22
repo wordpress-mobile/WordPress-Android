@@ -486,6 +486,19 @@ class CommentsStore @Inject constructor(
         return comment?.let { commentsDao.deleteComment(it) } ?: 0
     }
 
+    /**
+     * Marks a comment liked or unliked in the local cache, without a network request. Useful when
+     * the like has already been applied server-side through another client (e.g. wordpress-rs),
+     * while the legacy comment detail still renders the cached `iLike`.
+     */
+    suspend fun likeCommentLocally(site: SiteModel, remoteCommentId: Long, liked: Boolean): Int {
+        val comment = commentsDao.getCommentsByLocalSiteAndRemoteCommentId(site.id, remoteCommentId).firstOrNull()
+        return comment?.let {
+            commentsDao.insertOrUpdateComment(it.copy(iLike = liked))
+            1
+        } ?: 0
+    }
+
     suspend fun pushLocalCommentByRemoteId(
         site: SiteModel,
         remoteCommentId: Long

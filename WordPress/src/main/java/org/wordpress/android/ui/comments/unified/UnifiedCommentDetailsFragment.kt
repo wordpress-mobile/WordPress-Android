@@ -129,9 +129,9 @@ class UnifiedCommentDetailsFragment : Fragment() {
                         replyText = replyTextValue,
                         onReplyTextChange = { replyText.value = it },
                         suggestions = suggestionList,
-                        // Liking stays on FluxC, which only supports WP.com-accessed sites — hide
-                        // the button on self-hosted application-password sites like the legacy
-                        // comment detail does.
+                        // Comment likes are a WordPress.com-only endpoint with no `wp/v2`
+                        // equivalent — hide the button on self-hosted application-password sites
+                        // like the legacy comment detail does.
                         showLikeButton = SiteUtils.isAccessedViaWPComRest(site),
                         focusReplyFieldOnLaunch = focusReplyField,
                         snackbarHostState = snackbarHostState,

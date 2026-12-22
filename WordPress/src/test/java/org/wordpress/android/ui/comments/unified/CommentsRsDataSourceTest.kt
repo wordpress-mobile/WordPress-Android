@@ -14,6 +14,7 @@ import org.mockito.kotlin.whenever
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.network.rest.wpapi.rs.WpApiClientProvider
 import rs.wordpress.api.kotlin.WpApiClient
+import rs.wordpress.api.kotlin.WpComApiClient
 import rs.wordpress.api.kotlin.WpRequestResult
 import uniffi.wp_api.CommentContentWithEditContext
 import uniffi.wp_api.CommentContentWithViewContext
@@ -55,6 +56,7 @@ class CommentsRsDataSourceTest {
 
     private val wpApiClientProvider: WpApiClientProvider = mock()
     private val wpApiClient: WpApiClient = mock()
+    private val wpComApiClient: WpComApiClient = mock()
     private val uniffiClient: UniffiWpApiClient = mock()
     private val postsExecutor: PostsRequestExecutor = mock()
     private val commentsExecutor: CommentsRequestExecutor = mock()
@@ -71,7 +73,7 @@ class CommentsRsDataSourceTest {
 
     @Before
     fun setUp() {
-        dataSource = CommentsRsDataSource(wpApiClientProvider)
+        dataSource = CommentsRsDataSource(wpApiClientProvider, wpComApiClient)
         whenever(wpApiClientProvider.getWpApiClient(any(), anyOrNull())).thenReturn(wpApiClient)
         whenever(uniffiClient.posts()).thenReturn(postsExecutor)
         whenever(uniffiClient.comments()).thenReturn(commentsExecutor)

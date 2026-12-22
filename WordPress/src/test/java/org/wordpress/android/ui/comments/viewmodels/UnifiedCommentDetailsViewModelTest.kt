@@ -2,6 +2,7 @@ package org.wordpress.android.ui.comments.viewmodels
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
@@ -29,8 +30,6 @@ import org.wordpress.android.fluxc.model.CommentStatus.UNAPPROVED
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.persistence.comments.CommentsDao.CommentEntity
 import org.wordpress.android.fluxc.store.CommentsStore
-import org.wordpress.android.fluxc.store.CommentsStore.CommentsActionPayload
-import org.wordpress.android.fluxc.store.CommentsStore.CommentsData.CommentsActionData
 import org.wordpress.android.models.Note
 import org.wordpress.android.models.usecases.LocalCommentCacheUpdateHandler
 import org.wordpress.android.ui.comments.unified.CommentDetailsActionEvent
@@ -97,6 +96,8 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
     private val site = SiteModel().apply {
         id = LOCAL_SITE_ID
         siteId = REMOTE_SITE_ID
+        // Comment likes are WP.com-only, and the screen keys the control off the site's origin.
+        origin = SiteModel.ORIGIN_WPCOM_REST
     }
 
     @Before
@@ -111,8 +112,9 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         whenever(commentsRsDataSource.restore(site, REMOTE_COMMENT_ID))
             .thenReturn(RsRestoreResult.Success(APPROVED))
         whenever(commentsRsDataSource.createReply(eq(site), any(), any(), any())).thenReturn(RsResult.Success)
-        whenever(commentsStore.likeComment(eq(site), eq(REMOTE_COMMENT_ID), eq(null), any()))
-            .thenReturn(successPayload())
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(false)
+        whenever(commentsRsDataSource.setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any()))
+            .thenReturn(RsResult.Success)
         whenever(resourceProvider.getString(any())).thenReturn("Now")
         whenever(notificationsActionsWrapper.downloadNoteAndUpdateDB(any())).thenReturn(true)
         // Default to allowed for any site; the restricted-capability tests override for [site].
@@ -295,13 +297,27 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
     }
 
     @Test
-    fun `onLikeClicked likes comment via FluxC and updates state`() = test {
+    fun `onLikeClicked likes the comment via wordpress-rs and updates state`() = test {
         viewModel.start(site, REMOTE_COMMENT_ID)
 
         viewModel.onLikeClicked()
 
-        verify(commentsStore).likeComment(site, REMOTE_COMMENT_ID, null, true)
+        verify(commentsRsDataSource).setCommentLiked(site, REMOTE_COMMENT_ID, true)
+        // A like leaves the FluxC comment cache alone: nothing there holds like state any more.
+        verifyNoInteractions(localCommentCacheUpdateHandler)
         assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `a failed like reverts the control and surfaces the server message`() = test {
+        whenever(commentsRsDataSource.setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any()))
+            .thenReturn(RsResult.Error("Comment likes are disabled"))
+        viewModel.start(site, REMOTE_COMMENT_ID)
+
+        viewModel.onLikeClicked()
+
+        assertThat(uiStates.last().isLiked).isFalse
+        assertThat(snackbarMessages.last().message).isEqualTo(UiStringText("Comment likes are disabled"))
     }
 
     @Test
@@ -315,15 +331,15 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         viewModel.onLikeClicked()
         advanceUntilIdle()
 
-        verify(commentsStore, times(0)).likeComment(eq(site), eq(REMOTE_COMMENT_ID), eq(null), any())
+        verify(commentsRsDataSource, times(0)).setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any())
     }
 
     @Test
     fun `onLikeClicked ignores a second tap while a like is in flight`() = test {
-        whenever(commentsStore.likeComment(eq(site), eq(REMOTE_COMMENT_ID), eq(null), any()))
+        whenever(commentsRsDataSource.setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any()))
             .doSuspendableAnswer {
                 delay(LOAD_DELAY_MS)
-                successPayload()
+                RsResult.Success
             }
         viewModel.start(site, REMOTE_COMMENT_ID)
 
@@ -331,8 +347,8 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         viewModel.onLikeClicked()
         advanceUntilIdle()
 
-        verify(commentsStore, times(1)).likeComment(site, REMOTE_COMMENT_ID, null, true)
-        verify(commentsStore, times(0)).likeComment(site, REMOTE_COMMENT_ID, null, false)
+        verify(commentsRsDataSource, times(1)).setCommentLiked(site, REMOTE_COMMENT_ID, true)
+        verify(commentsRsDataSource, times(0)).setCommentLiked(site, REMOTE_COMMENT_ID, false)
     }
 
     @Test
@@ -557,18 +573,137 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
     }
 
     @Test
-    fun `like state falls back to the note when the comment has no cache row`() = test {
+    fun `like state comes from the server`() = test {
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(true)
+
+        viewModel.start(site, REMOTE_COMMENT_ID)
+
+        assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `like state falls back to the note when there is no cache row to read`() = test {
         val note = mock<Note>()
         whenever(note.hasLikedComment()).thenReturn(true)
         whenever(notificationsTableWrapper.getNoteById(NOTE_ID)).thenReturn(note)
         whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
             .thenReturn(emptyList())
-        whenever(commentsRsDataSource.fetchPostTitles(site, listOf(REMOTE_POST_ID)))
-            .thenReturn(emptyMap())
+        // With no cache row the load resolves the post title the way the rs list does.
+        whenever(commentsRsDataSource.fetchPostTitles(site, listOf(REMOTE_POST_ID))).thenReturn(emptyMap())
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(null)
 
         viewModel.start(site, REMOTE_COMMENT_ID, NOTE_ID)
 
         assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `like state prefers the cache row over the note when the server cannot be asked`() = test {
+        // The cache row carries the like this app confirmed; the note carries whatever the last
+        // successful note download said, and a failed download is indistinguishable from "not
+        // liked" — so a note that never caught up must not outrank the row. In note mode with a
+        // row to read, the note is therefore never asked at all.
+        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
+            .thenReturn(listOf(CACHED_COMMENT.copy(iLike = true)))
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(null)
+
+        viewModel.start(site, REMOTE_COMMENT_ID, NOTE_ID)
+
+        assertThat(uiStates.last().isLiked).isTrue
+        verify(notificationsTableWrapper, never()).getNoteById(NOTE_ID)
+    }
+
+    @Test
+    fun `like state falls back to the cache row when the server state cannot be fetched`() = test {
+        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
+            .thenReturn(listOf(CACHED_COMMENT.copy(iLike = true)))
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(null)
+
+        viewModel.start(site, REMOTE_COMMENT_ID)
+
+        assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `a slow like state does not hold back the comment body`() = test {
+        // Far longer than the bound the load puts on it, and than every other call in the load, so
+        // the comment is ready while this one is still outstanding. It would also answer the
+        // opposite of the cache row, so whose answer got rendered is unambiguous.
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).doSuspendableAnswer {
+            delay(LIKE_STATE_STALL_MS)
+            false
+        }
+        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
+            .thenReturn(listOf(CACHED_COMMENT.copy(iLike = true)))
+
+        viewModel.start(site, REMOTE_COMMENT_ID)
+        // Past the bound, but nowhere near the stalled request.
+        advanceTimeBy(LIKE_STATE_STALL_MS / 2)
+
+        // The body is up, carrying the cache row's answer rather than the server's.
+        assertThat(uiStates.last().contentVisible).isTrue
+        assertThat(uiStates.last().showProgress).isFalse
+        assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `a refresh does not revert a like confirmed while it was in flight`() = test {
+        viewModel.start(site, REMOTE_COMMENT_ID)
+        // The like lands after the refresh has already read the (pre-tap) like state, so the state
+        // the refresh is carrying is older than the tap.
+        whenever(commentsRsDataSource.getComment(eq(site), eq(REMOTE_COMMENT_ID), any()))
+            .doSuspendableAnswer {
+                viewModel.onLikeClicked()
+                RS_COMMENT
+            }
+
+        viewModel.onCommentEdited()
+
+        assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `a refresh started while a like is in flight does not revert it`() = test {
+        whenever(commentsRsDataSource.setCommentLiked(eq(site), eq(REMOTE_COMMENT_ID), any()))
+            .doSuspendableAnswer {
+                delay(LOAD_DELAY_MS)
+                RsResult.Success
+            }
+        viewModel.start(site, REMOTE_COMMENT_ID)
+
+        viewModel.onLikeClicked()
+        // The refresh starts while the like is still in flight, so the like state it reads predates
+        // the tap. Applying it would show a comment the server has liked as unliked.
+        viewModel.onCommentEdited()
+        advanceUntilIdle()
+
+        assertThat(uiStates.last().isLiked).isTrue
+    }
+
+    @Test
+    fun `a confirmed like is mirrored into the comment cache`() = test {
+        viewModel.start(site, REMOTE_COMMENT_ID)
+
+        viewModel.onLikeClicked()
+
+        // The cache row is what [resolveIsLiked] falls back to when the server can't be asked, and
+        // nothing else writes iLike now that liking has moved off FluxC.
+        verify(commentsStore).likeCommentLocally(site, REMOTE_COMMENT_ID, true)
+    }
+
+    @Test
+    fun `like state is not fetched on a site that cannot have comment likes`() = test {
+        val selfHosted = SiteModel().apply {
+            id = LOCAL_SITE_ID
+            siteId = REMOTE_SITE_ID
+        }
+        whenever(commentsRsDataSource.getComment(eq(selfHosted), eq(REMOTE_COMMENT_ID), any())).thenReturn(RS_COMMENT)
+        whenever(siteCapabilityChecker.canModerateComments(selfHosted)).thenReturn(true)
+
+        viewModel.start(selfHosted, REMOTE_COMMENT_ID)
+
+        verify(commentsRsDataSource, times(0)).fetchLikeState(eq(selfHosted), any())
+        assertThat(uiStates.last().isLiked).isFalse
     }
 
     @Test
@@ -895,8 +1030,7 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         verify(analyticsUtilsWrapper)
             .trackCommentActionWithSiteDetails(Stat.COMMENT_LIKED, AnalyticsCommentActionSource.SITE_COMMENTS, site)
 
-        whenever(commentsStore.getCommentByLocalSiteAndRemoteId(LOCAL_SITE_ID, REMOTE_COMMENT_ID))
-            .thenReturn(listOf(CACHED_COMMENT.copy(iLike = true)))
+        whenever(commentsRsDataSource.fetchLikeState(site, REMOTE_COMMENT_ID)).thenReturn(true)
         val likedViewModel = createViewModel()
         likedViewModel.start(site, REMOTE_COMMENT_ID)
         likedViewModel.onLikeClicked()
@@ -1011,8 +1145,6 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         viewModel.commentModerated.observeForever { it.applyIfNotHandled { moderatedStatuses.add(this) } }
     }
 
-    private fun successPayload() = CommentsActionPayload(CommentsActionData(emptyList(), 0))
-
     companion object {
         private const val LOCAL_SITE_ID = 123
         private const val REMOTE_SITE_ID = 456L
@@ -1020,6 +1152,9 @@ class UnifiedCommentDetailsViewModelTest : BaseUnitTest() {
         private const val REMOTE_COMMENT_ID = 4321L
         private const val REMOTE_POST_ID = 99L
         private const val LOAD_DELAY_MS = 1000L
+
+        /** Comfortably past the load's own like-state bound. */
+        private const val LIKE_STATE_STALL_MS = 60_000L
         private const val STALE_REPLY_COUNT = 5
         private const val FRESH_REPLY_COUNT = 2
         private const val PARENT_COMMENT_ID = 777L
