@@ -23,7 +23,6 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.greenrobot.eventbus.Subscribe
@@ -32,7 +31,6 @@ import org.wordpress.android.R
 import org.wordpress.android.WordPress
 import org.wordpress.android.analytics.AnalyticsTracker
 import org.wordpress.android.datasets.ReaderPostTable
-import org.wordpress.android.datasets.wrappers.ReaderPostTableWrapper
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.fluxc.store.AccountStore
@@ -70,9 +68,9 @@ import org.wordpress.android.ui.reader.repository.ReaderPostListTarget
 import org.wordpress.android.ui.reader.repository.ReaderPostUpdater
 import org.wordpress.android.ui.reader.repository.UpdateAction
 import org.wordpress.android.ui.reader.sources.ReaderPostReplaceGate
+import org.wordpress.android.ui.reader.tracker.ReaderPostOpenedTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTracker
 import org.wordpress.android.ui.reader.tracker.ReaderTrackerType
-import org.wordpress.android.ui.reader.usecases.ReaderGetReadingPreferencesSyncUseCase
 import org.wordpress.android.ui.uploads.UploadActionUseCase
 import org.wordpress.android.ui.uploads.UploadUtils
 import org.wordpress.android.ui.uploads.UploadUtilsWrapper
@@ -174,7 +172,7 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
     lateinit var analyticsUtilsWrapper: AnalyticsUtilsWrapper
 
     @Inject
-    lateinit var readerPostTableWrapper: ReaderPostTableWrapper
+    lateinit var postOpenedTracker: ReaderPostOpenedTracker
 
     @Inject
     lateinit var postStore: PostStore
@@ -206,9 +204,6 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
     lateinit var readerAvailability: ReaderAvailability
 
     private var isWaitingForReaderAvailability = false
-
-    @Inject
-    lateinit var getReadingPreferencesSyncUseCase: ReaderGetReadingPreferencesSyncUseCase
 
     @Inject
     lateinit var readerPostUpdater: ReaderPostUpdater
@@ -856,27 +851,7 @@ class ReaderPostPagerActivity : BaseAppCompatActivity() {
         )
         trackedPositions.add(position)
 
-        trackPost(idPair.blogId, idPair.postId)
-    }
-
-    /*
-     * perform analytics tracking and bump the page view for the post
-     */
-    private fun trackPost(blogId: Long, postId: Long) {
-        // ReaderPostTable.getBlogPost runs a rawQuery; do it off the main thread
-        // (Volley/post-handler callbacks otherwise park on the SQLite connection pool).
-        lifecycleScope.launch(Dispatchers.IO) {
-            val currentPost = ReaderPostTable.getBlogPost(blogId, postId, true)
-            if (currentPost != null) {
-                readerPostRepository.bumpPageView(currentPost)
-            }
-
-            readerTracker.trackPost(
-                AnalyticsTracker.Stat.READER_ARTICLE_OPENED,
-                readerPostTableWrapper.getBlogPost(blogId, postId, true),
-                getReadingPreferencesSyncUseCase.invoke()
-            )
-        }
+        lifecycleScope.launch { postOpenedTracker.trackPostOpened(idPair.blogId, idPair.postId) }
     }
 
     /*
