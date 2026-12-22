@@ -1,6 +1,7 @@
 package org.wordpress.android.ui.reader.saved
 
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import org.assertj.core.api.Assertions.assertThat
@@ -90,6 +91,7 @@ class ReaderSavedPostsViewModelTest : BaseUnitTest() {
             readerPostRepository,
             readerBlogTableWrapper,
             reblogUseCase,
+            SavedStateHandle(),
             testDispatcher()
         )
     }

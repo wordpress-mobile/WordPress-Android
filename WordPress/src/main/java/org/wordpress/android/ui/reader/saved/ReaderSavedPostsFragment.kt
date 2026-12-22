@@ -195,6 +195,7 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
             is ReaderSavedPostsViewModel.Event.Reblog ->
                 handleCommonReaderNavigationEvent(event.target, ReaderTracker.SOURCE_SAVED, readerTracker)
             ReaderSavedPostsViewModel.Event.ReblogFailed -> showMessage(R.string.reader_reblog_error)
+            ReaderSavedPostsViewModel.Event.ReblogPrivatePost -> showMessage(R.string.reader_reblog_private_post)
             ReaderSavedPostsViewModel.Event.LoadMoreFailed ->
                 showMessage(R.string.reader_error_request_failed_title, R.string.retry, viewModel::loadMore)
         }

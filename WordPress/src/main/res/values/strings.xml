@@ -2576,6 +2576,7 @@
     <string name="reader_no_blog_to_reblog_detail">Once you create a WordPress.com blog, you can reblog content that you like to your own site.</string>
     <string name="reader_no_blog_to_reblog_action">Manage Blogs</string>
     <string name="reader_reblog_error">Reblog failed</string>
+    <string name="reader_reblog_private_post">Posts from private sites can\'t be reblogged</string>
 
     <!-- like counts -->
     <string name="reader_label_like">Like</string>
