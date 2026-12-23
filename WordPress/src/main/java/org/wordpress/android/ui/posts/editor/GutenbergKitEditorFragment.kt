@@ -317,6 +317,12 @@ class GutenbergKitEditorFragment : GutenbergKitEditorFragmentBase() {
             activity?.invalidateOptionsMenu()
         }
 
+        // The error view shows only the error's message; its string form also names the failed
+        // request's URL, which support logs need to trace the failure.
+        gutenbergView.setEditorDidFailToLoad { _, error ->
+            AppLog.e(AppLog.T.EDITOR, "Editor failed to load: $error", error)
+        }
+
         this.gutenbergView = gutenbergView
 
         return rootView
