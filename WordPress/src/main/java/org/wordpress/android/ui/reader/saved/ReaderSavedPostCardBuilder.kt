@@ -72,7 +72,7 @@ class ReaderSavedPostCardBuilder @Inject constructor(
             blogSection = blogSection,
             moreMenuVisibility = card.moreMenuVisibility && hasPost,
             likeAction = if (hasPost) card.likeAction else card.likeAction.copy(isEnabled = false, count = 0),
-            reblogAction = card.reblogAction.copy(isEnabled = false),
+            reblogAction = if (hasPost) card.reblogAction else card.reblogAction.copy(isEnabled = false),
             // rebuilt rather than routed like the others: the shared builder disables it for a post without IDs,
             // such as a page saved by URL, which still needs a way to be removed
             bookmarkAction = PrimaryAction(

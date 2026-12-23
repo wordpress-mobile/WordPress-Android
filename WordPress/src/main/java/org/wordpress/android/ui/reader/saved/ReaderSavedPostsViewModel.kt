@@ -2,6 +2,7 @@ package org.wordpress.android.ui.reader.saved
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,6 +30,7 @@ import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SubmenuActi
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionsHandler
 import org.wordpress.android.ui.reader.discover.ReaderPostMoreButtonUiStateBuilder
+import org.wordpress.android.ui.reader.reblog.ReblogUseCase
 import org.wordpress.android.ui.reader.repository.FetchPostResult
 import org.wordpress.android.ui.reader.repository.ReaderPostRepository
 import org.wordpress.android.ui.reader.saved.ReaderSavedPostsRepository.WriteResult
@@ -63,6 +65,8 @@ class ReaderSavedPostsViewModel @Inject constructor(
     private val moreMenuBuilder: ReaderPostMoreButtonUiStateBuilder,
     private val readerPostRepository: ReaderPostRepository,
     private val readerBlogTableWrapper: ReaderBlogTableWrapper,
+    private val reblogUseCase: ReblogUseCase,
+    private val savedStateHandle: SavedStateHandle,
     @Named(IO_THREAD) private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     /** A saved item and the card that shows it. */
@@ -88,6 +92,13 @@ class ReaderSavedPostsViewModel @Inject constructor(
         /** Undoing an unsave went past the account's limit of saved posts. */
         data object TooManySaves : Event()
         data object LoadMoreFailed : Event()
+
+        /** Where reblogging a post goes once a site is picked for it */
+        data class Reblog(val target: ReaderNavigationEvents) : Event()
+        data object ReblogFailed : Event()
+
+        /** The saved list doesn't say whether a post is private, so this is only known once Reblog is tapped */
+        data object ReblogPrivatePost : Event()
 
         /** Shows the item at [index], such as a post an undo restored, which comes back as the newest. */
         data class ScrollTo(val index: Int) : Event()
@@ -123,6 +134,20 @@ class ReaderSavedPostsViewModel @Inject constructor(
 
     // the next reload rebuilds liked posts' cards, rather than a reload already under way putting them back
     private var areLikedCardsStale = false
+
+    // where the post being reblogged is stored while the site picker is open, kept in case the process dies
+    // meanwhile
+    private var pendingReblogIds: ReaderSavedPostIds?
+        get() = savedStateHandle.get<LongArray>(KEY_PENDING_REBLOG)?.let { (blogId, postId, isFeed) ->
+            ReaderSavedPostIds(blogId, postId, isFeed != 0L)
+        }
+        set(ids) {
+            savedStateHandle[KEY_PENDING_REBLOG] = ids?.run { longArrayOf(blogId, postId, if (isFeed) 1 else 0) }
+        }
+
+    // the Reblog tap getting its post, which a later one cancels so a slow fetch can't replace the post the picker
+    // is open for
+    private var reblogJob: Job? = null
 
     // the post whose more menu is open, and the menu's items
     private var moreMenu: Pair<ReaderSavedKey, List<ReaderPostCardAction>>? = null
@@ -261,8 +286,12 @@ class ReaderSavedPostsViewModel @Inject constructor(
             _events.trySend(Event.OpenComments(identity.localBlogId, identity.localPostId))
             return
         }
-        viewModelScope.launch {
+        val job = viewModelScope.launch {
             storedPost(item)?.let { onAction(item, it, type) }
+        }
+        if (type == ReaderPostCardActionType.REBLOG) {
+            reblogJob?.cancel()
+            reblogJob = job
         }
     }
 
@@ -270,7 +299,26 @@ class ReaderSavedPostsViewModel @Inject constructor(
         if (type == ReaderPostCardActionType.LIKE && likedItems.put(item.key, item) != item) {
             matchCardLikes(item, post)
         }
+        if (type == ReaderPostCardActionType.REBLOG) {
+            if (post.isPrivate) {
+                _events.send(Event.ReblogPrivatePost)
+                return
+            }
+            pendingReblogIds = item.postIds()
+        }
         actionsHandler.onAction(post, type, isBookmarkList = true, source = ReaderTracker.SOURCE_SAVED)
+    }
+
+    fun onReblogSiteSelected(siteLocalId: Int) {
+        viewModelScope.launch {
+            // read again from where it's stored, which a fetched post is too
+            val post = pendingReblogIds?.let { withContext(ioDispatcher) { readStoredPost(it) } }
+            pendingReblogIds = null
+            val target = post?.let {
+                reblogUseCase.convertReblogStateToNavigationEvent(reblogUseCase.onReblogSiteSelected(siteLocalId, it))
+            }
+            _events.trySend(if (target != null) Event.Reblog(target) else Event.ReblogFailed)
+        }
     }
 
     private fun onMoreClicked(item: ReaderSavedListItem) {
@@ -527,5 +575,9 @@ class ReaderSavedPostsViewModel @Inject constructor(
         actionsHandler.onCleared()
         observable?.close()
         collection?.close()
+    }
+
+    companion object {
+        private const val KEY_PENDING_REBLOG = "pending_reblog"
     }
 }

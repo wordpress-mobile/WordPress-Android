@@ -567,8 +567,8 @@ private class TileScope(
 )
 
 /**
- * Taps open the post. The tile's "⋯" button, or a long press, opens a short menu: save, like (with its count) and
- * share, so a tile needs no action row of its own. Screen readers get save and like directly.
+ * Taps open the post. The tile's "⋯" button, or a long press, opens a short menu: the card's primary actions and
+ * share, so a tile needs no action row of its own. Screen readers get the primary actions directly.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -626,7 +626,7 @@ private fun TileMenuBox(uiState: ReaderPostUiState, content: @Composable (TileSc
     }
 }
 
-/** Save and like, from the card's action row, with the like count */
+/** The card's primary actions, with their counts */
 @Composable
 private fun TileMenuActions(
     uiState: ReaderPostUiState,
@@ -659,9 +659,9 @@ private fun TileMenuActions(
     }
 }
 
-/** The card's actions a tile offers, save and like, when they can be used */
+/** The card's primary actions a tile offers, when they can be used */
 private fun ReaderPostUiState.tilePrimaryActions(): List<PrimaryAction> =
-    listOf(bookmarkAction, likeAction).filter { it.isEnabled && it.onClicked != null }
+    listOf(bookmarkAction, likeAction, reblogAction).filter { it.isEnabled && it.onClicked != null }
 
 @Composable
 private fun primaryActionLabel(action: PrimaryAction): String = stringResource(
@@ -669,6 +669,7 @@ private fun primaryActionLabel(action: PrimaryAction): String = stringResource(
         ReaderPostCardActionType.BOOKMARK -> {
             if (action.isSelected) R.string.reader_secondary_bookmarked else R.string.save
         }
+        ReaderPostCardActionType.REBLOG -> R.string.reader_view_reblog
         else -> if (action.isSelected) R.string.mnu_comment_liked else R.string.like
     }
 )
@@ -679,6 +680,7 @@ private fun primaryActionIcon(action: PrimaryAction): Int = when (action.type) {
     } else {
         R.drawable.ic_bookmark_outline_new_24dp
     }
+    ReaderPostCardActionType.REBLOG -> R.drawable.ic_reblog_new_24dp
     else -> if (action.isSelected) {
         R.drawable.ic_like_fill_new_24dp
     } else {

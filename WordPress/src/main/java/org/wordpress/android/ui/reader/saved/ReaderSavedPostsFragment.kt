@@ -1,5 +1,7 @@
 package org.wordpress.android.ui.reader.saved
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -24,8 +26,11 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.wordpress.android.R
 import org.wordpress.android.models.ReaderTag
+import org.wordpress.android.ui.RequestCodes
 import org.wordpress.android.ui.compose.theme.AppThemeM3
+import org.wordpress.android.ui.main.ChooseSiteActivity
 import org.wordpress.android.ui.main.WPMainActivity
+import org.wordpress.android.ui.mysite.SelectedSiteRepository
 import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.reader.ReaderActivityLauncher
 import org.wordpress.android.ui.reader.LocalReaderPostPaneHost
@@ -132,6 +137,17 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
         viewModel.start(photonWidth, (photonWidth / FEATURED_IMAGE_ASPECT_RATIO).toInt())
     }
 
+    // the site picker a reblog opens, through the post actions shared with the Reader's other lists
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == RequestCodes.SITE_PICKER && resultCode == Activity.RESULT_OK && data != null) {
+            val siteLocalId = data.getIntExtra(ChooseSiteActivity.KEY_SITE_LOCAL_ID, SelectedSiteRepository.UNAVAILABLE)
+            viewModel.onReblogSiteSelected(siteLocalId)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         viewModel.onResume()
@@ -176,6 +192,10 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
                 listState.requestScrollToItem(event.index)
             }
             ReaderSavedPostsViewModel.Event.TooManySaves -> showMessage(R.string.reader_saved_posts_limit_reached)
+            is ReaderSavedPostsViewModel.Event.Reblog ->
+                handleCommonReaderNavigationEvent(event.target, ReaderTracker.SOURCE_SAVED, readerTracker)
+            ReaderSavedPostsViewModel.Event.ReblogFailed -> showMessage(R.string.reader_reblog_error)
+            ReaderSavedPostsViewModel.Event.ReblogPrivatePost -> showMessage(R.string.reader_reblog_private_post)
             ReaderSavedPostsViewModel.Event.LoadMoreFailed ->
                 showMessage(R.string.reader_error_request_failed_title, R.string.retry, viewModel::loadMore)
         }

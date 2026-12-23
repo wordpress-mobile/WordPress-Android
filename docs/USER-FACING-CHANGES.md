@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Reblog is back in Reader Gallery mode, the native post view and Saved**
+  Gallery mode, the native post view and the Saved list had no way to reblog a post, so it took switching to List view or "Show with the web view" to reblog. A gallery tile's menu now offers Reblog alongside Save and Like, the floating action bar on a post opened natively has a Reblog button in place of Share (now in the post's ⋮ menu), and saved posts have Reblog again.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Reader → Gallery mode → a tile's ⋯ button or long press; Reader → open a post → floating action bar; Reader → Saved
+  - **Notes:** As in List view, Reblog doesn't show for private posts or when signed out, nor for a page saved by its address. Saved can't tell a post is private until Reblog is tapped, so there it shows "Posts from private sites can't be reblogged" instead.
+
 - **Feedback form's support link opens the new support screen**
   The support link in the app's feedback form sent you to the old Help & Support screen even when
   the new support experience was enabled everywhere else in the app, so the same session could show

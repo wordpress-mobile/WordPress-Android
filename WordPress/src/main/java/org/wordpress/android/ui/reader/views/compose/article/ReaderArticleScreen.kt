@@ -37,7 +37,6 @@ import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -70,6 +69,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
@@ -228,7 +228,7 @@ fun ReaderArticleScreen(
             exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            detailsState?.let { ActionPill(it, actions.screen.onShareClick) }
+            detailsState?.let { ActionPill(it) }
         }
         footnote?.let { ReaderArticleFootnoteSheet(it, onDismiss = { footnote = null }) }
     }
@@ -523,9 +523,9 @@ internal fun ReaderOverlayButton(icon: ImageVector, label: String, onClick: () -
     }
 }
 
-/** Save, like, comments and share, floating over the post */
+/** The post's actions, floating over the post; share is in the more menu */
 @Composable
-private fun ActionPill(state: ReaderPostDetailsUiState, onShare: () -> Unit) {
+private fun ActionPill(state: ReaderPostDetailsUiState) {
     val colors = articleColors
     val postActions = state.actions
     val locale = LocalConfiguration.current.locales[0]
@@ -544,8 +544,13 @@ private fun ActionPill(state: ReaderPostDetailsUiState, onShare: () -> Unit) {
     ) {
         PillAction(state, postActions.bookmarkAction, countFormat, Icons.Rounded.BookmarkBorder, Icons.Rounded.Bookmark)
         PillAction(state, postActions.likeAction, countFormat, Icons.Rounded.FavoriteBorder, Icons.Rounded.Favorite)
+        PillAction(
+            state,
+            postActions.reblogAction,
+            countFormat,
+            ImageVector.vectorResource(R.drawable.ic_reblog_new_24dp)
+        )
         PillAction(state, postActions.commentsAction, countFormat, Icons.AutoMirrored.Rounded.Comment)
-        PillButton(Icons.Rounded.Share, stringResource(R.string.share_desc), countText = null, onClick = onShare)
     }
 }
 
