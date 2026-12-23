@@ -41,7 +41,7 @@ class GutenbergKitLoadFailureTrackerTest {
         assertThat(tracker.properties(error)).isEqualTo(
             mapOf(
                 "category" to "wordpress",
-                "request_url" to URL,
+                "request_url" to MASKED_URL,
                 "wordpress_error_code" to "rest_forbidden",
                 "error_domain" to error.javaClass.name
             )
@@ -56,7 +56,7 @@ class GutenbergKitLoadFailureTrackerTest {
             mapOf(
                 "category" to "http",
                 "http_status" to 404,
-                "request_url" to URL,
+                "request_url" to MASKED_URL,
                 "error_domain" to error.javaClass.name
             )
         )
@@ -70,7 +70,7 @@ class GutenbergKitLoadFailureTrackerTest {
             mapOf(
                 "category" to "http",
                 "http_status" to 500,
-                "request_url" to URL,
+                "request_url" to MASKED_URL,
                 "error_domain" to error.javaClass.name
             )
         )
@@ -83,11 +83,34 @@ class GutenbergKitLoadFailureTrackerTest {
         assertThat(tracker.properties(error)).isEqualTo(
             mapOf(
                 "category" to "document",
-                "request_url" to URL,
+                "request_url" to MASKED_URL,
                 "reason" to "HTTP 404",
                 "error_domain" to error.javaClass.name
             )
         )
+    }
+
+    @Test
+    fun `a request URL keeps its path and query but masks its host and port`() {
+        val error = EditorHTTPClientError.Unknown(
+            responseData = ByteArray(0),
+            statusCode = 404,
+            url = "https://intranet.example:8443/wp-json/wp/v2/types/post?context=edit"
+        )
+
+        assertThat(tracker.properties(error)["request_url"])
+            .isEqualTo("ixxxxxxt.example:8443/wp-json/wp/v2/types/post?context=edit")
+    }
+
+    @Test
+    fun `a request URL on an IP address reports only its path`() {
+        val error = EditorHTTPClientError.Unknown(
+            responseData = ByteArray(0),
+            statusCode = 404,
+            url = "http://192.168.1.5/wp-json/wp/v2/settings"
+        )
+
+        assertThat(tracker.properties(error)["request_url"]).isEqualTo("/wp-json/wp/v2/settings")
     }
 
     @Test
@@ -110,5 +133,6 @@ class GutenbergKitLoadFailureTrackerTest {
 
     private companion object {
         const val URL = "https://example.com/wp-json/wp-block-editor/v1/settings"
+        const val MASKED_URL = "exxxxxe.com/wp-json/wp-block-editor/v1/settings"
     }
 }
