@@ -19,15 +19,18 @@ class GutenbergKitLoadFailureTrackerTest {
 
     @Test
     fun `tracks the load failed event with the site`() {
-        val site = SiteModel()
-        val error = EditorHTTPClientError.DownloadFailed(statusCode = 404, url = URL)
+        val site = SiteModel().apply { url = "https://example.com/~nick/blog" }
+        val error = EditorHTTPClientError.DownloadFailed(
+            statusCode = 404,
+            url = "https://example.com/~nick/blog/wp-json/wp/v2/settings"
+        )
 
         tracker.track(error, site)
 
         verify(analyticsTrackerWrapper).track(
             eq(Stat.GUTENBERG_KIT_EDITOR_LOAD_FAILED),
             eq(site),
-            eq(tracker.properties(error))
+            eq(tracker.properties(error, site.url))
         )
     }
 
@@ -114,6 +117,35 @@ class GutenbergKitLoadFailureTrackerTest {
     }
 
     @Test
+    fun `a request URL drops the path of a site in a subdirectory`() {
+        val url = "https://example.com/~nick/blog/wp-json/wp/v2/settings"
+
+        assertThat(requestUrl(url, "https://example.com/~nick/blog")).isEqualTo("exxxxxe.com/wp-json/wp/v2/settings")
+        assertThat(requestUrl(url, "example.com/~nick/blog/")).isEqualTo("exxxxxe.com/wp-json/wp/v2/settings")
+    }
+
+    @Test
+    fun `a request URL drops the site's path for plain permalinks`() {
+        assertThat(
+            requestUrl("https://example.com/blog/?rest_route=/wp/v2/posts/42&context=edit", "https://example.com/blog")
+        ).isEqualTo("exxxxxe.com/?rest_route=/wp/v2/posts/42&context=edit")
+    }
+
+    @Test
+    fun `a request URL drops only whole segments of the site's path`() {
+        assertThat(requestUrl("https://example.com/blogging/wp-json/wp/v2/settings", "https://example.com/blog"))
+            .isEqualTo("exxxxxe.com/blogging/wp-json/wp/v2/settings")
+    }
+
+    @Test
+    fun `a request URL keeps a path outside the site's`() {
+        assertThat(requestUrl("https://example.com/wp-json/wp/v2/settings", "https://example.com/blog"))
+            .isEqualTo("exxxxxe.com/wp-json/wp/v2/settings")
+        assertThat(requestUrl("https://example.com/wp-json/wp/v2/settings", null))
+            .isEqualTo("exxxxxe.com/wp-json/wp/v2/settings")
+    }
+
+    @Test
     fun `a network error reports no URL`() {
         val error = UnknownHostException("example.com")
 
@@ -130,6 +162,11 @@ class GutenbergKitLoadFailureTrackerTest {
             mapOf("category" to "unknown", "error_domain" to "java.lang.IllegalStateException")
         )
     }
+
+    private fun requestUrl(url: String, siteUrl: String?) = tracker.properties(
+        EditorHTTPClientError.Unknown(responseData = ByteArray(0), statusCode = 404, url = url),
+        siteUrl
+    )["request_url"]
 
     private companion object {
         const val URL = "https://example.com/wp-json/wp-block-editor/v1/settings"

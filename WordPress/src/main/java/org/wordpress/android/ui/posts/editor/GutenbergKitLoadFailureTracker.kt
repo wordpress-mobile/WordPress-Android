@@ -18,35 +18,35 @@ class GutenbergKitLoadFailureTracker @Inject constructor(
     private val analyticsTrackerWrapper: AnalyticsTrackerWrapper
 ) {
     fun track(error: Throwable, site: SiteModel?) {
-        analyticsTrackerWrapper.track(Stat.GUTENBERG_KIT_EDITOR_LOAD_FAILED, site, properties(error))
+        analyticsTrackerWrapper.track(Stat.GUTENBERG_KIT_EDITOR_LOAD_FAILED, site, properties(error, site?.url))
     }
 
     /**
      * iOS also sends `error_code`, the `NSError` code, which has no counterpart here; the error's
      * class stands in for the `NSError` domain.
      */
-    internal fun properties(error: Throwable): Map<String, Any?> {
+    internal fun properties(error: Throwable, siteUrl: String? = null): Map<String, Any?> {
         val properties = mutableMapOf<String, Any?>(ERROR_DOMAIN to error.javaClass.name)
         when (error) {
             is EditorHTTPClientError.WPErrorResponse -> {
                 properties[CATEGORY] = "wordpress"
-                properties[REQUEST_URL] = maskRequestUrl(error.url)
+                properties[REQUEST_URL] = maskRequestUrl(error.url, siteUrl)
                 properties[WORDPRESS_ERROR_CODE] = error.error.code
             }
             is EditorHTTPClientError.DownloadFailed -> {
                 properties[CATEGORY] = "http"
                 properties[HTTP_STATUS] = error.statusCode
-                properties[REQUEST_URL] = maskRequestUrl(error.url)
+                properties[REQUEST_URL] = maskRequestUrl(error.url, siteUrl)
             }
             is EditorHTTPClientError.Unknown -> {
                 properties[CATEGORY] = "http"
                 properties[HTTP_STATUS] = error.statusCode
-                properties[REQUEST_URL] = maskRequestUrl(error.url)
+                properties[REQUEST_URL] = maskRequestUrl(error.url, siteUrl)
             }
             // Android only: iOS doesn't report a failed editor document load to its host.
             is EditorDocumentLoadException -> {
                 properties[CATEGORY] = "document"
-                properties[REQUEST_URL] = maskRequestUrl(error.url)
+                properties[REQUEST_URL] = maskRequestUrl(error.url, siteUrl)
                 properties[REASON] = error.reason
             }
             is IOException -> properties[CATEGORY] = "network"
@@ -57,14 +57,25 @@ class GutenbergKitLoadFailureTracker @Inject constructor(
 
     /**
      * Masks the host as application password analytics do, since a self-hosted site's address
-     * would otherwise reach analytics. The path and query, which GutenbergKit builds from fixed
-     * strings, are kept to show which request failed.
+     * would otherwise reach analytics, and drops the site's own path, such as `/~nick/blog` for a
+     * site in a subdirectory, for the same reason. What remains, e.g. `/wp-json/wp/v2/settings`,
+     * shows which request failed. A REST root outside the site's path keeps its path.
      */
-    private fun maskRequestUrl(url: String): String {
+    private fun maskRequestUrl(url: String, siteUrl: String?): String {
         val parsed = url.toHttpUrlOrNull() ?: return maskSiteUrl(url)
         val query = parsed.encodedQuery?.let { "?$it" }.orEmpty()
-        return maskSiteUrl(url) + parsed.encodedPath + query
+        return maskSiteUrl(url) + removeSitePath(parsed.encodedPath, siteUrl) + query
     }
+
+    private fun removeSitePath(path: String, siteUrl: String?): String {
+        val sitePath = siteUrl?.let(::parseSiteUrl)?.encodedPath?.trimEnd('/').orEmpty()
+        // Only whole segments: a site at `/blog` leaves `/blogging/…` alone.
+        val isUnderSitePath = sitePath.isNotEmpty() && (path == sitePath || path.startsWith("$sitePath/"))
+        return if (isUnderSitePath) path.removePrefix(sitePath).ifEmpty { "/" } else path
+    }
+
+    private fun parseSiteUrl(url: String) =
+        url.trim().let { if ("://" in it) it else "https://$it" }.toHttpUrlOrNull()
 
     private companion object {
         const val CATEGORY = "category"
