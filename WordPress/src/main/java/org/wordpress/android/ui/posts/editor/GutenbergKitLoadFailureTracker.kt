@@ -7,6 +7,8 @@ import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 import org.wordpress.android.util.analytics.maskSiteUrl
 import org.wordpress.gutenberg.EditorDocumentLoadException
 import org.wordpress.gutenberg.EditorHTTPClientError
+import java.io.EOFException
+import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.ProtocolException
 import java.net.SocketException
@@ -54,13 +56,17 @@ class GutenbergKitLoadFailureTracker @Inject constructor(
                 properties[REASON] = error.reason
             }
             // Like iOS's URLError, only failures to reach the server: other IOExceptions, such as
-            // a full disk while GutenbergKit caches what it fetched, are `unknown`.
+            // a full disk while GutenbergKit caches what it fetched, are `unknown`. So is OkHttp's
+            // StreamResetException for a dropped HTTP/2 stream, as its class is internal API.
             is UnknownHostException,
             is SocketException,
             is InterruptedIOException,
             is SSLException,
             is ProtocolException -> properties[CATEGORY] = "network"
-            else -> properties[CATEGORY] = "unknown"
+            // OkHttp reports a server that closes before sending headers as a plain IOException
+            // caused by an EOFException.
+            else -> properties[CATEGORY] =
+                if (error is IOException && error.cause is EOFException) "network" else "unknown"
         }
         return properties
     }

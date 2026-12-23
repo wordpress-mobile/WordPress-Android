@@ -11,6 +11,7 @@ import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 import org.wordpress.gutenberg.EditorDocumentLoadException
 import org.wordpress.gutenberg.EditorHTTPClientError
 import org.wordpress.gutenberg.WPError
+import java.io.EOFException
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -170,6 +171,7 @@ class GutenbergKitLoadFailureTrackerTest {
             InterruptedIOException("timeout"),
             SSLHandshakeException("Handshake failed"),
             ProtocolException("Too many follow-up requests"),
+            IOException("unexpected end of stream on https://example.com/...", EOFException("\\n not found")),
         ).forEach { error ->
             assertThat(tracker.properties(error)["category"]).describedAs(error.toString()).isEqualTo("network")
         }
