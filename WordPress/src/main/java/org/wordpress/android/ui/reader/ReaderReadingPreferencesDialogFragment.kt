@@ -79,8 +79,14 @@ class ReaderReadingPreferencesDialogFragment : DialogFragment() {
             when (it) {
                 is ActionEvent.Close -> dismiss()
                 is ActionEvent.SaveAndClose -> {
-                    (activity as? ReaderPostPagerActivity)
-                        ?.recreatePages()
+                    // the post is styled as it's built, so it's rebuilt to show the new preferences
+                    val pager = activity as? ReaderPostPagerActivity
+                    val post = parentFragment as? ReaderPostDetailFragment
+                    if (pager != null) {
+                        pager.recreatePages()
+                    } else if (post != null) {
+                        post.findPostPaneHost()?.recreatePostPane(post.readingPosition())
+                    }
                     dismiss()
                 }
             }

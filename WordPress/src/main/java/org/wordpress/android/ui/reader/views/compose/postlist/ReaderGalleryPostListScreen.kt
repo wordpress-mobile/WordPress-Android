@@ -45,8 +45,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -85,6 +90,7 @@ import org.wordpress.android.ui.reader.discover.ReaderCardUiState.ReaderPostUiSt
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.PrimaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardAction.SecondaryAction
 import org.wordpress.android.ui.reader.discover.ReaderPostCardActionType
+import org.wordpress.android.ui.reader.isOpenInPane
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyButton
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListItem
@@ -106,6 +112,10 @@ private val GRID_SPACING = 12.dp
 private val HERO_TEXT_MAX_WIDTH = 600.dp
 private val HERO_HEIGHT = 420.dp
 private val TILE_CORNER = 14.dp
+
+// a ring just outside the tile, within GRID_SPACING, so it shows on any tile's colors
+private val SELECTED_RING_GAP = 3.dp
+private val SELECTED_RING_WIDTH = 2.dp
 
 // tiles are kept between 4:5 and square, as in WPFolio; until an image is sampled they alternate
 private const val MIN_TILE_RATIO = 0.8f
@@ -317,6 +327,7 @@ private fun HeroTile(uiState: ReaderPostUiState) {
             modifier = modifier.modifier
                 .fillMaxWidth()
                 .height(HERO_HEIGHT)
+                .selectedRing(uiState.isOpenInPane(), MaterialTheme.colorScheme.primary)
                 .clip(RoundedCornerShape(TILE_CORNER))
                 .background(accent)
         ) {
@@ -389,6 +400,7 @@ private fun ImageTile(uiState: ReaderPostUiState) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(ratio)
+                    .selectedRing(uiState.isOpenInPane(), MaterialTheme.colorScheme.primary)
                     .clip(RoundedCornerShape(TILE_CORNER))
                     .background(accent)
             ) {
@@ -434,6 +446,7 @@ private fun QuoteTile(uiState: ReaderPostUiState) {
             modifier = modifier.modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
+                .selectedRing(uiState.isOpenInPane(), MaterialTheme.colorScheme.primary)
                 .clip(RoundedCornerShape(TILE_CORNER))
                 .background(accent)
                 .padding(16.dp)
@@ -749,4 +762,23 @@ private fun accentColor(uiState: ReaderPostUiState, sampled: Int?) =
 private fun placeholderRatio(uiState: ReaderPostUiState): Float {
     val index = Math.floorMod(uiState.postId, TILE_PATTERN_SIZE.toLong()).toInt()
     return if (index == 0 || index == TILE_PATTERN_SIZE - 1) MIN_TILE_RATIO else MAX_TILE_RATIO
+}
+
+/** Draws a ring around the tile while its post is open in the pane beside the feed */
+private fun Modifier.selectedRing(isSelected: Boolean, color: Color) = if (isSelected) {
+    drawWithContent {
+        drawContent()
+        val gap = SELECTED_RING_GAP.toPx()
+        val width = SELECTED_RING_WIDTH.toPx()
+        val inset = gap + width / 2
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(-inset, -inset),
+            size = Size(size.width + inset * 2, size.height + inset * 2),
+            cornerRadius = CornerRadius(TILE_CORNER.toPx() + inset),
+            style = Stroke(width),
+        )
+    }
+} else {
+    this
 }

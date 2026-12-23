@@ -26,7 +26,7 @@ class PostUploadAnalyticsTracker @Inject constructor(
      */
     fun getEditorTrackingValue(post: PostImmutableModel, site: SiteModel?): String {
         val editor = when {
-            !PostUtils.shouldShowGutenbergEditor(post.isLocalDraft, post.content, site) -> Editor.CLASSIC
+            !PostUtils.shouldShowGutenbergEditorForContent(post.content, site) -> Editor.CLASSIC
             site != null && gutenbergKitFeatureChecker.shouldFallBackForMissingApplicationPassword(site) ->
                 Editor.GUTENBERG
             gutenbergKitFeatureChecker.isGutenbergKitEnabled(site) -> Editor.GUTENBERG_KIT

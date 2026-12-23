@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,10 @@ import org.wordpress.android.ui.compose.theme.AppThemeM3
 import org.wordpress.android.ui.main.WPMainActivity
 import org.wordpress.android.ui.pages.SnackbarMessageHolder
 import org.wordpress.android.ui.reader.ReaderActivityLauncher
+import org.wordpress.android.ui.reader.LocalReaderPostPaneHost
+import org.wordpress.android.ui.reader.feedImageWidth
+import org.wordpress.android.ui.reader.findPostPaneHost
+import org.wordpress.android.ui.reader.openPostInPaneOr
 import org.wordpress.android.ui.reader.handleCommonReaderNavigationEvent
 import org.wordpress.android.ui.reader.comments.ThreadedCommentsActionSource
 import org.wordpress.android.ui.reader.repository.ReaderPostListRepository
@@ -41,7 +46,6 @@ import org.wordpress.android.ui.reader.views.compose.ReaderScrollingFeed
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderGalleryPostListScreen
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderPostListActions
 import org.wordpress.android.ui.utils.UiString.UiStringRes
-import org.wordpress.android.util.DisplayUtils
 import org.wordpress.android.util.SnackbarItem
 import org.wordpress.android.util.SnackbarSequencer
 import uniffi.wp_api.ReaderSavedKey
@@ -85,20 +89,23 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
             onLoadMore = actions.onLoadMore,
             onEmptyStateButtonClicked = actions.onEmptyStateButtonClicked
         )
+        val paneHost = findPostPaneHost()
         return MeasureOnLayoutComposeView(requireContext(), {
             AppThemeM3 {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                 val isGallery by layoutPreference.isGallery.collectAsStateWithLifecycle()
                 SideEffect { isGalleryShown = isGallery }
-                if (isGallery) {
-                    ReaderGalleryPostListScreen(
-                        uiState = remember(uiState) { uiState.toPostListUiState() },
-                        gridState = gridState,
-                        actions = galleryActions,
-                        canLoadMore = uiState.hasMore
-                    )
-                } else {
-                    ReaderSavedPostsScreen(uiState = uiState, listState = listState, actions = actions)
+                CompositionLocalProvider(LocalReaderPostPaneHost provides paneHost) {
+                    if (isGallery) {
+                        ReaderGalleryPostListScreen(
+                            uiState = remember(uiState) { uiState.toPostListUiState() },
+                            gridState = gridState,
+                            actions = galleryActions,
+                            canLoadMore = uiState.hasMore
+                        )
+                    } else {
+                        ReaderSavedPostsScreen(uiState = uiState, listState = listState, actions = actions)
+                    }
                 }
             }
         })
@@ -121,14 +128,18 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
             event.applyIfNotHandled { showSnackbar(this) }
         }
         // the images are sized as in the Reader's other post lists
-        val photonWidth = DisplayUtils.getWindowPixelWidth(requireContext()) -
-            resources.getDimensionPixelSize(R.dimen.reader_card_margin) * 2
+        val photonWidth = feedImageWidth()
         viewModel.start(photonWidth, (photonWidth / FEATURED_IMAGE_ASPECT_RATIO).toInt())
     }
 
     override fun onResume() {
         super.onResume()
         viewModel.onResume()
+    }
+
+    /** Catches up with a post shown in the Reader's pane beside this list, which doesn't pause the list */
+    fun onPostPaneChanged() {
+        if (isResumed) viewModel.onResume()
     }
 
     override fun onScrollToTop() {
@@ -174,14 +185,16 @@ class ReaderSavedPostsFragment : Fragment(), WPMainActivity.OnScrollToTopListene
         val context = requireContext()
         val ids = item.postIds()
         if (ids != null) {
-            ReaderActivityLauncher.showReaderPostDetail(
-                context = context,
-                isFeed = ids.isFeed,
-                blogId = ids.blogId,
-                postId = ids.postId,
-                directOperation = null,
-                isRelatedPost = false
-            )
+            openPostInPaneOr(ids.blogId, ids.postId, ids.isFeed) {
+                ReaderActivityLauncher.showReaderPostDetail(
+                    context = context,
+                    isFeed = ids.isFeed,
+                    blogId = ids.blogId,
+                    postId = ids.postId,
+                    directOperation = null,
+                    isRelatedPost = false
+                )
+            }
         } else {
             // a page saved by URL, or a feed's post without its feed
             ReaderActivityLauncher.openUrl(context, item.post?.identity?.url ?: (item.key as? ReaderSavedKey.Url)?.url)

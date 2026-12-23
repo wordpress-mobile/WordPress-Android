@@ -30,13 +30,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import org.wordpress.android.R
+import org.wordpress.android.ui.reader.readerCardMargin
 import org.wordpress.android.ui.reader.ReaderConstants
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListItem
@@ -90,7 +90,7 @@ private fun PostList(
     val emptyState = uiState.emptyState
     val items = uiState.items
     val hasPosts = items.any { it is ReaderPostListItem.Post || it is ReaderPostListItem.XPost }
-    val margin = dimensionResource(R.dimen.reader_card_margin)
+    val margin = readerCardMargin()
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         items(items = items, key = { it.key }, contentType = { it::class }) { item ->
