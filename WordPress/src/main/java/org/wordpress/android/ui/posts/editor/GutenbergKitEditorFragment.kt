@@ -56,6 +56,9 @@ class GutenbergKitEditorFragment : GutenbergKitEditorFragmentBase() {
     @Inject
     lateinit var siteStore: SiteStore
 
+    @Inject
+    lateinit var loadFailureTracker: GutenbergKitLoadFailureTracker
+
     private var gutenbergView: GutenbergView? = null
     private var isHtmlModeEnabled = false
 
@@ -321,6 +324,7 @@ class GutenbergKitEditorFragment : GutenbergKitEditorFragmentBase() {
         // request's URL, which support logs need to trace the failure.
         gutenbergView.setEditorDidFailToLoad { _, error ->
             AppLog.e(AppLog.T.EDITOR, "Editor failed to load: $error", error)
+            loadFailureTracker.track(error, site)
         }
 
         this.gutenbergView = gutenbergView
