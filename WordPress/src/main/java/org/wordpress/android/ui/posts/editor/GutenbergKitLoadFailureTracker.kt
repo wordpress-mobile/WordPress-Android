@@ -7,8 +7,12 @@ import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 import org.wordpress.android.util.analytics.maskSiteUrl
 import org.wordpress.gutenberg.EditorDocumentLoadException
 import org.wordpress.gutenberg.EditorHTTPClientError
-import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.ProtocolException
+import java.net.SocketException
+import java.net.UnknownHostException
 import javax.inject.Inject
+import javax.net.ssl.SSLException
 
 /**
  * Tracks GutenbergKit editor load failures with the properties WordPress-iOS sends for the same
@@ -49,7 +53,13 @@ class GutenbergKitLoadFailureTracker @Inject constructor(
                 properties[REQUEST_URL] = maskRequestUrl(error.url, siteUrl)
                 properties[REASON] = error.reason
             }
-            is IOException -> properties[CATEGORY] = "network"
+            // Like iOS's URLError, only failures to reach the server: other IOExceptions, such as
+            // a full disk while GutenbergKit caches what it fetched, are `unknown`.
+            is UnknownHostException,
+            is SocketException,
+            is InterruptedIOException,
+            is SSLException,
+            is ProtocolException -> properties[CATEGORY] = "network"
             else -> properties[CATEGORY] = "unknown"
         }
         return properties

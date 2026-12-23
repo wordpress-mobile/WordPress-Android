@@ -11,7 +11,14 @@ import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
 import org.wordpress.gutenberg.EditorDocumentLoadException
 import org.wordpress.gutenberg.EditorHTTPClientError
 import org.wordpress.gutenberg.WPError
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.ConnectException
+import java.net.ProtocolException
+import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import javax.net.ssl.SSLHandshakeException
 
 class GutenbergKitLoadFailureTrackerTest {
     private val analyticsTrackerWrapper = mock<AnalyticsTrackerWrapper>()
@@ -152,6 +159,30 @@ class GutenbergKitLoadFailureTrackerTest {
         assertThat(tracker.properties(error)).isEqualTo(
             mapOf("category" to "network", "error_domain" to "java.net.UnknownHostException")
         )
+    }
+
+    @Test
+    fun `failures to reach the server are network errors`() {
+        listOf(
+            UnknownHostException("example.com"),
+            ConnectException("Failed to connect"),
+            SocketTimeoutException("timeout"),
+            InterruptedIOException("timeout"),
+            SSLHandshakeException("Handshake failed"),
+            ProtocolException("Too many follow-up requests"),
+        ).forEach { error ->
+            assertThat(tracker.properties(error)["category"]).describedAs(error.toString()).isEqualTo("network")
+        }
+    }
+
+    @Test
+    fun `a disk error is unknown, not a network error`() {
+        listOf(
+            IOException("write failed: ENOSPC (No space left on device)"),
+            FileNotFoundException("/data/cache/GutenbergKit/settings (No such file or directory)"),
+        ).forEach { error ->
+            assertThat(tracker.properties(error)["category"]).describedAs(error.toString()).isEqualTo("unknown")
+        }
     }
 
     @Test
