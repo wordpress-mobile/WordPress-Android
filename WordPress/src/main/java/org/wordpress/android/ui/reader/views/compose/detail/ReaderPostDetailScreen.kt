@@ -112,7 +112,7 @@ data class ReaderPostDetailTopBarState(
  * what waits for it, fullscreen video and snackbars
  */
 @Stable
-class ReaderPostDetailChromeState(canScroll: () -> Boolean) {
+class ReaderPostDetailChromeState(canScroll: (hiddenHeight: Float) -> Boolean) {
     /** Whether the post's body and the bottom bar are showing, which they aren't while it loads or fails */
     var isPostShown by mutableStateOf(false)
 

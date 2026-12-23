@@ -16,6 +16,7 @@ import androidx.compose.ui.res.colorResource
 import org.wordpress.android.R
 import org.wordpress.android.ui.reader.readerCardMargin
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
+import org.wordpress.android.ui.reader.views.compose.READER_EMPTY_STATE_KEY
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostCard
 import org.wordpress.android.ui.reader.views.compose.postlist.ReaderPostListEmptyState
 import org.wordpress.android.ui.rs.contentlist.ContentListPullToRefreshBox
@@ -53,7 +54,7 @@ fun ReaderSavedPostsScreen(
                 }
             }
             emptyState(uiState)?.let { emptyState ->
-                item(key = "empty") {
+                item(key = READER_EMPTY_STATE_KEY) {
                     ReaderPostListEmptyState(
                         emptyState = emptyState,
                         onButtonClick = actions.onEmptyStateButtonClicked,

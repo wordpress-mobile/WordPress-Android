@@ -41,6 +41,7 @@ import org.wordpress.android.ui.reader.ReaderConstants
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListItem
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListUiState
+import org.wordpress.android.ui.reader.views.compose.READER_EMPTY_STATE_KEY
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostCard
 import org.wordpress.android.ui.reader.views.compose.readableWidth
 import org.wordpress.android.ui.rs.contentlist.ContentListPullToRefreshBox
@@ -103,7 +104,7 @@ private fun PostList(
         }
         if (emptyState != null) {
             val isTopAligned = emptyState.isTopAligned(hasItems = items.isNotEmpty())
-            item(key = "empty") {
+            item(key = READER_EMPTY_STATE_KEY) {
                 ReaderPostListEmptyState(
                     emptyState = emptyState,
                     onButtonClick = actions.onEmptyStateButtonClicked,

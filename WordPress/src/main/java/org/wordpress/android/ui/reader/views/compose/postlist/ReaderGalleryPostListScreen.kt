@@ -95,6 +95,7 @@ import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyButton
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListEmptyState
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListItem
 import org.wordpress.android.ui.reader.viewmodels.ReaderPostListUiState
+import org.wordpress.android.ui.reader.views.compose.READER_EMPTY_STATE_KEY
 import org.wordpress.android.ui.reader.views.compose.detail.MEDIUM_EMPHASIS_ALPHA
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderCardImageKeys
 import org.wordpress.android.ui.reader.views.compose.postcard.ReaderPostMoreMenuItem
@@ -235,7 +236,7 @@ private fun GalleryGrid(
             }
             if (emptyState != null) {
                 val isTopAligned = emptyState.isTopAligned(hasItems = items.isNotEmpty())
-                item(key = "empty", span = StaggeredGridItemSpan.FullLine) {
+                item(key = READER_EMPTY_STATE_KEY, span = StaggeredGridItemSpan.FullLine) {
                     GalleryEmptyState(emptyState, isTopAligned, viewportHeight, actions.onEmptyStateButtonClicked)
                 }
             }

@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -88,6 +89,7 @@ import org.wordpress.android.ui.reader.views.compose.ReaderTopAppBar
 import org.wordpress.android.ui.reader.views.compose.ReaderTopBarScrollConnection
 import org.wordpress.android.ui.reader.views.compose.RetainedComposeView
 import org.wordpress.android.ui.reader.views.compose.enableNestedScrollInterop
+import org.wordpress.android.ui.reader.views.compose.endsBelow
 import org.wordpress.android.ui.reader.views.compose.filter.ReaderFilterType
 import org.wordpress.android.ui.utils.UiHelpers
 import org.wordpress.android.util.SnackbarSequencer
@@ -134,9 +136,7 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
     private var paneReadingPosition: Bundle? = null
     private var isPaneFallbackTracked = false
 
-    private val topBarScrollConnection = ReaderTopBarScrollConnection(
-        canScroll = { feedListState()?.let { it.canScrollForward || it.canScrollBackward } ?: true }
-    )
+    private val topBarScrollConnection = ReaderTopBarScrollConnection(canScroll = ::canFeedScroll)
 
     private val contentView = RetainedComposeView(this) {
         AppThemeM3 {
@@ -317,6 +317,12 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
         val selectedTag = (uiState as? ContentUiState)?.selectedReaderTag
         val isGalleryLayout by layoutPreference.isGallery.collectAsState()
         val isTwoPane = LocalConfiguration.current.isTwoPane()
+        // the scroll connection only holds the bar while it's shown, so show it again if the feed stops being
+        // scrollable while it's moved, as when the feed empties or switches to a layout that fits
+        LaunchedEffect(Unit) {
+            snapshotFlow { canFeedScroll(topBarScrollConnection.topBarHeight) }
+                .collect { if (!it) topBarScrollConnection.reset() }
+        }
         // a Row either way, so the feed keeps its place in the composition, and its fragment, as the window resizes
         Box {
             Row(Modifier.fillMaxSize()) {
@@ -512,6 +518,9 @@ class ReaderFragment : Fragment(), OnScrollToTopListener, SubFilterViewModelProv
     }
 
     private fun feedListState() = (currentFeed as? ReaderScrollingFeed)?.feedListState
+
+    private fun canFeedScroll(hiddenHeight: Float) =
+        feedListState()?.let { it.canScrollForward || it.canScrollBackward || it.endsBelow(hiddenHeight) } ?: true
 
     private fun startReaderViewModel(savedInstanceState: Bundle?) {
         viewModel.showSearch.observeEvent(viewLifecycleOwner) {
