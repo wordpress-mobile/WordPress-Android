@@ -1,7 +1,6 @@
 package org.wordpress.android.ui.accounts.login
 
 import android.content.Context
-import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import com.automattic.android.tracks.crashlogging.CrashLogging
 import org.wordpress.android.R
@@ -23,6 +22,7 @@ import org.wordpress.android.util.BuildConfigWrapper
 import org.wordpress.android.util.UrlUtils
 import org.wordpress.android.util.WPUrlUtils
 import org.wordpress.android.util.analytics.AnalyticsTrackerWrapper
+import org.wordpress.android.util.analytics.maskSiteUrl
 import org.wordpress.android.util.crashlogging.sendReportWithTag
 import rs.wordpress.api.kotlin.ApiDiscoveryResult
 import rs.wordpress.api.kotlin.VerifyIssuedApplicationPasswordResult
@@ -34,8 +34,6 @@ import uniffi.wp_api.ParsedUrl
 import uniffi.wp_api.WpApiApplicationPasswordDetails
 import uniffi.wp_api.applicationPasswordsUrl
 import uniffi.wp_api.localizedDescription
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -44,8 +42,6 @@ private const val SUCCESS_TAG = "success"
 private const val SOURCE_TAG = "source"
 private const val ERROR_TAG = "error"
 private const val IS_WPCOM_TAG = "is_wpcom"
-
-private val SCHEME_PREFIX = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://")
 
 class ApplicationPasswordLoginHelper @Inject constructor(
     @param:Named(BG_THREAD) private val bgDispatcher: CoroutineDispatcher,
@@ -179,7 +175,7 @@ class ApplicationPasswordLoginHelper @Inject constructor(
         analyticsTracker.track(
             Stat.BACKGROUND_REST_AUTODISCOVERY_SUCCESSFUL,
             mapOf(
-                URL_TAG to maskUrl(siteUrl),
+                URL_TAG to maskSiteUrl(siteUrl),
                 SOURCE_TAG to source.value,
                 // A WordPress.com site counts as a successful discovery even though it can't use
                 // application passwords; without this it's indistinguishable from a real success.
@@ -209,7 +205,7 @@ class ApplicationPasswordLoginHelper @Inject constructor(
     private fun trackDiscoveryFailed(siteUrl: String, source: DiscoverySource, failure: DiscoveryFailure) {
         analyticsTracker.track(
             Stat.BACKGROUND_REST_AUTODISCOVERY_FAILED,
-            failure.props + mapOf(URL_TAG to maskUrl(siteUrl), SOURCE_TAG to source.value)
+            failure.props + mapOf(URL_TAG to maskSiteUrl(siteUrl), SOURCE_TAG to source.value)
         )
     }
 
@@ -391,7 +387,7 @@ class ApplicationPasswordLoginHelper @Inject constructor(
     ) {
         analyticsTracker.track(
             Stat.APPLICATION_PASSWORD_STORING_FAILED,
-            mapOf(URL_TAG to maskUrl(siteUrl.orEmpty()), REASON_TAG to reason)
+            mapOf(URL_TAG to maskSiteUrl(siteUrl.orEmpty()), REASON_TAG to reason)
         )
         trackCreated(creationSource, success = false, error = reason)
         // Every post-callback failure funnels through here, user rejection included, so this is
@@ -476,7 +472,7 @@ class ApplicationPasswordLoginHelper @Inject constructor(
         analyticsTracker.track(
             Stat.APPLICATION_PASSWORD_LOGIN,
             buildMap {
-                put(URL_TAG, maskUrl(siteUrl.orEmpty()))
+                put(URL_TAG, maskSiteUrl(siteUrl.orEmpty()))
                 put(SUCCESS_TAG, if (success) "1" else "0")
                 if (source.isNotEmpty()) put(SOURCE_TAG, source)
                 if (error != null) put(ERROR_TAG, error)
@@ -511,36 +507,6 @@ class ApplicationPasswordLoginHelper @Inject constructor(
         return removePrefix("https://")
             .removePrefix("http://")
             .removePrefix("www.")
-    }
-
-    /**
-     * A site identifier for analytics: the host, lowercased and with its domain masked, plus any
-     * non-default port. Scheme, `www.`, a trailing dot, path, userinfo, query and fragment are all
-     * dropped, and an internationalised host is converted to its punycode form, so the address typed
-     * on the login screen and the `site_url` the callback carries collapse to one value per site, and
-     * nothing typed into the field ships unmasked. A host that isn't a domain name (an IP address,
-     * a single label, anything that doesn't parse) yields "" rather than the raw input.
-     *
-     * Parsed with okhttp's HttpUrl rather than UrlUtils.getHost, which is backed by android.net.Uri
-     * and throws under the plain-JUnit runner this class is tested with.
-     */
-    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-    internal fun maskUrl(url: String): String {
-        val trimmed = url.trim()
-        val parsed = (if (SCHEME_PREFIX.containsMatchIn(trimmed)) trimmed else "https://$trimmed").toHttpUrlOrNull()
-        val host = parsed?.host?.removePrefix("www.")?.trimEnd('.').orEmpty()
-        val dotIndex = host.lastIndexOf('.')
-        val isDomainName = dotIndex > 0 && ':' !in host && !host.substring(dotIndex + 1).all { it.isDigit() }
-        if (parsed == null || !isDomainName) return ""
-        val domain = host.substring(0, dotIndex)
-        val maskedDomain = when {
-            domain.length <= 2 -> "x".repeat(domain.length)
-            else -> domain.first() +
-                "x".repeat(domain.length - 2) +
-                domain.last()
-        }
-        val port = if (parsed.port == HttpUrl.defaultPort(parsed.scheme)) "" else ":${parsed.port}"
-        return maskedDomain + host.substring(dotIndex) + port
     }
 
     fun siteHasBadCredentials(site: SiteModel) =
