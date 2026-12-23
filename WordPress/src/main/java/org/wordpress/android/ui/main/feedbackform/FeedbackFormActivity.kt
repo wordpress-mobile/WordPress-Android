@@ -8,12 +8,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import dagger.hilt.android.AndroidEntryPoint
+import org.wordpress.android.support.SupportRouting
+import org.wordpress.android.ui.ActivityLauncher
 import org.wordpress.android.ui.RequestCodes
 import org.wordpress.android.ui.accounts.HelpActivity
 import org.wordpress.android.ui.main.BaseAppCompatActivity
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class FeedbackFormActivity : BaseAppCompatActivity() {
+    @Inject
+    lateinit var supportRouting: SupportRouting
+
     private val viewModel by viewModels<FeedbackFormViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,9 +64,13 @@ class FeedbackFormActivity : BaseAppCompatActivity() {
     }
 
     private fun navigateToHelpScreen() {
-        val intent = Intent(this, HelpActivity::class.java)
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(intent)
+        ActivityLauncher.viewHelp(
+            this,
+            HelpActivity.Origin.FEEDBACK_FORM,
+            viewModel.getSelectedSite(),
+            null,
+            supportRouting
+        )
         finish()
     }
 

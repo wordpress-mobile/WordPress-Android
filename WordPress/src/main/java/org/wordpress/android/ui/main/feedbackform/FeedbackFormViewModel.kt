@@ -64,6 +64,9 @@ class FeedbackFormViewModel @Inject constructor(
 
     var feedbackPrefix: String? = null
 
+    // Carried into Help & Support so its Zendesk ticket is tagged with the site this form would use.
+    fun getSelectedSite() = selectedSiteRepository.getSelectedSite()
+
     fun updateMessageText(message: String) {
         if (message != _messageText.value) {
             _messageText.value = message
