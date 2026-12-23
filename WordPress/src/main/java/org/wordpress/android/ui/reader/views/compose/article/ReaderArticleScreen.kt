@@ -9,7 +9,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -39,7 +37,6 @@ import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -231,7 +228,7 @@ fun ReaderArticleScreen(
             exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            detailsState?.let { ActionPill(it, actions.screen.onShareClick) }
+            detailsState?.let { ActionPill(it) }
         }
         footnote?.let { ReaderArticleFootnoteSheet(it, onDismiss = { footnote = null }) }
     }
@@ -526,9 +523,9 @@ internal fun ReaderOverlayButton(icon: ImageVector, label: String, onClick: () -
     }
 }
 
-/** The post's actions and share, floating over the post */
+/** The post's actions, floating over the post; share is in the more menu */
 @Composable
-private fun ActionPill(state: ReaderPostDetailsUiState, onShare: () -> Unit) {
+private fun ActionPill(state: ReaderPostDetailsUiState) {
     val colors = articleColors
     val postActions = state.actions
     val locale = LocalConfiguration.current.locales[0]
@@ -539,11 +536,9 @@ private fun ActionPill(state: ReaderPostDetailsUiState, onShare: () -> Unit) {
     Row(
         Modifier
             .navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+            .padding(bottom = 16.dp)
             .clip(CircleShape)
             .background(colors.pill)
-            // scrolls only when it's wider than the screen: large font scale with big counts on a narrow phone
-            .horizontalScroll(rememberScrollState())
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -556,7 +551,6 @@ private fun ActionPill(state: ReaderPostDetailsUiState, onShare: () -> Unit) {
             ImageVector.vectorResource(R.drawable.ic_reblog_new_24dp)
         )
         PillAction(state, postActions.commentsAction, countFormat, Icons.AutoMirrored.Rounded.Comment)
-        PillButton(Icons.Rounded.Share, stringResource(R.string.share_desc), countText = null, onClick = onShare)
     }
 }
 

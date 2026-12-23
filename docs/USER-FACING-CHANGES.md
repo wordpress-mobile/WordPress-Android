@@ -9,7 +9,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 <!-- Add new entries directly below this line. -->
 
 - **Reblog is back in Reader Gallery mode, the native post view and Saved**
-  Gallery mode, the native post view and the Saved list had no way to reblog a post, so it took switching to List view or "Show with the web view" to reblog. A gallery tile's menu now offers Reblog alongside Save and Like, the floating action bar on a post opened natively has a Reblog button, and saved posts have Reblog again.
+  Gallery mode, the native post view and the Saved list had no way to reblog a post, so it took switching to List view or "Show with the web view" to reblog. A gallery tile's menu now offers Reblog alongside Save and Like, the floating action bar on a post opened natively has a Reblog button in place of Share (now in the post's ⋮ menu), and saved posts have Reblog again.
   - **Apps:** Both
   - **Type:** Fixed
   - **Availability:** Everyone
