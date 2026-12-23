@@ -154,6 +154,18 @@ class GutenbergKitLoadFailureTrackerTest {
     }
 
     @Test
+    fun `a request URL on another host keeps its path`() {
+        assertThat(requestUrl("https://public-api.wordpress.com/wp/v2/sites/123/settings", "https://example.com/wp"))
+            .isEqualTo("pxxxxxxxxxxxxxxxxxxs.com/wp/v2/sites/123/settings")
+    }
+
+    @Test
+    fun `a request URL drops the site's path when only www differs`() {
+        assertThat(requestUrl("https://example.com/blog/wp-json/wp/v2/settings", "https://www.example.com/blog"))
+            .isEqualTo("exxxxxe.com/wp-json/wp/v2/settings")
+    }
+
+    @Test
     fun `a network error reports no URL`() {
         val error = UnknownHostException("example.com")
 

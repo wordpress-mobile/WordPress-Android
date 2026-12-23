@@ -1,5 +1,6 @@
 package org.wordpress.android.ui.posts.editor
 
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.fluxc.model.SiteModel
@@ -75,16 +76,21 @@ class GutenbergKitLoadFailureTracker @Inject constructor(
      * Masks the host as application password analytics do, since a self-hosted site's address
      * would otherwise reach analytics, and drops the site's own path, such as `/~nick/blog` for a
      * site in a subdirectory, for the same reason. What remains, e.g. `/wp-json/wp/v2/settings`,
-     * shows which request failed. A REST root outside the site's path keeps its path.
+     * shows which request failed. A REST root outside the site's path, or on another host such as
+     * the WordPress.com API, keeps its path.
      */
     private fun maskRequestUrl(url: String, siteUrl: String?): String {
         val parsed = url.toHttpUrlOrNull() ?: return maskSiteUrl(url)
         val query = parsed.encodedQuery?.let { "?$it" }.orEmpty()
-        return maskSiteUrl(url) + removeSitePath(parsed.encodedPath, siteUrl) + query
+        return maskSiteUrl(url) + removeSitePath(parsed, siteUrl) + query
     }
 
-    private fun removeSitePath(path: String, siteUrl: String?): String {
-        val sitePath = siteUrl?.let(::parseSiteUrl)?.encodedPath?.trimEnd('/').orEmpty()
+    private fun removeSitePath(url: HttpUrl, siteUrl: String?): String {
+        val path = url.encodedPath
+        val site = siteUrl?.let(::parseSiteUrl)
+        // A site and its REST root can differ only by `www.`, which maskSiteUrl ignores too.
+        if (site == null || site.host.removePrefix("www.") != url.host.removePrefix("www.")) return path
+        val sitePath = site.encodedPath.trimEnd('/')
         // Only whole segments: a site at `/blog` leaves `/blogging/…` alone.
         val isUnderSitePath = sitePath.isNotEmpty() && (path == sitePath || path.startsWith("$sitePath/"))
         return if (isUnderSitePath) path.removePrefix(sitePath).ifEmpty { "/" } else path
