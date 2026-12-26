@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-17 23:01:24+0000
+Translation-Revision-Date: 2026-12-19 05:46:19+0000
 Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n >= 2 && n <= 4) ? 1 : 2);
 Generator: GlotPress/4.1.0
 Language: cs_CZ
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">Heslo k aplikaci bylo vytvořeno. WordPress ho používá k připojení k %1$s.</string>
+    <string name="application_password_created_notice_jetpack">Heslo k aplikaci bylo vytvořeno. Jetpack ho používá k připojení k %1$s.</string>
+    <string name="site_settings_editor_requires_new_editor">Pro změnu zapněte volbu %1$s.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">Dokud je volba %1$s vypnutá, platí to jen pro příspěvky a stránky, které už obsahují bloky.</string>
     <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Úprava nastavení VideoPress zatím není v aplikaci podporována. Chcete-li provést změny, upravte příspěvek na webu.</string>
     <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Načtení pluginů se nezdařilo, použije se výchozí konfigurace editoru.</string>
     <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Klepnutím zobrazíte podrobnosti o chybě</string>
@@ -287,9 +291,9 @@ Language: cs_CZ
     <string name="site_connectivity_banner_text">Nelze se připojit k vašemu webu. Některé funkce mohou být omezené.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Vaše stránka nepodporuje načítání bloků třetích stran v editoru.</string>
     <string name="site_settings_use_third_party_blocks_summary">Načíst bloky třetích stran z pluginů nainstalovaných na vašem webu.</string>
-    <string name="site_settings_use_third_party_blocks">Použít bloky třetích stran (beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Váš web nepoužívá blokové šablony. Editor nemusí odpovídat vašemu obsahu. Pokud se vám vzhled nelíbí, deaktivujte toto nastavení.</string>
     <string name="site_settings_use_theme_styles_unsupported">Nainstalujte si na svůj web plugin Gutenberg, abyste aktivovali podporu stylů šablony.</string>
+    <string name="site_settings_use_third_party_blocks">Použít bloky třetích stran (beta)</string>
     <string name="new_stats_intro_trends_desc">Každý ukazatel zobrazuje, jak se vyvíjí ve srovnání s předchozím obdobím, takže vždy víte, zda rostete.</string>
     <string name="new_stats_intro_trends_title">Přehled trendů</string>
     <string name="new_stats_intro_on_par_desc">Zařízení, UTM, lokality, WordAds (brzy k dispozici) – stejná data, jaká získáváte na WordPress.com.</string>
@@ -541,8 +545,8 @@ Language: cs_CZ
     <string name="support_screen_title">Podpora</string>
     <string name="modern_support_description">Povolit nové moderní prostředí podpory</string>
     <string name="modern_support">Moderní podpora</string>
-    <string name="site_settings_use_theme_styles">Použít styly motivu</string>
     <string name="site_settings_use_theme_styles_summary">Upravte vzhled blokového editoru tak, aby odpovídal vašemu šabloně.</string>
+    <string name="site_settings_use_theme_styles">Použít styly šablony</string>
     <string name="error_deleting_term">Při mazání výrazu došlo k chybě</string>
     <string name="error_saving_term">Při ukládání výrazu došlo k chybě</string>
     <string name="add_term">Přidat výraz</string>
@@ -2654,11 +2658,11 @@ Language: cs_CZ
     <string name="stats_insights_posting_activity">Aktivita publikování</string>
     <string name="stats_site_not_loaded_yet">Stránka dosud nenačtena</string>
     <string name="new_site_creation_preview_back_pressed_warning">Můžete ztratit svůj pokrok. Opravdu chcete skončit?</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Použijte Editor bloků</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Upravujte nové příspěvky a stránky pomocí editoru bloků.</string>
     <string name="stats_loading_error">Data nebyla načtena</string>
     <string name="stats_loading_block_error">Při načítání dat došlo k potížím. Obnovte stránku a zkuste to znovu.</string>
     <string name="menu_switch_to_gutenberg_editor">Přepnout na blokový editor</string>
+    <string name="site_settings_gutenberg_default_for_new_posts">Použít editor bloků</string>
     <string name="exit">exit</string>
     <string name="notification_channel_reminder_title">Připomenutí</string>
     <string name="stats_insights_popular">Nejoblíbenější čas</string>

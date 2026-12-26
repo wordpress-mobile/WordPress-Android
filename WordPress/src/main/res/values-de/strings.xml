@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-17 00:48:38+0000
+Translation-Revision-Date: 2026-12-19 04:32:59+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: de
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">Das Anwendungspasswort wurde erstellt. WordPress verwendet es, um eine Verbindung zu %1$s herzustellen.</string>
+    <string name="application_password_created_notice_jetpack">Das Anwendungspasswort wurde erstellt. Jetpack verwendet es, um eine Verbindung zu %1$s herzustellen.</string>
+    <string name="site_settings_editor_requires_new_editor">Aktiviere %1$s, um dies zu ändern.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">Solange %1$s deaktiviert ist, gilt dies nur für Beiträge und Seiten, die bereits Blöcke enthalten.</string>
     <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Die Bearbeitung von VideoPress-Einstellungen wird in der App noch nicht unterstützt. Um Änderungen vorzunehmen, bearbeite den Beitrag im Web.</string>
     <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Das Laden der Plugins ist fehlgeschlagen, daher wird die Standardkonfiguration des Editors verwendet.</string>
     <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Tippen, um Fehlerdetails anzuzeigen</string>
@@ -516,7 +520,7 @@ Language: de
     <string name="he_support_loading_image">Bild wird geladen</string>
     <string name="he_support_downloading_attachment">%1$s wird heruntergeladen …</string>
     <string name="he_support_message_label">Nachricht</string>
-    <string name="he_support_send_button">Senden</string>
+    <string name="he_support_send_button">Absenden</string>
     <string name="he_support_reply_button">Antworten</string>
     <string name="he_support_last_updated">Zuletzt aktualisiert: %1$s</string>
     <string name="he_support_empty_conversations_button">Unterhaltung starten</string>
@@ -3449,7 +3453,7 @@ Language: de
     <string name="reader_hint_post_search">WordPress durchsuchen</string>
     <string name="reader_title_related_post_detail">Ähnlicher Beitrag</string>
     <string name="preview_screen_links_disabled">In der Vorschau sind Links deaktiviert</string>
-    <string name="send">Senden</string>
+    <string name="send">Absenden</string>
     <string name="person_removed">%1$s wurde erfolgreich entfernt</string>
     <string name="user_remove_confirmation_message">Falls du %1$s entfernst, kann dieser Benutzer nicht länger auf die Website zugreifen, aber alle von %1$s erstellten Inhalte verbleiben auf der Website.\n\nMöchtest du diesen Benutzer dennoch entfernen?</string>
     <string name="person_remove_confirmation_title">%1$s entfernen</string>

@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-17 13:42:52+0000
+Translation-Revision-Date: 2026-12-19 07:07:07+0000
 Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n == 0 || n % 100 >= 2 && n % 100 <= 19) ? 1 : 2);
 Generator: GlotPress/4.1.0
 Language: ro
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">Am creat parola pentru aplicație. WordPress o folosește pentru a se conecta la %1$s.</string>
+    <string name="application_password_created_notice_jetpack">Am creat parola pentru aplicație. Jetpack o folosește pentru a se conecta la %1$s.</string>
+    <string name="site_settings_editor_requires_new_editor">Activează %1$s pentru a schimba asta.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">Deși %1$s este dezactivat, asta se aplică numai articolelor și paginilor care deja conțin blocuri.</string>
     <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Editarea setărilor VideoPress nu este încă acceptată în aplicație. Pentru a face modificări, editează articolul pe web.</string>
     <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Încărcarea modulelor a eșuat, folosesc configurarea implicită pentru editor.</string>
     <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Atinge pentru a vedea detalii despre eroare</string>
@@ -287,9 +291,9 @@ Language: ro
     <string name="site_connectivity_banner_text">Nu am putut să-ți conectăm site-ul. Probabil unele funcționalități vor fi limitate.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Site-ul tău nu acceptă încărcarea unor blocuri terțe în editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Încarcă blocuri terțe din modulele instalate pe site-ul tău.</string>
-    <string name="site_settings_use_third_party_blocks">Folosește blocuri terțe (Beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Site-ul tău nu folosește o temă cu blocuri. Probabil editorul nu se potrivește cu conținutul tău. Dacă aspectul nu pare a fi în regulă, dezactivează această setare.</string>
     <string name="site_settings_use_theme_styles_unsupported">Instalează modulul Gutenberg pe site-ul tău pentru a activa suportul pentru stiluri temă.</string>
+    <string name="site_settings_use_third_party_blocks">Folosește blocuri terțe (Beta)</string>
     <string name="new_stats_intro_trends_desc">Fiecare valoare metrică arată tendința în comparație cu perioada anterioară, astfel știi întotdeauna dacă te dezvolți.</string>
     <string name="new_stats_intro_trends_title">Tendințe dintr-o privire</string>
     <string name="new_stats_intro_on_par_desc">Dispozitive, UTM, locații, WordAds (în curând) - aceleași date de care beneficiezi pe WordPress.com.</string>
@@ -541,8 +545,8 @@ Language: ro
     <string name="support_screen_title">Suport</string>
     <string name="modern_support_description">Activează noua experiență modernă pentru suport</string>
     <string name="modern_support">Suport modern</string>
-    <string name="site_settings_use_theme_styles">Folosește stilurile temei</string>
     <string name="site_settings_use_theme_styles_summary">Îți faci editorul de blocuri să arate ca tema ta.</string>
+    <string name="site_settings_use_theme_styles">Folosește stilurile temei</string>
     <string name="error_deleting_term">A fost o eroare la ștergerea termenului</string>
     <string name="error_saving_term">A fost o eroare la salvarea termenului</string>
     <string name="add_term">Adaugă termen</string>

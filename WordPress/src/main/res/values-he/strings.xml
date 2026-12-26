@@ -1,11 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-25 09:56:39+0000
+Translation-Revision-Date: 2026-12-23 12:56:48+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: he_IL
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">סיסמת האפליקציה נוצרה. השירות של WordPress משתמש בה כדי להתחבר אל ⁦%1$s⁩.</string>
+    <string name="application_password_created_notice_jetpack">סיסמת האפליקציה נוצרה. השירות של Jetpack משתמש בה כדי להתחבר אל ⁦%1$s⁩.</string>
+    <string name="site_settings_editor_requires_new_editor">יש להפעיל את ⁦%1$s⁩ כדי לשנות זאת.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">כאשר האפשרות ⁦%1$s⁩ כבויה, הדבר חל רק על פוסטים ועמודים שכבר מכילים בלוקים.</string>
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">עריכת ההגדרות של VideoPress עדיין אינה נתמכת באפליקציה. כדי לבצע שינויים, יש לערוך את הפוסט באתר.</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">טעינת התוספים נכשלה, נעשה שימוש בתצורת ברירת המחדל של העורך.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">יש להקיש להצגת פרטי השגיאה</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">מצטערים, טעינת העורך נכשלה. יש לנסות שוב.</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">שגיאה בטעינת העורך</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">החיבור לרשת אבד, העבודה מתבצעת במצב לא מקוון</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">עבודה במצב לא מקוון</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">יש לעדכן את Android System WebView כדי להשתמש בעורך.</string>
+    <string name="application_password_authorization_header_blocked">השרת שלך חוסם את הכניסה באמצעות סיסמאות אפליקציה. יש לפנות לספקית האחסון שלך לקבלת עזרה.</string>
+    <string name="notifications_in_jetpack_button">הורדת האפליקציה של Jetpack</string>
+    <string name="notifications_in_jetpack_message">אפשר לקבל עדכונים על תגובות, לייקים ועוקבים החדשים באתרים שלך באמצעות אפליקציית Jetpack החינמית.</string>
+    <string name="notifications_in_jetpack_title">ההתראות נמצאות באפליקציה של Jetpack</string>
+    <string name="plugins_empty_list">אין תוספים</string>
+    <string name="reader_tags_feed_manage_tags">ניהול תגיות</string>
+    <string name="reader_tags_feed_all">הכול</string>
+    <string name="reader_article_use_native_renderer">הצגה בתצוגה המקורית</string>
+    <string name="reader_article_use_web_renderer">הצגה בתצוגת אינטרנט</string>
+    <string name="reader_article_open_original">פתיחת המקור</string>
+    <string name="reader_article_embedded_content">תוכן מוטמע</string>
+    <string name="reader_article_details">פרטים</string>
+    <string name="reader_article_video">סרטון</string>
+    <string name="reader_article_play_video">ניגון סרטון</string>
+    <string name="reader_share_quote_text">\"%1$s\"\n%2$s</string>
+    <string name="reader_share_quote">שיתוף ציטוט</string>
+    <string name="reader_show_as_list">הצגה ברשימה</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;חדש!&lt;/b&gt; מעבר בין מצב \'גלריה\' למצב \'קריאה\'.</string>
+    <string name="reader_gallery_tile_more">הצגת עוד, %s</string>
+    <string name="reader_show_as_gallery">הצגה כגלריה</string>
+    <string name="reader_your_subscriptions">המינויים שלך</string>
+    <string name="reader_suggested_sites">אתרים מוצעים</string>
+    <string name="reader_subscribed_notifications_action">הפעלת התראות</string>
+    <string name="reader_unsubscribed_from_blog">ביטלת את ההרשמה לעדכונים מ-⁦%1$s⁩</string>
+    <string name="reader_subscribed_to_blog">נרשמת לעדכונים מ-⁦%1$s⁩</string>
+    <string name="reader_menu_block_or_report_submenu">פתיחת אפשרויות בלוקים ודוחות</string>
+    <string name="reader_menu_block_or_report">חסימה או דיווח</string>
+    <string name="error_media_location_not_removed">לא ניתן היה להסיר את פרטי המיקום מקובץ המדיה הזה, ולכן הוא לא הועלה.</string>
+    <string name="stats_post_detail_emails_not_sent_description">ניוזלטרים יכולים לעזור לך להגיע למנויים ישירות בתיבת הדואר הנכנס שלהם</string>
+    <string name="stats_post_detail_emails_not_sent">פוסט זה לא נשלח כניוזלטר</string>
+    <string name="stats_post_detail_total_opens">סה\"כ פתיחות</string>
+    <string name="stats_post_detail_unique_opens">פתיחות ייחודיות</string>
+    <string name="stats_post_detail_open_rate">שיעור פתיחות</string>
+    <string name="stats_post_detail_emails_sent">אימיילים שנשלחו</string>
+    <string name="stats_post_detail_emails">אימיילים</string>
+    <string name="post_rs_local_drafts_delete_uploaded">פוסט זה הועלה לאתר שלך ולכן לא נמחק.</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">\'%s\' קיים רק במכשיר זה, ולכן לא ניתן לבטל את מחיקתו.</string>
+    <string name="post_rs_local_drafts_empty">אין תוכן</string>
+    <string name="gutenberg_kit_default_notice_switch_back">החלפה בחזרה</string>
+    <string name="gutenberg_kit_default_notice_dismiss">הבנתי</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">העורך הקודם ייצא משימוש בעדכון עתידי. כדי להמשיך להשתמש בו עד אז, יש להקיש על ⁦%1$s⁩ עכשיו. %2$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">העורך הקודם ייצא משימוש בעדכון עתידי. עד אז, אפשר להחזיר את האתר הזה לעורך הקודם דרך הגדרות האתר. %1$s</string>
+    <string name="gutenberg_kit_default_notice_body">האתר הזה משתמש כעת בעורך הבלוקים מהדור הבא, שמציע תכונות חדשות נוספות.</string>
+    <string name="gutenberg_kit_default_notice_title">בחרת להשתמש בעורך החדש</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">האם ברצונך לשתף משוב על העורך החדש?</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">שימוש בעורך החדש</string>
     <string name="ai_support_disclosure">מתבצעת שיחה בצ\'אט עם הבינה המלאכותית מהתמיכה של ⁦%1$s⁩.</string>
     <string name="login_session_expired">פג תוקף סשן הכניסה שלך. יש לנסות שוב.</string>
     <string name="reader_save_posts_synced_dialog_message">הפוסטים השמורים מסונכרנים עם החשבון שלך ב-WordPress.com, כך שהם זמינים בכל המכשירים שלך.</string>
@@ -229,10 +287,10 @@ Language: he_IL
     <string name="stats_new_stats_suggestion_message">בנינו חוויית \'נתונים סטטיסטיים\' חדשה לגמרי. רוצה לנסות? תמיד אפשר לחזור לעמוד הקודם בתפריט \'נתונים סטטיסטיים\'.</string>
     <string name="stats_new_stats_suggestion_title">חוויית \'נתונים סטטיסטיים\' חדשה</string>
     <string name="gutenberg_kit_announcement_learn_more">למידע נוסף</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">שימוש בעורך הבלוקים מהדור הבא עבור אתר זה</string>
     <string name="site_connectivity_banner_text">לא ניתן היה להתחבר לאתר שלך. ייתכן שפונקציונליות מסוימת מוגבלת.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">האתר שלך אינו תומך בטעינת בלוקים של צד שלישי בעורך.</string>
     <string name="site_settings_use_third_party_blocks_summary">תכונה זו מאפשרת טעינת בלוקים של צד שלישי מהתוספים שמותקנים באתר שלך.</string>
-    <string name="site_settings_use_third_party_blocks">שימוש בבלוקים של צד שלישי (בטא)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">האתר שלך אינו משתמש בערכת עיצוב מבוססת בלוקים. ייתכן שהעורך לא יתאים לתוכן שלך. אם דברים אינם נראים כשורה, יש להשבית הגדרה זו.</string>
     <string name="site_settings_use_theme_styles_unsupported">יש להתקין את התוסף של Gutenberg באתר כדי להפעיל תמיכה בסגנונות ערכת עיצוב.</string>
     <string name="new_stats_intro_footer">ניתן לכבות את \'נתונים סטטיסטיים חדשים\' מהתפריט הצף במסך \'נתונים סטטיסטיים\'.</string>
@@ -484,7 +542,7 @@ Language: he_IL
     <string name="modern_support_description">להפעיל את חוויית התמיכה המודרנית החדשה</string>
     <string name="modern_support">תמיכה מודרנית</string>
     <string name="site_settings_use_theme_styles_summary">ניתן להתאים את עורך הבלוקים לסגנון של ערכת העיצוב שלך.</string>
-    <string name="site_settings_use_theme_styles">להשתמש בסגנונות של התבנית</string>
+    <string name="site_settings_use_theme_styles">שימוש בסגנונות של ערכת העיצוב</string>
     <string name="error_deleting_term">אירעה שגיאה בעת מחיקת המונח</string>
     <string name="error_saving_term">אירעה שגיאה בעת שמירת המונח</string>
     <string name="add_term">להוסיף מונח</string>
@@ -2590,7 +2648,6 @@ Language: he_IL
     <string name="stats_loading_block_error">הייתה בעיה בטעינת הנתונים שלך, יש לרענן את העמוד ולנסות שוב.</string>
     <string name="stats_loading_error">הנתונים לא נטענו</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">לעריכת פוסטים ועמודים חדשים עם עורך הבלוקים</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">שימוש בעורך הבלוקים</string>
     <string name="exit">יציאה</string>
     <string name="notification_channel_reminder_title">תזכורת</string>
     <string name="stats_select_next_period_description">בחירת התקופה הבאה</string>
