@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-17 10:24:24+0000
+Translation-Revision-Date: 2026-12-25 10:19:56+0000
 Plural-Forms: nplurals=2; plural=n > 1;
 Generator: GlotPress/4.1.0
 Language: tr
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">Uygulama parolası oluşturuldu. WordPress, bu parolayı %1$s ile bağlantı kurmak için kullanır.</string>
+    <string name="application_password_created_notice_jetpack">Uygulama parolası oluşturuldu. Jetpack, bu parolayı %1$s ile bağlantı kurmak için kullanır.</string>
+    <string name="site_settings_editor_requires_new_editor">Bunu değiştirmek için %1$s ayarını etkinleştirin.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">%1$s kapalı olduğu sürece bu sadece blok içeren yazı ve sayfalara uygulanır.</string>
     <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">VideoPress ayarlarını düzenleme özelliği uygulamada henüz desteklenmemektedir. Değişiklik yapmak için yazıyı web üzerinden düzenleyin.</string>
     <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Eklenteler yüklenemedi; varsayılan düzenleyici yapılandırması kullanılıyor.</string>
     <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Hata ayrıntılarını görüntülemek için dokunun</string>
@@ -287,7 +291,7 @@ Language: tr
     <string name="site_connectivity_banner_text">Sitenize bağlanılamadı. Bazı işlevler sınırlı olabilir.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Siteniz düzenleyiciye üçüncü taraf bloklar yüklemeyi desteklemiyor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Sitenize kurulu eklentilerden üçüncü taraf bloklar yükleyin.</string>
-    <string name="site_settings_use_third_party_blocks">Üçüncü Taraf Blokları Kullanın (Beta)</string>
+    <string name="site_settings_use_third_party_blocks">Üçüncü taraf blokları kullanın (beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Siteniz bir blok teması kullanmıyor. Düzenleyici içeriğinizle eşleşmeyebilir. İşler doğru görünmüyorsa bu ayarı devre dışı bırakın.</string>
     <string name="site_settings_use_theme_styles_unsupported">Tema stili desteğini etkinleştirmek için sitenize Gutenberg Eklentisini yükleyin.</string>
     <string name="new_stats_intro_footer">Yeni İstatistikleri İstatistikler ekranındaki taşma menüsünden kapatabilirsiniz.</string>
@@ -343,7 +347,7 @@ Language: tr
     <string name="menu_error_no_site_selected">Site seçilmedi</string>
     <string name="menu_item_select_required">Lütfen bağlanılacak bir öge seçin</string>
     <string name="menu_item_loading_items">Yükleniyor…</string>
-    <string name="menu_item_no_items_found">Hiç bir öge bulunamadı</string>
+    <string name="menu_item_no_items_found">Hiçbir öge bulunamadı</string>
     <string name="menu_item_select_tag">Bir etiket seçin</string>
     <string name="menu_item_select_category">Bir kategori seçin</string>
     <string name="menu_item_select_page">Bir sayfa seçin</string>
@@ -542,7 +546,7 @@ Language: tr
     <string name="modern_support_description">Yeni modern destek deneyimini etkinleştirin</string>
     <string name="modern_support">Modern Destek</string>
     <string name="site_settings_use_theme_styles_summary">Blok düzenleyicinin temanız gibi gözükmesini sağlayın.</string>
-    <string name="site_settings_use_theme_styles">Tema Stillerini Kullan</string>
+    <string name="site_settings_use_theme_styles">Tema stillerini kullan</string>
     <string name="error_deleting_term">Terim silinirken bir hata oluştu</string>
     <string name="error_saving_term">Terim kaydedilirken bir hata oluştu</string>
     <string name="add_term">Terim ekle</string>

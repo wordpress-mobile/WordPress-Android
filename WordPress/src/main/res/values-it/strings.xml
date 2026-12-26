@@ -1,11 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-03 09:59:06+0000
+Translation-Revision-Date: 2026-12-23 12:56:41+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: it
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">Password per applicazioni creata. WordPress la utilizza per connettersi a %1$s.</string>
+    <string name="application_password_created_notice_jetpack">Password per applicazioni creata. Jetpack la utilizza per connettersi a %1$s.</string>
+    <string name="site_settings_editor_requires_new_editor">Attiva %1$s per modificare questa impostazione.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">Quando %1$s è disattivata, questa opzione si applica solo agli articoli e alle pagine che contengono già dei blocchi.</string>
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">La modifica delle impostazioni di VideoPress non è ancora supportata nell\'app. Per apportare modifiche, modifica l\'articolo sul web.</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Caricamento dei plugin non riuscito, verrà utilizzata la configurazione predefinita dell\'editor.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Tocca per visualizzare i dettagli dell\'errore</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Spiacenti, il caricamento dell\'editor non è riuscito. Riprova.</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Errore di caricamento dell\'editor</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Connessione di rete persa, lavoro offline</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Lavoro offline</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Aggiorna Android System WebView per utilizzare l\'editor.</string>
+    <string name="application_password_authorization_header_blocked">Il tuo server sta bloccando l\'accesso con le password per applicazioni. Contatta il tuo fornitore di hosting per ricevere assistenza.</string>
+    <string name="notifications_in_jetpack_button">Vai all\'app Jetpack</string>
+    <string name="notifications_in_jetpack_message">Rimani aggiornato su commenti, Mi piace e nuovi follower dei tuoi siti con l\'app gratuita Jetpack.</string>
+    <string name="notifications_in_jetpack_title">Le notifiche sono nell\'app Jetpack</string>
+    <string name="plugins_empty_list">Nessun plugin</string>
+    <string name="reader_tags_feed_manage_tags">Gestisci tag</string>
+    <string name="reader_tags_feed_all">Tutti</string>
+    <string name="reader_article_use_native_renderer">Mostra in modo nativo</string>
+    <string name="reader_article_use_web_renderer">Mostra con la vista web</string>
+    <string name="reader_article_open_original">Apri originale</string>
+    <string name="reader_article_embedded_content">Contenuto incorporato</string>
+    <string name="reader_article_details">Dettagli</string>
+    <string name="reader_article_video">Video</string>
+    <string name="reader_article_play_video">Riproduci video</string>
+    <string name="reader_share_quote_text">“%1$s”\n%2$s</string>
+    <string name="reader_share_quote">Condividi citazione</string>
+    <string name="reader_show_as_list">Mostra come elenco</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;Novità!&lt;/b&gt; Alterna tra la modalità Galleria e la modalità Lettura.</string>
+    <string name="reader_gallery_tile_more">Mostra altro, %s</string>
+    <string name="reader_show_as_gallery">Mostra come galleria</string>
+    <string name="reader_your_subscriptions">Le tue iscrizioni</string>
+    <string name="reader_suggested_sites">Siti suggeriti</string>
+    <string name="reader_subscribed_notifications_action">Attiva notifiche</string>
+    <string name="reader_unsubscribed_from_blog">Iscrizione annullata da %1$s</string>
+    <string name="reader_subscribed_to_blog">Iscritto a %1$s</string>
+    <string name="reader_menu_block_or_report_submenu">Apri le opzioni di blocco e segnalazione</string>
+    <string name="reader_menu_block_or_report">Blocca o segnala</string>
+    <string name="error_media_location_not_removed">Impossibile rimuovere la posizione da questo file multimediale, quindi non è stato caricato</string>
+    <string name="stats_post_detail_emails_not_sent_description">Le newsletter possono aiutarti a raggiungere gli iscritti nella loro casella di posta</string>
+    <string name="stats_post_detail_emails_not_sent">Questo articolo non è stato inviato come newsletter</string>
+    <string name="stats_post_detail_total_opens">Aperture totali</string>
+    <string name="stats_post_detail_unique_opens">Aperture uniche</string>
+    <string name="stats_post_detail_open_rate">Tasso di aperture</string>
+    <string name="stats_post_detail_emails_sent">E-mail inviate</string>
+    <string name="stats_post_detail_emails">E-mail</string>
+    <string name="post_rs_local_drafts_delete_uploaded">Questo articolo è stato caricato sul tuo sito, quindi non è stato eliminato.</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">\"%s\" è presente solo su questo dispositivo, quindi l\'eliminazione non può essere annullata.</string>
+    <string name="post_rs_local_drafts_empty">Nessun contenuto</string>
+    <string name="gutenberg_kit_default_notice_switch_back">Torna indietro</string>
+    <string name="gutenberg_kit_default_notice_dismiss">Ho capito</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">L\'editor precedente verrà ritirato in un prossimo aggiornamento. Per continuare a usarlo fino ad allora, tocca %1$s ora. %2$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">L\'editor precedente verrà ritirato in un prossimo aggiornamento. Fino ad allora, puoi riportare questo sito all\'editor precedente nelle Impostazioni del sito. %1$s</string>
+    <string name="gutenberg_kit_default_notice_body">Questo sito ora utilizza l\'editor a blocchi di nuova generazione, che introduce ancora più funzionalità.</string>
+    <string name="gutenberg_kit_default_notice_title">Stai usando il nuovo editor</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">Vuoi condividere un feedback sul nuovo editor?</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">Usa il nuovo editor</string>
     <string name="ai_support_disclosure">Stai chattando con l\'IA del Supporto %1$s.</string>
     <string name="login_session_expired">La tua sessione di accesso è scaduta. Riprova.</string>
     <string name="reader_save_posts_synced_dialog_message">Gli articoli salvati si sincronizzano con il tuo account WordPress.com, quindi sono presenti su tutti i tuoi dispositivi.</string>
@@ -229,10 +287,11 @@ Language: it
     <string name="stats_new_stats_suggestion_message">Abbiamo creato una nuova esperienza di Statistiche. Vuoi provare? Puoi sempre tornare alla versione precedente dal menu Statistiche.</string>
     <string name="stats_new_stats_suggestion_title">Una nuova esperienza di Statistiche</string>
     <string name="gutenberg_kit_announcement_learn_more">Scopri di più</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Usa l\'editor a blocchi di nuova generazione per questo sito</string>
     <string name="site_connectivity_banner_text">Impossibile connettersi al tuo sito. Alcune funzionalità potrebbero essere limitate.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Il tuo sito non supporta il caricamento di blocchi di terze parti nell\'editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Carica blocchi di terze parti dai plugin installati sul tuo sito.</string>
-    <string name="site_settings_use_third_party_blocks">Usa blocchi di terze parti (Beta)</string>
+    <string name="site_settings_use_third_party_blocks">Usa blocchi di terze parti (beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Il tuo sito non usa un tema a blocchi. L\'editor potrebbe non corrispondere ai contenuti. Se qualcosa non va, disattiva questa impostazione.</string>
     <string name="site_settings_use_theme_styles_unsupported">Installa il plugin Gutenberg sul tuo sito per attivare il supporto degli stili del tema.</string>
     <string name="new_stats_intro_footer">Puoi disattivare le Nuove statistiche dal menu di overflow nella schermata Statistiche.</string>
@@ -487,7 +546,6 @@ Language: it
     <string name="modern_support_description">Attiva la nuova esperienza di supporto moderna</string>
     <string name="modern_support">Supporto moderno</string>
     <string name="site_settings_use_theme_styles_summary">Rendi l\'editor a blocchi simile al tuo tema.</string>
-    <string name="site_settings_use_theme_styles">Usa gli stili del tema</string>
     <string name="error_deleting_term">Si è verificato un errore durante l\'eliminazione del termine</string>
     <string name="error_saving_term">Si è verificato un errore durante il salvataggio del termine</string>
     <string name="add_term">Aggiungi termine</string>
@@ -2602,7 +2660,6 @@ Language: it
     <string name="stats_loading_block_error">Si è verificato un problema con il caricamento dei dati. Aggiorna la pagina per riprovare.</string>
     <string name="stats_loading_error">Dati non caricati</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Modifica i nuovi articoli e pagine con l’editor a blocchi</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Usa editor a blocchi</string>
     <string name="exit">esci</string>
     <string name="notification_channel_reminder_title">Promemoria</string>
     <string name="stats_select_next_period_description">Seleziona periodo successivo</string>

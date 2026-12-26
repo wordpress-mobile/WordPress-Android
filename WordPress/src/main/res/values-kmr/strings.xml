@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-17 18:09:57+0000
+Translation-Revision-Date: 2026-12-18 12:36:14+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: ku_TR
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">Dema ku %1$s girtî be, ev tenê ji bo şandî û rûpelên ku ji berê de blokan dihewînin derbasdar e.</string>
+    <string name="site_settings_editor_requires_new_editor">Ji bo guhertina vê, %1$s veke.</string>
+    <string name="application_password_created_notice_jetpack">Peyvderbasa sepanê hat afirandin. Jetpack ji bo girêdana bi %1$s re vê bi kar tîne.</string>
+    <string name="application_password_created_notice_wordpress">Peyvderbasa sepanê hat afirandin. WordPress ji bo girêdana bi %1$s re vê bi kar tîne.</string>
     <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Sererastkirina sazkariyên VideoPressê hêj di sepanê de nayê piştgirîkirin. Ji bo guhertinan, şandiyê li ser torê sererast bike.</string>
     <string name="reader_share_quote_text">“%1$s”\n%2$s</string>
     <string name="reader_article_play_video">Vîdeo bide lîstin</string>
@@ -287,9 +291,9 @@ Language: ku_TR
     <string name="site_connectivity_banner_text">Bi malpera te re girêdan çênebû. Dibe ku hin taybetî sînordar bin.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Malpera te barkirina blokên alîyê sêyem di edîtorê de piştgirî nake.</string>
     <string name="site_settings_use_third_party_blocks_summary">Blokên alîyê sêyem ên ji pêvekên li ser malpera te sazkirî bar bike.</string>
-    <string name="site_settings_use_third_party_blocks">Blokên Alîyê Sêyem Bi Kar Bîne (Beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Malpera te ne rûkarek blokan bi kar tîne. Dibe ku edîtor bi naveroka te re li hev neyê. Heke tişt rast xuya nakin, vê sazkariyê neçalak bike.</string>
     <string name="site_settings_use_theme_styles_unsupported">Ji bo çalakkirina piştgiriya şêwaza rûkarê, pêveka Gutenberg li ser malpera xwe saz bike.</string>
+    <string name="site_settings_use_third_party_blocks">Blokên aliyê sêyem bi kar bîne (beta)</string>
     <string name="new_stats_intro_footer">Tu dikarî Amarên Nû ji menuya zêdetir a li ekrana Amaran vemirînî.</string>
     <string name="new_stats_intro_trends_desc">Her pîvan nîşan dide ku li gorî heyama berê çawa diçe, ji ber vê yekê tu her dem dizanî ka tu mezin dibî an na.</string>
     <string name="new_stats_intro_trends_title">Meyl Bi Yek Nêrînê</string>
@@ -542,7 +546,7 @@ Language: ku_TR
     <string name="modern_support_description">Ezmûna nû ya modern a piştgiriyê çalak bike</string>
     <string name="modern_support">Piştgiriya Modern</string>
     <string name="site_settings_use_theme_styles_summary">Bila edîtora blokan mîna rûkara te xuya bike.</string>
-    <string name="site_settings_use_theme_styles">Şêwazên Rûkarê Bi Kar Bîne</string>
+    <string name="site_settings_use_theme_styles">Şêwazên rûkarê bi kar bîne</string>
     <string name="error_deleting_term">Di jêbirina termê de çewtiyek derket</string>
     <string name="error_saving_term">Di tomarkirina termê de çewtiyek derket</string>
     <string name="add_term">Term tevlî bike</string>
@@ -2658,7 +2662,7 @@ Language: ku_TR
     <string name="stats_loading_block_error">Di dema barkirina daneyên te de pirsgirêkek derket, rûpela xwe nû bike û dîsa biceribîne.</string>
     <string name="stats_loading_error">Dane nehatin barkirin</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Bi edîtora bloke şandî û rûpelên nû sererast bike</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Edîtora blokê bi kar bîne</string>
+    <string name="site_settings_gutenberg_default_for_new_posts">Sererastkerê blokê bi kar bîne</string>
     <string name="exit">derketin</string>
     <string name="notification_channel_reminder_title">Bîranîner</string>
     <string name="stats_select_previous_period_description">Heyama paşî hilbijêre</string>

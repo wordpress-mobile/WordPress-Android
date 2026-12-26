@@ -1,11 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-02 09:57:53+0000
+Translation-Revision-Date: 2026-12-23 12:57:43+0000
 Plural-Forms: nplurals=6; plural=(n == 0) ? 0 : ((n == 1) ? 1 : ((n == 2) ? 2 : ((n % 100 >= 3 && n % 100 <= 10) ? 3 : ((n % 100 >= 11 && n % 100 <= 99) ? 4 : 5))));
 Generator: GlotPress/4.1.0
 Language: ar
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">أثناء إيقاف تشغيل ⁦%1$s⁩ لا يسري هذا إلا على التدوينات والصفحات التي تحتوي بالفعل على مكوّنات.</string>
+    <string name="site_settings_editor_requires_new_editor">قم بتشغيل ⁦%1$s⁩ لتغيير هذا.</string>
+    <string name="application_password_created_notice_jetpack">تم إنشاء كلمة مرور التطبيق. يستخدمها Jetpack للربط ⁦%1$s⁩.</string>
+    <string name="application_password_created_notice_wordpress">تم إنشاء كلمة مرور التطبيق. ووردبريس يستخدمها للربط بـ ⁦%1$s⁩</string>
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">لا يزال تحرير إعدادات VideoPress غير مدعوم في التطبيق. لإجراء تغييرات، حرر التدوبنة على الويب.</string>
+    <string name="reader_share_quote_text">\"%1$s\"\n%2$s</string>
+    <string name="reader_article_play_video">تشغيل الفيديو</string>
+    <string name="reader_article_video">مقطع فيديو</string>
+    <string name="reader_article_details">تفاصيل</string>
+    <string name="reader_article_embedded_content">محتوى مضمّن</string>
+    <string name="reader_article_open_original">فتح الملف الأصلي</string>
+    <string name="reader_article_use_web_renderer">إظهار من خلال عرض الويب</string>
+    <string name="reader_article_use_native_renderer">إظهار الأصل</string>
+    <string name="reader_tags_feed_all">الكل</string>
+    <string name="reader_tags_feed_manage_tags">إدارة الوسوم</string>
+    <string name="plugins_empty_list">لا توجد إضافات</string>
+    <string name="notifications_in_jetpack_title">تجد التنبيهات في تطبيق Jetpack</string>
+    <string name="notifications_in_jetpack_message">تابع التعليقات، والإعجابات، والمتابعين الجدد على مواقعك باستخدام تطبيق Jetpack المجاني.</string>
+    <string name="notifications_in_jetpack_button">تنزيل تطبيق Jetpack</string>
+    <string name="application_password_authorization_header_blocked">يحظر خادمك تسجيل الدخول باستخدام كلمات مرور التطبيقات. تواصل مع مزوّد خدمة الاستضافة للحصول على المساعدة.</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">قم بتحديث WebView لنظام Android لاستخدام المحرر.</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">العمل من دون اتصال بالإنترنت</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">فقدان الاتصال بالشبكة، العمل من دون اتصال بالإنترنت</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">خطأ في تحميل المحرر</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">عذّرًا، فشل تحميل المحرر. يُرجى المحاولة مرة أخرى.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">اضغط لعرض مزيد من التفاصيل.</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">فشل تحميل الإضافات، باستخدام تهيئة المحرر الافتراضي.</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">يكون \"%s\" على هذا الجهاز فقط، لذا يتعذّر التراجع عن حذفه.</string>
+    <string name="post_rs_local_drafts_delete_uploaded">تم رفع هذه التدوينة إلى موقعك، لذا لم يتم حذفها.</string>
+    <string name="stats_post_detail_emails">رسائل البريد الإلكتروني</string>
+    <string name="stats_post_detail_emails_sent">رسائل البريد الإلكتروني التي تم إرسالها</string>
+    <string name="stats_post_detail_open_rate">معدل الفتح</string>
+    <string name="stats_post_detail_unique_opens">مرات الفتح من قِبل مستخدمين فريدين</string>
+    <string name="stats_post_detail_total_opens">إجمالي عمليات الفتح</string>
+    <string name="stats_post_detail_emails_not_sent">لم يتم إرسال هذه التدوينة كرسالة إخبارية</string>
+    <string name="stats_post_detail_emails_not_sent_description">يمكن أن تساعدك الرسائل الإخبارية على الوصول إلى المشتركين في صندوق الوارد لديهم</string>
+    <string name="error_media_location_not_removed">تتعذّر إزالة الموقع من هذه الوسائط، لذا لم يتم رفعه</string>
+    <string name="reader_menu_block_or_report">الحظر أو الإبلاغ</string>
+    <string name="reader_menu_block_or_report_submenu">فتح خيارات المكوّن والإبلاغ</string>
+    <string name="reader_subscribed_to_blog">تم الاشتراك في ⁦%1$s⁩</string>
+    <string name="reader_unsubscribed_from_blog">إلغاء الاشتراك من ⁦%1$s⁩</string>
+    <string name="reader_subscribed_notifications_action">تمكين التنبيهات</string>
+    <string name="reader_suggested_sites">المواقع المقترحة</string>
+    <string name="reader_your_subscriptions">اشتراكاتك</string>
+    <string name="reader_show_as_gallery">إظهار كمعرض</string>
+    <string name="reader_gallery_tile_more">عرض المزيد، %s</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;جديد!&lt;/b&gt; التبديل بين وضع المعرض ووضع القراءة.</string>
+    <string name="reader_show_as_list">عرض القائمة</string>
+    <string name="reader_share_quote">مشاركة اقتباس</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">استخدام المحرِّر</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">هل ترغب في مشاركة ملاحظاتك حول المحرّر الجديد؟</string>
+    <string name="gutenberg_kit_default_notice_title">أنت تستخدم المحرّر الجديد</string>
+    <string name="gutenberg_kit_default_notice_body">يستخدم هذا الموقع الآن مُحرر المكوّنات من الجيل التالي، الذي يجلب مزيدًا من الميزات الجديدة.</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">سيتم استبعاد المحرّر السابق في تحديث مستقبلي. حتى ذلك الحين، يمكنك تبديل هذا الموقع مرة أخرى في إعدادات الموقع. %1$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">سيتم استبعاد المحرّر السابق في تحديث مستقبلي. لمواصلة استخدامه حتى ذلك الحين، انقر ⁦%1$s⁩ الآن. %2$s</string>
+    <string name="gutenberg_kit_default_notice_dismiss">فهمت</string>
+    <string name="gutenberg_kit_default_notice_switch_back">العودة إلى المحرّر السابق</string>
+    <string name="post_rs_local_drafts_empty">لا يوجد محتوى</string>
     <string name="post_rs_local_drafts_subtitle">هذه التدوينات محفوظة على هذا الجهاز فقط.</string>
     <string name="post_rs_local_drafts_upload_failed">فشل الرفع</string>
     <string name="post_rs_local_drafts_retry_description">إعادة محاولة الرفع \"%s\"</string>
@@ -228,12 +286,13 @@ Language: ar
     <string name="stats_new_stats_suggestion_message">طوّرنا تجربة جديدة كليًا للإحصاءات. هل ترغب في تجربتها؟ يمكنك دائمًا العودة إلى التجربة السابقة من قائمة الإحصاءات.</string>
     <string name="stats_new_stats_suggestion_positive">جرّبها الآن</string>
     <string name="stats_new_stats_suggestion_negative">ربما لاحقًا</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">استخدام مُحرر المكوّنات من الجيل التالي لهذا الموقع</string>
     <string name="site_settings_use_theme_styles_unsupported">ثبّت إضافة Gutenberg على موقعك لتفعيل دعم أنماط القالب.</string>
     <string name="site_settings_use_theme_styles_not_block_theme">موقعك لا يستخدم قالبًا قائمًا على المكوّنات. قد لا يتطابق المحرر مع محتوى موقعك. عطّل هذا الإعداد إذا لم تظهر الأشياء بالشكل الصحيح.</string>
-    <string name="site_settings_use_third_party_blocks">استخدام المكوّنات التابعة لأطراف ثالثة (إصدار تجريبي)</string>
     <string name="site_settings_use_third_party_blocks_summary">حمّل المكوّنات الأطراف الثالثة التابعة للإضافات المثبّتة على موقعك.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">موقعك لا يدعم تحميل المكوّنات التابعة لجهات خارجية داخل المحرر.</string>
     <string name="site_connectivity_banner_text">تعذر الاتصال بموقعك. قد تكون بعض الوظائف محدودة.</string>
+    <string name="site_settings_use_third_party_blocks">استخدام مكوّنات تابعة لجهات أخرى (بيتا)</string>
     <string name="new_stats_intro_on_par_desc">الأجهزة، وUTM، والمواقع، وWordAds (قادمة) — البيانات ذاتها التي تحصل عليها في WordPress.com.</string>
     <string name="new_stats_intro_trends_title">لمحة عن الاتجاهات</string>
     <string name="new_stats_intro_trends_desc">يوضح كل مقياس اتجاهه مقارنة بالفترة السابقة، لتعرف دائمًا ما إذا كنت تحقق نموًا.</string>
@@ -477,7 +536,6 @@ Language: ar
     <string name="logs_screen_empty_state">لا توجد سجلات متاحة</string>
     <string name="logs_screen_general_error">حدث خطأ ما…</string>
     <string name="create">إنشاء</string>
-    <string name="site_settings_use_theme_styles">استخدم أنماط القالب</string>
     <string name="modern_support">الدعم الحديث</string>
     <string name="modern_support_description">تمكين تجربة الدعم الحديث الجديدة</string>
     <string name="support_screen_title">الدعم</string>
@@ -486,6 +544,7 @@ Language: ar
     <string name="support_screen_help_center_title">مركز المساعدة</string>
     <string name="support_screen_help_center_description">المستندات والبرامج التعليمية لمساعدتك على البدء</string>
     <string name="site_settings_use_theme_styles_summary">اجعل محرر المكوّن يبدو مثل قالبك.</string>
+    <string name="site_settings_use_theme_styles">استخدام أنماط القالب</string>
     <string name="error_deleting_term">حدث خطأ في حذف المصطلح</string>
     <string name="error_saving_term">حدث خطأ في حفظ المصطلح</string>
     <string name="term_delete_confirmation_message">هل أنت متأكد من رغبتك في حذف \"⁦%1$s⁩\"؟</string>
@@ -2583,7 +2642,6 @@ Language: ar
     <string name="stats_loading_block_error">حدثت مشكلة أثناء تحميل بياناتك، يرجى تحديث الصفحة لإعادة المحاولة.</string>
     <string name="stats_loading_error">لم يتم تحميل البيانات</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">تحرير المقالات والصفحات الجديدة باستخدام مُحرر المكوّنات</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">استخدام مُحرر المكوّنات</string>
     <string name="menu_switch_to_gutenberg_editor">التبديل إلى مُحرر المكوّنات</string>
     <string name="exit">خروج</string>
     <string name="notification_channel_reminder_title">تذكير</string>

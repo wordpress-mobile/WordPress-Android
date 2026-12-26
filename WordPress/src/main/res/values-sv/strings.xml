@@ -1,11 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-17 01:51:25+0000
+Translation-Revision-Date: 2026-12-23 12:56:17+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: sv_SE
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">Applösenord skapat. WordPress använder det för att ansluta till %1$s.</string>
+    <string name="application_password_created_notice_jetpack">Applösenord skapat. Jetpack använder det för att ansluta till %1$s.</string>
+    <string name="site_settings_editor_requires_new_editor">Aktivera %1$s för att ändra det.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">Så länge %1$s är inaktiverat gäller det här endast för inlägg och sidor som redan innehåller block.</string>
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Redigering av VideoPress-inställningar stöds ännu inte i appen. Redigera inlägget på webben om du vill göra ändringar.</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Det gick inte att hämta tillägg med standardkonfigurationen för redigeraren.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Tryck för att visa felinformation</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Det gick inte att hämta redigeraren. Försök igen.</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Hämtningsfel i redigeraren</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Nätverksanslutningen har brutits, arbetar offline</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Arbetar offline</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Uppdatera Android System WebView för att använda redigeraren.</string>
+    <string name="application_password_authorization_header_blocked">Din server blockerar inloggning med applösenord. Kontakta ditt webbhotell om du behöver hjälp.</string>
+    <string name="notifications_in_jetpack_button">Gå till Jetpack-appen</string>
+    <string name="notifications_in_jetpack_message">Håll koll på kommentarer, gilla-markeringar och nya följare på dina webbplatser med den kostnadsfria Jetpack-appen.</string>
+    <string name="notifications_in_jetpack_title">Aviseringar finns i Jetpack-appen</string>
+    <string name="plugins_empty_list">Inga tillägg</string>
+    <string name="reader_tags_feed_manage_tags">Hantera etiketter</string>
+    <string name="reader_tags_feed_all">Alla</string>
+    <string name="reader_article_use_native_renderer">Visa inbyggt</string>
+    <string name="reader_article_use_web_renderer">Visa med webbvyn</string>
+    <string name="reader_article_open_original">Öppna ursprunglig</string>
+    <string name="reader_article_embedded_content">Inbäddat innehåll</string>
+    <string name="reader_article_details">Detaljer</string>
+    <string name="reader_article_video">Videoklipp</string>
+    <string name="reader_article_play_video">Spela video</string>
+    <string name="reader_share_quote_text">\"%1$s\"\n%2$s</string>
+    <string name="reader_share_quote">Dela citat</string>
+    <string name="reader_show_as_list">Visa som en lista</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;Nyhet!&lt;/b&gt; Växla mellan galleriläge och läsläge.</string>
+    <string name="reader_gallery_tile_more">Visa mer, (%s)</string>
+    <string name="reader_show_as_gallery">Visa som ett galleri</string>
+    <string name="reader_your_subscriptions">Dina prenumerationer</string>
+    <string name="reader_suggested_sites">Föreslagna webbplatser</string>
+    <string name="reader_subscribed_notifications_action">Aktivera aviseringar</string>
+    <string name="reader_unsubscribed_from_blog">Avslutat prenumeration på %1$s</string>
+    <string name="reader_subscribed_to_blog">Prenumererar på %1$s</string>
+    <string name="reader_menu_block_or_report_submenu">Öppna alternativ för block och rapportering</string>
+    <string name="reader_menu_block_or_report">Blockera eller rapportera</string>
+    <string name="error_media_location_not_removed">Det gick inte att ta bort platsen från denna media, så den laddades inte upp</string>
+    <string name="stats_post_detail_emails_not_sent_description">Nyhetsbrev kan hjälpa dig att nå prenumeranter i deras inkorg</string>
+    <string name="stats_post_detail_emails_not_sent">Det här inlägget har inte skickats som ett nyhetsbrev</string>
+    <string name="stats_post_detail_total_opens">Totalt antal öppningar</string>
+    <string name="stats_post_detail_unique_opens">Unika öppningar</string>
+    <string name="stats_post_detail_open_rate">Öppningsfrekvens</string>
+    <string name="stats_post_detail_emails_sent">E-post skickad</string>
+    <string name="stats_post_detail_emails">E-post</string>
+    <string name="post_rs_local_drafts_delete_uploaded">Det här inlägget laddades upp till din webbplats, så det togs inte bort.</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">\"%s\" finns endast på den här enheten, så det går inte att ångra om du tar bort det.</string>
+    <string name="post_rs_local_drafts_empty">Inget innehåll</string>
+    <string name="gutenberg_kit_default_notice_switch_back">Växla tillbaka</string>
+    <string name="gutenberg_kit_default_notice_dismiss">Jag förstår</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">Den tidigare redigeraren tas ur bruk vid en framtida uppdatering. För att fortsätta använda den fram tills dess, tryck på %1$s nu. %2$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">Den tidigare redigeraren tas ur bruk vid en framtida uppdatering. Tills dess kan du växla tillbaka den här webbplatsen i webbplatsinställningarna. %1$s</string>
+    <string name="gutenberg_kit_default_notice_body">Webbplatsen använde nu nästa generations blockredigerare, med fler nya funktioner.</string>
+    <string name="gutenberg_kit_default_notice_title">Du använder den nya redigeraren</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">Är du villig att dela feedback om den nya redigeraren?</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">Använd den nya redigeraren</string>
     <string name="ai_support_disclosure">Du chattar med en AI från supporten för %1$s.</string>
     <string name="login_session_expired">Din inloggningssession har löpt ut. Försök igen.</string>
     <string name="reader_save_posts_synced_dialog_message">Sparade inlägg synkroniseras med ditt konto på WordPress.com, så de finns på alla dina enheter.</string>
@@ -488,7 +546,7 @@ Language: sv_SE
     <string name="modern_support_description">Aktivera den nya moderna supportupplevelsen</string>
     <string name="modern_support">Modern support</string>
     <string name="site_settings_use_theme_styles_summary">Få blockredigeraren att se ut som ditt tema.</string>
-    <string name="site_settings_use_theme_styles">Använd temastilar</string>
+    <string name="site_settings_use_theme_styles">Använd temats stilar</string>
     <string name="error_deleting_term">Ett fel uppstod vid borttagningen av termen</string>
     <string name="error_saving_term">Ett fel uppstod när termen skulle sparas</string>
     <string name="add_term">Lägg till term</string>

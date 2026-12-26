@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-17 09:16:32+0000
+Translation-Revision-Date: 2026-12-18 14:06:56+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: es
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">Se ha creado la contraseña de la aplicación. WordPress la usa para conectarse a %1$s.</string>
+    <string name="application_password_created_notice_jetpack">Se ha creado la contraseña de la aplicación. Jetpack la usa para conectarse a %1$s.</string>
+    <string name="site_settings_editor_requires_new_editor">Activa %1$s para cambiar esto.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">Aunque %1$s está desactivado, esto solo se aplica a las entradas y páginas que ya contienen bloques.</string>
     <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Aún no se pueden editar los ajustes de VideoPress en la aplicación. Para hacer cambios, edita la entrada en la web.</string>
     <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">No se han podido cargar los plugins; se usará la configuración por defecto del editor.</string>
     <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Toca para ver los detalles del error</string>
@@ -287,7 +291,7 @@ Language: es
     <string name="site_connectivity_banner_text">No se puede conectar a tu sitio web. Es posible que algunas funciones estén limitadas.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Tu sitio no admite la carga de bloques de terceros en el editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Carga bloques de terceros desde los plugins instalados en tu sitio web.</string>
-    <string name="site_settings_use_third_party_blocks">Usar bloques de terceros (Beta)</string>
+    <string name="site_settings_use_third_party_blocks">Usar bloques de terceros (beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Tu sitio no utiliza un tema de bloques. Es posible que el editor no se adapte a tu contenido. Si algo no se ve bien, desactiva esta opción.</string>
     <string name="site_settings_use_theme_styles_unsupported">Instala el plugin Gutenberg en tu sitio web para activar la compatibilidad con los estilos de tema.</string>
     <string name="new_stats_intro_footer">Puedes desactivar la nuevas estadísticas desde el menú desplegable de la pantalla de estadísticas.</string>
