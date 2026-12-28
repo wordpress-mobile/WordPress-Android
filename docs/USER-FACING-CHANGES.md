@@ -9,12 +9,12 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 <!-- Add new entries directly below this line. -->
 
 - **Replying to a comment no longer affects the comments next to it**
-  When you swiped between comments and sent a reply, an unsent reply on the comment before or after it could be cleared, and that comment was approved if it was pending or marked as spam. Sending a reply now affects only the comment you replied to.
+  When you swiped between comments and sent a reply, an unsent reply on the comment before or after it could be cleared, and that comment was approved if it was pending, marked as spam or in the trash. Sending a reply now affects only the comment you replied to.
   - **Apps:** Both
   - **Type:** Fixed
   - **Availability:** Everyone
   - **Where:** My Site → Comments → a comment → swipe to another comment; Notifications → a comment → swipe to another notification
-  - **Notes:** Affects only sites that still use the older comment screen, such as self-hosted sites connected without an application password.
+  - **Notes:** Affects only the older comment screen. It opens for self-hosted sites connected without an application password, for WordPress.com sites while the `android_wp_rs_wpcom` flag is off, and from notifications for sites that aren't in the app.
 
 - **Unsent comment replies are deleted when you log out**
   An unsent reply to a comment is kept as a draft, but logging out of WordPress.com didn't delete it, so the next person to log in on the same device could see it in the reply box. Logging out now deletes all unsent replies.

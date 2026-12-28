@@ -140,7 +140,6 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
     private static final String KEY_COMMENT_ID = "KEY_COMMENT_ID";
     private static final String KEY_NOTE_ID = "KEY_NOTE_ID";
     private static final String KEY_REPLY_TEXT = "KEY_REPLY_TEXT";
-    private static final String KEY_IS_SUBMITTING_REPLY = "KEY_IS_SUBMITTING_REPLY";
 
     private static final int INTENT_COMMENT_EDITOR = 1010;
     private static final float NORMAL_OPACITY = 1f;
@@ -238,7 +237,6 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
         }
 
         if (savedInstanceState != null) {
-            mIsSubmittingReply = savedInstanceState.getBoolean(KEY_IS_SUBMITTING_REPLY);
             if (savedInstanceState.getString(KEY_NOTE_ID) != null) {
                 // The note will be set in onResume()
                 // See WordPress.deferredInit()
@@ -256,7 +254,6 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putBoolean(KEY_IS_SUBMITTING_REPLY, mIsSubmittingReply);
         if (mSite != null && mComment != null) {
             outState.putLong(KEY_COMMENT_ID, mComment.getRemoteCommentId());
             outState.putInt(KEY_SITE_LOCAL_ID, mSite.getId());
@@ -484,14 +481,29 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
      * Uses the local site id only when there's no remote one (self-hosted sites), since the local id changes when a
      * notification's site is added to the SiteStore.
      */
+    @NonNull
+    private static String getSiteKey(@NonNull SiteModel site) {
+        return site.getSiteId() != 0 ? "remote" + site.getSiteId() : "local" + site.getId();
+    }
+
+    @SuppressWarnings("deprecation")
+    private static boolean isReplyTo(
+            @NonNull OnCommentChanged event,
+            @NonNull SiteModel site,
+            @NonNull CommentModel comment
+    ) {
+        return event.repliedToSite != null
+               && event.repliedToCommentId == comment.getRemoteCommentId()
+               && getSiteKey(event.repliedToSite).equals(getSiteKey(site));
+    }
+
     @Nullable
     private String getDraftKey() {
         if (mSite == null || (mComment == null && mNote == null)) {
             return null;
         }
         long commentId = mComment != null ? mComment.getRemoteCommentId() : mNote.getCommentId();
-        String siteKey = mSite.getSiteId() != 0 ? "remote" + mSite.getSiteId() : "local" + mSite.getId();
-        return "comment_detail_" + siteKey + "_" + commentId;
+        return "comment_detail_" + getSiteKey(mSite) + "_" + commentId;
     }
 
     /**
@@ -1129,8 +1141,7 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
             @NonNull SiteModel site,
             @NonNull CommentModel comment
     ) {
-        // Checks the reply box rather than mIsSubmittingReply, which stays true if the process dies mid-submit
-        if (!isAdded() || !replyBinding.editComment.isEnabled()) {
+        if (!isAdded() || mIsSubmittingReply) {
             return;
         }
 
@@ -1657,10 +1668,8 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
                 }
 
                 // New comment (reply). Every started page in the pager gets this event, not just the one that replied.
-                if (event.causeOfChange == CommentAction.CREATE_NEW_COMMENT) {
-                    if (mIsSubmittingReply) {
-                        onCommentCreated(mBinding, mReplyBinding, mActionBinding, mSite, mComment, mNote, event);
-                    }
+                if (event.causeOfChange == CommentAction.CREATE_NEW_COMMENT && isReplyTo(event, mSite, mComment)) {
+                    onCommentCreated(mBinding, mReplyBinding, mActionBinding, mSite, mComment, mNote, event);
                     return;
                 }
             }

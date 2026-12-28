@@ -754,7 +754,12 @@ class CommentsStore @Inject constructor(
                 CommentAction.CREATE_NEW_COMMENT,
                 response.error,
                 response.data.toCommentIdsListOrEmpty()
-        )
+        ).apply {
+            if (payload.reply != null) {
+                repliedToSite = payload.site
+                repliedToCommentId = payload.comment.remoteCommentId
+            }
+        }
     }
 
     private fun createOnCommentChangedEvent(
