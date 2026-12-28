@@ -405,7 +405,6 @@ dependencies {
     implementation(libs.automattic.rest) {
         exclude group: 'com.mcxiaoke.volley'
     }
-    implementation(libs.wordpress.persistent.edittext)
     implementation("$gradle.ext.gravatarBinaryPath:${libs.versions.gravatar.get()}")
     implementation("$gradle.ext.gravatarQuickEditorBinaryPath:${libs.versions.gravatar.get()}")
 
