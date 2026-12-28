@@ -170,6 +170,8 @@ steps:
       - $TEST_COLLECTOR :
           <<: *test_collector_common_params
           api-token-env-name: "BUILDKITE_ANALYTICS_TOKEN_UNIT_TESTS_WORDPRESS"
+          # Test Engine bills per test result, so PR branches do not upload theirs.
+          branches: "^(trunk|release/)"
     artifact_paths:
       - "**/build/test-results/merged-test-results.xml"
       - "**/build/reports/kover/*.xml"
