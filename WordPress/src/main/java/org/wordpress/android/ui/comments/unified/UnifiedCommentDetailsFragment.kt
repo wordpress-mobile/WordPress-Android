@@ -28,6 +28,7 @@ import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import org.wordpress.android.R
 import org.wordpress.android.WordPress
+import org.wordpress.android.datasets.PersistentEditTextDatabase
 import org.wordpress.android.datasets.UserSuggestionTable
 import org.wordpress.android.fluxc.model.SiteModel
 import org.wordpress.android.ui.ScrollableViewInitializedListener
@@ -54,7 +55,6 @@ import org.wordpress.android.util.SiteUtils
 import org.wordpress.android.util.ToastUtils
 import org.wordpress.android.util.extensions.getSerializableCompat
 import org.wordpress.android.viewmodel.observeEvent
-import org.wordpress.persistentedittext.PersistentEditTextDatabase
 import javax.inject.Inject
 
 class UnifiedCommentDetailsFragment : Fragment() {
@@ -82,7 +82,7 @@ class UnifiedCommentDetailsFragment : Fragment() {
     private val snackbarHostState = SnackbarHostState()
 
     // Persists the reply draft across process death, replacing the legacy reply box's
-    // PersistentEditTextHelper (same library, keyed explicitly instead of by view path).
+    // PersistentEditTextHelper (same database, keyed explicitly instead of by view path).
     private val draftDatabase by lazy { PersistentEditTextDatabase(requireContext()) }
 
     // Key drafts by the local site id: siteId (the WP.com blog id) is 0 for all self-hosted
