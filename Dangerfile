@@ -41,6 +41,16 @@ if wordpress_rs_match
   end
 end
 
+# Check for a PR build of the legacy editor's native libraries
+rebuilt_libraries_match = File.read('build.gradle').match(/org\.wordpress\.react-native-libraries\.\w+-pr\d+-[a-f0-9]+/)
+
+if rebuilt_libraries_match
+  failure(
+    "This PR builds against a PR build of `react-native-libraries-publisher` (`#{rebuilt_libraries_match[0]}`). " \
+    'Please merge the corresponding react-native-libraries-publisher PR and update to its group before merging.'
+  )
+end
+
 # skip remaining checks if the PR is still a Draft
 if github.pr_draft?
   message('This PR is still a Draft: some checks will be skipped.')
