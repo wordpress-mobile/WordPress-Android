@@ -47,6 +47,7 @@ import org.wordpress.android.databinding.CommentActionFooterBinding;
 import org.wordpress.android.databinding.CommentDetailFragmentBinding;
 import org.wordpress.android.databinding.ReaderIncludeCommentBoxBinding;
 import org.wordpress.android.datasets.NotificationsTable;
+import org.wordpress.android.datasets.PersistentEditTextDatabase;
 import org.wordpress.android.datasets.ReaderPostTable;
 import org.wordpress.android.datasets.UserSuggestionTable;
 import org.wordpress.android.fluxc.action.CommentAction;
@@ -165,6 +166,7 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
     @Inject CommentsStore mCommentsStore;
     @Inject LocalCommentCacheUpdateHandler mLocalCommentCacheUpdateHandler;
     @Inject ReaderPostRepository mReaderPostRepository;
+    @Inject PersistentEditTextDatabase mDraftDatabase;
 
     private boolean mIsSubmittingReply = false;
     @Nullable private NotificationsDetailListFragment mNotificationsDetailListFragment;
@@ -347,7 +349,6 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
             return true;
         });
         ViewExtensionsKt.redirectContextClickToLongPressListener(mReplyBinding.buttonExpand);
-        setReplyUniqueId(mReplyBinding, mSite, mComment, mNote);
 
         // hide comment like button until we know it can be enabled in showCommentAsNotification()
         mActionBinding.btnLike.setVisibility(View.GONE);
@@ -368,10 +369,7 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
             return false;
         });
 
-        if (!TextUtils.isEmpty(mRestoredReplyText)) {
-            mReplyBinding.editComment.setText(mRestoredReplyText);
-            mRestoredReplyText = null;
-        }
+        loadReplyDraft(mReplyBinding);
 
         mReplyBinding.btnSubmitReply.setOnClickListener(v -> {
             if (mSite != null && mComment != null) {
@@ -479,23 +477,56 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
         replyBinding.editComment.setAdapter(mSuggestionAdapter);
     }
 
-    private void setReplyUniqueId(
-            @NonNull ReaderIncludeCommentBoxBinding replyBinding,
-            @Nullable SiteModel site,
-            @Nullable CommentModel comment,
-            @Nullable Note note
+    /**
+     * Uses the local site id only when there's no remote one (self-hosted sites), since the local id changes when a
+     * notification's site is added to the SiteStore.
+     */
+    @NonNull
+    private static String getSiteKey(@NonNull SiteModel site) {
+        return site.getSiteId() != 0 ? "remote" + site.getSiteId() : "local" + site.getId();
+    }
+
+    @SuppressWarnings("deprecation")
+    private static boolean isReplyTo(
+            @NonNull OnCommentChanged event,
+            @NonNull SiteModel site,
+            @NonNull CommentModel comment
     ) {
-        if (isAdded()) {
-            String sId = null;
-            if (site != null && comment != null) {
-                sId = String.format(Locale.US, "%d-%d", site.getSiteId(), comment.getRemoteCommentId());
-            } else if (note != null) {
-                sId = String.format(Locale.US, "%d-%d", note.getSiteId(), note.getCommentId());
-            }
-            if (sId != null) {
-                replyBinding.editComment.getAutoSaveTextHelper().setUniqueId(sId);
-                replyBinding.editComment.getAutoSaveTextHelper().loadString(replyBinding.editComment);
-            }
+        return event.repliedToSite != null
+               && event.repliedToCommentId == comment.getRemoteCommentId()
+               && getSiteKey(event.repliedToSite).equals(getSiteKey(site));
+    }
+
+    @Nullable
+    private String getDraftKey() {
+        if (mSite == null || (mComment == null && mNote == null)) {
+            return null;
+        }
+        long commentId = mComment != null ? mComment.getRemoteCommentId() : mNote.getCommentId();
+        return "comment_detail_" + getSiteKey(mSite) + "_" + commentId;
+    }
+
+    /**
+     * Fills the reply box with the draft saved in onPause(), or else with the notification's inline reply text.
+     */
+    private void loadReplyDraft(@NonNull ReaderIncludeCommentBoxBinding replyBinding) {
+        String draftKey = getDraftKey();
+        if (draftKey == null) {
+            return;
+        }
+        String draft = mDraftDatabase.get(draftKey, "");
+        String replyText = draft.isEmpty() ? mRestoredReplyText : draft;
+        mRestoredReplyText = null;
+        if (!TextUtils.isEmpty(replyText)) {
+            replyBinding.editComment.setText(replyText);
+            replyBinding.editComment.setSelection(replyText.length());
+        }
+    }
+
+    private void saveReplyDraft(@NonNull ReaderIncludeCommentBoxBinding replyBinding) {
+        String draftKey = getDraftKey();
+        if (draftKey != null) {
+            mDraftDatabase.put(draftKey, replyBinding.editComment.getText().toString());
         }
     }
 
@@ -520,9 +551,6 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
         if (mBinding != null && mReplyBinding != null && mActionBinding != null) {
             showComment(mBinding, mReplyBinding, mActionBinding, mSite, mComment, mNote);
         }
-
-        // Reset the reply unique id since mComment just changed.
-        if (mReplyBinding != null) setReplyUniqueId(mReplyBinding, mSite, mComment, mNote);
     }
 
     private void disableShouldFocusReplyField() {
@@ -638,6 +666,9 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
     @Override
     public void onPause() {
         super.onPause();
+        if (mReplyBinding != null) {
+            saveReplyDraft(mReplyBinding);
+        }
     }
 
     @Override
@@ -1576,7 +1607,7 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
         if (isAdded()) {
             ToastUtils.showToast(getActivity(), getString(R.string.note_reply_successful));
             replyBinding.editComment.setText(null);
-            replyBinding.editComment.getAutoSaveTextHelper().clearSavedText(replyBinding.editComment);
+            saveReplyDraft(replyBinding);
         }
 
         // Self Hosted site does not return a newly created comment, so we need to fetch it manually.
@@ -1636,8 +1667,8 @@ public class CommentDetailFragment extends ViewPagerFragment implements Notifica
                     return;
                 }
 
-                // New comment (reply)
-                if (event.causeOfChange == CommentAction.CREATE_NEW_COMMENT) {
+                // New comment (reply). Every started page in the pager gets this event, not just the one that replied.
+                if (event.causeOfChange == CommentAction.CREATE_NEW_COMMENT && isReplyTo(event, mSite, mComment)) {
                     onCommentCreated(mBinding, mReplyBinding, mActionBinding, mSite, mComment, mNote, event);
                     return;
                 }

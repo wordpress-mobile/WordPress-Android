@@ -4,13 +4,17 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import dagger.hilt.android.qualifiers.ApplicationContext
 import org.wordpress.android.util.AppLog
 import org.wordpress.android.util.AppLog.T
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * Key-value store for unsent comment reply drafts. Formerly the PersistentEditText library.
  */
-class PersistentEditTextDatabase(context: Context) :
+@Singleton
+class PersistentEditTextDatabase @Inject constructor(@ApplicationContext context: Context) :
     SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
     override fun onCreate(db: SQLiteDatabase) {
         createTables(db)
@@ -22,7 +26,14 @@ class PersistentEditTextDatabase(context: Context) :
         createTables(db)
     }
 
+    /**
+     * Saves [value], or removes the entry when it's blank.
+     */
     fun put(key: String, value: String) {
+        if (value.isBlank()) {
+            remove(key)
+            return
+        }
         val values = ContentValues().apply {
             put("key", key)
             put("value", value)
@@ -43,6 +54,10 @@ class PersistentEditTextDatabase(context: Context) :
             "_id NOT IN (SELECT _id FROM $TABLE ORDER BY _id DESC LIMIT $MAX_ENTRIES)",
             null
         )
+    }
+
+    fun clear() {
+        writableDatabase.delete(TABLE, null, null)
     }
 
     private fun createTables(db: SQLiteDatabase) {

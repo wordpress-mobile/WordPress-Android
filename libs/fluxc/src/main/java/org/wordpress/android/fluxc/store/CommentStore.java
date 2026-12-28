@@ -208,6 +208,9 @@ public class CommentStore extends Store {
         @NonNull public CommentAction causeOfChange;
         @Nullable public CommentStatus requestedStatus;
         @NonNull public List<Integer> changedCommentsLocalIds = new ArrayList<>();
+        // The site and remote id of the comment that was replied to, set only when a reply is created
+        @Nullable public SiteModel repliedToSite;
+        public long repliedToCommentId;
         public OnCommentChanged(int rowsAffected, @NonNull CommentAction causeOfChange) {
             this.rowsAffected = rowsAffected;
             this.causeOfChange = causeOfChange;
