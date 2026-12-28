@@ -67,6 +67,9 @@ class ReaderCommentListActivity : BaseAppCompatActivity() {
     @Inject
     lateinit var uiHelpers: UiHelpers
 
+    @Inject
+    lateinit var draftDatabase: PersistentEditTextDatabase
+
     private val viewModel: ReaderCommentListViewModel by viewModels()
 
     // shared with CommentNotificationsBottomSheetFragment, which gets it from this activity
@@ -81,7 +84,6 @@ class ReaderCommentListActivity : BaseAppCompatActivity() {
 
     // the reply is kept here rather than in the ViewModel so typing updates the text field synchronously
     private val replyText = mutableStateOf(TextFieldValue(""))
-    private val draftDatabase by lazy { PersistentEditTextDatabase(this) }
     private val draftKey get() = "reader_comment_draft_${viewModel.blogId}_${viewModel.postId}"
 
     private var suggestionServiceConnectionManager: SuggestionServiceConnectionManager? = null
@@ -328,8 +330,7 @@ class ReaderCommentListActivity : BaseAppCompatActivity() {
     }
 
     private fun saveDraft() {
-        val text = replyText.value.text
-        if (text.isBlank()) draftDatabase.remove(draftKey) else draftDatabase.put(draftKey, text)
+        draftDatabase.put(draftKey, replyText.value.text)
     }
 
     companion object {

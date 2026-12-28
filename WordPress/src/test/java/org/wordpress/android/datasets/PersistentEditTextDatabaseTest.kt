@@ -29,12 +29,32 @@ class PersistentEditTextDatabaseTest {
     }
 
     @Test
+    fun `put removes the entry when the value is blank`() {
+        database.put("key", "value")
+
+        database.put("key", " \n")
+
+        assertThat(database.get("key", "default")).isEqualTo("default")
+    }
+
+    @Test
     fun `remove deletes the entry`() {
         database.put("key", "value")
 
         database.remove("key")
 
         assertThat(database.get("key", "default")).isEqualTo("default")
+    }
+
+    @Test
+    fun `clear deletes every entry`() {
+        database.put("key1", "value1")
+        database.put("key2", "value2")
+
+        database.clear()
+
+        assertThat(database.get("key1", "default")).isEqualTo("default")
+        assertThat(database.get("key2", "default")).isEqualTo("default")
     }
 
     @Test

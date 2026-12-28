@@ -18,7 +18,6 @@ import org.wordpress.android.ui.suggestion.util.SuggestionTokenizer;
 import org.wordpress.android.util.DeviceUtils;
 
 public class SuggestionAutoCompleteText extends AppCompatMultiAutoCompleteTextView {
-    PersistentEditTextHelper mPersistentEditTextHelper;
     private OnEditTextBackListener mBackListener;
     @Nullable private SuggestionTokenizer mSuggestionTokenizer;
     private char mPrefix;
@@ -29,21 +28,20 @@ public class SuggestionAutoCompleteText extends AppCompatMultiAutoCompleteTextVi
 
     public SuggestionAutoCompleteText(Context context) {
         super(context, null);
-        init(context);
+        init();
     }
 
     public SuggestionAutoCompleteText(Context context, AttributeSet attrs) {
         super(context, attrs);
-        init(context);
+        init();
     }
 
     public SuggestionAutoCompleteText(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
-        init(context);
+        init();
     }
 
-    private void init(Context context) {
-        mPersistentEditTextHelper = new PersistentEditTextHelper(context);
+    private void init() {
         // When TYPE_TEXT_FLAG_AUTO_COMPLETE is set, autocorrection is disabled.
         setRawInputType(getInputType() & ~EditorInfo.TYPE_TEXT_FLAG_AUTO_COMPLETE);
     }
@@ -73,28 +71,6 @@ public class SuggestionAutoCompleteText extends AppCompatMultiAutoCompleteTextVi
 
     public void forceFiltering(CharSequence text) {
         performFiltering(text, 0);
-    }
-
-    public PersistentEditTextHelper getAutoSaveTextHelper() {
-        return mPersistentEditTextHelper;
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        if (getAutoSaveTextHelper().getUniqueId() == null) {
-            return;
-        }
-        getAutoSaveTextHelper().loadString(this);
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        if (getAutoSaveTextHelper().getUniqueId() == null) {
-            return;
-        }
-        getAutoSaveTextHelper().saveString(this);
     }
 
     public void setOnBackListener(OnEditTextBackListener listener) {

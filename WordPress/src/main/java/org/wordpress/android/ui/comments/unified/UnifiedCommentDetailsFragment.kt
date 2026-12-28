@@ -64,6 +64,10 @@ class UnifiedCommentDetailsFragment : Fragment() {
     @Inject
     lateinit var uiHelpers: UiHelpers
 
+    // Persists the reply draft across process death.
+    @Inject
+    lateinit var draftDatabase: PersistentEditTextDatabase
+
     private lateinit var viewModel: UnifiedCommentDetailsViewModel
 
     private lateinit var site: SiteModel
@@ -80,10 +84,6 @@ class UnifiedCommentDetailsFragment : Fragment() {
     private val replyText = mutableStateOf(TextFieldValue(""))
     private val suggestions = mutableStateOf<List<Suggestion>>(emptyList())
     private val snackbarHostState = SnackbarHostState()
-
-    // Persists the reply draft across process death, replacing the legacy reply box's
-    // PersistentEditTextHelper (same database, keyed explicitly instead of by view path).
-    private val draftDatabase by lazy { PersistentEditTextDatabase(requireContext()) }
 
     // Key drafts by the local site id: siteId (the WP.com blog id) is 0 for all self-hosted
     // application-password sites, which would collide drafts across sites.
@@ -270,12 +270,7 @@ class UnifiedCommentDetailsFragment : Fragment() {
     }
 
     private fun saveReplyDraft() {
-        val text = replyText.value.text
-        if (text.isBlank()) {
-            draftDatabase.remove(draftKey)
-        } else {
-            draftDatabase.put(draftKey, text)
-        }
+        draftDatabase.put(draftKey, replyText.value.text)
     }
 
     private fun clearReplyInput() {

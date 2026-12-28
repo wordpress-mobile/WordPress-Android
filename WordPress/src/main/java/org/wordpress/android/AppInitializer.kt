@@ -42,6 +42,7 @@ import org.wordpress.android.analytics.AnalyticsTracker.Stat
 import org.wordpress.android.analytics.Tracker
 import org.wordpress.android.auth.WordPressCookieAuthenticator
 import org.wordpress.android.datasets.NotificationsTable
+import org.wordpress.android.datasets.PersistentEditTextDatabase
 import org.wordpress.android.datasets.ReaderDatabase
 import org.wordpress.android.fluxc.Dispatcher
 import org.wordpress.android.fluxc.action.AccountAction
@@ -164,6 +165,9 @@ class AppInitializer @Inject constructor(
 
     @Inject
     lateinit var statsResultCache: StatsResultCache
+
+    @Inject
+    lateinit var persistentEditTextDatabase: PersistentEditTextDatabase
 
     @Inject
     lateinit var systemNotificationsTracker: SystemNotificationsTracker
@@ -807,6 +811,9 @@ class AppInitializer @Inject constructor(
 
         // Reset Notifications Data
         NotificationsTable.reset()
+
+        // Delete unsent comment replies, so the next account to sign in doesn't see them
+        persistentEditTextDatabase.clear()
 
         // clear App config data
         appConfig.clear()

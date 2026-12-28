@@ -8,6 +8,22 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **Replying to a comment no longer affects the comments next to it**
+  When you swiped between comments and sent a reply, an unsent reply on the comment before or after it could be cleared, and that comment was approved if it was pending or marked as spam. Sending a reply now affects only the comment you replied to.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** My Site → Comments → a comment → swipe to another comment; Notifications → a comment → swipe to another notification
+  - **Notes:** Affects only sites that still use the older comment screen, such as self-hosted sites connected without an application password.
+
+- **Unsent comment replies are deleted when you log out**
+  An unsent reply to a comment is kept as a draft, but logging out of WordPress.com didn't delete it, so the next person to log in on the same device could see it in the reply box. Logging out now deletes all unsent replies.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Me → Log out; Reader → a post → Comments; My Site → Comments → a comment; Notifications → a comment
+  - **Notes:** This includes unsent replies on self-hosted sites that stay in the app after logging out.
+
 - **New block editor opens when one of its scripts fails to download**
   The new block editor no longer shows "Failed to load editor" when a single plugin or theme script fails to download, such as `stats.wp.com` being blocked by a Private DNS or ad-blocking setting. It opens without that script, and the next time the editor opens it tries to download the script again.
   - **Apps:** Both
