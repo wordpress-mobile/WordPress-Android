@@ -1,2 +1,101 @@
-# Approve only values the WordPress team has confirmed are safe to ship.
-[]
+# WordPress release scan. Each entry covers one detector and one exact value.
+# Review what a new match allows before adding its digest.
+
+# Crash reporting
+- detector: URLWithCredentials
+  digest: "00c8806f2fb124ca"
+  reason: Sentry event submission URL with a public client key and no password.
+
+# Database schemas
+- detector: BareHexKey
+  digest: "9f97718d4de3f01e"
+  reason: Room legacy schema identity hash for WPAndroidDatabase v31.
+- detector: BareHexKey
+  digest: "26917520f16784b8"
+  reason: Room legacy schema identity hash for the additional Room database identified by its room_master_table insert and generated delegate.
+- detector: BareHexKey
+  digest: "7987482088ea2bdf"
+  reason: Room schema hash for WorkManager WorkDatabase.
+- detector: BareHexKey
+  digest: "f63a8b4be82f6a80"
+  reason: Room schema hash for WorkManager WorkDatabase.
+- detector: BareHexKey
+  digest: "9a23c8c5a89583c1"
+  reason: Room schema hash for encryptedlogging EncryptedLogDatabase.
+- detector: BareHexKey
+  digest: "e0c86b455cd9e32d"
+  reason: Room schema hash for encryptedlogging EncryptedLogDatabase.
+- detector: BareHexKey
+  digest: "4fe440d9c681c91d"
+  reason: Room schema identity hash for WPAndroidDatabase v31.
+- detector: BareHexKey
+  digest: "a69178e018860ca8"
+  reason: Room schema identity hash for the additional Room database identified by its room_master_table insert and generated delegate.
+
+# Generated names
+- detector: ZendeskShapedToken
+  digest: "6ef1301d77f71ba1"
+  reason: Identifier from the DEX method or field table that happens to match the token pattern.
+- detector: ZendeskShapedToken
+  digest: "b6e5110c36ee200c"
+  reason: Identifier from the DEX method or field table that happens to match the token pattern.
+- detector: ZendeskShapedToken
+  digest: "195f9f2aa8d249ec"
+  reason: Part of a generated UniFFI class name in the Android DEX type descriptors.
+- detector: ZendeskShapedToken
+  digest: "6e4597fd40e07af6"
+  reason: Part of a generated UniFFI class name in the Android DEX type descriptors.
+- detector: ZendeskShapedToken
+  digest: "c5ceada3d473cfe5"
+  reason: Part of a generated UniFFI class name in the Android DEX type descriptors.
+
+# Google Tink
+- detector: BareHexKey
+  digest: "79b43ba4ea284af1"
+  reason: Google Tink uses this as a built-in self-test constant in AesGcmSiv.
+- detector: BareHexKey
+  digest: "7ae324f36d3a5e96"
+  reason: Google Tink uses this as a built-in self-test constant in AesGcmSiv.
+- detector: BareHexKey
+  digest: "a8b000e310a93af6"
+  reason: Google Tink uses this as a built-in self-test constant in ChaCha20Poly1305Jce.
+- detector: BareHexKey
+  digest: "ba46f4bad46f7637"
+  reason: Google Tink uses this as a built-in self-test constant in ChaCha20Poly1305Jce.
+
+# Library constants
+- detector: BareHexKey
+  digest: "3b0cf7b62985cfe0"
+  reason: Hexadecimal formatting alphabet in libfolly_runtime.so, also identified in the Gutenberg Apple baseline.
+- detector: BareHexKey
+  digest: "e429aceb421f962a"
+  reason: JNA API checksum embedded in libjnidispatch.so.
+- detector: BareHexKey
+  digest: "5f31ae198b74f7f8"
+  reason: Uppercase and lowercase hexadecimal digits used by native libraries to format numbers.
+
+# OkHttp certificate blocklist
+- detector: BareHexKey
+  digest: "344984c9e3ce1f00"
+  reason: Public certificate fingerprint in the OkHttp CertificateBlocklist.
+- detector: BareHexKey
+  digest: "46b57b73581f205f"
+  reason: Public certificate fingerprint in the OkHttp CertificateBlocklist.
+- detector: BareHexKey
+  digest: "568af9c39c49f081"
+  reason: Public certificate fingerprint in the OkHttp CertificateBlocklist.
+- detector: BareHexKey
+  digest: "5c117c419c89dc2c"
+  reason: Public certificate fingerprint in the OkHttp CertificateBlocklist.
+- detector: BareHexKey
+  digest: "7671bea6a247b63a"
+  reason: Public certificate fingerprint in the OkHttp CertificateBlocklist.
+- detector: BareHexKey
+  digest: "83998e664c63ff83"
+  reason: Public certificate fingerprint in the OkHttp CertificateBlocklist.
+- detector: BareHexKey
+  digest: "9fd7227b8b8a8b0c"
+  reason: Public certificate fingerprint in the OkHttp CertificateBlocklist.
+- detector: BareHexKey
+  digest: "d980a25fe4040074"
+  reason: Public certificate fingerprint in the OkHttp CertificateBlocklist.
