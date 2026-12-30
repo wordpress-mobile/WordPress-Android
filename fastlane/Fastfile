@@ -124,7 +124,7 @@ def get_app_name_option!(options)
 end
 
 def scan_release_package(app, path)
-  return unless app.to_sym == :wordpress
+  validate_app_name!(app)
 
   toolkit = ENV.fetch('A8C_CI_TOOLKIT_PLUGIN_DIR', nil)
   scanner = toolkit ? File.join(toolkit, 'bin', 'scan_shipped_secrets') : 'scan_shipped_secrets'
