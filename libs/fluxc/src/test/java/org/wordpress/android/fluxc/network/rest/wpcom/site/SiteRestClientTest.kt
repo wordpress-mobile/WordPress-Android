@@ -125,6 +125,49 @@ class SiteRestClientTest {
     }
 
     @Test
+    fun `maps blogging prompts settings when reminder days and time are missing`() = test {
+        val response = SiteWPComRestResponse()
+        response.ID = siteId
+        response.URL = "site.com"
+        response.options = SiteWPComRestResponse.Options().apply {
+            blogging_prompts_settings = response.BloggingPromptsSettings().apply {
+                prompts_card_opted_in = true
+                reminders_days = null
+                reminders_time = null
+            }
+        }
+
+        initSiteResponse(response)
+
+        val responseModel = restClient.fetchSite(site)
+        assertThat(responseModel.isError).isFalse
+        assertThat(responseModel.isBloggingPromptsCardOptedIn).isTrue
+        assertThat(responseModel.isBloggingReminderOnMonday).isFalse
+        assertThat(responseModel.isBloggingReminderOnSunday).isFalse
+    }
+
+    @Test
+    fun `maps blogging reminder days and time`() = test {
+        val response = SiteWPComRestResponse()
+        response.ID = siteId
+        response.URL = "site.com"
+        response.options = SiteWPComRestResponse.Options().apply {
+            blogging_prompts_settings = response.BloggingPromptsSettings().apply {
+                reminders_days = mapOf("monday" to true, "sunday" to false)
+                reminders_time = "14.30"
+            }
+        }
+
+        initSiteResponse(response)
+
+        val responseModel = restClient.fetchSite(site)
+        assertThat(responseModel.isBloggingReminderOnMonday).isTrue
+        assertThat(responseModel.isBloggingReminderOnSunday).isFalse
+        assertThat(responseModel.bloggingReminderHour).isEqualTo(14)
+        assertThat(responseModel.bloggingReminderMinute).isEqualTo(30)
+    }
+
+    @Test
     fun `fetchSite returns error when API call fails`() = test {
         val errorMessage = "message"
         initSiteResponse(
