@@ -7,12 +7,13 @@
   reason: Sentry event submission URL with a public client key and no password.
 
 # Database schemas
+# Review new schema hashes alongside the database version change.
+- detector: BareHexKey
+  digest: "26917520f16784b8"
+  reason: Room legacy schema identity hash for ChuckerDatabase in Chucker 4.2.0.
 - detector: BareHexKey
   digest: "9f97718d4de3f01e"
   reason: Room legacy schema identity hash for WPAndroidDatabase v31.
-- detector: BareHexKey
-  digest: "26917520f16784b8"
-  reason: Room legacy schema identity hash for the additional Room database identified by its room_master_table insert and generated delegate.
 - detector: BareHexKey
   digest: "7987482088ea2bdf"
   reason: Room schema hash for WorkManager WorkDatabase.
@@ -26,19 +27,19 @@
   digest: "e0c86b455cd9e32d"
   reason: Room schema hash for encryptedlogging EncryptedLogDatabase.
 - detector: BareHexKey
+  digest: "a69178e018860ca8"
+  reason: Room schema identity hash for ChuckerDatabase in Chucker 4.2.0.
+- detector: BareHexKey
   digest: "4fe440d9c681c91d"
   reason: Room schema identity hash for WPAndroidDatabase v31.
-- detector: BareHexKey
-  digest: "a69178e018860ca8"
-  reason: Room schema identity hash for the additional Room database identified by its room_master_table insert and generated delegate.
 
 # Generated names
 - detector: ZendeskShapedToken
-  digest: "6ef1301d77f71ba1"
-  reason: Identifier from the DEX method or field table that happens to match the token pattern.
-- detector: ZendeskShapedToken
   digest: "b6e5110c36ee200c"
-  reason: Identifier from the DEX method or field table that happens to match the token pattern.
+  reason: Method name in the DEX entry for uniffi.wp_api.WpApiDetailsInterface.
+- detector: ZendeskShapedToken
+  digest: "6ef1301d77f71ba1"
+  reason: Method name in the DEX entry for zendesk.support.request.UtilsAttachment.
 - detector: ZendeskShapedToken
   digest: "195f9f2aa8d249ec"
   reason: Part of a generated UniFFI class name in the Android DEX type descriptors.
