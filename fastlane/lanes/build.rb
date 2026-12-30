@@ -82,6 +82,7 @@ platform :android do
     aab_file_path = bundle_file_path(app, version_name)
 
     if File.exist? aab_file_path
+      scan_release_package(app, aab_file_path)
       retry_count = 2
       begin
         upload_to_play_store(
@@ -109,7 +110,7 @@ platform :android do
         raise
       end
     else
-      UI.error("Unable to find a build artifact at #{aab_file_path}")
+      UI.user_error!("Unable to find a build artifact at #{aab_file_path}")
     end
   end
 

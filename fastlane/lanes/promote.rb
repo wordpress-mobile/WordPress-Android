@@ -812,16 +812,22 @@ platform :android do
   def signed_universal_apks(version_code:, version_name:)
     %i[wordpress jetpack].filter_map do |app|
       destination = signed_apk_path(app.to_s, version_name)
-      download_universal_apk_from_google_play(
-        package_name: APP_SPECIFIC_VALUES[app][:package_name],
-        version_code: version_code,
-        destination: destination,
-        json_key: UPLOAD_TO_PLAY_STORE_JSON_KEY
-      )
-      File.exist?(destination) ? destination : nil
-    rescue StandardError => e
-      UI.important("Could not download the #{app} universal APK for #{version_code}: #{e.message}; the release will omit it.")
-      nil
+      begin
+        download_universal_apk_from_google_play(
+          package_name: APP_SPECIFIC_VALUES[app][:package_name],
+          version_code: version_code,
+          destination: destination,
+          json_key: UPLOAD_TO_PLAY_STORE_JSON_KEY
+        )
+      rescue StandardError => e
+        UI.important("Could not download the #{app} universal APK for #{version_code}: #{e.message}; the release will omit it.")
+        next
+      end
+      next unless File.file?(destination)
+
+      # A missing download is optional. A failed scan must stop publication.
+      scan_release_package(app, destination)
+      destination
     end
   end
 
