@@ -937,18 +937,22 @@ class SiteRestClient @Inject constructor(
                 site.setIsBloggingPromptsOptedIn(it.prompts_reminders_opted_in)
                 site.setIsBloggingPromptsCardOptedIn(it.prompts_card_opted_in)
                 site.setIsPotentialBloggingSite(it.is_potential_blogging_site)
-                site.setIsBloggingReminderOnMonday(it.reminders_days["monday"] ?: false)
-                site.setIsBloggingReminderOnTuesday(it.reminders_days["tuesday"] ?: false)
-                site.setIsBloggingReminderOnWednesday(it.reminders_days["wednesday"] ?: false)
-                site.setIsBloggingReminderOnThursday(it.reminders_days["thursday"] ?: false)
-                site.setIsBloggingReminderOnFriday(it.reminders_days["friday"] ?: false)
-                site.setIsBloggingReminderOnSaturday(it.reminders_days["saturday"] ?: false)
-                site.setIsBloggingReminderOnSunday(it.reminders_days["sunday"] ?: false)
-                try {
-                    site.bloggingReminderHour = it.reminders_time.split(".")[0].toInt()
-                    site.bloggingReminderMinute = it.reminders_time.split(".")[1].toInt()
-                } catch (ex: NumberFormatException) {
-                    AppLog.e(API, "Received malformed blogging reminder time: " + ex.message)
+                // Gson leaves these Java fields null when the server omits them or sends null.
+                val remindersDays: Map<String, Boolean>? = it.reminders_days
+                site.setIsBloggingReminderOnMonday(remindersDays?.get("monday") ?: false)
+                site.setIsBloggingReminderOnTuesday(remindersDays?.get("tuesday") ?: false)
+                site.setIsBloggingReminderOnWednesday(remindersDays?.get("wednesday") ?: false)
+                site.setIsBloggingReminderOnThursday(remindersDays?.get("thursday") ?: false)
+                site.setIsBloggingReminderOnFriday(remindersDays?.get("friday") ?: false)
+                site.setIsBloggingReminderOnSaturday(remindersDays?.get("saturday") ?: false)
+                site.setIsBloggingReminderOnSunday(remindersDays?.get("sunday") ?: false)
+                it.reminders_time?.let { remindersTime ->
+                    try {
+                        site.bloggingReminderHour = remindersTime.split(".")[0].toInt()
+                        site.bloggingReminderMinute = remindersTime.split(".")[1].toInt()
+                    } catch (ex: NumberFormatException) {
+                        AppLog.e(API, "Received malformed blogging reminder time: " + ex.message)
+                    }
                 }
             }
         }
