@@ -93,7 +93,6 @@ Language: eu_ES
     <string name="plugin_install_custom_domain_required_dialog_register_btn">Domeinua erregistratu</string>
     <string name="stats_more_posts">Bidalketa gehiago</string>
     <string name="stats_fewer_posts">Bidalketa gutxiago</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Erabili bloke editorea</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Editatu bidalketa eta orrialde berriak bloke editorearekin</string>
     <string name="stats_posts_and_pages">Bidalketak eta orrialdeak</string>
     <string name="stats_videos_views_label">Ikustaldiak</string>

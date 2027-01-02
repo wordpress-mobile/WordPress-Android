@@ -1,11 +1,113 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-01 16:17:31+0000
+Translation-Revision-Date: 2026-12-26 21:55:46+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: sq_AL
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Prekeni që të shihni hollësi gabimi.</string>
+    <string name="reader_tags_feed_manage_tags">Administroni etiketa</string>
+    <string name="reader_tags_feed_all">Krejt</string>
+    <string name="reader_article_open_original">Hap origjinalin</string>
+    <string name="reader_article_embedded_content">Lëndë e trupëzuar</string>
+    <string name="reader_article_details">Hollësi</string>
+    <string name="reader_article_video">Video</string>
+    <string name="reader_article_play_video">Luaje videon</string>
+    <string name="reader_share_quote_text">“%1$s”\n%2$s</string>
+    <string name="reader_show_as_list">Shfaqi si listë</string>
+    <string name="reader_show_as_gallery">Shfaqi si galeri</string>
+    <string name="reader_your_subscriptions">Pajtimet tuaja</string>
+    <string name="reader_suggested_sites">Sajte të sugjeruar</string>
+    <string name="reader_subscribed_notifications_action">Aktivizo njoftimet</string>
+    <string name="reader_menu_block_or_report">Bllokojeni, ose raportojeni</string>
+    <string name="stats_post_detail_emails">Email-e</string>
+    <string name="post_rs_local_drafts_empty">Pa lëndë</string>
+    <string name="gutenberg_kit_default_notice_dismiss">E mora vesh</string>
+    <string name="gutenberg_kit_default_notice_title">Gjendeni te përpunuesi i ri</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">Dëshironi të ndani me të tjerë përshtypje rreth përpunuesit të ri?</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">Përdorni përpunuesin e ri</string>
+    <string name="stats_period_last_3_years">3 vjetët e fundit</string>
+    <string name="stats_chart_interval">Interval</string>
+    <string name="post_rs_local_drafts_retry_description">Riprovoni ngarkimin e “%s”</string>
+    <string name="post_rs_local_drafts_upload_failed">Ngarkimi dështoi</string>
+    <string name="post_rs_local_drafts_subtitle">Këto postime gjenden  vetëm në këtë pajisje.</string>
+    <string name="media_settings_row_value">%1$s, %2$s</string>
+    <string name="media_settings_alt_text_sheet_helper">Synoni një a dy togfjalësha</string>
+    <string name="media_settings_description_sheet_explanation">Shfaqur te faqja e bashkëngjitjeve.</string>
+    <string name="media_settings_caption_sheet_explanation">Shfaqur nën figurën te postime.</string>
+    <string name="gbk_editor_load_failed_unknown_error" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Gabim i panjohur</string>
+    <string name="gbk_editor_load_failed_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">S’u arrit të ngarkohej përpunuesi</string>
+    <string name="gbk_block_inserter_camera" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Kamerë</string>
+    <string name="gbk_block_inserter_photos" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Foto</string>
+    <string name="gbk_block_inserter_no_results" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">S’ka përfundime</string>
+    <string name="gbk_block_inserter_clear_search" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Spastroje kërkimin</string>
+    <string name="gbk_block_inserter_tab_recent" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Së fundi</string>
+    <string name="gbk_block_inserter_close" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Mbylle</string>
+    <string name="gbk_block_inserter_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Shtoni bllok</string>
+    <string name="gbk_block_inserter_search" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Kërko në blloqe</string>
+    <string name="gbk_block_inserter_section_most_used" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Më të përdorurit</string>
+    <string name="comment_author_info_registered">Përdorues i regjistruar</string>
+    <string name="comment_author_info_bio">Jetëshkrim</string>
+    <string name="comment_author_info_posted_from">Postuar nga</string>
+    <string name="comment_author_info_send_email">Dërgo email</string>
+    <string name="comment_author_info_email">Email</string>
+    <string name="comment_author_info_website">Sajt</string>
+    <string name="comment_reply_save_draft">Ruaje Skicën</string>
+    <string name="comment_reply_delete_draft">Fshije Skicën</string>
+    <string name="comment_reply_keep_editing">Vazhdoni Përpunimin</string>
+    <string name="comment_reply_unsent">Keni një përgjigje të padërguar.</string>
+    <string name="content_list_comment_count_plural">%1$s komente</string>
+    <string name="content_list_comment_count_singular">%1$s koment</string>
+    <string name="content_list_view_count_plural">%1$s parje</string>
+    <string name="content_list_view_count_singular">%1$s parje</string>
+    <string name="content_list_fab_write">Shkruani</string>
+    <string name="content_list_group_this_week">Këtë javë</string>
+    <string name="content_list_group_yesterday">Dje</string>
+    <string name="content_list_group_today">Sot</string>
+    <string name="unified_support_related_label">Të afërta:</string>
+    <string name="unified_support_status_ai_assistant">Asistent IA</string>
+    <string name="he_support_status_ongoing">Në punë e sipër</string>
+    <string name="he_support_add_more_info_button">Shtoni më tepër hollësi</string>
+    <string name="application_password_private_site_card">Ky sajt është privat, ndaj s’mund të rilidhemi me të.</string>
+    <string name="prepublishing_tags_add_hint">Shtoni një etiketë</string>
+    <string name="photo_picker_choose_other_files">Kartela të tjera</string>
+    <string name="photo_picker_choose_photo_or_video">Foto dhe video</string>
+    <string name="editor_saving_locked_leave">Braktiseni</string>
+    <string name="editor_saving_locked_continue">Vazhdoni</string>
+    <string name="editor_saving_locked_keep_editing">Vazhdoni përpunimin</string>
+    <string name="editor_saving_locked_title">Postimi juaj s’është ende gati</string>
+    <string name="site_picker_add_site_menu_expanded">Menuja për shtim sajtesh u zgjerua</string>
+    <string name="site_picker_add_site_menu_collapsed">Menuja për shtim sajtesh u tkurr</string>
+    <string name="site_picker_add_a_site_expand">Shfaq mënyra për të shtuar një sajt</string>
+    <string name="site_picker_add_a_site_collapse">Mbylle menunë për shtim sajtesh</string>
+    <string name="get_likes_empty_state_no_likes">Ende pa pëlqime</string>
+    <string name="stats_archives_section_taxonomies">Klasifikime</string>
+    <string name="stats_archives_section_other">Tjetër</string>
+    <string name="stats_archives_section_error">Gabim</string>
+    <string name="stats_archives_section_dates">Data</string>
+    <string name="stats_archives_section_authors">Autorë</string>
+    <string name="stats_archives_section_tags">Etiketa</string>
+    <string name="stats_archives_section_categories">Kategori</string>
+    <string name="stats_archives_section_search">Terma kërkimesh</string>
+    <string name="stats_archives_title_label">Faqe arkivi</string>
+    <string name="stats_archives_title">Arkiva</string>
+    <string name="stats_view_selected_period_content_description">Shihni statistika për periudhën e zgjedhur</string>
+    <string name="stats_period_next_content_description">Periudha pasuese</string>
+    <string name="stats_period_previous_content_description">Periudha e mëparshme</string>
+    <string name="stats_period_this_year">Këtë Vit</string>
+    <string name="stats_period_this_month">Këtë Muaj</string>
+    <string name="stats_feature_gate_plans_unavailable">S’arrihet të hapet faqja e planeve për këtë sajt</string>
+    <string name="stats_feature_gate_explore_plans">Eksploroni Plane</string>
+    <string name="stats_feature_gate_message">Që të keni hyrje te statistika të thelluara, përmirësoni planin tuaj</string>
+    <string name="stats_post_detail_total">Gjithsej</string>
+    <string name="stats_post_detail_activity_more">Më tepër</string>
+    <string name="stats_post_detail_activity_less">Më pak</string>
+    <string name="stats_post_detail_more_likers">+%1$s</string>
+    <string name="stats_post_detail_published">U botua %1$s</string>
+    <string name="stats_post_detail_title">Statistika Postimesh</string>
+    <string name="stats_open_link">Hape lidhjen</string>
+    <string name="rs_date_now">Tani</string>
     <string name="support_screen_unified_support_description">Merrni përgjigje nga ekipi ynë i asistencës, kurdo</string>
     <string name="support_screen_unified_support_title">Merrni ndihmë</string>
     <string name="unified_support_message_input_placeholder">Shtypni një mesazh…</string>
@@ -331,7 +433,7 @@ Language: sq_AL
     <string name="modern_support_description">Aktivizoni funksionimin e ri, modern të asistencës</string>
     <string name="modern_support">Asistencë Moderne</string>
     <string name="site_settings_use_theme_styles_summary">Bëjeni përpunuesin me blloqe të duket si tema juaj.</string>
-    <string name="site_settings_use_theme_styles">Përdorni Stile Teme</string>
+    <string name="site_settings_use_theme_styles">Përdorni stile teme</string>
     <string name="error_deleting_term">Pati një gabim gjatë fshirjes së termit</string>
     <string name="error_saving_term">Pati një gabim gjatë ruajtjes së termit</string>
     <string name="add_term">Shtoni term</string>
@@ -1160,6 +1262,7 @@ Language: sq_AL
     <string name="photo_picker_media_thumbnail_content_description">Miniaturë Media</string>
     <string name="stats_insights_popular_title">Koha Më Popullore</string>
     <string name="stats_insights_views_and_visitors_tooltip_count">%1$s %2$s</string>
+    <string name="stats_period_this_week">Këtë Javë</string>
     <string name="scan_vault_press_active_on_site_button_text">Vizitoni Pultin</string>
     <string name="scan_vault_press_active_on_site_subtitle">Sajti juaj mbrohet tashmë nga VaultPress. Më poshtë mund të gjeni një lidhje për te pulti juaj VaultPress.</string>
     <string name="scan_vault_press_active_on_site_title">Sajti juaj ka VaultPress</string>
@@ -2438,7 +2541,7 @@ Language: sq_AL
     <string name="stats_loading_block_error">Pati një problem në ngarkimin e të dhënave tuaja, rifreskoni faqen dhe riprovoni.</string>
     <string name="stats_loading_error">S’u ngarkuan të dhëna</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Përpunoni postime dhe faqe të reja me përpunuesin me blloqe</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Përdorni Përpunuesin Me Blloqe</string>
+    <string name="site_settings_gutenberg_default_for_new_posts">Përdorni përpunuesin me blloqe</string>
     <string name="exit">dalje</string>
     <string name="notification_channel_reminder_title">Kujtues</string>
     <string name="stats_select_next_period_description">Përzgjidhni periudhën pasuese</string>
@@ -3435,6 +3538,7 @@ Language: sq_AL
     <string name="reader_err_get_post_generic">S’arrihet të merret ky postim</string>
     <string name="reader_empty_followed_blogs_no_recent_posts_title">Pa postime së fundi</string>
     <string name="media_edit_copy_url_toast">URL-ja u kopjua në të papastër</string>
+    <string name="media_settings_copy_url">Kopjoji URL-në</string>
     <string name="selected_theme">Temë e Përzgjedhur</string>
     <string name="could_not_load_theme">S’u ngarkua dot tema</string>
     <string name="theme_activation_error">Diç shkoi ters. S’u aktivizua dot tema</string>
@@ -3518,6 +3622,7 @@ Language: sq_AL
     <string name="my_site_btn_blog_posts">Postime</string>
     <string name="reader_label_new_posts_subtitle">Prekeni që të shfaqen</string>
     <string name="select_all">Përzgjidhe krejt</string>
+    <string name="media_settings_dimensions">Përmasa</string>
     <string name="language">Gjuhë</string>
     <string name="reader_empty_posts_request_failed">S’arrin të marrë dot postimet</string>
     <string name="error_notification_open">S’u hap dot njoftimi</string>
@@ -3552,6 +3657,7 @@ Language: sq_AL
     <string name="stats_timeframe_years">Vite</string>
     <string name="themes_fetching">Po sillen temat…</string>
     <string name="ssl_certificate_details">Hollësi</string>
+    <string name="confirm_delete_multi_media">Të fshihen %1$d objekte media?</string>
     <string name="cab_selected">%d të përzgjedhur</string>
     <string name="browse_our_faq_button">Shfletoni PBR tonat</string>
     <string name="reader_empty_comments">Ende pa komente</string>

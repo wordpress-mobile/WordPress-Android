@@ -1,11 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-25 09:54:44+0000
+Translation-Revision-Date: 2026-12-23 12:57:21+0000
 Plural-Forms: nplurals=1; plural=0;
 Generator: GlotPress/4.1.0
 Language: zh_TW
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">已建立應用程式密碼， WordPress 會用來連結「%1$s」。</string>
+    <string name="application_password_created_notice_jetpack">已建立應用程式密碼， Jetpack 會用來連結「%1$s」。</string>
+    <string name="site_settings_editor_requires_new_editor">開啟「%1$s」以變更此設定。</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">「%1$s」關閉時，此設定僅適用於已包含區塊的文章和頁面。</string>
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">應用程式尚不支援編輯 VideoPress 設定。若要變更設定，請在網頁版編輯文章。</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">外掛載入失敗，改用預設編輯器設定。</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">點選以檢視錯誤詳細資料</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">很抱歉，編輯器載入失敗。 請再試一次。</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">編輯器載入錯誤</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">網路連線中斷，離線作業</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">離線作業</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">若要使用編輯器，請更新 Android System WebView。</string>
+    <string name="application_password_authorization_header_blocked">你的伺服器封鎖了使用應用程式密碼的登入， 請聯絡你的主機服務提供者求助。</string>
+    <string name="notifications_in_jetpack_button">前往 Jetpack 應用程式</string>
+    <string name="notifications_in_jetpack_message">使用免費的 Jetpack 應用程式，掌握網站上的留言、按讚和新追蹤者動態。</string>
+    <string name="notifications_in_jetpack_title">「通知」位於 Jetpack 應用程式。</string>
+    <string name="plugins_empty_list">沒有外掛程式</string>
+    <string name="reader_tags_feed_manage_tags">管理標籤</string>
+    <string name="reader_tags_feed_all">全部</string>
+    <string name="reader_article_use_native_renderer">以原生方式顯示</string>
+    <string name="reader_article_use_web_renderer">以網頁檢視顯示</string>
+    <string name="reader_article_open_original">開啟原始內容</string>
+    <string name="reader_article_embedded_content">嵌入內容</string>
+    <string name="reader_article_details">詳細資料</string>
+    <string name="reader_article_video">影片</string>
+    <string name="reader_article_play_video">播放影片</string>
+    <string name="reader_share_quote_text">「%1$s」\n%2$s</string>
+    <string name="reader_share_quote">分享引文</string>
+    <string name="reader_show_as_list">以清單顯示</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;新功能！&lt;/b&gt;在「圖庫」模式和「閱讀」模式之間切換。</string>
+    <string name="reader_gallery_tile_more">顯示更多，%s</string>
+    <string name="reader_show_as_gallery">以圖庫顯示</string>
+    <string name="reader_your_subscriptions">你的訂閱</string>
+    <string name="reader_suggested_sites">建議的網站</string>
+    <string name="reader_subscribed_notifications_action">啟用通知</string>
+    <string name="reader_unsubscribed_from_blog">已將「%1$s」取消訂閱</string>
+    <string name="reader_subscribed_to_blog">已訂閱「%1$s」</string>
+    <string name="reader_menu_block_or_report_submenu">開啟封鎖和檢舉選項</string>
+    <string name="reader_menu_block_or_report">封鎖或檢舉</string>
+    <string name="error_media_location_not_removed">無法從此媒體移除位置，因此無法上傳</string>
+    <string name="stats_post_detail_emails_not_sent_description">可藉助電子報，透過收件匣觸及你的訂閱者</string>
+    <string name="stats_post_detail_emails_not_sent">此文章尚未以電子報傳送</string>
+    <string name="stats_post_detail_total_opens">總開啟數</string>
+    <string name="stats_post_detail_unique_opens">不重複開啟數</string>
+    <string name="stats_post_detail_open_rate">開啟率</string>
+    <string name="stats_post_detail_emails_sent">電子郵件傳送數</string>
+    <string name="stats_post_detail_emails">電子郵件數</string>
+    <string name="post_rs_local_drafts_delete_uploaded">此文章已上傳至你的網站，因此並未刪除。</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">「%s」僅在此裝置上，因此無法復原刪除動作。</string>
+    <string name="post_rs_local_drafts_empty">沒有內容</string>
+    <string name="gutenberg_kit_default_notice_switch_back">切換回來</string>
+    <string name="gutenberg_kit_default_notice_dismiss">知道了</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">上一版編輯器將在未來的更新中停用。 在此之前若要繼續使用，請點選「%1$s」。 %2$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">上一版編輯器將在未來的更新中停用。 在此之前，你可以在「網站設定」中切換回舊版。 %1$s</string>
+    <string name="gutenberg_kit_default_notice_body">此網站現在採用提供更多新功能的新一代區塊編輯器。</string>
+    <string name="gutenberg_kit_default_notice_title">你使用的是新版編輯器。</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">你願意分享關於新版編輯器的意見嗎？</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">使用新版編輯器</string>
     <string name="ai_support_disclosure">你正在與 %1$s 支援團隊的 AI 聊天。</string>
     <string name="login_session_expired">你的登入連線階段已逾期。 請再試一次。</string>
     <string name="reader_save_posts_synced_dialog_message">已儲存文章會與你的 WordPress.com 帳號同步，並出現在你的所有裝置上。</string>
@@ -229,10 +287,10 @@ Language: zh_TW
     <string name="stats_new_stats_suggestion_message">我們打造了全新的統計資料體驗。 想試用看看嗎？ 你可以隨時透過「統計」選單復原至舊版統計資料功能。</string>
     <string name="stats_new_stats_suggestion_title">全新的統計資料體驗</string>
     <string name="gutenberg_kit_announcement_learn_more">深入了解</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">在這個網站採用新一代區塊編輯器</string>
     <string name="site_connectivity_banner_text">無法連結至你的網站。 部分功能可能會受到限制。</string>
     <string name="site_settings_use_third_party_blocks_unsupported">你的網站不支援在編輯器中載入第三方區塊。</string>
     <string name="site_settings_use_third_party_blocks_summary">從網站上安裝的外掛程式載入第三方區塊。</string>
-    <string name="site_settings_use_third_party_blocks">使用第三方區塊 (測試版)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">你的網站未使用區塊佈景主題。 此編輯器可能不符合你的內容。 如果編輯器無法正常運作，請停用此設定。</string>
     <string name="site_settings_use_theme_styles_unsupported">在網站上安裝 Gutenberg 外掛程式，以啟用佈景主題樣式支援。</string>
     <string name="new_stats_intro_footer">你可以從「統計」畫面的溢位選單關閉新版統計資料功能。</string>
@@ -486,7 +544,6 @@ Language: zh_TW
     <string name="modern_support_description">啟用全新現代支援體驗</string>
     <string name="modern_support">現代支援服務</string>
     <string name="site_settings_use_theme_styles_summary">將區塊編輯器變為你的佈景主題樣式。</string>
-    <string name="site_settings_use_theme_styles">使用佈景主題樣式</string>
     <string name="error_deleting_term">刪除字詞時發生錯誤</string>
     <string name="error_saving_term">儲存字詞時發生錯誤</string>
     <string name="add_term">新增字詞</string>
@@ -2591,7 +2648,6 @@ Language: zh_TW
     <string name="stats_loading_block_error">載入資料時發生問題，請重新整理網頁並重試。</string>
     <string name="stats_loading_error">未載入資料</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">使用區塊編輯器編輯新文章和網頁</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">使用區塊編輯器</string>
     <string name="exit">結束</string>
     <string name="notification_channel_reminder_title">提醒</string>
     <string name="stats_select_next_period_description">選取下個期間</string>

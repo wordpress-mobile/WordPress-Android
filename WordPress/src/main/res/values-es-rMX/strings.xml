@@ -158,7 +158,6 @@ Language: es_MX
     <string name="site_connectivity_banner_text">No se puede conectar con tu sitio. Algunas funciones pueden estar limitadas.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Tu sitio no admite la carga de bloques de terceros en el editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Cargar bloques de terceros desde los plugins instalados en tu sitio.</string>
-    <string name="site_settings_use_third_party_blocks">Usar bloques de terceros (beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Tu sitio no está usando un tema de bloques. Es posible que el editor no coincida con tu contenido. Si algo no se ve bien, desactiva este ajuste.</string>
     <string name="site_settings_use_theme_styles_unsupported">Instala el plugin Gutenberg en tu sitio para activar la compatibilidad con estilos del tema.</string>
     <string name="new_stats_intro_footer">Puedes desactivar las nuevas estadísticas desde el menú de desbordamiento en la pantalla de Estadísticas.</string>
@@ -413,7 +412,6 @@ Language: es_MX
     <string name="modern_support_description">Habilitar la nueva experiencia de soporte moderna</string>
     <string name="modern_support">Soporte moderno</string>
     <string name="site_settings_use_theme_styles_summary">Haz que el editor de bloques se vea como tu tema.</string>
-    <string name="site_settings_use_theme_styles">Usar estilos del tema</string>
     <string name="error_deleting_term">Se produjo un error al eliminar el término</string>
     <string name="error_saving_term">Se produjo un error al guardar el término</string>
     <string name="add_term">Agregar término</string>
@@ -2528,7 +2526,6 @@ Language: es_MX
     <string name="stats_loading_block_error">Hubo un problema al cargar tus datos, recarga la página e inténtalo de nuevo.</string>
     <string name="stats_loading_error">Datos no cargados</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Edita las nuevas entradas y páginas con el editor de bloques</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Usar Editor de Bloques</string>
     <string name="exit">salir</string>
     <string name="notification_channel_reminder_title">Recordatorio</string>
     <string name="stats_select_next_period_description">Elige el siguiente periodo</string>

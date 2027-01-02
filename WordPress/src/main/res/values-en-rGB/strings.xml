@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-17 13:53:07+0000
+Translation-Revision-Date: 2026-12-18 20:49:50+0000
 Plural-Forms: nplurals=2; plural=n != 1;
 Generator: GlotPress/4.1.0
 Language: en_GB
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">Application password created. WordPress uses it to connect to %1$s.</string>
+    <string name="application_password_created_notice_jetpack">Application password created. Jetpack uses it to connect to %1$s.</string>
+    <string name="site_settings_editor_requires_new_editor">Turn on %1$s to change this.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">While %1$s is off, this only applies to posts and pages that already contain blocks.</string>
     <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Editing VideoPress settings is not yet supported in the app. To make changes, edit the post on the web.</string>
     <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Loading plugins failed, using default editor configuration.</string>
     <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Tap to view error details</string>
@@ -287,7 +291,7 @@ Language: en_GB
     <string name="site_connectivity_banner_text">Unable to connect to your site. Some functionality might be limited.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Your site doesn\'t support loading third-party blocks in the editor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Load third-party blocks from plugins installed on your site.</string>
-    <string name="site_settings_use_third_party_blocks">Use Third-Party Blocks (Beta)</string>
+    <string name="site_settings_use_third_party_blocks">Use third-party blocks (beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Your site isn\'t using a block theme. The editor may not match your content. If things don\'t look right, disable this setting.</string>
     <string name="site_settings_use_theme_styles_unsupported">Install the Gutenberg Plugin on your site to activate theme style support.</string>
     <string name="new_stats_intro_footer">You can turn off New Stats from the overflow menu in the Stats screen.</string>
@@ -542,7 +546,7 @@ Language: en_GB
     <string name="modern_support_description">Enable the new modern support experience</string>
     <string name="modern_support">Modern Support</string>
     <string name="site_settings_use_theme_styles_summary">Make the block editor look like your theme.</string>
-    <string name="site_settings_use_theme_styles">Use Theme Styles</string>
+    <string name="site_settings_use_theme_styles">Use theme styles</string>
     <string name="error_deleting_term">There was an error deleting the term</string>
     <string name="error_saving_term">There was an error saving the term</string>
     <string name="add_term">Add term</string>
@@ -2658,7 +2662,7 @@ Language: en_GB
     <string name="stats_loading_block_error">There was a problem loading your data, refresh your page to try again.</string>
     <string name="stats_loading_error">Data not loaded</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Edit new posts and pages with the Block Editor</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Use Block Editor</string>
+    <string name="site_settings_gutenberg_default_for_new_posts">Use block editor</string>
     <string name="exit">exit</string>
     <string name="notification_channel_reminder_title">Reminder</string>
     <string name="stats_select_next_period_description">Select next period</string>

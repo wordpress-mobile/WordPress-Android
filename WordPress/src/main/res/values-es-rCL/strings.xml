@@ -231,7 +231,6 @@ Language: es_CL
     <string name="stats_new_stats_suggestion_negative">Quizás más tarde</string>
     <string name="site_settings_use_theme_styles_unsupported">Instala el plugin Gutenberg en tu sitio web para activar la compatibilidad con los estilos de tema.</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Tu sitio no utiliza un tema de bloques. Es posible que el editor no se adapte a tu contenido. Si algo no se ve bien, desactiva esta opción.</string>
-    <string name="site_settings_use_third_party_blocks">Usar bloques de terceros (Beta)</string>
     <string name="site_settings_use_third_party_blocks_summary">Carga bloques de terceros desde los plugins instalados en tu sitio web.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Tu sitio no admite la carga de bloques de terceros en el editor.</string>
     <string name="site_connectivity_banner_text">No se puede conectar a tu sitio web. Es posible que algunas funciones estén limitadas.</string>
@@ -479,7 +478,6 @@ Language: es_CL
     <string name="logs_screen_empty_state">No hay registros disponibles</string>
     <string name="logs_screen_general_error">Se produjo un error…</string>
     <string name="create">Crear</string>
-    <string name="site_settings_use_theme_styles">Usar estilos de tema</string>
     <string name="site_settings_use_theme_styles_summary">Haz que el editor de bloques se vea como tu tema</string>
     <string name="modern_support">Soporte moderno</string>
     <string name="modern_support_description">Activa la nueva experiencia de soporte moderna</string>
@@ -2602,7 +2600,6 @@ Language: es_CL
     <string name="stats_loading_block_error">Se ha producido un problema al cargar los datos, actualiza la página para volver a intentarlo.</string>
     <string name="stats_loading_error">Datos no cargados</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Edita nuevas publicaciones y páginas con el editor de bloques</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Utiliza el Editor de Bloques</string>
     <string name="menu_switch_to_gutenberg_editor">Cambiar al editor de bloques</string>
     <string name="exit">salir</string>
     <string name="notification_channel_reminder_title">Recordatorio</string>
