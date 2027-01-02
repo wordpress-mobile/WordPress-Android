@@ -8,8 +8,8 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
-- **App no longer freezes after updating when the Reader has many stored posts**
-  After updating to 28.4, the app could freeze or show a blank screen for many seconds the first time it opened the Reader's stored posts. Closing the app during the freeze made it start over the next time. The app now opens them without freezing, and updating also fixes it for people who are stuck.
+- **App no longer freezes the first time it uses the Reader after updating**
+  After updating to 28.4, the app could freeze or show a blank screen for many seconds the first time it used the Reader. Closing the app during the freeze made it start over the next time. This no longer happens. People who are stuck in the freeze can update the app to get out of it.
   - **Apps:** Both
   - **Type:** Fixed
   - **Availability:** Everyone

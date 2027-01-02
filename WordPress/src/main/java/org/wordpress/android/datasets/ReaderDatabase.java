@@ -300,8 +300,8 @@ public class ReaderDatabase extends SQLiteOpenHelper {
             case 157:
                 // without the marker those feeds would skip silently from the newer posts to the older ones, so
                 // they're fetched again from the newest. Tables created without the column have no markers.
-                // The subquery must not refer to the outer row: it would then run once per post, which takes many
-                // seconds when thousands of posts share a tag name, and the app freezes until the upgrade is done.
+                // Don't let the subquery refer to the outer row, or it runs once per post. Untagged posts all share an
+                // empty tag name, so with thousands of them the app would freeze until the upgrade is done.
                 if (DatabaseUtils.longForQuery(db, "SELECT COUNT(*) FROM pragma_table_info('tbl_posts')"
                                                    + " WHERE name = 'has_gap_marker'", null) > 0) {
                     db.execSQL("DELETE FROM tbl_posts WHERE (tag_name, tag_type) IN"

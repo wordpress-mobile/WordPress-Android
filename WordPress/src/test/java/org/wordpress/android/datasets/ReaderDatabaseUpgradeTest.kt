@@ -54,8 +54,8 @@ class ReaderDatabaseUpgradeTest {
     }
 
     /**
-     * CMM-3108: the 157 to 158 step compared every post with every other post of the same tag, so the app froze
-     * while it ran on a database with thousands of untagged posts.
+     * CMM-3108: the 157 to 158 step compared every post with every other post of the same tag name. Untagged posts
+     * all share an empty one, so the app froze when thousands of them were stored.
      */
     @Test
     fun `upgrade from 157 is fast with thousands of posts under one tag name`() {
@@ -75,7 +75,10 @@ class ReaderDatabaseUpgradeTest {
 
     private fun upgrade(): SQLiteDatabase = ReaderDatabase(context).also { readerDatabase = it }.writableDatabase
 
-    /** Creates `tbl_posts` with the columns and index that the upgrade from version 157 reads. */
+    /**
+     * Creates a version 157 database with only what the step to 158 reads: `tbl_posts`, with some of its columns.
+     * Opening it runs every later step too, so a step that changes another table needs that table created here.
+     */
     private fun createVersion157Database(withGapMarkerColumn: Boolean = true, insertPosts: (SQLiteDatabase) -> Unit) {
         context.openOrCreateDatabase(DB_NAME, Context.MODE_PRIVATE, null).use { db ->
             val gapMarkerColumn = if (withGapMarkerColumn) "has_gap_marker INTEGER DEFAULT 0," else ""
