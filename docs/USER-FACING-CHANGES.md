@@ -14,6 +14,7 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
   - **Type:** Fixed
   - **Availability:** Everyone
   - **Where:** Opening the Reader, or a post or likes list from a notification. It could also happen at launch, when the app reopens on the Reader.
+  - **Notes:** In the WordPress app this applies only where the Reader is available (flag `wordpress_android_reader`).
 
 - **New block editor opens when one of its scripts fails to download**
   The new block editor no longer shows "Failed to load editor" when a single plugin or theme script fails to download, such as `stats.wp.com` being blocked by a Private DNS or ad-blocking setting. It opens without that script, and the next time the editor opens it tries to download the script again.
