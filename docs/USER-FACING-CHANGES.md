@@ -8,6 +8,14 @@ What belongs here and how to write an entry: [`USER-FACING-CHANGES-DOCUMENTATION
 
 <!-- Add new entries directly below this line. -->
 
+- **App no longer freezes the first time it uses the Reader after updating**
+  After updating to 28.4, the app could freeze or show a blank screen for many seconds the first time it used the Reader. Closing the app during the freeze made it start over the next time. This no longer happens. People who are stuck in the freeze can update the app to get out of it.
+  - **Apps:** Both
+  - **Type:** Fixed
+  - **Availability:** Everyone
+  - **Where:** Opening the Reader, a comment, or a post or likes list from a notification. It could also happen at launch, when the app reopens on the Reader.
+  - **Notes:** In the WordPress app, opening a comment could cause this even where the Reader isn't available (flag `wordpress_android_reader`).
+
 - **New block editor opens when one of its scripts fails to download**
   The new block editor no longer shows "Failed to load editor" when a single plugin or theme script fails to download, such as `stats.wp.com` being blocked by a Private DNS or ad-blocking setting. It opens without that script, and the next time the editor opens it tries to download the script again.
   - **Apps:** Both
