@@ -814,7 +814,6 @@ Language: nb_NO
     <string name="editor_post_converted_back_to_draft">Innlegg konvertert tilbake til kladd</string>
     <string name="stats_site_not_loaded_yet">Nettstedet er ikke lastet inn ennå</string>
     <string name="new_site_creation_preview_back_pressed_warning">Din kan miste din fremdrift. Er du sikker på at du vil gå ut?</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Bruk blokkredigering</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Rediger nye innlegg og sider med blokkredigering</string>
     <string name="stats_loading_error">Data ikke lastet inn</string>
     <string name="stats_loading_block_error">Det oppsto et problem med lasting av dine data, oppfrisk siden og forsøk igjen.</string>

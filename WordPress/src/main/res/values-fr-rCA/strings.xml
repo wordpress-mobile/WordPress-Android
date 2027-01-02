@@ -1,11 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-03 09:58:44+0000
+Translation-Revision-Date: 2026-12-23 12:58:05+0000
 Plural-Forms: nplurals=2; plural=n > 1;
 Generator: GlotPress/4.1.0
 Language: fr
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="site_settings_editor_requires_new_editor">Activer %1$s pour modifier ceci.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">Lorsque %1$s est désactivé, cela ne s’applique qu’aux articles et aux pages qui contiennent déjà des blocs.</string>
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">La modification des réglages VideoPress n’est pas encore prise en charge dans l’application. Pour apporter des modifications, modifiez l’article sur le Web.</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Échec du chargement des extensions, avec la configuration par défaut de l’éditeur.</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Appuyez pour afficher les détails de l’erreur</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Mettez à jour Android System WebView pour utiliser l’éditeur.</string>
+    <string name="application_password_authorization_header_blocked">Votre serveur bloque la connexion avec des mots de passe d’application. Contactez votre hébergeur pour obtenir de l’aide.</string>
+    <string name="notifications_in_jetpack_button">Se rendre sur l’appli Jetpack</string>
+    <string name="notifications_in_jetpack_message">Suivez les commentaires, les mentions J’aime et les nouveaux abonnés sur vos sites grâce à l’application Jetpack gratuite.</string>
+    <string name="notifications_in_jetpack_title">Les notifications sont disponibles dans l’application Jetpack</string>
+    <string name="reader_tags_feed_all">Tous</string>
+    <string name="reader_article_use_native_renderer">Afficher nativement</string>
+    <string name="reader_article_use_web_renderer">Afficher avec la vue Web</string>
+    <string name="reader_article_open_original">Ouvrir la version originale</string>
+    <string name="reader_article_embedded_content">Contenu intégré</string>
+    <string name="reader_show_as_list">Afficher en tant que liste</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;Nouveau !&lt;/b&gt; Basculez entre le mode Galerie et le mode Lecture.</string>
+    <string name="reader_gallery_tile_more">Voir plus, %s</string>
+    <string name="reader_show_as_gallery">Afficher comme galerie</string>
+    <string name="reader_unsubscribed_from_blog">Se désabonner de %1$s</string>
+    <string name="reader_subscribed_to_blog">Abonné à %1$s</string>
+    <string name="error_media_location_not_removed">Impossible de supprimer l’emplacement de ce média, il n’a donc pas été téléversé</string>
+    <string name="stats_post_detail_emails_not_sent_description">Les newsletters peuvent vous aider à atteindre vos abonnés par le biais de leur boîte de réception</string>
+    <string name="stats_post_detail_emails_not_sent">Cet article n’a pas été envoyé en tant que newsletter</string>
+    <string name="stats_post_detail_total_opens">Total des ouvertures</string>
+    <string name="post_rs_local_drafts_delete_uploaded">Cet article a été téléversé sur votre site, il n’a donc pas été supprimé.</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">« %s » est uniquement sur cet appareil, sa suppression ne peut donc pas être annulée.</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">L’éditeur précédent sera supprimé lors d’une prochaine mise à jour. Pour continuer à l’utiliser jusque-là, appuyez sur %1$s maintenant. %2$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">L’éditeur précédent sera supprimé lors d’une prochaine mise à jour. En attendant, vous pouvez rebasculer ce site dans les réglages du site. %1$s</string>
+    <string name="gutenberg_kit_default_notice_body">Le site utilise désormais des blocs de nouvelle génération qui offrent de nouvelles fonctionnalités.</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">Souhaitez-vous partager des retours sur le nouvel éditeur ?</string>
     <string name="ai_support_disclosure">Vous discutez avec l’IA de l’assistance %1$s.</string>
     <string name="login_session_expired">Votre session de connexion a expiré. Veuillez réessayer.</string>
     <string name="reader_save_posts_synced_dialog_message">Les articles enregistrés sont synchronisés avec votre compte WordPress.com, ils sont donc sur tous vos appareils.</string>
@@ -29,6 +60,56 @@ Language: fr
     <string name="media_settings_file_size">Taille du fichier</string>
     <string name="media_settings_file_type">Type de fichier</string>
     <string name="media_settings_file_name">Nom du fichier</string>
+    <string name="gbk_editor_crashed_description" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Rechargez l’éditeur pour continuer à le modifier.</string>
+    <string name="gbk_block_inserter_camera_unavailable" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Appareil photo non disponible sur cet appareil</string>
+    <string name="gbk_block_inserter_clear_search" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Supprimer la recherche</string>
+    <string name="gbk_block_inserter_failure" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Impossible d’afficher l’outil d’insertion de bloc.</string>
+    <string name="gbk_block_inserter_section_suggested" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Suggéré</string>
+    <string name="gbk_block_inserter_section_most_used" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">La plus utilisée</string>
+    <string name="comment_author_info_guest">Invité</string>
+    <string name="comment_author_info_registered">Utilisateur enregistré</string>
+    <string name="comment_author_info_website">Site Web</string>
+    <string name="comment_author_info_posted_at">Publié sur</string>
+    <string name="comment_detail_on_post">sur %1$s</string>
+    <string name="comment_reply_continue">Continuer à répondre</string>
+    <string name="comment_reply_keep_editing">Poursuivre la modification</string>
+    <string name="comment_trash_has_replies">Ce commentaire a des réponses. Ils ne seront pas déplacés vers la corbeille avec.</string>
+    <string name="content_list_density_show_comfortable">Afficher la liste développée</string>
+    <string name="content_list_density_show_condensed">Afficher la liste condensée</string>
+    <string name="content_list_comment_count_plural">%1$s commentaires</string>
+    <string name="content_list_comment_count_singular">%1$s commentaire</string>
+    <string name="content_list_view_count_plural">%1$s vues</string>
+    <string name="content_list_view_count_singular">%1$s vue</string>
+    <string name="content_list_group_earlier_in">Plus tôt dans %1$s</string>
+    <string name="unified_support_status_ai_assistant">Assistant IA</string>
+    <string name="he_support_reply_sent_confirmation">Votre réponse a été envoyée. Consultez vos e-mails pour obtenir des mises à jour.</string>
+    <string name="he_support_add_more_info_button">Ajouter des infos</string>
+    <string name="prepublishing_tags_remove_tag_desc">Supprimer l’étiquette %1$s</string>
+    <string name="editor_saving_locked_keep_editing">Poursuivre la modification</string>
+    <string name="editor_saving_locked_leave_message">Si vous partez maintenant, tout ce qui est encore en cours, comme un téléversement de média, s’arrête et sera peut-être manquant ou cassé dans votre article.</string>
+    <string name="editor_saving_locked_save_message">Un élément de l’éditeur, tel qu’un fichier média, est toujours en cours de téléversement. Si vous continuez, il sera peut-être manquant ou cassé dans votre article.</string>
+    <string name="domain_registration_purchase_unconfirmed">Votre crédit de domaine a été utilisé, mais nous n’avons pas pu confirmer le résultat. Vérifiez vos domaines avant de réessayer, et contactez l’assistance si %s est manquant.</string>
+    <string name="domain_registration_purchase_incomplete">Votre crédit de domaine a été utilisé, mais %s n’a pas pu être enregistré. Veuillez contacter l’assistance.</string>
+    <string name="support_screen_login_description">Connectez-vous à WordPress.com pour accéder à la discussion d’assistance.</string>
+    <string name="site_picker_add_site_menu_expanded">Ajouter un menu de site développé</string>
+    <string name="site_picker_add_site_menu_collapsed">Ajouter un menu de site réduit</string>
+    <string name="site_picker_add_a_site_expand">Afficher les méthodes pour ajouter un site</string>
+    <string name="site_picker_add_a_site_collapse">Fermer le menu Ajouter un site</string>
+    <string name="get_likes_empty_state_no_likes">Pas encore de mentions J’aime</string>
+    <string name="stats_archives_section_other">Autre</string>
+    <string name="stats_archives_section_aggregated">Agrégé</string>
+    <string name="stats_view_selected_period_content_description">Voir les statistiques pour la période sélectionnée</string>
+    <string name="stats_period_this_month">Ce Mois-ci</string>
+    <string name="stats_feature_gate_message">Mettez votre plan à niveau pour accéder à des analyses avancées</string>
+    <string name="stats_post_detail_activity_less">Réduire</string>
+    <string name="stats_post_detail_more_likers">+ %1$s</string>
+    <string name="stats_post_detail_published">%1$s publié</string>
+    <string name="stats_traffic_date_range_content_description">%1$s à %2$s</string>
+    <string name="stats_hourly_data_not_available">Données horaires non disponibles</string>
+    <string name="rs_date_trashed">Déplacé vers la corbeille : %s</string>
+    <string name="stats_new_stats_feedback_dialog_message">Souhaitez-vous partager vos retours sur la nouvelle expérience Stats ?</string>
+    <string name="comments_rs_moderation_failed_multiple">%1$d commentaires sur %2$d n’ont pas pu être mis à jour.</string>
+    <string name="comments_rs_moderation_failed_single">Impossible de mettre à jour le commentaire</string>
     <string name="support_screen_unified_support_description">Obtenez des réponses de notre équipe d’assistance à tout moment</string>
     <string name="support_screen_unified_support_title">Obtenir de l’aide</string>
     <string name="unified_support_attachment_match_score">%1$d %% de correspondance</string>
@@ -114,10 +195,10 @@ Language: fr
     <string name="stats_new_stats_suggestion_message">Nous avons créé une toute nouvelle expérience Statistiques. Vous voulez l’essayer ? Vous pouvez toujours revenir à l’ancien menu Statistiques.</string>
     <string name="stats_new_stats_suggestion_title">Une nouvelle expérience Statistiques</string>
     <string name="gutenberg_kit_announcement_learn_more">En savoir plus</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">Utiliser l’éditeur de blocs de nouvelle génération pour ce site</string>
     <string name="site_connectivity_banner_text">Impossible de se connecter à votre site. Certaines fonctionnalités peuvent être limitées.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Votre site ne prend pas en charge le chargement de blocs tiers dans l’éditeur.</string>
     <string name="site_settings_use_third_party_blocks_summary">Chargez des blocs tiers à partir d’extensions installées sur votre site.</string>
-    <string name="site_settings_use_third_party_blocks">Utiliser des blocs tiers (bêta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Votre site n’utilise pas de thème basé sur des blocs. L’éditeur peut ne pas correspondre à votre contenu. Si les choses ne semblent pas correctes, désactivez ce réglage.</string>
     <string name="site_settings_use_theme_styles_unsupported">Installez l’extension Gutenberg sur votre site pour activer la prise en charge du style de thème.</string>
     <string name="new_stats_intro_footer">Vous pouvez désactiver les nouvelles statistiques à partir du menu d’options de l’écran Statistiques.</string>
@@ -369,7 +450,6 @@ Language: fr
     <string name="modern_support_description">Activer la nouvelle expérience d’assistance moderne</string>
     <string name="modern_support">Assistance moderne</string>
     <string name="site_settings_use_theme_styles_summary">Donnez l’apparence de votre thème à l’éditeur de blocs.</string>
-    <string name="site_settings_use_theme_styles">Utiliser les styles de thème</string>
     <string name="error_deleting_term">Une erreur est survenue lors de la suppression du terme</string>
     <string name="error_saving_term">Une erreur s’est produite lors de l’enregistrement du terme</string>
     <string name="add_term">Ajouter un terme</string>
@@ -2477,7 +2557,6 @@ Language: fr
     <string name="stats_loading_block_error">Un problème est survenu lors du chargement de vos données. Rechargez la page pour réessayer.</string>
     <string name="stats_loading_error">Données non chargées</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Modifier les nouvelles publications et pages avec l’éditeur de blocs</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Utiliser l’éditeur de blocs</string>
     <string name="exit">sortir</string>
     <string name="notification_channel_reminder_title">Rappel</string>
     <string name="stats_select_next_period_description">Sélectionner la période suivante</string>

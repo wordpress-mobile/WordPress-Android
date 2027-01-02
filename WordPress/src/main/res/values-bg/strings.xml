@@ -54,7 +54,6 @@ Language: bg
     <string name="support_screen_title">Поддържа</string>
     <string name="modern_support_description">Активиране на новата система за поддръжка</string>
     <string name="modern_support">Модерна поддръжка</string>
-    <string name="site_settings_use_theme_styles">Използване на стиловете на темата</string>
     <string name="error_deleting_term">Грешка при изтриване на термина</string>
     <string name="error_saving_term">Грешка при записване на термина</string>
     <string name="add_term">Добавяне на термин</string>

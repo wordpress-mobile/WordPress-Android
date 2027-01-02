@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-12-17 10:24:24+0000
+Translation-Revision-Date: 2026-12-31 09:53:12+0000
 Plural-Forms: nplurals=2; plural=n > 1;
 Generator: GlotPress/4.1.0
 Language: tr
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">Uygulama parolası oluşturuldu. WordPress, bu parolayı %1$s ile bağlantı kurmak için kullanır.</string>
+    <string name="application_password_created_notice_jetpack">Uygulama parolası oluşturuldu. Jetpack, bu parolayı %1$s ile bağlantı kurmak için kullanır.</string>
+    <string name="site_settings_editor_requires_new_editor">Bunu değiştirmek için %1$s ayarını etkinleştirin.</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">%1$s kapalı olduğu sürece bu sadece blok içeren yazı ve sayfalara uygulanır.</string>
     <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">VideoPress ayarlarını düzenleme özelliği uygulamada henüz desteklenmemektedir. Değişiklik yapmak için yazıyı web üzerinden düzenleyin.</string>
     <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Eklenteler yüklenemedi; varsayılan düzenleyici yapılandırması kullanılıyor.</string>
     <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">Hata ayrıntılarını görüntülemek için dokunun</string>
@@ -287,7 +291,7 @@ Language: tr
     <string name="site_connectivity_banner_text">Sitenize bağlanılamadı. Bazı işlevler sınırlı olabilir.</string>
     <string name="site_settings_use_third_party_blocks_unsupported">Siteniz düzenleyiciye üçüncü taraf bloklar yüklemeyi desteklemiyor.</string>
     <string name="site_settings_use_third_party_blocks_summary">Sitenize kurulu eklentilerden üçüncü taraf bloklar yükleyin.</string>
-    <string name="site_settings_use_third_party_blocks">Üçüncü Taraf Blokları Kullanın (Beta)</string>
+    <string name="site_settings_use_third_party_blocks">Üçüncü taraf blokları kullanın (beta)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">Siteniz bir blok teması kullanmıyor. Düzenleyici içeriğinizle eşleşmeyebilir. İşler doğru görünmüyorsa bu ayarı devre dışı bırakın.</string>
     <string name="site_settings_use_theme_styles_unsupported">Tema stili desteğini etkinleştirmek için sitenize Gutenberg Eklentisini yükleyin.</string>
     <string name="new_stats_intro_footer">Yeni İstatistikleri İstatistikler ekranındaki taşma menüsünden kapatabilirsiniz.</string>
@@ -335,7 +339,7 @@ Language: tr
     <string name="post_rs_error_load_more">Daha fazla gönderi yüklenemedi</string>
     <string name="stats_ring_chart_entry_description">%1$s: %2$s</string>
     <string name="menu_item_accessibility_description">Seviye %1$d, %2$s, %3$s</string>
-    <string name="menu_item_reorder_failed">Menü öğesi yeniden sıralanamadı</string>
+    <string name="menu_item_reorder_failed">Menü ögesi yeniden sıralanamadı</string>
     <string name="menu_item_invalid_url">Lütfen geçerli bir URL girin</string>
     <string name="menu_item_url_required">Özel bağlantılar için URL gereklidir</string>
     <string name="menu_item_title_required">Başlık gereklidir</string>
@@ -343,7 +347,7 @@ Language: tr
     <string name="menu_error_no_site_selected">Site seçilmedi</string>
     <string name="menu_item_select_required">Lütfen bağlanılacak bir öge seçin</string>
     <string name="menu_item_loading_items">Yükleniyor…</string>
-    <string name="menu_item_no_items_found">Hiç bir öge bulunamadı</string>
+    <string name="menu_item_no_items_found">Hiçbir öge bulunamadı</string>
     <string name="menu_item_select_tag">Bir etiket seçin</string>
     <string name="menu_item_select_category">Bir kategori seçin</string>
     <string name="menu_item_select_page">Bir sayfa seçin</string>
@@ -358,7 +362,7 @@ Language: tr
     <string name="menu_item_type_label">Tür</string>
     <string name="delete_menu_item_confirmation_message">\"%1$s\" öğesini silmek istediğinizden emin misiniz?</string>
     <string name="delete_menu_item_confirmation_title">Menü öğesini sil</string>
-    <string name="menu_item_deleted">Menü öğesi silindi</string>
+    <string name="menu_item_deleted">Menü ögesi silindi</string>
     <string name="menu_item_saved">Menü ögesi kaydedildi</string>
     <string name="menu_item_description_label">Açıklama</string>
     <string name="menu_item_target_label">Bağlantı hedefi</string>
@@ -371,7 +375,7 @@ Language: tr
     <string name="menu_items_title">%s Ürün</string>
     <string name="no_menu_items">Bu menüde henüz öge yok!</string>
     <string name="edit_menu_item">Menü Öğesini Düzenle</string>
-    <string name="add_menu_item">Menü Öğesi Ekle</string>
+    <string name="add_menu_item">Menü Ögesi Ekle</string>
     <string name="delete_menu_confirmation_message">\"%1$s\" öğesini silmek istediğinizden emin misiniz?</string>
     <string name="delete_menu_confirmation_title">Menüyü sil</string>
     <string name="menu_deleted">Menü silindi</string>
@@ -542,7 +546,7 @@ Language: tr
     <string name="modern_support_description">Yeni modern destek deneyimini etkinleştirin</string>
     <string name="modern_support">Modern Destek</string>
     <string name="site_settings_use_theme_styles_summary">Blok düzenleyicinin temanız gibi gözükmesini sağlayın.</string>
-    <string name="site_settings_use_theme_styles">Tema Stillerini Kullan</string>
+    <string name="site_settings_use_theme_styles">Tema stillerini kullan</string>
     <string name="error_deleting_term">Terim silinirken bir hata oluştu</string>
     <string name="error_saving_term">Terim kaydedilirken bir hata oluştu</string>
     <string name="add_term">Terim ekle</string>
@@ -1086,7 +1090,7 @@ Language: tr
     <string name="dashboard_card_plans_title">Yıllık pakette ücretsiz etki alanı</string>
     <string name="virtual_homepage_learn_more">Şablonlar hakkında ayrıntılı bilgi alın</string>
     <string name="virtual_homepage_subtitle">Giriş sayfanız bir tema şablonu kullanıyor ve site düzenleyicisinde açılacak.</string>
-    <string name="virtual_homepage_title">Giriş sayfası</string>
+    <string name="virtual_homepage_title">Ana sayfa</string>
     <string name="account_closure_dialog_success_message">Hesap kapatıldı.</string>
     <string name="account_closure_dialog_error_unknown">Hesap kapatılırken bir sorun çıktı.</string>
     <string name="account_closure_dialog_error_active_memberships">Etkin satın alma işlemleri bulunduğundan, bu kullanıcı hesabı kapatılamaz.</string>
@@ -2184,27 +2188,27 @@ Language: tr
     <string name="gutenberg_native_double_tap_to_open_action_sheet_with_available_options" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Kullanılabilecek seçeneklerin bulunduğu işlem sayfasını açmak için iki kez dokunun</string>
     <string name="pages_cannot_be_started">Şu anda sayfaları açamıyoruz. Lütfen bir süre sonra yeniden deneyin</string>
     <string name="pages_set_as_posts_page">Yazılar sayfası olarak ayarla</string>
-    <string name="pages_set_as_homepage">Giriş sayfası olarak ayarla</string>
+    <string name="pages_set_as_homepage">Ana sayfa olarak ayarla</string>
     <string name="suggestion_invalid">%1$s geçerli bir %2$s değil</string>
     <string name="site_settings_select_page">Sayfa seçin</string>
     <string name="site_settings_posts_page">Yazılar sayfası</string>
-    <string name="site_settings_static_homepage">Sabit giriş sayfası</string>
+    <string name="site_settings_static_homepage">Sabit ana sayfa</string>
     <string name="site_settings_classic_blog">Klasik blog</string>
-    <string name="site_settings_page_for_posts_and_homepage_cannot_be_equal">Seçilmiş giriş sayfası ile yazılar sayfası aynı olamaz.</string>
-    <string name="site_settings_failed_update_homepage_settings">Giriş sayfası ayarları güncellenemedi. İnternet bağlantınızı denetleyin</string>
-    <string name="site_settings_cannot_save_homepage_settings_before_pages_loaded">Sayfalar yüklenmeden önce giriş sayfası ayarları kaydedilemez</string>
-    <string name="site_settings_failed_to_save_homepage_settings">Giriş sayfası ayarları kaydedilemedi</string>
+    <string name="site_settings_page_for_posts_and_homepage_cannot_be_equal">Seçilmiş ana sayfa ile yazılar sayfası aynı olamaz.</string>
+    <string name="site_settings_failed_update_homepage_settings">Ana sayfa ayarları güncellenemedi. İnternet bağlantınızı denetleyin</string>
+    <string name="site_settings_cannot_save_homepage_settings_before_pages_loaded">Sayfalar yüklenmeden önce ana sayfa ayarları kaydedilemez</string>
+    <string name="site_settings_failed_to_save_homepage_settings">Ana sayfa ayarları kaydedilemedi</string>
     <string name="site_settings_accept_homepage">Kabul et</string>
     <string name="site_settings_failed_to_load_pages">Sayfalar yüklenemedi</string>
-    <string name="site_settings_homepage_settings_description">Son yazılarınızı görüntüleyen bir giriş sayfası (klasik blog) ya da sabit/statik bir sayfa seçin.</string>
-    <string name="site_settings_homepage_settings">Giriş sayfası ayarları</string>
-    <string name="site_settings_homepage">Giriş sayfası</string>
+    <string name="site_settings_homepage_settings_description">Son yazılarınızı görüntüleyen bir ana sayfa (klasik blog) ya da sabit/statik bir sayfa seçin.</string>
+    <string name="site_settings_homepage_settings">Ana sayfa ayarları</string>
+    <string name="site_settings_homepage">Ana sayfa</string>
     <string name="page_posts_page_update_failed">Yazılar sayfası güncellenemedi</string>
     <string name="page_posts_page_successfully_updated">Yazılar sayfası güncellendi</string>
-    <string name="page_homepage_update_failed">Giriş sayfası güncellenemedi</string>
-    <string name="page_homepage_successfully_updated">Giriş sayfası güncellendi</string>
-    <string name="page_cannot_set_posts_page">Yazılar sayfasını ayarlamak için Site ayarları bölümünden “Sabit giriş sayfası\" seçeneğini açın</string>
-    <string name="page_cannot_set_homepage">Giriş sayfasını ayarlamak için Site ayarları bölümünden “Sabit giriş sayfası\" seçeneğini açın</string>
+    <string name="page_homepage_update_failed">Ana sayfa güncellenemedi</string>
+    <string name="page_homepage_successfully_updated">Ana sayfa güncellendi</string>
+    <string name="page_cannot_set_posts_page">Yazılar sayfasını ayarlamak için Site ayarları bölümünden “Sabit ana sayfa\" seçeneğini açın</string>
+    <string name="page_cannot_set_homepage">Giriş sayfasını ayarlamak için Site ayarları bölümünden “Sabit ana sayfa\" seçeneğini açın</string>
     <string name="gutenberg_native_select_a_color" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Bir renk seçin</string>
     <string name="gutenberg_native_double_tap_to_go_to_color_settings" tools:ignore="UnusedResources" a8c-src-lib="gutenberg">Renk ayarlarına gitmek için çift dokunun</string>
     <string name="feature_announcement_find_out_mode">Daha fazlasını bul</string>

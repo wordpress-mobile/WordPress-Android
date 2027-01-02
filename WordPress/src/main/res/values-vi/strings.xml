@@ -1316,7 +1316,6 @@ Language: vi_VN
     <string name="menu_switch_to_gutenberg_editor">Dùng trình soạn thảo khối</string>
     <string name="stats_loading_block_error">Xảy ra lỗi khi tải dữ liệu của bạn, làm tươi trang để thử lại.</string>
     <string name="stats_loading_error">Không thể tải dữ liệu</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">Dùng Trình soạn thảo Khối</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">Sửa bài mới và trang với trình soạn thảo khối</string>
     <string name="exit">thoát</string>
     <string name="notification_channel_reminder_title">Lượt nhắc</string>

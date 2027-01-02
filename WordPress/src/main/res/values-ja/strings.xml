@@ -1,11 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Translation-Revision-Date: 2026-11-25 09:58:02+0000
+Translation-Revision-Date: 2026-12-23 12:57:40+0000
 Plural-Forms: nplurals=1; plural=0;
 Generator: GlotPress/4.1.0
 Language: ja_JP
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="application_password_created_notice_wordpress">アプリケーションパスワードを作成しました。 WordPress はこれを %1$s への連携に使用します。</string>
+    <string name="application_password_created_notice_jetpack">アプリケーションパスワードを作成しました。 Jetpack はこれを %1$s への連携に使用します。</string>
+    <string name="site_settings_editor_requires_new_editor">これを変更するには、%1$s を有効にします。</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_existing_posts_only">%1$s が無効の間、これはブロックをすでに含む投稿と固定ページにのみ適用されます。</string>
+    <string name="gbk_web_video_press_settings_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">VideoPress の設定の編集はまだアプリでサポートされていません。変更するには、ウェブで投稿を編集してください。</string>
+    <string name="gbk_web_plugins_load_failed" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">プラグインの読み込みに失敗し、デフォルトのエディター設定を使用しています。</string>
+    <string name="gbk_web_load_error_details" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">タップしてエラー詳細を表示</string>
+    <string name="gbk_web_load_error_message" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">エディターを読み込めませんでした。 もう一度お試しください。</string>
+    <string name="gbk_web_load_error_title" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">エディター読み込みのエラー</string>
+    <string name="gbk_web_offline_announcement" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">ネットワーク接続が失われ、オフラインで作業しています</string>
+    <string name="gbk_web_offline_indicator" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">オフラインで作業</string>
+    <string name="gbk_editor_webview_unsupported" tools:ignore="UnusedResources" a8c-src-lib="gutenberg-kit">エディターを使用するには、Android System WebView を更新します。</string>
+    <string name="application_password_authorization_header_blocked">サーバーでアプリケーションパスワードによるログインがブロックされています。  ホスティングサービスにお問い合わせください。</string>
+    <string name="notifications_in_jetpack_button">Jetpack アプリに移動</string>
+    <string name="notifications_in_jetpack_message">無料の Jetpack アプリで、サイトのコメント、いいね、新しいフォロワーを常にチェックできます。</string>
+    <string name="notifications_in_jetpack_title">通知は Jetpack アプリにあります</string>
+    <string name="plugins_empty_list">プラグインなし</string>
+    <string name="reader_tags_feed_manage_tags">タグを管理</string>
+    <string name="reader_tags_feed_all">すべて</string>
+    <string name="reader_article_use_native_renderer">ネイティブに表示</string>
+    <string name="reader_article_use_web_renderer">ウェブビューで表示</string>
+    <string name="reader_article_open_original">オリジナルを開く</string>
+    <string name="reader_article_embedded_content">埋め込みコンテンツ</string>
+    <string name="reader_article_details">詳細</string>
+    <string name="reader_article_video">動画</string>
+    <string name="reader_article_play_video">動画を再生</string>
+    <string name="reader_share_quote_text">「%1$s」\n%2$s</string>
+    <string name="reader_share_quote">引用を共有</string>
+    <string name="reader_show_as_list">リストとして表示</string>
+    <string name="reader_layout_toggle_tip">&lt;b&gt;新しくなりました !&lt;/b&gt; ギャラリーモードと閲覧モードを切り替えます。</string>
+    <string name="reader_gallery_tile_more">さらに表示、%s</string>
+    <string name="reader_show_as_gallery">ギャラリーとして表示</string>
+    <string name="reader_your_subscriptions">購読状況</string>
+    <string name="reader_suggested_sites">おすすめのサイト</string>
+    <string name="reader_subscribed_notifications_action">通知を有効化</string>
+    <string name="reader_unsubscribed_from_blog">%1$s の購読を解除</string>
+    <string name="reader_subscribed_to_blog">%1$s をフォロー済み</string>
+    <string name="reader_menu_block_or_report_submenu">ブロックと報告のオプションを開く</string>
+    <string name="reader_menu_block_or_report">ブロックまたは報告</string>
+    <string name="error_media_location_not_removed">このメディアから位置情報を削除できなかったため、アップロードされませんでした</string>
+    <string name="stats_post_detail_emails_not_sent_description">ニュースレターを利用すると、購読者の受信箱に直接リーチできます</string>
+    <string name="stats_post_detail_emails_not_sent">この投稿はニュースレターとして送信されていません</string>
+    <string name="stats_post_detail_total_opens">合計開封数</string>
+    <string name="stats_post_detail_unique_opens">ユニーク開封数</string>
+    <string name="stats_post_detail_open_rate">開封率</string>
+    <string name="stats_post_detail_emails_sent">送信済みメール</string>
+    <string name="stats_post_detail_emails">メール</string>
+    <string name="post_rs_local_drafts_delete_uploaded">この投稿はサイトにアップロードされたため、削除されませんでした。</string>
+    <string name="post_rs_local_drafts_confirm_delete_message">「%s」はこの端末のみに存在するため、削除を取り消すことはできません。</string>
+    <string name="post_rs_local_drafts_empty">コンテンツなし</string>
+    <string name="gutenberg_kit_default_notice_switch_back">戻す</string>
+    <string name="gutenberg_kit_default_notice_dismiss">OK</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back_now">以前のエディターは今後のアップデートで廃止されます。 それまで使い続けるには、今すぐ %1$s をタップします。 %2$s</string>
+    <string name="gutenberg_kit_default_notice_body_switch_back">以前のエディターは今後のアップデートで廃止されます。 それまでは、「サイト設定」でこのサイトを元に戻すことができます。 %1$s</string>
+    <string name="gutenberg_kit_default_notice_body">このサイトは現在、より多くの新機能を備えた次世代ブロックエディターを使用しています。</string>
+    <string name="gutenberg_kit_default_notice_title">新しいエディターを使用しています</string>
+    <string name="site_settings_gutenberg_kit_feedback_dialog_message">新しいエディターのフィードバックを共有しますか ?</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor">新しいエディターを使用</string>
     <string name="ai_support_disclosure">%1$s サポートの AI とチャットしています。</string>
     <string name="login_session_expired">ログインセッションの期限が切れました。 もう一度お試しください。</string>
     <string name="reader_save_posts_synced_dialog_message">保存された投稿は WordPress.com アカウントと同期されるため、すべての端末に保存されます。</string>
@@ -229,10 +287,10 @@ Language: ja_JP
     <string name="stats_new_stats_suggestion_message">新しい統計情報のエクスペリエンスが構築されました。 お試しをご希望ですか ? 統計情報メニューからいつでも旧バージョンに戻ることができます。</string>
     <string name="stats_new_stats_suggestion_title">新しい統計情報のエクスペリエンス</string>
     <string name="gutenberg_kit_announcement_learn_more">さらに詳しく</string>
+    <string name="site_settings_gutenberg_kit_use_new_editor_summary">このサイトで次世代ブロックエディターを使用</string>
     <string name="site_connectivity_banner_text">サイトに接続できません。 一部の機能には制限がある場合があります。</string>
     <string name="site_settings_use_third_party_blocks_unsupported">サイトがエディターでのサードパーティ製ブロックの読み込みに対応していません。</string>
     <string name="site_settings_use_third_party_blocks_summary">サイトにインストールされているプラグインからサードパーティ製ブロックを読み込みます。</string>
-    <string name="site_settings_use_third_party_blocks">サードパーティ製ブロックを使用 (ベータ版)</string>
     <string name="site_settings_use_theme_styles_not_block_theme">サイトでブロックテーマが使用されていません。 エディターがコンテンツと一致しない可能性があります。 問題がある場合は、この設定を無効にしてください。</string>
     <string name="site_settings_use_theme_styles_unsupported">テーマスタイルのサポートを有効化するには、サイトに Gutenberg プラグインをインストールしてください。</string>
     <string name="new_stats_intro_footer">統計画面のオーバーフローメニューから新しい統計情報をオフにできます。</string>
@@ -485,7 +543,6 @@ Language: ja_JP
     <string name="modern_support_description">新しいモダンサポート体験を有効にする</string>
     <string name="modern_support">モダンサポート</string>
     <string name="site_settings_use_theme_styles_summary">ブロックエディターをテーマのように見せましょう。</string>
-    <string name="site_settings_use_theme_styles">テーマスタイルを使用</string>
     <string name="error_deleting_term">項目を削除中にエラーが発生しました</string>
     <string name="error_saving_term">項目を保存中にエラーが発生しました</string>
     <string name="add_term">項目を追加</string>
@@ -2588,7 +2645,6 @@ Language: ja_JP
     <string name="stats_loading_block_error">データの読み込み中に問題が発生しました。ページを更新してもう一度お試しください。</string>
     <string name="stats_loading_error">データは読み込まれていません</string>
     <string name="site_settings_gutenberg_default_for_new_posts_summary">ブロックエディターで新しい投稿やページを編集</string>
-    <string name="site_settings_gutenberg_default_for_new_posts">ブロックエディターを使用</string>
     <string name="exit">終了</string>
     <string name="notification_channel_reminder_title">リマインダー</string>
     <string name="stats_select_next_period_description">次の期間を選択</string>
